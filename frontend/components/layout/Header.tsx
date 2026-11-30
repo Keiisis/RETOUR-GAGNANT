@@ -82,6 +82,7 @@ export default function Header() {
                                     src="/images/logo.jpg"
                                     alt={t("Retour Gagnant Logo")}
                                     fill
+                                    priority
                                     sizes="48px"
                                     className="object-cover"
                                 />
