@@ -40,47 +40,59 @@ async function lire<T>(res: Response): Promise<T> {
     return corps as T
 }
 
-// Télécharge une ou plusieurs fiches en un seul PDF, sans boîte d'impression :
-// chaque page d'impression (mêmes pages A4) est mise en page dans un cadre
-// caché, puis chaque page est photographiée et posée sur une page A4 du PDF.
-async function telechargerPdf(urls: string[], nomFichier: string, avance?: (faites: number) => void) {
+// Une fiche en PDF, sans boîte d'impression : la page d'impression (mêmes
+// pages A4) est mise en page dans un cadre caché, puis chaque page est
+// photographiée et posée sur une page A4 du PDF.
+async function fichePdf(url: string): Promise<Blob> {
     const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')])
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
-    let premierePage = true
-    for (let n = 0; n < urls.length; n++) {
-        const res = await fetch(urls[n], { cache: 'no-store' })
-        if (!res.ok) throw new Error((await res.text()) || `Erreur ${res.status}`)
-        const cadre = document.createElement('iframe')
-        cadre.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0'
-        cadre.srcdoc = await res.text()
-        document.body.appendChild(cadre)
-        try {
-            const doc = await new Promise<Document>((ok, ko) => {
-                const debut = Date.now()
-                const attendre = () => {
-                    const d = cadre.contentDocument
-                    if (d?.documentElement.hasAttribute('data-pages')) ok(d)
-                    else if (Date.now() - debut > 15000) ko(new Error('Mise en page de la fiche trop longue'))
-                    else setTimeout(attendre, 100)
-                }
-                attendre()
-            })
-            cadre.style.height = `${doc.documentElement.scrollHeight}px`
-            for (const page of Array.from(doc.querySelectorAll<HTMLElement>('.page'))) {
-                const toile = await html2canvas(page, {
-                    scale: 2, backgroundColor: '#ffffff', logging: false,
-                    onclone: (_d, el) => { el.style.boxShadow = 'none'; el.style.margin = '0' },
-                })
-                if (!premierePage) pdf.addPage()
-                premierePage = false
-                pdf.addImage(toile.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297)
+    const res = await fetch(url, { cache: 'no-store' })
+    if (!res.ok) throw new Error((await res.text()) || `Erreur ${res.status}`)
+    const cadre = document.createElement('iframe')
+    cadre.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0'
+    cadre.srcdoc = await res.text()
+    document.body.appendChild(cadre)
+    try {
+        const doc = await new Promise<Document>((ok, ko) => {
+            const debut = Date.now()
+            const attendre = () => {
+                const d = cadre.contentDocument
+                if (d?.documentElement.hasAttribute('data-pages')) ok(d)
+                else if (Date.now() - debut > 15000) ko(new Error('Mise en page de la fiche trop longue'))
+                else setTimeout(attendre, 100)
             }
-        } finally {
-            cadre.remove()
+            attendre()
+        })
+        cadre.style.height = `${doc.documentElement.scrollHeight}px`
+        const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
+        const pages = Array.from(doc.querySelectorAll<HTMLElement>('.page'))
+        for (let i = 0; i < pages.length; i++) {
+            const toile = await html2canvas(pages[i], {
+                scale: 2, backgroundColor: '#ffffff', logging: false,
+                onclone: (_d, el) => { el.style.boxShadow = 'none'; el.style.margin = '0' },
+            })
+            if (i) pdf.addPage()
+            pdf.addImage(toile.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297)
         }
-        avance?.(n + 1)
+        return pdf.output('blob')
+    } finally {
+        cadre.remove()
     }
-    pdf.save(nomFichier)
+}
+
+function telechargerFichier(fichier: Blob, nom: string) {
+    const lien = document.createElement('a')
+    lien.href = URL.createObjectURL(fichier)
+    lien.download = nom
+    document.body.appendChild(lien)
+    lien.click()
+    lien.remove()
+    // Libéré plus tard : le navigateur lit encore le fichier après le clic.
+    setTimeout(() => URL.revokeObjectURL(lien.href), 60_000)
+}
+
+const nomPdf = (f: Pick<FicheSuivi, 'numero' | 'nom_complet'>) => {
+    const nom = (f.nom_complet ?? '').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 60)
+    return `Fiche-de-suivi-${f.numero}${nom ? `-${nom}` : ''}.pdf`
 }
 
 function nouvelleFiche(): FicheSuivi {
@@ -190,7 +202,7 @@ export default function FichesSuiviClient() {
     const telecharger = async (id: string, nomFichier: string) => {
         setPdfEnCours(true)
         try {
-            await telechargerPdf([`${API}/${id}/print`], nomFichier)
+            telechargerFichier(await fichePdf(`${API}/${id}/print`), nomFichier)
         } catch (e) {
             notifier('error', e instanceof Error ? e.message : 'Erreur inconnue')
         } finally {
@@ -198,7 +210,7 @@ export default function FichesSuiviClient() {
         }
     }
 
-    // Toutes les fiches du mois affiché, par numéro, dans un seul PDF.
+    // Fiches du mois affiché : un ZIP qui contient un PDF par fiche (Kevin, 30/11/2026).
     const telechargerMois = async () => {
         setPdfEnCours(true)
         try {
@@ -209,9 +221,14 @@ export default function FichesSuiviClient() {
                 if (r.fiches.length === 0 || liste.length >= r.total) break
             }
             liste.sort((a, b) => a.numero.localeCompare(b.numero))
+            const { default: JSZip } = await import('jszip')
+            const zip = new JSZip()
             setProgression(`0 / ${liste.length}`)
-            await telechargerPdf(liste.map(f => `${API}/${f.id}/print`), `Fiches-de-suivi-RGB-${mois}.pdf`,
-                n => setProgression(`${n} / ${liste.length}`))
+            for (let n = 0; n < liste.length; n++) {
+                zip.file(nomPdf(liste[n]), await fichePdf(`${API}/${liste[n].id}/print`))
+                setProgression(`${n + 1} / ${liste.length}`)
+            }
+            telechargerFichier(await zip.generateAsync({ type: 'blob' }), `Fiches-de-suivi-RGB-${mois}.zip`)
         } catch (e) {
             notifier('error', e instanceof Error ? e.message : 'Erreur inconnue')
         } finally {
@@ -251,7 +268,7 @@ export default function FichesSuiviClient() {
                             <button onClick={fermer} className="flex items-center gap-2 bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 font-bold text-xs px-4 py-3 rounded-xl">
                                 <CaretLeft size={14} /> {t('Retour à la liste')}
                             </button>
-                            <button onClick={() => telecharger(fiche.id, `Fiche-de-suivi-${fiche.numero}.pdf`)} disabled={modifie || pdfEnCours}
+                            <button onClick={() => telecharger(fiche.id, nomPdf(fiche))} disabled={modifie || pdfEnCours}
                                 title={modifie ? t('Enregistrez d’abord la fiche') : undefined}
                                 className="flex items-center gap-2 bg-[#FCD116]/10 border border-[#FCD116]/20 text-[#FCD116] font-bold text-xs px-4 py-3 rounded-xl disabled:opacity-40">
                                 {pdfEnCours ? <Loader2 size={14} className="animate-spin" /> : <DownloadSimple size={14} />} {t('Télécharger le PDF')}
