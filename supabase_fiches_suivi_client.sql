@@ -5,7 +5,7 @@
 --  `client_profiles` reçoit une ligne (inscription), plus les fiches
 --  ajoutées à la main par un agent ou un admin. Les clients inscrits
 --  avant le 17/11/2026 n'ont pas de fiche automatique (pas de rattrapage).
---  Numéro automatique : RGB-AAAA-NNNNNN (séquence unique, jamais réutilisée).
+--  Numéro automatique : RGB-AAAA-76NNNNN, continu, sans trou.
 --  Lecture et écriture UNIQUEMENT par l'API (clé service) : RLS activée
 --  sans aucune policy, donc fermée aux clés anon et authenticated.
 --  À exécuter une fois dans l'éditeur SQL Supabase. Rejouable sans risque.
@@ -69,13 +69,23 @@ CREATE INDEX IF NOT EXISTS idx_fiches_suivi_client_email   ON public.fiches_suiv
 ALTER TABLE public.fiches_suivi_client ENABLE ROW LEVEL SECURITY;
 
 -- ─── 2. Numéro automatique + date de mise à jour ─────────────
+-- Même fonction que supabase_fiches_suivi_numerotation_continue.sql : plus grand
+-- numéro de l'année + 1, jamais de séquence (elle laisse des trous).
 CREATE OR REPLACE FUNCTION public.fiches_suivi_client_numero()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
+DECLARE
+    annee TEXT;
+    n     INT;
 BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.numero IS NULL OR NEW.numero = '' THEN
-            NEW.numero := 'RGB-' || to_char(NOW() AT TIME ZONE 'Africa/Porto-Novo', 'YYYY')
-                       || '-' || lpad(nextval('public.fiches_suivi_client_seq')::text, 6, '0');
+            PERFORM pg_advisory_xact_lock(hashtext('fiches_suivi_client_numero'));
+            annee := to_char(NOW() AT TIME ZONE 'Africa/Porto-Novo', 'YYYY');
+            SELECT coalesce(max(substring(numero FROM '^RGB-' || annee || '-76(\d{5})$')::int), 0) + 1
+              INTO n
+              FROM public.fiches_suivi_client
+             WHERE numero LIKE 'RGB-' || annee || '-76%';
+            NEW.numero := 'RGB-' || annee || '-76' || lpad(n::text, 5, '0');
         END IF;
     ELSE
         NEW.numero := OLD.numero;  -- un numéro attribué ne change plus
