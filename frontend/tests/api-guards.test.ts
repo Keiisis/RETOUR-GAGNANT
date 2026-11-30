@@ -43,7 +43,11 @@ const nomRoute = (p: string) =>
 const IDENTITE = /requireStaff|requireLogementManager|requireNationaliteManager|verifyApiAuth|getClientUser|getMobileUserId|requireAdmin|auth\.getUser\(/
 // `executerCron` porte la garde du secret ET journalise l'exécution :
 // c'est requireCron plus la trace, donc il compte comme secret.
-const SECRET = /requireCron|executerCron|CRON_SECRET|constructEvent|verifySignature|createHmac|timingSafeEqual|verifyRgpdToken|verifyResumeToken|verifyMyafroToken|verifyWebhook/
+// Webhooks de paiement : verifierSignature* (HMAC de lib/paystack, revolut,
+// flutterwave, refus si le secret manque), vérification de signature par
+// l'API PayPal, et pour FedaPay (corps non signé) relecture de la
+// transaction avec la clé secrète (verifierTransaction*).
+const SECRET = /requireCron|executerCron|CRON_SECRET|constructEvent|verifySignature|createHmac|timingSafeEqual|verifyRgpdToken|verifyResumeToken|verifyMyafroToken|verifyWebhook|verifierSignature|verify-webhook-signature|verifierTransaction/
 const PLAFOND = /guardPublic|rateLimit\(|isApiRateLimited/
 const MUTATION = /export\s+async\s+function\s+(POST|PUT|PATCH|DELETE)/
 

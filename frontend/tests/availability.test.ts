@@ -4,8 +4,13 @@
 //  Une erreur ici = double réservation ou créneau fantôme.
 // ══════════════════════════════════════════════════════════════
 
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { computeAvailability, isSlotBookable } from '@/lib/availability'
+
+// Les créneaux passés sont masqués : chaque test fige l'horloge avant le
+// lundi de test. Sans cela, ces tests échouaient tous depuis le 3 août 2026.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-08-01T08:00:00Z')) })
+afterEach(() => { vi.useRealTimers() })
 
 type Row = Record<string, unknown>
 
@@ -34,8 +39,7 @@ function fakeDb(data: { rules?: Row[]; exceptions?: Row[]; rdv?: Row[]; failRule
 const LUNDI = '2026-08-03'
 const OUVERT_9_12 = [{ weekday: 1, start_time: '09:00', end_time: '12:00', slot_minutes: 60, service: null, capacity: 1 }]
 
-// Le moteur masque les créneaux trop proches : on neutralise ce filtre
-// en se plaçant loin dans le passé côté horloge.
+// Le moteur masque les créneaux trop proches : délai minimum à zéro.
 const SANS_DELAI = { minLeadMinutes: 0 }
 
 describe('Calcul des créneaux', () => {
@@ -117,6 +121,14 @@ describe('Calcul des créneaux', () => {
         // 10:00 et 11:00 sont à moins de 2 h → seul rien ne reste
         expect(jour.slots.map(s => s.heure)).toEqual([])
         vi.useRealTimers()
+    })
+
+    it('n’ouvre aucun créneau sur un jour déjà passé', async () => {
+        vi.setSystemTime(new Date('2026-08-04T08:00:00Z'))
+        const db = fakeDb({ rules: OUVERT_9_12 })
+        const [jour] = await computeAvailability(db, { from: LUNDI, days: 1, ...SANS_DELAI })
+        expect(jour.slots).toEqual([])
+        expect(await isSlotBookable(db, LUNDI, '09:00')).toMatchObject({ ok: false })
     })
 
     it('ne casse pas si les tables n’existent pas encore', async () => {
