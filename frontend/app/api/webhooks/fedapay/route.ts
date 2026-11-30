@@ -6,6 +6,26 @@ import { createClient } from '@supabase/supabase-js'
 // d'accès de la clé publique du navigateur.
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
+/**
+ * Relit la transaction chez FedaPay avec la clé secrète. Le corps du webhook
+ * n'est pas signé : seul cet état fait foi, quel que soit le statut annoncé
+ * (avant le 30/11/2026, un faux « declined » faisait échouer une commande).
+ * null = clé absente ; status absent = FedaPay injoignable.
+ */
+async function verifierTransactionFedapay(transactionId: string): Promise<{ status?: string; amount?: number } | null> {
+    const { data } = await supabase.from('settings').select('key, value').in('key', ['fedapay_secret_key', 'fedapay_sandbox'])
+    const r: Record<string, string> = Object.fromEntries((data || []).map(s => [s.key, s.value]))
+    if (!r.fedapay_secret_key) return null
+    const apiBase = r.fedapay_sandbox === 'true' ? 'https://sandbox-api.fedapay.com' : 'https://api.fedapay.com'
+    const res = await fetch(`${apiBase}/v1/transactions/${encodeURIComponent(transactionId)}`, {
+        headers: { 'Authorization': `Bearer ${r.fedapay_secret_key}`, 'Content-Type': 'application/json' },
+    })
+    if (!res.ok) return {}
+    const d = await res.json()
+    const tx = d?.['v1/transaction'] || d?.v1?.transaction || d?.transaction || d
+    return { status: tx?.status || d?.status, amount: tx?.amount }
+}
+
 // FedaPay sends webhook notifications via POST
 export async function POST(request: Request) {
     try {
@@ -25,7 +45,6 @@ export async function POST(request: Request) {
         }
 
         const transactionId = String(eventData?.id || '')
-        const status = eventData?.status // 'approved', 'declined', 'canceled', 'refunded'
         const meta = eventData?.meta || eventData?.custom_metadata || {}
         // Priorité : query param > custom_metadata > meta
         const orderId = orderIdFromUrl || meta?.order_id || meta?.orderId
@@ -58,65 +77,28 @@ export async function POST(request: Request) {
             return NextResponse.json({ ok: true, message: 'Already processed' })
         }
 
-        if (status === 'approved') {
-            // Server-side verification: fetch from FedaPay API
-            const { data: settingsData } = await supabase
-                .from('settings')
-                .select('key, value')
-                .in('key', ['fedapay_secret_key', 'fedapay_sandbox'])
+        const tx = await verifierTransactionFedapay(transactionId)
+        if (!tx) {
+            // Pas de clé secrète → impossible de vérifier → refus par sécurité
+            console.error('[FedaPay Webhook] Clé secrète manquante : vérification impossible')
+            return NextResponse.json({ error: 'Configuration FedaPay manquante' }, { status: 503 })
+        }
+        if (!tx.status) {
+            // FedaPay injoignable : rien n'est modifié, FedaPay relivrera le webhook.
+            return NextResponse.json({ error: 'Vérification FedaPay indisponible' }, { status: 502 })
+        }
+        const status = tx.status // 'approved', 'transferred', 'declined', 'canceled', 'refunded', 'pending'
 
-            const settingsMap: Record<string, string> = {}
-            for (const s of settingsData || []) {
-                settingsMap[s.key] = s.value
-            }
-
-            const secretKey = settingsMap.fedapay_secret_key
-            const isSandbox = settingsMap.fedapay_sandbox === 'true'
-            const apiBase = isSandbox ? 'https://sandbox-api.fedapay.com' : 'https://api.fedapay.com'
-
-            if (secretKey) {
-                const verifyRes = await fetch(`${apiBase}/v1/transactions/${transactionId}`, {
-                    headers: {
-                        'Authorization': `Bearer ${secretKey}`,
-                        'Content-Type': 'application/json',
-                    },
-                })
-
-                const verifyData = await verifyRes.json()
-                const txObject = verifyData?.['v1/transaction'] || verifyData?.v1?.transaction || verifyData?.transaction || verifyData
-                const verifiedStatus = txObject?.status || verifyData?.status
-
-                if (verifiedStatus !== 'approved' && verifiedStatus !== 'transferred') {
-                    await supabase
-                        .from('orders')
-                        .update({ payment_status: 'failed', transaction_id: transactionId })
-                        .eq('id', orderId)
-                        .eq('payment_status', 'pending')
-                    return NextResponse.json({ ok: false, message: 'Vérification FedaPay échouée' })
-                }
-
-                // Vérification du montant : FedaPay retourne le montant en XOF directement (zero-decimal)
-                const txAmount = txObject?.amount
-                if (txAmount !== undefined && txAmount !== null) {
-                    // XOF est zero-decimal : 10 000 XOF = 10 000 (pas de centimes)
-                    const verifiedAmountXof = txAmount
-                    if (verifiedAmountXof < order.amount * 0.99) {
-                        console.error('[FedaPay Webhook] Montant incorrect:', {
-                            verifiedAmountXof,
-                            expectedXof: order.amount,
-                        })
-                        await supabase
-                            .from('orders')
-                            .update({ payment_status: 'failed', transaction_id: transactionId })
-                            .eq('id', orderId)
-                            .eq('payment_status', 'pending')
-                        return NextResponse.json({ ok: false, message: 'Montant FedaPay incorrect' })
-                    }
-                }
-            } else {
-                // Pas de clé secrète → impossible de vérifier → refus par sécurité
-                console.error('[FedaPay Webhook] Clé secrète manquante : vérification impossible')
-                return NextResponse.json({ error: 'Configuration FedaPay manquante' }, { status: 503 })
+        if (status === 'approved' || status === 'transferred') {
+            // Vérification du montant : FedaPay retourne le montant en XOF directement (zero-decimal)
+            if (tx.amount !== undefined && tx.amount !== null && tx.amount < order.amount * 0.99) {
+                console.error('[FedaPay Webhook] Montant incorrect:', { verifiedAmountXof: tx.amount, expectedXof: order.amount })
+                await supabase
+                    .from('orders')
+                    .update({ payment_status: 'failed', transaction_id: transactionId })
+                    .eq('id', orderId)
+                    .eq('payment_status', 'pending')
+                return NextResponse.json({ ok: false, message: 'Montant FedaPay incorrect' })
             }
 
             // Anti-replay : vérifier que ce transactionId n'a pas déjà servi pour une autre commande complétée.
@@ -187,6 +169,11 @@ export async function POST(request: Request) {
                 .eq('id', orderId)
                 .eq('payment_status', 'completed')
             return NextResponse.json({ ok: true, message: 'Remboursement enregistré' })
+        }
+
+        if (status !== 'declined' && status !== 'canceled') {
+            // Transaction encore en attente chez FedaPay : rien à changer.
+            return NextResponse.json({ ok: true, message: 'Transaction en attente' })
         }
 
         // declined / canceled : garde atomique : ne pas écraser une commande déjà complétée

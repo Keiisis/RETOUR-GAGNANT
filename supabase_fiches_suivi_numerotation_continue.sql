@@ -3,8 +3,16 @@
 --  Avant : une séquence Postgres ; une fiche supprimée laissait un trou
 --  (BIBEYRON numérotée RGB-2026-7600002 au lieu de 7600001).
 --  Désormais : numéro = plus grand numéro de l'année + 1, attribué au
---  premier enregistrement. À exécuter une fois dans Supabase → SQL Editor.
+--  premier enregistrement. À exécuter dans Supabase → SQL Editor.
+--  26/11/2026 : LARGITTE numérotée RGB-2026-7600006 après 7600002. La
+--  fonction en base utilisait encore la séquence (remise par
+--  supabase_fiches_suivi_client_recap_myafro.sql, corrigé depuis).
+--  Rejouable : remet la bonne fonction et renumérote sans trou.
 -- ══════════════════════════════════════════════════════════════
+
+-- ─── 0. Diagnostic : true = la fonction en place utilise la séquence ──
+SELECT pg_get_functiondef('public.fiches_suivi_client_numero()'::regprocedure) LIKE '%nextval%'
+       AS utilise_la_sequence;
 
 -- ─── 1. Attribution sans trou ───────────────────────────────
 CREATE OR REPLACE FUNCTION public.fiches_suivi_client_numero()
@@ -29,6 +37,14 @@ BEGIN
     END IF;
     NEW.updated_at := NOW();
     RETURN NEW;
+END $$;
+
+-- Arrêt (rien n'est renuméroté) si la séquence est toujours utilisée.
+DO $$
+BEGIN
+    IF pg_get_functiondef('public.fiches_suivi_client_numero()'::regprocedure) LIKE '%nextval%' THEN
+        RAISE EXCEPTION 'Numérotation : la fonction utilise encore la séquence.';
+    END IF;
 END $$;
 
 -- ─── 2. Renumérotation des fiches existantes, dans l'ordre de création ──

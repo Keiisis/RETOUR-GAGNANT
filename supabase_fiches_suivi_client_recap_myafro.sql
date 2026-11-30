@@ -10,21 +10,10 @@ ALTER TABLE public.fiches_suivi_client
     ADD COLUMN IF NOT EXISTS myafro_recap_numero TEXT,
     ADD COLUMN IF NOT EXISTS myafro_recap_date   DATE;
 
--- ─── 2. Nouveau format des numéros : RGB-2026-7600001, RGB-2026-7600002… ──
-CREATE OR REPLACE FUNCTION public.fiches_suivi_client_numero()
-RETURNS TRIGGER LANGUAGE plpgsql AS $$
-BEGIN
-    IF TG_OP = 'INSERT' THEN
-        IF NEW.numero IS NULL OR NEW.numero = '' THEN
-            NEW.numero := 'RGB-' || to_char(NOW() AT TIME ZONE 'Africa/Porto-Novo', 'YYYY')
-                       || '-76' || lpad(nextval('public.fiches_suivi_client_seq')::text, 5, '0');
-        END IF;
-    ELSE
-        NEW.numero := OLD.numero;  -- un numéro attribué ne change plus
-    END IF;
-    NEW.updated_at := NOW();
-    RETURN NEW;
-END $$;
+-- ─── 2. Format des numéros : RGB-2026-7600001, RGB-2026-7600002… ──
+-- La fonction d'attribution vit dans supabase_fiches_suivi_numerotation_continue.sql.
+-- Elle n'est plus redéfinie ici : rejouer ce script remettait la séquence en
+-- place et laissait des trous (RGB-2026-7600006 après 7600002, le 26/11/2026).
 
 -- ─── 3. Fiches déjà numérotées à l'ancien format (RGB-2026-000001) ──
 -- Aperçu de la conversion :

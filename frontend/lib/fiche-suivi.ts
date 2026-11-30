@@ -305,3 +305,38 @@ export function libelle(champ: keyof typeof OPTIONS, valeur: string | null | und
 export function aujourdhuiCotonou(d = new Date()): string {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Porto-Novo' }).format(d)
 }
+
+// ── Fiches par mois (décision de l'agence, 30/11/2026) ──
+// Le mois d'une fiche est celui de sa date (date_fiche), AAAA-MM. Seul le mois
+// en cours, heure de Cotonou, reçoit de nouvelles fiches : un mois écoulé est
+// clôturé. Ses fiches restent consultables, modifiables et téléchargeables,
+// mais aucune fiche n'y entre ni n'en sort.
+
+export const moisDe = (date: string): string => date.slice(0, 7)
+export const moisEnCours = (d = new Date()): string => moisDe(aujourdhuiCotonou(d))
+export const estMois = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v)
+
+export function decalerMois(mois: string, n: number): string {
+    const [a, m] = mois.split('-').map(Number)
+    return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7)
+}
+
+/** Premier et dernier jour du mois, AAAA-MM-JJ (bornes incluses). */
+export function bornesMois(mois: string): { debut: string; fin: string } {
+    const [a, m] = mois.split('-').map(Number)
+    return { debut: `${mois}-01`, fin: new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10) }
+}
+
+export function libelleMois(mois: string, langue = 'fr'): string {
+    return new Intl.DateTimeFormat(langue, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mois}-01T00:00:00Z`))
+}
+
+/** Raison du refus d'une nouvelle fiche à cette date, ou null si elle est acceptée. */
+export function refusCreation(dateFiche: string, d = new Date()): string | null {
+    const courant = moisEnCours(d)
+    return moisDe(dateFiche) === courant ? null
+        : `Une nouvelle fiche est datée du mois en cours (${libelleMois(courant)}) : les mois écoulés sont clôturés.`
+}
+
+export const refusChangementMois = (moisFiche: string): string =>
+    `La date de cette fiche reste en ${libelleMois(moisFiche)} : une fiche ne change pas de mois.`

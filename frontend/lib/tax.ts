@@ -58,12 +58,14 @@ export interface TaxBreakdown {
  * quelle que soit la devise. À utiliser sur le TOTAL (pas ligne à ligne)
  * pour éviter toute dérive d'arrondi cumulée.
  *
- *   fromHt(100, 'EUR')  ->  { ht: 100, tva: 18, ttc: 118 }
- *   fromHt(100, 'XOF')  ->  { ht: 100, tva: 18, ttc: 118 }
+ *   taux 18 % : fromHt(100, 'EUR')  ->  { ht: 100, tva: 18, ttc: 118 }
+ *   taux 0 %  : fromHt(100, 'EUR')  ->  { ht: 100, tva: 0, ttc: 100 }
+ *
+ * `taux` ne sert qu'aux tests du calcul : le site applique toujours TVA_RATE.
  */
-export function fromHt(htRaw: number, currency?: string | null): TaxBreakdown {
+export function fromHt(htRaw: number, currency?: string | null, taux: number = TVA_RATE): TaxBreakdown {
     const ht = roundMoney(htRaw || 0, currency)
-    const ttc = roundMoney(ht * (1 + TVA_RATE / 100), currency)
+    const ttc = roundMoney(ht * (1 + taux / 100), currency)
     const tva = roundMoney(ttc - ht, currency)
     return { ht, tva, ttc }
 }
