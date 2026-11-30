@@ -6,7 +6,6 @@ import Footer from '@/components/layout/Footer'
 import AudioPlayer from '@/components/layout/AudioPlayer'
 import ChatAssistant from '@/components/chat/ChatAssistant'
 import CookieConsent from '@/components/layout/CookieConsent'
-import WhatsAppButton from '@/components/layout/WhatsAppButton'
 import Breadcrumbs from '@/components/layout/Breadcrumbs'
 import { T } from '@/lib/translation'
 import { CartDrawer } from '@/components/boutique/CartDrawer'
@@ -26,7 +25,7 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
         return <>{children}</>
     }
 
-    // Routes publiques : Header + Footer + AudioPlayer + Chat + WhatsApp + Cookies
+    // Routes publiques : Header + Footer + AudioPlayer + Chat (WhatsApp inclus) + Cookies
     return (
         <>
             {/* A11y : lien d'évitement (visible au focus clavier) */}
@@ -42,7 +41,6 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
                 {children}
             </main>
             <ChatAssistant />
-            <WhatsAppButton />
             <CookieConsent />
             <Footer />
         </>

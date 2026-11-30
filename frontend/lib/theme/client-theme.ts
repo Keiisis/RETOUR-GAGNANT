@@ -19,7 +19,7 @@ export const CLIENT_THEME = {
         depth: "0 10px 30px -10px rgba(0, 0, 0, 0.8)",
     },
     fonts: {
-        heading: "var(--font-poppins), sans-serif",
-        body: "var(--font-inter), sans-serif",
+        heading: "var(--font-geist), sans-serif",
+        body: "var(--font-geist), sans-serif",
     }
 };

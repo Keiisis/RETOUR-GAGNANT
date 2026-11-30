@@ -63,13 +63,14 @@ export default function NewsletterCapture({ compact = false }: { compact?: boole
                         onChange={e => { setEmail(e.target.value); if (status === 'error') setStatus('idle') }}
                         placeholder={t('votre@email.com')}
                         aria-invalid={status === 'error'}
-                        className="w-full bg-white/10 border border-white/15 rounded-xl py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-[#FCD116]/60 focus:ring-1 focus:ring-[#FCD116]/40 transition-colors"
+                        className="w-full bg-white/10 border border-white/15 rounded-xl py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-white/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FCD116] focus:border-[#FCD116]/60 focus:ring-1 focus:ring-[#FCD116]/40 transition-colors"
                     />
                 </div>
                 <button
                     type="submit"
                     disabled={status === 'loading'}
-                    className="shrink-0 inline-flex items-center gap-1.5 px-4 rounded-xl bg-[#008751] hover:bg-[#00a36b] text-white text-sm font-bold transition-colors disabled:opacity-60"
+                    aria-label={t("S'inscrire à la lettre d'information")}
+                    className="shrink-0 inline-flex min-h-11 items-center gap-1.5 px-4 rounded-xl bg-[#008751] hover:bg-[#006e42] text-white text-sm font-bold transition-colors disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FCD116]"
                 >
                     {status === 'loading'
                         ? <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" aria-hidden="true" />

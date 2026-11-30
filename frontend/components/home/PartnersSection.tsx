@@ -29,7 +29,7 @@ function getInitials(name: string) {
 function SponsorCard({ sponsor, index }: { sponsor: Sponsor; index: number }) {
     const [start, end] = BADGE_GRADIENTS[index % BADGE_GRADIENTS.length]
     const card = (
-        <div className="group flex-shrink-0 w-48 flex flex-col items-center gap-3 px-6 py-5 mx-3
+        <div className="group h-full w-full sm:w-48 flex flex-col items-center gap-3 px-4 py-5 sm:px-6
             rounded-2xl bg-white border border-gray-100
             hover:border-[#008751]/40 hover:shadow-[0_12px_40px_rgba(0,135,81,0.12)]
             hover:-translate-y-1 hover:scale-[1.03]
@@ -63,7 +63,7 @@ function SponsorCard({ sponsor, index }: { sponsor: Sponsor; index: number }) {
             <div className="w-8 h-[2px] rounded-full bg-gradient-to-r from-[#008751] to-[#FCD116] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
             {/* Nom */}
-            <p className="text-[11px] font-bold text-gray-400 group-hover:text-[#1a2332] transition-colors text-center leading-tight">
+            <p className="text-[13px] font-bold text-[#4a5751] group-hover:text-[#1a2332] transition-colors text-center leading-tight">
                 {sponsor.name}
             </p>
         </div>
@@ -79,41 +79,6 @@ function SponsorCard({ sponsor, index }: { sponsor: Sponsor; index: number }) {
     return card
 }
 
-function MarqueeRow({
-    sponsors,
-    direction = 'left',
-    className = '',
-}: {
-    sponsors: Sponsor[]
-    direction?: 'left' | 'right'
-    className?: string
-}) {
-    const [paused, setPaused] = useState(false)
-    // 4 copies pour garantir la continuité même sur très grands écrans
-    const track = [...sponsors, ...sponsors, ...sponsors, ...sponsors]
-
-    return (
-        <div
-            className={`overflow-hidden ${className}`}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-        >
-            <div
-                className={direction === 'left' ? 'animate-marquee-left' : 'animate-marquee-right'}
-                style={{
-                    display: 'flex',
-                    width: 'max-content',
-                    alignItems: 'center',
-                    animationPlayState: paused ? 'paused' : 'running',
-                }}
-            >
-                {track.map((s, i) => (
-                    <SponsorCard key={`${s.id}-${i}`} sponsor={s} index={i % sponsors.length} />
-                ))}
-            </div>
-        </div>
-    )
-}
 
 export default function PartnersSection() {
     const { t } = useTranslation();
@@ -127,21 +92,11 @@ export default function PartnersSection() {
             .catch(() => setLoaded(true))
     }, [])
 
-    // Fallback statique pendant le chargement et si la table n'est pas encore créée
-    const fallback: Sponsor[] = [
-        { id: '1', name: 'Gouvernement du Bénin', logo_url: null, website_url: null, sort_order: 0 },
-        { id: '2', name: 'APIEX', logo_url: null, website_url: null, sort_order: 1 },
-        { id: '3', name: 'Chambre de Commerce', logo_url: null, website_url: null, sort_order: 2 },
-        { id: '4', name: 'Ambassade de France', logo_url: null, website_url: null, sort_order: 3 },
-        { id: '5', name: 'Diaspora Connect', logo_url: null, website_url: null, sort_order: 4 },
-    ]
+    // Seuls les partenaires réels (table sponsors) s'affichent : aucune liste
+    // écrite dans le code (audit du 30/11/2026 : partenaires inventés).
+    const items = sponsors
+    if (!loaded || items.length === 0) return null
 
-    const items = loaded && sponsors.length > 0 ? sponsors : fallback
-    if (items.length === 0) return null
-
-    // Deux rangs avec ordre inversé pour le second (effet miroir/parallaxe)
-    const row1 = items
-    const row2 = [...items].reverse()
 
     return (
         <section className="relative py-20 overflow-hidden"
@@ -168,27 +123,18 @@ export default function PartnersSection() {
                     <div className="h-px w-20 bg-gradient-to-l from-transparent to-[#008751]/40 rounded-full" />
                 </div>
 
-                <p className="text-[11px] font-black tracking-[0.35em] text-gray-400 uppercase">
-                    <T>Ils nous font confiance</T>{' '}
-                    <span className="text-[#008751]"><T>&amp;</T></span>{' '}
-                    <T>nous soutiennent</T>
-                </p>
+                <h2 className="font-fraunces text-3xl font-semibold text-[#0d1a12] md:text-4xl">
+                    <T>Nos partenaires</T>
+                </h2>
             </div>
 
-            {/* ── Marquee lanes ── */}
-            <div className="relative z-10">
-                {/* Masques de fondu gauche / droite */}
-                <div className="pointer-events-none absolute left-0 top-0 h-full w-32 z-20"
-                    style={{ background: 'linear-gradient(to right, #f0fdf8, transparent)' }} />
-                <div className="pointer-events-none absolute right-0 top-0 h-full w-32 z-20"
-                    style={{ background: 'linear-gradient(to left, #f0fdf8, transparent)' }} />
-
-                {/* Lane 1 : défile à gauche, 35s */}
-                <MarqueeRow sponsors={row1} direction="left" className="mb-4" />
-
-                {/* Lane 2 : défile à droite, 45s (vitesse différente = effet parallaxe) */}
-                <MarqueeRow sponsors={row2} direction="right" />
-            </div>
+            {/* Grille fixe : chaque partenaire une seule fois (30/11/2026 : le
+                bandeau défilant répétait les logos 8 fois, sans pause). */}
+            <ul className="relative z-10 mx-auto grid max-w-[1100px] grid-cols-2 gap-3 px-5 sm:flex sm:flex-wrap sm:justify-center sm:gap-4">
+                {items.map((s, i) => (
+                    <li key={s.id}><SponsorCard sponsor={s} index={i} /></li>
+                ))}
+            </ul>
 
             {/* ── CTA ── */}
             <div className="relative z-10 mt-14 text-center">
@@ -200,7 +146,7 @@ export default function PartnersSection() {
                         hover:shadow-[0_8px_28px_rgba(0,135,81,0.25)]
                         transition-all duration-300"
                 >
-                    <T>Découvrir nos partenaires privilégiés</T>
+                    <T>Voir tous les partenaires</T>
                     <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
                     <ExternalLink size={11} className="opacity-40 group-hover:opacity-80" />
                 </Link>

@@ -11,7 +11,9 @@ export function pageMeta(title: string, description: string, path: string, image
     const url = SITE.base + path
     const img = image || SITE.ogImage
     return {
-        title,
+        // Titre déjà suffixé « | Retour Gagnant » : absolu, sinon le modèle du
+        // layout ajoutait « | Retour Gagnant Bénin » une seconde fois.
+        title: /Retour Gagnant/.test(title) ? { absolute: title } : title,
         description,
         alternates: { canonical: path },
         openGraph: {

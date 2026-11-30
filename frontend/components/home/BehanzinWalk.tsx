@@ -284,12 +284,21 @@ function Rig({ progressRef, reduce }: { progressRef: MutableRefObject<number>; r
     return null;
 }
 
+/** Monté seulement quand les modèles sont chargés (sortie du Suspense). */
+function Pret({ onReady }: { onReady?: () => void }) {
+    useEffect(() => { onReady?.(); }, [onReady]);
+    return null;
+}
+
 export default function BehanzinWalk({
     progressRef,
     className = "",
+    onReady,
 }: {
     progressRef: MutableRefObject<number>;
     className?: string;
+    /** Appelé quand le roi et les Amazones sont affichés. */
+    onReady?: () => void;
 }) {
     const reduce = useReducedMotion() ?? false;
     return (
@@ -320,6 +329,7 @@ export default function BehanzinWalk({
                     color="#2a2018"
                 />
                 <Rig progressRef={progressRef} reduce={reduce} />
+                <Pret onReady={onReady} />
             </Suspense>
         </Canvas>
     );

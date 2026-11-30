@@ -9,7 +9,13 @@ import "./globals.css";
    téléchargés depuis Google Fonts le 30/09/2026). Avant : next/font/google
    les récupérait à CHAQUE build ; le 30/09, une réponse anormale de Google a
    fait échouer le déploiement (« Cannot read properties of null »). Le build
-   ne dépend plus d'aucun service externe. Mêmes variables CSS qu'avant. */
+   ne dépend plus d'aucun service externe. Mêmes variables CSS qu'avant.
+
+   30/11/2026 (audit : 7 polices) : le site n'utilise plus que Geist et
+   Fraunces (+ Geist Mono pour les chiffres). Poppins, Inter, Montserrat et
+   Playfair restent déclarées pour les supports imprimés (cartes de visite,
+   roll-up, brochure) mais ne sont plus préchargées : elles ne se
+   téléchargent que sur les pages qui les affichent. */
 const poppins = localFont({
   src: [
     { path: "./fonts/poppins-normal-300.woff2", weight: "300", style: "normal" },
@@ -21,6 +27,7 @@ const poppins = localFont({
   ],
   variable: "--font-poppins",
   display: "swap",
+  preload: false,
 });
 
 const inter = localFont({
@@ -28,6 +35,7 @@ const inter = localFont({
   weight: "300 600",
   variable: "--font-inter",
   display: "swap",
+  preload: false,
 });
 
 const montserrat = localFont({
@@ -35,6 +43,7 @@ const montserrat = localFont({
   weight: "400 900",
   variable: "--font-montserrat",
   display: "swap",
+  preload: false,
 });
 
 // Serif éditorial premium : grands titres (pages vitrines : nationalité…).
@@ -43,6 +52,7 @@ const playfair = localFont({
   weight: "400 800",
   variable: "--font-playfair",
   display: "swap",
+  preload: false,
 });
 
 // Refonte accueil (Phase 1) : titres cinétiques Fraunces (serif variable
@@ -79,9 +89,8 @@ export const metadata: Metadata = {
   creator: "Retour Gagnant Bénin",
   publisher: "Retour Gagnant Bénin",
   metadataBase: new URL("https://www.retourgagnantbenin.bj"),
-  alternates: {
-    canonical: "/",
-  },
+  // Pas de canonical ici : il était hérité par les pages sans pageMeta
+  // (mentions légales, CGV, boutique), qui se déclaraient copies de l'accueil.
   openGraph: {
     type: "website",
     locale: "fr_FR",

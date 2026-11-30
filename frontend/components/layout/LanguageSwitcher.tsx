@@ -37,13 +37,13 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         <div className={cn("relative z-50", className)} ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full px-3 py-1.5 xl:px-4 xl:py-2 transition-colors duration-300"
+                className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full h-11 px-3 xl:px-4 transition-colors duration-300"
                 aria-label={t("Changer de langue")}
             >
                 <div className="flex items-center gap-1.5 md:gap-2">
                     <Globe size={14} className="text-white/70 hidden sm:block" />
                     <span className="text-sm xl:text-base leading-none translate-y-[1px]">{currentLang.flag}</span>
-                    <span className="text-[10px] xl:text-xs font-bold text-white uppercase tracking-wider hidden lg:block">
+                    <span className="text-xs font-bold text-white uppercase tracking-wider hidden lg:block">
                         {currentLang.code}
                     </span>
                 </div>
@@ -83,7 +83,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                                         )}>
                                             {l.nativeLabel}
                                         </span>
-                                        <span className="text-[10px] text-white/40 uppercase tracking-widest">
+                                        <span className="text-xs text-white/60 uppercase tracking-widest">
                                             {l.code}
                                         </span>
                                     </div>

@@ -17,10 +17,10 @@ interface Step {
 }
 
 const fallbackSteps: Step[] = [
-    { id: 1, title: "Prise de contact", description: "Échange initial pour comprendre votre projet de retour.", icon_type: "cowrie", order: 1 },
-    { id: 2, title: "Planification", description: "Stratégie sur-mesure et feuille de route claire.", icon_type: "recade", order: 2 },
+    { id: 1, title: "Prise de contact", description: "Appel gratuit de 15 minutes pour comprendre votre projet.", icon_type: "cowrie", order: 1 },
+    { id: 2, title: "Planification", description: "Nous fixons avec vous les étapes et les documents à réunir.", icon_type: "recade", order: 2 },
     { id: 3, title: "Mise en œuvre", description: "Lancement des procédures administratives et logistiques.", icon_type: "drum", order: 3 },
-    { id: 4, title: "Installation", description: "Accueil à Cotonou et remise des clés et documents.", icon_type: "tata", order: 4 },
+    { id: 4, title: "Installation", description: "Accueil à Cotonou et remise de vos documents.", icon_type: "tata", order: 4 },
 ];
 
 const SPAN = 0.82;
@@ -114,7 +114,7 @@ export default function ProcessSteps() {
     }, []);
 
     return (
-        <section className="relative overflow-hidden bg-[#FBFAF7] py-20 md:py-28">
+        <section className="relative overflow-hidden bg-white py-20 md:py-28">
             {/* fond mesh clair + halos */}
             <div aria-hidden className="pointer-events-none absolute inset-0">
                 <div className="absolute left-[6%] top-8 h-80 w-80 rounded-full bg-[#008751]/[0.06] blur-[120px]" />
@@ -125,10 +125,10 @@ export default function ProcessSteps() {
             <div ref={ref} className="relative mx-auto max-w-[1400px] px-5 md:px-8">
                 <div className="mb-16 max-w-2xl">
                     <h2 className="font-fraunces text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-[#0d1a12] md:text-5xl">
-                        <T>Un parcours en quatre temps.</T>
+                        <T>Comment se déroule votre accompagnement</T>
                     </h2>
                     <p className="mt-4 font-geist text-lg leading-relaxed text-[#4a5751]">
-                        <T>De la première conversation à la remise des clés, vous savez toujours où vous en êtes.</T>
+                        <T>Du premier appel à la remise de vos documents, vous savez où en est votre dossier.</T>
                     </p>
                 </div>
 

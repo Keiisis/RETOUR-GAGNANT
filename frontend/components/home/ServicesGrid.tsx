@@ -82,7 +82,7 @@ export default function ServicesGrid({ featuredSlug = 'nationalite-vip', limit }
                         return {
                             id: it.id as string | number,
                             title: it.title as string,
-                            description: (it.description as string) || 'Découvrez ce service',
+                            description: (it.description as string) || '',
                             slug,
                             imageUrl: (it.image_url as string) || IMG_BY_SLUG[slug] || '',
                         }
@@ -171,7 +171,7 @@ export default function ServicesGrid({ featuredSlug = 'nationalite-vip', limit }
                         {/* CTA : lien souligné animé (anti-slop, pas de gros bouton) */}
                         <span className="mt-6 inline-flex items-center gap-1.5 font-geist text-[14px] font-semibold text-[#008751]">
                             <span className="bg-gradient-to-r from-[#008751] to-[#008751] bg-[length:0%_2px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-500 group-hover:bg-[length:100%_2px]">
-                                <T>En savoir plus</T>
+                                <T>Voir ce service</T>
                             </span>
                             <ArrowUpRight size={15} weight="bold" className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                         </span>

@@ -5,39 +5,42 @@ import HeroSection from "@/components/home/HeroSection";
 import ServicesGrid from "@/components/home/ServicesGrid";
 import AboutUsSection from "@/components/home/AboutUsSection";
 import ProcessSteps from "@/components/home/ProcessSteps";
-import BehanzinHeritage from "@/components/home/BehanzinHeritage";
+import BehanzinApercu from "@/components/home/BehanzinApercu";
 import HeritageCarousel from "@/components/home/HeritageCarousel";
 import ImmersiveGallery from "@/components/home/ImmersiveGallery";
 import TestimonialsCarousel from "@/components/home/TestimonialsCarousel";
 import PartnersSection from "@/components/home/PartnersSection";
 import FinalCta from "@/components/home/FinalCta";
+import type { Metadata } from "next";
 import { T } from "@/lib/translation";
 
-// Grain papier léger (texture anti-flat) : fixe, non interactif.
-const GRAIN =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E";
+export const metadata: Metadata = {
+  description:
+    "Nationalité béninoise, logement, création d'entreprise, investissement : Retour Gagnant Bénin accompagne la diaspora dans son retour au Bénin.",
+  alternates: { canonical: "/" },
+};
 
 export default function Home() {
   return (
-    <div className="relative bg-[#FBFAF7]">
+    <div className="relative bg-white">
       <SmoothScroll />
 
       {/* Hero : asymétrique éditorial */}
       <HeroSection />
 
       {/* Services : bento asymétrique */}
-      <section className="bg-[#FBFAF7] py-20 md:py-28">
+      <section className="bg-white py-20 md:py-28">
         <div className="mx-auto max-w-[1400px] px-5 md:px-8">
           <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <h2 className="font-fraunces text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-[#0d1a12] md:text-5xl">
-                <T>Tout votre retour</T>, <span className="italic text-[#008751]"><T>un seul partenaire.</T></span>
+                <T>Nos services au Bénin :</T> <span className="text-[#008751]"><T>nationalité, logement, entreprise</T></span>
               </h2>
               <p className="mt-4 max-w-xl font-geist text-lg leading-relaxed text-[#4a5751]">
-                <T>De l&apos;administratif à l&apos;investissement, chaque étape est prise en charge par une équipe qui connaît le terrain.</T>
+                <T>Une seule équipe suit votre dossier, que vous demandiez la nationalité, achetiez un terrain ou créiez votre société.</T>
               </p>
             </div>
-            <Link href="/services" className="group inline-flex shrink-0 items-center gap-2 font-geist text-[15px] font-semibold text-[#0d1a12] underline decoration-[#FCD116] decoration-2 underline-offset-[6px] transition-colors hover:text-[#008751]">
+            <Link href="/services" className="group inline-flex min-h-11 shrink-0 items-center gap-2 font-geist text-base font-semibold text-[#0d1a12] underline decoration-[#FCD116] decoration-2 underline-offset-[6px] transition-colors hover:text-[#008751]">
               <T>Voir tous les services</T>
               <ArrowRight size={15} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
             </Link>
@@ -52,8 +55,8 @@ export default function Home() {
       {/* Notre démarche : timeline verticale */}
       <ProcessSteps />
 
-      {/* L'Héritage : ouverture cinématique : Le Roi Béhanzin marche (3D) */}
-      <BehanzinHeritage />
+      {/* L'Héritage : aperçu ; récit 3D complet sur /patrimoine/behanzin */}
+      <BehanzinApercu />
 
       {/* Patrimoine : galerie défilante */}
       <HeritageCarousel />
@@ -69,13 +72,6 @@ export default function Home() {
 
       {/* CTA final : RDV + newsletter */}
       <FinalCta />
-
-      {/* Grain papier */}
-      <div
-        aria-hidden
-        className="pointer-events-none fixed inset-0 z-[60] opacity-[0.035] mix-blend-multiply"
-        style={{ backgroundImage: `url("${GRAIN}")`, backgroundSize: "180px 180px" }}
-      />
     </div>
   );
 }

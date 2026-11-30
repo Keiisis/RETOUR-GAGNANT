@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { FacebookLogo, InstagramLogo, LinkedinLogo, XLogo, Envelope, Phone, MapPin } from "@phosphor-icons/react";
+import { FacebookLogo, InstagramLogo, LinkedinLogo, XLogo, Envelope, Phone, MapPin, WhatsappLogo } from "@phosphor-icons/react";
 import { COMPANY_INFO } from "@/lib/constants/company-info";
 import { useTranslation, T } from "@/lib/translation";
 import NewsletterCapture from "@/components/shared/NewsletterCapture";
@@ -11,10 +11,10 @@ const MOTIF = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' widt
 export default function Footer() {
     const { t } = useTranslation();
     return (
-        <footer className="bg-[#0f141e] text-white pt-20 pb-10 relative overflow-hidden">
-            {/* Décor : motif traditionnel + halo + filigrane */}
+        // pb-28 sur mobile : les liens légaux restent au-dessus des boutons WhatsApp et chat.
+        <footer className="bg-[#0f141e] text-white pt-20 pb-28 md:pb-10 relative overflow-hidden">
+            {/* Décor : motif traditionnel + filigrane */}
             <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.045]" style={{ backgroundImage: `url("${MOTIF}")`, backgroundSize: "52px 52px" }} />
-            <div aria-hidden className="pointer-events-none absolute -left-24 top-6 h-80 w-80 rounded-full bg-[#008751]/15 blur-[130px]" />
             <div aria-hidden className="pointer-events-none absolute right-4 -bottom-8 select-none font-fraunces text-[20vw] font-semibold leading-none text-white/[0.02] md:text-[15vw]">Bénin</div>
             {/* Filet tricolore (segmenté, pas de dégradé) */}
             <div className="absolute top-0 left-0 flex h-1 w-full">
@@ -46,17 +46,18 @@ export default function Footer() {
                             </div>
                         </Link>
                         <p className="text-gray-400 leading-relaxed text-sm">
-                            <T>Votre partenaire de confiance pour un retour réussi et des investissements sécurisés au Bénin. Tradition, Modernité, Et Excellence.</T>
+                            <T>Retour Gagnant Bénin accompagne la diaspora pour la nationalité béninoise, le logement, la création d&apos;entreprise et les séjours au Bénin.</T>
                         </p>
                         <div className="pt-1"><NewsletterCapture /></div>
-                        <div className="flex gap-4">
+                        {/* Seuls les réseaux renseignés (adresse réelle) s'affichent : plus de lien « # ». */}
+                        <div className="flex gap-3">
                             {[
                                 { Icon: FacebookLogo, label: 'Facebook', href: COMPANY_INFO.socials.facebook },
                                 { Icon: InstagramLogo, label: 'Instagram', href: COMPANY_INFO.socials.instagram },
                                 { Icon: LinkedinLogo, label: 'LinkedIn', href: COMPANY_INFO.socials.linkedin },
                                 { Icon: XLogo, label: 'X (Twitter)', href: COMPANY_INFO.socials.twitter },
-                            ].map(({ Icon, label, href }) => (
-                                <a key={label} href={href} aria-label={label} className="w-10 h-10 rounded-full bg-[#1a2332] flex items-center justify-center hover:bg-[#FCD116] hover:text-[#1a2332] hover:-translate-y-1 hover:shadow-[0_12px_26px_-8px_rgba(252,209,22,0.55)] transition-all duration-300 border border-white/5 group">
+                            ].filter(({ href }) => /^https?:\/\//.test(href)).map(({ Icon, label, href }) => (
+                                <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="w-12 h-12 rounded-full bg-[#1a2332] flex items-center justify-center hover:bg-[#FCD116] hover:text-[#1a2332] hover:-translate-y-1 hover:shadow-[0_12px_26px_-8px_rgba(252,209,22,0.55)] transition-all duration-300 border border-white/5 group">
                                     <Icon size={18} className="group-hover:scale-110 transition-transform" />
                                 </a>
                             ))}
@@ -65,18 +66,20 @@ export default function Footer() {
 
                     {/* Quick Links */}
                     <div>
-                        <h4 className="text-xl font-semibold font-fraunces mb-6 text-[#FCD116]"><T>Navigation</T></h4>
+                        <h2 className="text-xl font-semibold font-fraunces mb-6 text-[#FCD116]"><T>Navigation</T></h2>
                         <ul className="space-y-4 text-gray-300">
                             {[
-                                { name: 'Accueil', href: '/' },
-                                { name: 'Notre Histoire', href: '/notre-histoire' },
-                                { name: 'Nos Services', href: '/services' },
-                                { name: 'A Propos', href: '/a-propos' },
+                                { name: 'Nos services', href: '/services' },
+                                { name: 'Notre histoire', href: '/notre-histoire' },
+                                { name: 'À propos', href: '/a-propos' },
+                                { name: 'Blog', href: '/blog' },
+                                { name: 'Événements', href: '/evenements' },
+                                { name: 'Boutique', href: '/boutique' },
                                 { name: 'Contact', href: '/contact' },
                                 { name: 'Rendez-vous', href: '/rendez-vous' }
                             ].map((item) => (
                                 <li key={item.name}>
-                                    <Link prefetch={false} href={item.href} className="hover:text-[#FCD116] transition-all duration-300 hover:translate-x-1 flex items-center gap-2 group">
+                                    <Link prefetch={false} href={item.href} className="py-2 hover:text-[#FCD116] transition-colors duration-200 flex items-center gap-2 group">
                                         <span className="w-1.5 h-1.5 rounded-full bg-[#FCD116] opacity-0 group-hover:opacity-100 transition-opacity" />
                                         {t(item.name)}
                                     </Link>
@@ -87,7 +90,7 @@ export default function Footer() {
 
                     {/* Services */}
                     <div>
-                        <h4 className="text-xl font-semibold font-fraunces mb-6 text-[#FCD116]"><T>Services Clés</T></h4>
+                        <h2 className="text-xl font-semibold font-fraunces mb-6 text-[#FCD116]"><T>Nos services</T></h2>
                         <ul className="space-y-4 text-gray-300">
                             {[
                                 { name: 'Nationalité béninoise', href: '/services/nationalite-beninoise' },
@@ -97,7 +100,7 @@ export default function Footer() {
                                 { name: 'Suivi de Chantier', href: '/services/construction' }
                             ].map((item) => (
                                 <li key={item.name}>
-                                    <Link prefetch={false} href={item.href} className="hover:text-[#FCD116] transition-all duration-300 hover:translate-x-1 flex items-center gap-2 group">
+                                    <Link prefetch={false} href={item.href} className="py-2 hover:text-[#FCD116] transition-colors duration-200 flex items-center gap-2 group">
                                         <span className="w-1.5 h-1.5 rounded-full bg-[#008751] opacity-0 group-hover:opacity-100 transition-opacity" />
                                         {t(item.name)}
                                     </Link>
@@ -108,7 +111,7 @@ export default function Footer() {
 
                     {/* Contact */}
                     <div>
-                        <h4 className="text-xl font-semibold font-fraunces mb-6 text-[#FCD116]"><T>Contact</T></h4>
+                        <h2 className="text-xl font-semibold font-fraunces mb-6 text-[#FCD116]"><T>Contact</T></h2>
 
                         <ul className="space-y-6 text-gray-300">
                             <li className="flex gap-4 items-start">
@@ -117,18 +120,24 @@ export default function Footer() {
                             </li>
                             <li className="flex gap-4 items-start">
                                 <Phone className="text-[#008751] shrink-0 mt-0.5" size={20} />
+                                {/* Le numéro appelle (tel:) ; l'icône ouvre WhatsApp. */}
                                 <div className="flex flex-col gap-1">
-                                    <a href={COMPANY_INFO.whatsappLink} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-                                        {COMPANY_INFO.phoneDisplay}
-                                    </a>
-                                    <a href={COMPANY_INFO.whatsapp2Link} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-                                        {COMPANY_INFO.phone2Display}
-                                    </a>
+                                    {[
+                                        { affiche: COMPANY_INFO.phoneDisplay, appel: COMPANY_INFO.phoneDial, wa: COMPANY_INFO.whatsappLink },
+                                        { affiche: COMPANY_INFO.phone2Display, appel: COMPANY_INFO.phone2Dial, wa: COMPANY_INFO.whatsapp2Link },
+                                    ].map(n => (
+                                        <div key={n.appel} className="flex items-center gap-2">
+                                            <a href={`tel:${n.appel}`} className="py-1.5 hover:text-white transition-colors">{n.affiche}</a>
+                                            <a href={n.wa} target="_blank" rel="noopener noreferrer" aria-label={`${t('WhatsApp')} ${n.affiche}`} className="flex h-10 w-10 items-center justify-center rounded-full text-[#25D366] hover:bg-white/5">
+                                                <WhatsappLogo size={20} />
+                                            </a>
+                                        </div>
+                                    ))}
                                 </div>
                             </li>
                             <li className="flex gap-4 items-center">
                                 <Envelope className="text-[#008751] shrink-0" size={20} />
-                                <a href={`mailto:${COMPANY_INFO.email}`} className="hover:text-white transition-colors">
+                                <a href={`mailto:${COMPANY_INFO.email}`} className="inline-block py-2 hover:text-white transition-colors">
                                     {COMPANY_INFO.email}
                                 </a>
                             </li>
@@ -136,13 +145,13 @@ export default function Footer() {
                     </div>
                 </div>
 
-                <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-gray-500">
+                <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-gray-400">
                     <p>© {new Date().getFullYear()} Retour Gagnant Bénin. <T>Tous droits réservés.</T></p>
-                    <div className="flex gap-6 mt-4 md:mt-0">
-                        <Link prefetch={false} href="/mentions-legales" className="hover:text-white transition-colors"><T>Mentions Légales</T></Link>
-                        <Link prefetch={false} href="/confidentialite" className="hover:text-white transition-colors"><T>Confidentialité</T></Link>
-                        <Link prefetch={false} href="/conditions-generales" className="hover:text-white transition-colors"><T>CGV</T></Link>
-                        <Link prefetch={false} href="/faq" className="hover:text-white transition-colors"><T>FAQ</T></Link>
+                    <div className="flex flex-wrap justify-center gap-x-6 mt-4 md:mt-0">
+                        <Link prefetch={false} href="/mentions-legales" className="py-3 px-1 hover:text-white transition-colors"><T>Mentions légales</T></Link>
+                        <Link prefetch={false} href="/confidentialite" className="py-3 px-1 hover:text-white transition-colors"><T>Confidentialité</T></Link>
+                        <Link prefetch={false} href="/conditions-generales" className="py-3 px-1 hover:text-white transition-colors"><T>CGV</T></Link>
+                        <Link prefetch={false} href="/faq" className="py-3 px-1 hover:text-white transition-colors"><T>FAQ</T></Link>
                     </div>
                 </div>
             </div>

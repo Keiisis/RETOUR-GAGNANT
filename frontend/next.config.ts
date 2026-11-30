@@ -8,8 +8,31 @@ const withPWA = withPWAInit({
   aggressiveFrontEndNavCaching: false,
   reloadOnOnline: true,
   disable: process.env.NODE_ENV === 'development',
+  // Précache limité au code public (audit du 30/11/2026) : avant, chaque
+  // nouveau visiteur téléchargeait en arrière-plan tout public/ (environ 970
+  // fichiers, 61 Mo : modèles 3D, vidéos, images, tableur) et les morceaux
+  // JS de l'admin et des agents. Ces fichiers restent mis en cache à la visite.
+  publicExcludes: [
+    '!noprecache/**/*',
+    '!assets/**/*',
+    '!images/**/*',
+    '!models/**/*',
+    '!videos/**/*',
+    '!audio/**/*',
+    '!vendor/**/*',
+    '!logo_backup.jpg',
+    '!email_confirm_template.html',
+  ],
   workboxOptions: {
     disableDevLogs: true,
+    // Valeurs par défaut de next-pwa (remplacées dès qu'on fournit la liste)
+    // + espaces admin, agent, client et portail.
+    exclude: [
+      /\/_next\/static\/.*(?<!\.p)\.woff2/,
+      /\.map$/,
+      /^manifest.*\.js$/,
+      /static\/chunks\/app\/(admin|agent|client|portail)\//,
+    ],
   },
 })
 

@@ -22,6 +22,7 @@ const ROUTE_LABELS: Record<string, string> = {
     'suivi-dossier': 'Suivi Dossier',
     'partenaires': 'Partenaires',
     'patrimoine': 'Patrimoine',
+    'behanzin': 'Le roi Béhanzin',
     'mon-compte': 'Mon Compte',
     'devenir-partenaire': 'Devenir Partenaire',
     'merci': 'Merci',

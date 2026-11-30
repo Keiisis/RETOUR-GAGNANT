@@ -3,7 +3,8 @@
 import { useTranslation, T } from '@/lib/translation';
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChatCircle as MessageCircle, X, PaperPlaneTilt as Send, Robot as Bot, Headphones, CircleNotch as Loader2, CheckCircle, ArrowLeft, Microphone as Mic, MicrophoneSlash as MicOff } from '@phosphor-icons/react';
+import { ChatCircle as MessageCircle, X, PaperPlaneTilt as Send, Robot as Bot, Headphones, CircleNotch as Loader2, CheckCircle, ArrowLeft, Microphone as Mic, MicrophoneSlash as MicOff, WhatsappLogo } from '@phosphor-icons/react';
+import { COMPANY_INFO } from '@/lib/constants/company-info';
 import { visibleInterval } from "@/lib/visible-interval";
 
 interface Message {
@@ -349,6 +350,8 @@ export default function ChatAssistant() {
                 animate={!isOpen ? { scale: [1, 1.05, 1], boxShadow: ["0 8px 30px rgba(0,135,81,0.4)", "0 8px 40px rgba(0,135,81,0.6)", "0 8px 30px rgba(0,135,81,0.4)"] } : {}}
                 transition={{ repeat: Infinity, duration: 2.5 }}
                 title={isOpen ? t("Fermer") : t("Ouvrir l'assistant")}
+                aria-label={isOpen ? t("Fermer l'assistant") : t("Ouvrir l'assistant ou WhatsApp")}
+                aria-expanded={isOpen}
             >
                 {isOpen ? <X size={26} /> : <MessageCircle size={26} />}
             </motion.button>
@@ -385,6 +388,27 @@ export default function ChatAssistant() {
                                     <ArrowLeft size={18} />
                                 </button>
                             )}
+                        </div>
+
+                        {/* WhatsApp dans la bulle (30/11/2026) : un seul bouton flottant
+                            au lieu de deux, les deux numéros restent à un geste. */}
+                        <div className="flex items-center gap-2 border-b border-black/5 bg-white px-4 py-2.5">
+                            <WhatsappLogo size={20} weight="fill" className="shrink-0 text-[#25D366]" aria-hidden />
+                            <span className="text-sm font-semibold text-[#1a2332]"><T>WhatsApp</T></span>
+                            <div className="ml-auto flex gap-2">
+                                {[COMPANY_INFO.whatsappLink, COMPANY_INFO.whatsapp2Link].map((lien, i) => (
+                                    <a
+                                        key={lien}
+                                        href={lien}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`${t('Écrire sur WhatsApp au')} ${i ? COMPANY_INFO.phone2Display : COMPANY_INFO.phoneDisplay}`}
+                                        className="inline-flex min-h-11 items-center rounded-full bg-[#25D366]/10 px-3 text-[13px] font-semibold text-[#0f6b34] transition-colors hover:bg-[#25D366]/20"
+                                    >
+                                        {(i ? COMPANY_INFO.phone2Display : COMPANY_INFO.phoneDisplay).replace('+229 ', '')}
+                                    </a>
+                                ))}
+                            </div>
                         </div>
 
                         {mode === "ai" && (
