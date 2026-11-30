@@ -7,23 +7,29 @@
 // Les fiches des inscrits sont créées par la base à l'inscription ;
 // l'agent peut aussi en ouvrir une à la main. Aucune fiche ne se supprime.
 // Les suggestions ne sont jamais appliquées sans un clic.
+// Liste par mois : le mois en cours s'affiche d'abord ; un mois écoulé est
+// clôturé (aucune nouvelle fiche) et se télécharge en un seul PDF.
 // ══════════════════════════════════════════════════════════════
 import { useCallback, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
     ClipboardText, MagnifyingGlass as Search, Plus, DownloadSimple, FloppyDisk as Save, Trash,
     CaretLeft, CaretRight, ArrowClockwise as RefreshCw, Lightbulb, CircleNotch as Loader2, FileText, X,
-    CheckCircle as CheckCircle2, WarningCircle as AlertCircle,
+    CheckCircle as CheckCircle2, WarningCircle as AlertCircle, LockSimple,
 } from '@phosphor-icons/react'
 import { useTranslation } from '@/lib/translation'
 import { cn } from '@/lib/utils'
 import {
-    LIMITES, OPTIONS, aujourdhuiCotonou, avancement, casesCochees, ligneRecap, lireLigneRecap, suggestions,
+    LIMITES, OPTIONS, aujourdhuiCotonou, avancement, bornesMois, casesCochees, decalerMois, libelleMois, ligneRecap,
+    lireLigneRecap, moisDe, moisEnCours, suggestions,
     type FicheSuivi, type PieceReclamee,
 } from '@/lib/fiche-suivi'
 
 type Toast = { type: 'success' | 'error'; message: string }
 type ChampChoix = Exclude<keyof typeof OPTIONS, 'canaux'>
+type Liste = { fiches: FicheSuivi[]; total: number; parPage: number; moisEnCours: string; premierMois: string | null }
+
+const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 const API = '/api/agent/fiches-suivi'
 const champ = 'w-full bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-[#008751]/60'
@@ -34,43 +40,47 @@ async function lire<T>(res: Response): Promise<T> {
     return corps as T
 }
 
-// Télécharge la fiche en PDF, sans boîte d'impression : la page d'impression
-// (mêmes pages A4) est mise en page dans un cadre caché, puis chaque page est
-// photographiée et posée sur une page A4 du PDF.
-async function telechargerPdf(url: string, nomFichier: string) {
-    const res = await fetch(url, { cache: 'no-store' })
-    if (!res.ok) throw new Error((await res.text()) || `Erreur ${res.status}`)
-    const cadre = document.createElement('iframe')
-    cadre.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0'
-    cadre.srcdoc = await res.text()
-    document.body.appendChild(cadre)
-    try {
-        const doc = await new Promise<Document>((ok, ko) => {
-            const debut = Date.now()
-            const attendre = () => {
-                const d = cadre.contentDocument
-                if (d?.documentElement.hasAttribute('data-pages')) ok(d)
-                else if (Date.now() - debut > 15000) ko(new Error('Mise en page de la fiche trop longue'))
-                else setTimeout(attendre, 100)
-            }
-            attendre()
-        })
-        cadre.style.height = `${doc.documentElement.scrollHeight}px`
-        const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')])
-        const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
-        const pages = Array.from(doc.querySelectorAll<HTMLElement>('.page'))
-        for (let i = 0; i < pages.length; i++) {
-            const toile = await html2canvas(pages[i], {
-                scale: 2, backgroundColor: '#ffffff', logging: false,
-                onclone: (_d, el) => { el.style.boxShadow = 'none'; el.style.margin = '0' },
+// Télécharge une ou plusieurs fiches en un seul PDF, sans boîte d'impression :
+// chaque page d'impression (mêmes pages A4) est mise en page dans un cadre
+// caché, puis chaque page est photographiée et posée sur une page A4 du PDF.
+async function telechargerPdf(urls: string[], nomFichier: string, avance?: (faites: number) => void) {
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')])
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
+    let premierePage = true
+    for (let n = 0; n < urls.length; n++) {
+        const res = await fetch(urls[n], { cache: 'no-store' })
+        if (!res.ok) throw new Error((await res.text()) || `Erreur ${res.status}`)
+        const cadre = document.createElement('iframe')
+        cadre.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:1200px;border:0'
+        cadre.srcdoc = await res.text()
+        document.body.appendChild(cadre)
+        try {
+            const doc = await new Promise<Document>((ok, ko) => {
+                const debut = Date.now()
+                const attendre = () => {
+                    const d = cadre.contentDocument
+                    if (d?.documentElement.hasAttribute('data-pages')) ok(d)
+                    else if (Date.now() - debut > 15000) ko(new Error('Mise en page de la fiche trop longue'))
+                    else setTimeout(attendre, 100)
+                }
+                attendre()
             })
-            if (i) pdf.addPage()
-            pdf.addImage(toile.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297)
+            cadre.style.height = `${doc.documentElement.scrollHeight}px`
+            for (const page of Array.from(doc.querySelectorAll<HTMLElement>('.page'))) {
+                const toile = await html2canvas(page, {
+                    scale: 2, backgroundColor: '#ffffff', logging: false,
+                    onclone: (_d, el) => { el.style.boxShadow = 'none'; el.style.margin = '0' },
+                })
+                if (!premierePage) pdf.addPage()
+                premierePage = false
+                pdf.addImage(toile.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297)
+            }
+        } finally {
+            cadre.remove()
         }
-        pdf.save(nomFichier)
-    } finally {
-        cadre.remove()
+        avance?.(n + 1)
     }
+    pdf.save(nomFichier)
 }
 
 function nouvelleFiche(): FicheSuivi {
@@ -85,19 +95,33 @@ function nouvelleFiche(): FicheSuivi {
 }
 
 export default function FichesSuiviClient() {
-    const { t } = useTranslation()
+    const { t, lang } = useTranslation()
     const [fiches, setFiches] = useState<FicheSuivi[]>([])
     const [total, setTotal] = useState(0)
     const [parPage, setParPage] = useState(50)
     const [page, setPage] = useState(0)
     const [recherche, setRecherche] = useState('')
     const [q, setQ] = useState('')
+    const [mois, setMois] = useState(() => moisEnCours())
+    const [moisCourant, setMoisCourant] = useState(() => moisEnCours())
+    const [premierMois, setPremierMois] = useState<string | null>(null)
     const [chargement, setChargement] = useState(true)
     const [fiche, setFiche] = useState<FicheSuivi | null>(null)
+    // Mois de la fiche ouverte : sa date n'en sort pas.
+    const [moisFiche, setMoisFiche] = useState(mois)
     const [modifie, setModifie] = useState(false)
     const [occupe, setOccupe] = useState(false)
     const [pdfEnCours, setPdfEnCours] = useState(false)
+    const [progression, setProgression] = useState<string | null>(null)
     const [toast, setToast] = useState<Toast | null>(null)
+
+    const nomMois = (m: string) => majuscule(libelleMois(m, ['en', 'es', 'pt'].includes(lang) ? lang : 'fr'))
+    const cloture = mois < moisCourant
+    // Du mois en cours au mois de la plus ancienne fiche.
+    const listeMois = [moisCourant]
+    while (premierMois && listeMois[listeMois.length - 1] > premierMois && listeMois.length < 120)
+        listeMois.push(decalerMois(listeMois[listeMois.length - 1], -1))
+    if (!listeMois.includes(mois)) listeMois.push(mois)
 
     const notifier = (type: Toast['type'], message: string) => {
         setToast({ type, message })
@@ -112,19 +136,21 @@ export default function FichesSuiviClient() {
     const charger = useCallback(async () => {
         setChargement(true)
         try {
-            const r = await lire<{ fiches: FicheSuivi[]; total: number; parPage: number }>(
-                await fetch(`${API}?q=${encodeURIComponent(q)}&page=${page}&t=${Date.now()}`, { cache: 'no-store' }))
+            const r = await lire<Liste>(
+                await fetch(`${API}?mois=${mois}&q=${encodeURIComponent(q)}&page=${page}&t=${Date.now()}`, { cache: 'no-store' }))
             setFiches(r.fiches); setTotal(r.total); setParPage(r.parPage)
+            setMoisCourant(r.moisEnCours); setPremierMois(r.premierMois)
         } catch (e) {
             notifier('error', e instanceof Error ? e.message : 'Erreur inconnue')
         } finally {
             setChargement(false)
         }
-    }, [q, page])
+    }, [mois, q, page])
 
     useEffect(() => { charger() }, [charger])
 
-    const ouvrir = (f: FicheSuivi) => { setFiche(f); setModifie(false) }
+    const choisirMois = (m: string) => { setMois(m); setPage(0) }
+    const ouvrir = (f: FicheSuivi) => { setFiche(f); setMoisFiche(moisDe(f.date_fiche)); setModifie(false) }
     const fermer = () => {
         if (modifie && !confirm(t('Des modifications ne sont pas enregistrées. Fermer quand même ?'))) return
         setFiche(null); setModifie(false); charger()
@@ -134,7 +160,11 @@ export default function FichesSuiviClient() {
     // Une nouvelle fiche reste un brouillon local, sans numéro, jusqu'au premier
     // « Enregistrer » : la supprimer ne consomme aucun numéro. Une fiche
     // enregistrée ne se supprime plus.
-    const creer = () => { setFiche(nouvelleFiche()); setModifie(true) }
+    // Une nouvelle fiche va toujours dans le mois en cours : c'est lui qu'on retrouve en fermant.
+    const creer = () => {
+        const f = nouvelleFiche()
+        setFiche(f); setMoisFiche(moisDe(f.date_fiche)); setModifie(true); choisirMois(moisDe(f.date_fiche))
+    }
     const abandonner = () => {
         if (!confirm(t('Supprimer cette fiche non enregistrée ?'))) return
         setFiche(null); setModifie(false)
@@ -160,11 +190,32 @@ export default function FichesSuiviClient() {
     const telecharger = async (id: string, nomFichier: string) => {
         setPdfEnCours(true)
         try {
-            await telechargerPdf(`${API}/${id}/print`, nomFichier)
+            await telechargerPdf([`${API}/${id}/print`], nomFichier)
         } catch (e) {
             notifier('error', e instanceof Error ? e.message : 'Erreur inconnue')
         } finally {
             setPdfEnCours(false)
+        }
+    }
+
+    // Toutes les fiches du mois affiché, par numéro, dans un seul PDF.
+    const telechargerMois = async () => {
+        setPdfEnCours(true)
+        try {
+            const liste: FicheSuivi[] = []
+            for (let p = 0; ; p++) {
+                const r = await lire<Liste>(await fetch(`${API}?mois=${mois}&page=${p}&t=${Date.now()}`, { cache: 'no-store' }))
+                liste.push(...r.fiches)
+                if (r.fiches.length === 0 || liste.length >= r.total) break
+            }
+            liste.sort((a, b) => a.numero.localeCompare(b.numero))
+            setProgression(`0 / ${liste.length}`)
+            await telechargerPdf(liste.map(f => `${API}/${f.id}/print`), `Fiches-de-suivi-RGB-${mois}.pdf`,
+                n => setProgression(`${n} / ${liste.length}`))
+        } catch (e) {
+            notifier('error', e instanceof Error ? e.message : 'Erreur inconnue')
+        } finally {
+            setPdfEnCours(false); setProgression(null)
         }
     }
 
@@ -222,7 +273,8 @@ export default function FichesSuiviClient() {
                             <button onClick={() => telecharger('vierge', 'Fiche-de-suivi-RGB-modele-vierge.pdf')} disabled={pdfEnCours} className="flex items-center gap-2 bg-[#FCD116]/10 border border-[#FCD116]/20 text-[#FCD116] font-bold text-xs px-4 py-3 rounded-xl">
                                 {pdfEnCours ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} {t('Modèle vierge')}
                             </button>
-                            <button onClick={creer} disabled={occupe} className="flex items-center gap-2 bg-[#008751] hover:bg-[#006b40] text-white font-bold text-xs px-5 py-3 rounded-xl disabled:opacity-40">
+                            <button onClick={creer} disabled={occupe} title={cloture ? t('La fiche sera enregistrée dans le mois en cours') : undefined}
+                                className="flex items-center gap-2 bg-[#008751] hover:bg-[#006b40] text-white font-bold text-xs px-5 py-3 rounded-xl disabled:opacity-40">
                                 {occupe ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} {t('Nouvelle fiche')}
                             </button>
                         </>
@@ -230,19 +282,45 @@ export default function FichesSuiviClient() {
                 </div>
             </div>
 
-            {fiche ? <Editeur fiche={fiche} changer={changer} /> : (
+            {fiche ? <Editeur fiche={fiche} mois={moisFiche} changer={changer} /> : (
                 <div className="space-y-4">
-                    <div className="relative max-w-md">
-                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                        <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder={t('Numéro, nom, e-mail ou téléphone')}
-                            className={cn(champ, 'pl-9')} />
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+                        <div className="relative w-full lg:max-w-md">
+                            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                            <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder={t('Numéro, nom, e-mail ou téléphone')}
+                                className={cn(champ, 'pl-9')} />
+                        </div>
+                        {q ? (
+                            <p className="text-xs text-gray-500">{t('Recherche dans tous les mois')}</p>
+                        ) : (
+                            <div className="flex flex-wrap items-center gap-3 lg:ml-auto">
+                                <select value={mois} onChange={e => choisirMois(e.target.value)} aria-label={t('Mois')}
+                                    className={cn(champ, 'w-auto font-bold [color-scheme:dark]')}>
+                                    {listeMois.map(m => (
+                                        <option key={m} value={m}>{nomMois(m)}{m === moisCourant ? ` · ${t('en cours')}` : ''}</option>
+                                    ))}
+                                </select>
+                                <button onClick={telechargerMois} disabled={pdfEnCours || total === 0}
+                                    className="flex items-center gap-2 bg-[#FCD116]/10 border border-[#FCD116]/20 text-[#FCD116] font-bold text-xs px-4 py-3 rounded-xl disabled:opacity-40">
+                                    {progression ? <Loader2 size={14} className="animate-spin" /> : <DownloadSimple size={14} />}
+                                    {progression ?? `${t('Télécharger le mois')} (${total})`}
+                                </button>
+                            </div>
+                        )}
                     </div>
+
+                    {!q && cloture && (
+                        <p className="flex items-start gap-2 text-xs text-gray-400 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+                            <LockSimple size={14} className="shrink-0 mt-0.5 text-[#FCD116]" />
+                            {nomMois(mois)} {t('est clôturé : aucune nouvelle fiche ne peut y être ajoutée. Ses fiches restent consultables, modifiables et téléchargeables.')}
+                        </p>
+                    )}
 
                     <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
                         {chargement && fiches.length === 0 ? (
                             <div className="flex justify-center py-16 text-gray-500"><Loader2 size={22} className="animate-spin" /></div>
                         ) : fiches.length === 0 ? (
-                            <p className="text-center text-gray-500 text-sm py-16">{q ? t('Aucune fiche ne correspond à la recherche.') : t('Aucune fiche pour le moment.')}</p>
+                            <p className="text-center text-gray-500 text-sm py-16">{q ? t('Aucune fiche ne correspond à la recherche.') : `${t('Aucune fiche en')} ${nomMois(mois)}.`}</p>
                         ) : (
                             <ul className="divide-y divide-white/5">
                                 {fiches.map(f => {
@@ -257,6 +335,7 @@ export default function FichesSuiviClient() {
                                                             {ligneRecap(f.myafro_recap_numero, f.myafro_recap_date)}
                                                         </span>
                                                     )}
+                                                    {q && <span className="block text-[10px] text-gray-500">{f.date_fiche.split('-').reverse().join('/')}</span>}
                                                 </span>
                                                 <span className="min-w-0">
                                                     <span className="block text-sm font-bold text-white truncate">{f.nom_complet || t('Sans nom')}</span>
@@ -297,10 +376,11 @@ export default function FichesSuiviClient() {
 }
 
 // ── Éditeur : mêmes sections, même ordre que la fiche imprimée ──
-function Editeur({ fiche: f, changer }: { fiche: FicheSuivi; changer: (patch: Partial<FicheSuivi>) => void }) {
+function Editeur({ fiche: f, mois, changer }: { fiche: FicheSuivi; mois: string; changer: (patch: Partial<FicheSuivi>) => void }) {
     const { t } = useTranslation()
     const a = avancement(f)
     const conseils = suggestions(f, aujourdhuiCotonou())
+    const { debut, fin } = bornesMois(mois)
 
     const piece = (i: number, patch: Partial<PieceReclamee>) =>
         changer({ pieces: f.pieces.map((p, j) => (j === i ? { ...p, ...patch } : p)) })
@@ -329,7 +409,7 @@ function Editeur({ fiche: f, changer }: { fiche: FicheSuivi; changer: (patch: Pa
                     </div>
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5">
-                    <Champ label={t('Date')}><Date_ valeur={f.date_fiche} change={v => changer({ date_fiche: v ?? f.date_fiche })} /></Champ>
+                    <Champ label={t('Date')}><Date_ valeur={f.date_fiche} min={debut} max={fin} change={v => changer({ date_fiche: v ?? f.date_fiche })} /></Champ>
                     <Champ label={t('Statut')}><Choix champ="statut_dossier" valeur={f.statut_dossier} requis change={v => changer({ statut_dossier: (v ?? f.statut_dossier) as FicheSuivi['statut_dossier'] })} /></Champ>
                     <Champ label={t('Date du dépôt')}><Date_ valeur={f.date_depot} change={v => changer({ date_depot: v })} /></Champ>
                     <Champ label={t('N° fiche récap MyAfroOrigins')} large>
@@ -488,8 +568,8 @@ function NumeroRecap({ numero, change }: { numero: string | null; change: (patch
 }
 
 // Le suffixe évite l'homonymie avec l'objet global Date.
-function Date_({ valeur, change }: { valeur: string | null; change: (v: string | null) => void }) {
-    return <input type="date" value={valeur ?? ''} onChange={e => change(e.target.value || null)} className={cn(champ, '[color-scheme:dark]')} />
+function Date_({ valeur, min, max, change }: { valeur: string | null; min?: string; max?: string; change: (v: string | null) => void }) {
+    return <input type="date" value={valeur ?? ''} min={min} max={max} onChange={e => change(e.target.value || null)} className={cn(champ, '[color-scheme:dark]')} />
 }
 
 // Cases à choix unique ; un second clic décoche, sauf pour un champ obligatoire.
