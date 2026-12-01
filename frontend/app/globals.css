@@ -496,6 +496,13 @@
   animation-play-state: paused !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none;
+  }
+}
+
 /* ═══════════════════════════════════════════════════════
    ⏳ SQUELETTES DE CHARGEMENT (panels)
    Le balayage n'est pas décoratif : il signale « données en route ».
