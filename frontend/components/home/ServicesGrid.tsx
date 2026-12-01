@@ -62,32 +62,42 @@ const item: Variants = {
     show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } },
 }
 
-export default function ServicesGrid({ featuredSlug = 'nationalite-vip', limit }: { featuredSlug?: string; limit?: number }) {
+function versCartes(lignes: Record<string, unknown>[]): ServiceItem[] {
+    return lignes.map(it => {
+        const slug = (it.slug as string) || String(it.title).toLowerCase().replace(/\s+/g, '-')
+        return {
+            id: it.id as string | number,
+            title: it.title as string,
+            description: (it.description as string) || '',
+            slug,
+            imageUrl: (it.image_url as string) || IMG_BY_SLUG[slug] || '',
+        }
+    })
+}
+
+/**
+ * `initial` : services lus côté serveur (lib/services-catalogue.ts). Fournis,
+ * la grille est dans le HTML (lisible par Google) et rien n'est rechargé ;
+ * liste vide = base injoignable, liste de repli. Sans `initial`, chargement
+ * par /api/services comme avant.
+ */
+export default function ServicesGrid({ featuredSlug = 'nationalite-vip', limit, initial }: { featuredSlug?: string; limit?: number; initial?: Record<string, unknown>[] }) {
     const { t } = useTranslation()
     const reduce = useReducedMotion()
-    const [list, setList] = useState<ServiceItem[]>([])
-    const [loading, setLoading] = useState(true)
+    const [list, setList] = useState<ServiceItem[]>(() => initial ? (initial.length ? versCartes(initial) : FALLBACK_SERVICES) : [])
+    const [loading, setLoading] = useState(!initial)
     // Icônes dont le fichier n'existe pas (chemin obsolète en base) : on bascule
     // sur l'icône connue du slug au lieu d'afficher le texte alternatif.
     const [cassees, setCassees] = useState<Set<string | number>>(new Set())
 
     useEffect(() => {
+        if (initial) return
         const run = async () => {
             try {
                 const res = await fetch('/api/services')
                 const json = await res.json()
                 if (json.services && json.services.length > 0) {
-                    const mapped: ServiceItem[] = json.services.map((it: Record<string, unknown>) => {
-                        const slug = (it.slug as string) || String(it.title).toLowerCase().replace(/\s+/g, '-')
-                        return {
-                            id: it.id as string | number,
-                            title: it.title as string,
-                            description: (it.description as string) || '',
-                            slug,
-                            imageUrl: (it.image_url as string) || IMG_BY_SLUG[slug] || '',
-                        }
-                    })
-                    setList(mapped)
+                    setList(versCartes(json.services))
                 } else {
                     setList(FALLBACK_SERVICES)
                 }
@@ -99,7 +109,7 @@ export default function ServicesGrid({ featuredSlug = 'nationalite-vip', limit }
             }
         }
         run()
-    }, [])
+    }, [initial])
 
     if (loading) {
         return (

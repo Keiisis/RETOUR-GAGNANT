@@ -3,6 +3,7 @@ import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import SmoothScroll from "@/components/home/SmoothScroll";
 import HeroSection from "@/components/home/HeroSection";
 import ServicesGrid from "@/components/home/ServicesGrid";
+import { lireServices } from "@/lib/services-catalogue";
 import AboutUsSection from "@/components/home/AboutUsSection";
 import ProcessSteps from "@/components/home/ProcessSteps";
 import BehanzinApercu from "@/components/home/BehanzinApercu";
@@ -20,7 +21,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function Home() {
+// Services rendus côté serveur (lisibles par Google), régénérés au plus une fois par heure.
+export const revalidate = 3600;
+
+export default async function Home() {
+  const services = await lireServices();
   return (
     <div className="relative bg-white">
       <SmoothScroll />
@@ -45,7 +50,7 @@ export default function Home() {
               <ArrowRight size={15} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
-          <ServicesGrid featuredSlug="nationalite-vip" limit={6} />
+          <ServicesGrid featuredSlug="nationalite-vip" limit={6} initial={services} />
         </div>
       </section>
 
