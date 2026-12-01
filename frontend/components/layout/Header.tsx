@@ -63,7 +63,9 @@ export default function Header() {
             {/* En-tête : hauteur fixe de 80 px (= marge haute du contenu), aucun saut au défilement */}
             <motion.header
                 id="main-header"
-                initial={{ y: -28, opacity: 0 }}
+                // Visible dès le HTML : plus d'entrée animée depuis l'invisible
+                // (la navigation attendait le JavaScript ; audit I3, 01/12/2026).
+                initial={false}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(

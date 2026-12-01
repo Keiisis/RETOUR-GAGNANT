@@ -65,6 +65,19 @@ const config = {
                     DEFAULT: 'hsl(var(--card))',
                     foreground: 'hsl(var(--card-foreground))',
                 },
+                // Site public (accueil, refonte 2026) : couleurs du Bénin et neutres verts
+                rg: {
+                    vert: '#008751',
+                    'vert-fonce': '#006e42',
+                    foret: '#072619',
+                    encre: '#0d1a12',
+                    ardoise: '#3f4b45',
+                    or: '#FCD116',
+                    rouge: '#E8112D',
+                    // Violet propre à la réservation Consultation Fa
+                    fa: '#7C5CCA',
+                    'fa-fonce': '#5B3FA6',
+                },
                 // ═══ Agent Dashboard "Nexus Emerald" palette ═══
                 nexus: {
                     deep: 'var(--nexus-deep)',

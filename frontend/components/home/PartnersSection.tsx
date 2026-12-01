@@ -31,9 +31,7 @@ function SponsorCard({ sponsor, index }: { sponsor: Sponsor; index: number }) {
     const card = (
         <div className="group h-full w-full sm:w-48 flex flex-col items-center gap-3 px-4 py-5 sm:px-6
             rounded-2xl bg-white border border-gray-100
-            hover:border-[#008751]/40 hover:shadow-[0_12px_40px_rgba(0,135,81,0.12)]
-            hover:-translate-y-1 hover:scale-[1.03]
-            transition-all duration-300 ease-out select-none">
+            hover:border-rg-vert/40 transition-colors duration-300 select-none">
 
             {/* Logo ou badge initiales */}
             <div className="w-full h-14 flex items-center justify-center">
@@ -41,7 +39,7 @@ function SponsorCard({ sponsor, index }: { sponsor: Sponsor; index: number }) {
                     <div className="relative w-full h-full">
                         <Image
                             src={sponsor.logo_url}
-                            alt={sponsor.name}
+                            alt=""
                             fill
                             className="object-contain grayscale group-hover:grayscale-0 opacity-60 group-hover:opacity-100 transition-all duration-500"
                             unoptimized

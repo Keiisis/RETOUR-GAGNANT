@@ -64,6 +64,11 @@ const fraunces = localFont({
   ],
   variable: "--font-fraunces",
   display: "swap",
+  // Pas de préchargement (01/12/2026) : il forçait aussi l'italique (45 Ko,
+  // une seule section) sur chaque page, en concurrence avec le CSS dont dépend
+  // le premier affichage. Avec swap, le texte s'affiche de toute façon tout de
+  // suite dans la police de repli ajustée.
+  preload: false,
 });
 const geist = localFont({
   src: "./fonts/geist-normal-300-700.woff2",
@@ -76,6 +81,7 @@ const geistMono = localFont({
   weight: "400 600",
   variable: "--font-geist-mono",
   display: "swap",
+  preload: false, // chiffres seulement : chargée quand une page l'utilise
 });
 
 export const metadata: Metadata = {

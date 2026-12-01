@@ -308,12 +308,12 @@ function DreamCard({ img, museumMode, onClick }: { img: GalleryImage, museumMode
 export default function PhotoDiaporama() {
     const { t } = useTranslation();
 
+    // Les photos n'arrivent qu'après le montage (fetch dans l'effet) : pas
+    // besoin d'un drapeau « monté » en plus.
     const [images, setImages] = useState<GalleryImage[]>([]);
-    const [isMounted, setIsMounted] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        setIsMounted(true);
         fetch("/api/gallery")
             .then(res => res.json())
             .then(data => {
@@ -329,7 +329,7 @@ export default function PhotoDiaporama() {
             ref={containerRef}
             className="relative bg-[#05080a] min-h-screen overflow-hidden"
         >
-            {isMounted && images.length > 0 ? (
+            {images.length > 0 ? (
                 <ScrolledDiaporama images={images} containerRef={containerRef} />
             ) : (
                 <div className="flex items-center justify-center h-screen bg-[#05080a]">

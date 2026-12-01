@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, Center, ContactShadows, Bounds } from "@react-three/drei";
 import { useReducedMotion } from "framer-motion";
@@ -17,8 +18,10 @@ const MODEL = "/models/logement-batiment-v2.glb";
  * l'albédo. Vérifié par rendu headless (Chrome) avant intégration.
  */
 function StudioEnv() {
-    const { scene, gl } = useThree();
+    // Scène et moteur lus DANS l'effet (get), pas modifiés depuis le rendu.
+    const get = useThree((s) => s.get);
     useEffect(() => {
+        const { scene, gl } = get();
         const pmrem = new THREE.PMREMGenerator(gl);
         const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
         scene.environment = envRT.texture;
@@ -27,7 +30,7 @@ function StudioEnv() {
             envRT.texture.dispose();
             pmrem.dispose();
         };
-    }, [scene, gl]);
+    }, [get]);
     return null;
 }
 
@@ -78,10 +81,33 @@ function Spin({ reduce, children }: { reduce: boolean; children: React.ReactNode
     return <group ref={ref}>{children}</group>;
 }
 
+/** Prévient le parent quand le modèle a fini de charger (rendu après le Suspense). */
+function Pret({ onPret }: { onPret: () => void }) {
+    useEffect(() => { onPret(); }, [onPret]);
+    return null;
+}
+
+/** Aperçu fixe (23 Ko, rendu du même modèle) affiché tant que le GLB (≈ 3,6 Mo) charge. */
+export function ApercuBatiment({ visible = true }: { visible?: boolean }) {
+    return (
+        <Image
+            src="/images/logement-batiment-apercu.webp"
+            alt=""
+            fill
+            unoptimized
+            sizes="(min-width: 1024px) 465px, 100vw"
+            className={`pointer-events-none object-contain transition-opacity duration-500 motion-reduce:transition-none ${visible ? "opacity-100" : "opacity-0"}`}
+        />
+    );
+}
+
 export default function BuildingModel3D({ className = "" }: { className?: string }) {
     const reduce = useReducedMotion() ?? false;
+    const [pret, setPret] = useState(false);
+    const surPret = useCallback(() => setPret(true), []);
     return (
         <div className={`relative ${className}`} aria-hidden="true">
+            <ApercuBatiment visible={!pret} />
             <Canvas
                 dpr={[1, 1.75]}
                 camera={{ position: [0, 0.4, 7], fov: 40 }}
@@ -99,6 +125,7 @@ export default function BuildingModel3D({ className = "" }: { className?: string
                         </Spin>
                     </Bounds>
                     <ContactShadows position={[0, -1.35, 0]} opacity={0.4} scale={14} blur={2.6} far={5} resolution={512} color="#0d1a12" />
+                    <Pret onPret={surPret} />
                 </Suspense>
             </Canvas>
         </div>

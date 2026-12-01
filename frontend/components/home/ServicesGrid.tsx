@@ -7,8 +7,9 @@ import { motion, useReducedMotion, type Variants } from "framer-motion"
 import { ArrowUpRight, CircleNotch } from "@phosphor-icons/react"
 import { useTranslation, T } from "@/lib/translation"
 import { lienService } from '@/lib/constants/service-urls'
+import { titreService } from '@/lib/titres-services'
 
-interface ServiceItem {
+export interface ServiceItem {
     id: string | number
     title: string
     description: string
@@ -17,7 +18,7 @@ interface ServiceItem {
 }
 
 // Images (icônes dorées) par slug : repli si la DB n'a pas d'image.
-const IMG_BY_SLUG: Record<string, string> = {
+export const IMG_BY_SLUG: Record<string, string> = {
     passeport: '/assets/icones/icone_Passeport_Documents.png',
     logement: '/assets/icones/icone_Acheter_ou_louer.png',
     business: '/assets/icones/icone_Creation_d_Entreprise.png',
@@ -34,7 +35,7 @@ const IMG_BY_SLUG: Record<string, string> = {
 }
 
 // Liste de repli COMPLÈTE (affichée si l'API `services` est vide).
-const FALLBACK_SERVICES: ServiceItem[] = [
+export const FALLBACK_SERVICES: ServiceItem[] = [
     { id: 'f-7', slug: 'nationalite-vip', title: 'Nationalité béninoise', description: "Demande et accompagnement complet gratuits par une agence agréée : dossier monté par nos experts, suivi jusqu'à la cérémonie officielle de remise.", imageUrl: IMG_BY_SLUG['nationalite-vip'] },
     { id: 'f-1', slug: 'passeport', title: 'Passeport & Documents', description: "Passeport inclus et gratuit : l'État le remet lors de la cérémonie officielle, au terme de la demande de nationalité.", imageUrl: IMG_BY_SLUG.passeport },
     { id: 'f-2', slug: 'logement', title: 'Acheter ou Louer', description: "Acquisition, location longue durée et sécurisation foncière de vos biens au Bénin.", imageUrl: IMG_BY_SLUG.logement },
@@ -82,7 +83,7 @@ function versCartes(lignes: Record<string, unknown>[]): ServiceItem[] {
  * par /api/services comme avant.
  */
 export default function ServicesGrid({ featuredSlug = 'nationalite-vip', limit, initial }: { featuredSlug?: string; limit?: number; initial?: Record<string, unknown>[] }) {
-    const { t } = useTranslation()
+    const { t, lang } = useTranslation()
     const reduce = useReducedMotion()
     const [list, setList] = useState<ServiceItem[]>(() => initial ? (initial.length ? versCartes(initial) : FALLBACK_SERVICES) : [])
     const [loading, setLoading] = useState(!initial)
@@ -155,7 +156,7 @@ export default function ServicesGrid({ featuredSlug = 'nationalite-vip', limit, 
                             {service.imageUrl ? (
                                 <Image
                                     src={cassees.has(service.id) ? (IMG_BY_SLUG[service.slug] || service.imageUrl) : service.imageUrl}
-                                    alt={t(service.title)}
+                                    alt={lang === 'fr' ? titreService(service.title) : t(service.title)}
                                     fill
                                     sizes="96px"
                                     onError={() => setCassees(prev => prev.has(service.id) ? prev : new Set(prev).add(service.id))}
@@ -170,7 +171,7 @@ export default function ServicesGrid({ featuredSlug = 'nationalite-vip', limit, 
 
                         {/* Titre : Fraunces */}
                         <h3 className="font-fraunces text-[1.35rem] font-semibold leading-snug tracking-[-0.01em] text-[#111a15] transition-colors duration-300 group-hover:text-[#008751]">
-                            {t(service.title)}
+                            {lang === 'fr' ? titreService(service.title) : t(service.title)}
                         </h3>
 
                         {/* Description : Geist */}

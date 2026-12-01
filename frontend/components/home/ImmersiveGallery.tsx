@@ -27,14 +27,11 @@ export default function ImmersiveGallery() {
     const [heroIndex, setHeroIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const intervalRef = useRef<NodeJS.Timeout | null>(null);
-    const [isMounted, setIsMounted] = useState(false);
 
     const { scrollYProgress } = useScroll();
 
     const headerY = useTransform(scrollYProgress, [0, 0.15], [60, 0]);
     const headerOpacity = useTransform(scrollYProgress, [0, 0.1], [0, 1]);
-
-    useEffect(() => { setIsMounted(true); }, []);
 
     // Plus de photos de secours (Unsplash, hors Bénin) : sans photo en base,
     // la galerie est masquée.
@@ -157,7 +154,7 @@ export default function ImmersiveGallery() {
                     <button
                         onClick={() => setIsPaused((p) => !p)}
                         aria-label={isPaused ? t('Reprendre le diaporama') : t('Mettre en pause le diaporama')}
-                        className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-all border border-white/10"
+                        className="w-11 h-11 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-colors border border-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-or"
                     >
                         {isPaused ? <Play size={16} /> : <Pause size={16} />}
                     </button>

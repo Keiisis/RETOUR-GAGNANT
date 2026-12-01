@@ -2,11 +2,12 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Quote, Star, Send, CheckCircle, MapPin, User, Briefcase, MessageSquare, Camera } from 'lucide-react';
+import { Star, Send, CheckCircle, MapPin, User, Briefcase, MessageSquare, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { useTranslation, T } from "@/lib/translation";
+import { titreService } from "@/lib/titres-services";
 
 interface Testimonial {
     id: string | number;
@@ -25,20 +26,16 @@ interface Testimonial {
 
 
 function TestimonialCard({ item }: { item: Testimonial }) {
-    const { t } = useTranslation();
+    const { t, lang } = useTranslation();
     return (
         <div className="w-[85vw] max-w-[380px] shrink-0 snap-start md:w-auto md:max-w-none">
-            <div className="relative bg-white/90 backdrop-blur-md rounded-3xl p-8 shadow-xl border border-white/20 hover:border-[#FCD116]/50 transition-all duration-300 h-full group overflow-hidden">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
-                <div className="absolute top-6 right-6 opacity-10">
-                    <Quote size={60} className="text-[#008751]" />
-                </div>
+            <div className="relative bg-white rounded-3xl p-8 border border-slate-200 h-full overflow-hidden">
                 <div className="flex items-center gap-4 mb-6 relative z-10">
                     <div className="w-14 h-14 rounded-full border-2 border-[#FCD116] p-0.5 shadow-sm overflow-hidden bg-gray-50 flex-shrink-0">
                         {item.photoUrl ? (
                             <Image
                                 src={item.photoUrl}
-                                alt={item.name}
+                                alt=""
                                 width={56}
                                 height={56}
                                 className="w-full h-full object-cover rounded-full"
@@ -50,10 +47,11 @@ function TestimonialCard({ item }: { item: Testimonial }) {
                         )}
                     </div>
                     <div>
-                        <p className="font-bold text-[#1a2332] text-lg leading-tight">{item.name}</p>
-                        <p className="text-xs text-[#E8112D] font-medium flex items-center gap-1 uppercase tracking-wider mt-0.5">
-                            {t(item.role)}
-                        </p>
+                        <p className="font-semibold text-rg-encre text-lg leading-tight">{item.name}</p>
+                        {/* « Client » (valeur par défaut de l'API) n'apprend rien : seul un vrai rôle s'affiche. */}
+                        {item.role && item.role !== 'Client' && (
+                            <p className="mt-0.5 text-[13px] text-slate-600">{t(item.role)}</p>
+                        )}
                     </div>
                 </div>
                 <div className="flex gap-1 mb-4">
@@ -73,8 +71,8 @@ function TestimonialCard({ item }: { item: Testimonial }) {
                         <MapPin size={12} />
                         <span>{item.location}</span>
                     </div>
-                    <span className="text-xs font-bold px-2 py-1 rounded bg-[#008751]/10 text-[#00643C] uppercase tracking-wide">
-                        {t(item.service)}
+                    <span className="text-xs font-semibold px-2 py-1 rounded bg-rg-vert/10 text-rg-vert-fonce">
+                        {lang === 'fr' ? titreService(item.service) : t(item.service)}
                     </span>
                 </div>
             </div>

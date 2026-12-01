@@ -1,9 +1,8 @@
-import Link from "next/link";
-import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import SmoothScroll from "@/components/home/SmoothScroll";
 import HeroSection from "@/components/home/HeroSection";
-import ServicesGrid from "@/components/home/ServicesGrid";
+import ServicesPortes from "@/components/home/ServicesPortes";
 import { lireServices } from "@/lib/services-catalogue";
+import { lireReglages } from "@/lib/contenu-page";
 import AboutUsSection from "@/components/home/AboutUsSection";
 import ProcessSteps from "@/components/home/ProcessSteps";
 import BehanzinApercu from "@/components/home/BehanzinApercu";
@@ -13,7 +12,6 @@ import TestimonialsCarousel from "@/components/home/TestimonialsCarousel";
 import PartnersSection from "@/components/home/PartnersSection";
 import FinalCta from "@/components/home/FinalCta";
 import type { Metadata } from "next";
-import { T } from "@/lib/translation";
 
 export const metadata: Metadata = {
   description:
@@ -21,38 +19,29 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-// Services rendus côté serveur (lisibles par Google), régénérés au plus une fois par heure.
-export const revalidate = 3600;
+// Services et textes du hero rendus côté serveur (lisibles par Google, affichés
+// dès le premier rendu) ; page régénérée au plus toutes les 60 s, pour qu'une
+// modification faite dans l'admin soit vite en ligne.
+export const revalidate = 60;
 
 export default async function Home() {
-  const services = await lireServices();
+  const [services, reglages] = await Promise.all([
+    lireServices(),
+    lireReglages(["frontend_hero_title", "frontend_hero_subtitle", "frontend_hero_video"]),
+  ]);
   return (
     <div className="relative bg-white">
       <SmoothScroll />
 
-      {/* Hero : asymétrique éditorial */}
-      <HeroSection />
+      {/* Hero : vidéo plein écran, textes de l'admin */}
+      <HeroSection
+        titre={reglages.frontend_hero_title}
+        sousTitre={reglages.frontend_hero_subtitle}
+        video={reglages.frontend_hero_video}
+      />
 
-      {/* Services : bento asymétrique */}
-      <section className="bg-white py-20 md:py-28">
-        <div className="mx-auto max-w-[1400px] px-5 md:px-8">
-          <div className="mb-12 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div className="max-w-2xl">
-              <h2 className="font-fraunces text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-[#0d1a12] md:text-5xl">
-                <T>Nos services au Bénin :</T> <span className="text-[#008751]"><T>nationalité, logement, entreprise</T></span>
-              </h2>
-              <p className="mt-4 max-w-xl font-geist text-lg leading-relaxed text-[#4a5751]">
-                <T>Une seule équipe suit votre dossier, que vous demandiez la nationalité, achetiez un terrain ou créiez votre société.</T>
-              </p>
-            </div>
-            <Link href="/services" className="group inline-flex min-h-11 shrink-0 items-center gap-2 font-geist text-base font-semibold text-[#0d1a12] underline decoration-[#FCD116] decoration-2 underline-offset-[6px] transition-colors hover:text-[#008751]">
-              <T>Voir tous les services</T>
-              <ArrowRight size={15} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </div>
-          <ServicesGrid featuredSlug="nationalite-vip" limit={6} initial={services} />
-        </div>
-      </section>
+      {/* Services : les 13 visibles d'un coup, maquette E « Trois portes » (Kevin, 01/12/2026) */}
+      <ServicesPortes services={services} />
 
       {/* Qui sommes-nous : éditorial image + prose */}
       <AboutUsSection />

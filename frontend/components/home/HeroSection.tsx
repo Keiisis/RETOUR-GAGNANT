@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useTranslation, T } from "@/lib/translation";
-import { supabase } from "@/lib/supabase";
 
 /**
  * Hero : vidéo plein écran (direction d'origine conservée). Seule la
@@ -20,15 +19,25 @@ import { supabase } from "@/lib/supabase";
  *   après la page, et jamais en mode économie de données, sur une connexion
  *   lente ou avec « réduire les animations ».
  */
-export default function HeroSection() {
+// Textes et vidéo par défaut, remplacés par les réglages de l'admin (settings :
+// frontend_hero_title / _subtitle / _video), lus côté serveur par app/page.tsx.
+const PAR_DEFAUT = {
+    title: "VOTRE RETOUR GAGNANT",
+    subtitle: "Nous accompagnons la diaspora afro-descendante dans ses démarches au Bénin : nationalité béninoise, logement, création d'entreprise, suivi de chantier et séjours.",
+    video: "/videos/hero.mp4",
+};
+
+export default function HeroSection({ titre, sousTitre, video }: { titre?: string; sousTitre?: string; video?: string }) {
     const { t, lang } = useTranslation();
     const [isVideoLoaded, setIsVideoLoaded] = useState(false);
     const [lancerVideo, setLancerVideo] = useState(false);
-    const [content, setContent] = useState({
-        title: "VOTRE RETOUR GAGNANT",
-        subtitle: "Nous accompagnons la diaspora afro-descendante dans ses démarches au Bénin : nationalité béninoise, logement, création d'entreprise, suivi de chantier et séjours.",
-        video: "/videos/hero.mp4",
-    });
+    // Plus de relecture dans le navigateur (01/12/2026) : le H1 était redessiné
+    // après le chargement du JavaScript, ce qui retardait l'affichage principal (LCP).
+    const content = {
+        title: titre || PAR_DEFAUT.title,
+        subtitle: sousTitre || PAR_DEFAUT.subtitle,
+        video: video || PAR_DEFAUT.video,
+    };
     const videoRef = useRef<HTMLVideoElement>(null);
 
     // Vidéo par défaut : 540 px (1,5 Mo) sur téléphone, 720 px (2,8 Mo) sur
@@ -60,32 +69,6 @@ export default function HeroSection() {
         ht: "RETOU GAYAN OU",
         fr: "VOTRE RETOUR GAGNANT",
     };
-
-    useEffect(() => {
-        const fetchHeroContent = async () => {
-            try {
-                const { data, error } = await supabase
-                    .from("settings")
-                    .select("key, value")
-                    .or("key.eq.frontend_hero_title,key.eq.frontend_hero_subtitle,key.eq.frontend_hero_video");
-                if (data && !error) {
-                    setContent((prev) => {
-                        const next = { ...prev };
-                        data.forEach((item) => {
-                            if (item.key === "frontend_hero_title") next.title = item.value;
-                            if (item.key === "frontend_hero_subtitle") next.subtitle = item.value;
-                            if (item.key === "frontend_hero_video") next.video = item.value;
-                        });
-                        return next;
-                    });
-                }
-            } catch (err) {
-                console.error("Error fetching hero content:", err);
-            }
-        };
-        fetchHeroContent();
-        // Lecture unique : plus de canal temps réel ouvert par visiteur (30/11/2026).
-    }, []);
 
     useEffect(() => {
         const video = videoRef.current;
@@ -149,16 +132,17 @@ export default function HeroSection() {
             {/* Contenu */}
             <div className="container relative z-10 px-5 text-center">
                 {/* Le slogan reste le plus grand ; le H1 (lu par Google) est la phrase
-                    qui dit ce que fait l'agence (audit SEO du 30/11/2026). */}
-                <p className="animate-in fade-in mb-6 font-fraunces text-5xl font-semibold leading-[1.02] tracking-[-0.02em] duration-700 sm:text-6xl md:mb-8 md:text-7xl lg:text-8xl">
+                    qui dit ce que fait l'agence (audit SEO du 30/11/2026). Pas de fondu
+                    d'entrée : le texte s'affiche tout de suite (LCP, 01/12/2026). */}
+                <p className="mb-6 font-fraunces text-5xl font-semibold leading-[1.02] tracking-[-0.02em] sm:text-6xl md:mb-8 md:text-7xl lg:text-8xl">
                     {renderTitle(content.title)}
                 </p>
 
-                <h1 className="animate-in fade-in mx-auto mb-10 max-w-2xl font-geist text-lg font-medium leading-relaxed text-white duration-700 md:text-xl">
+                <h1 className="mx-auto mb-10 max-w-2xl font-geist text-lg font-medium leading-relaxed text-white md:text-xl">
                     {t(content.subtitle)}
                 </h1>
 
-                <div className="animate-in fade-in slide-in-from-bottom-4 mx-auto flex w-full max-w-md flex-col items-stretch justify-center gap-3 duration-700 sm:max-w-none sm:flex-row sm:items-center">
+                <div className="mx-auto flex w-full max-w-md flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
                     <Button asChild size="lg" className="h-14 w-full rounded-full bg-[#008751] px-8 font-geist text-base font-semibold text-white shadow-[0_8px_28px_rgba(0,0,0,0.35)] transition-colors duration-200 hover:bg-[#006e42] sm:w-auto md:h-16 md:text-lg">
                         <Link href="/rendez-vous"><T>Réserver mon appel gratuit</T></Link>
                     </Button>

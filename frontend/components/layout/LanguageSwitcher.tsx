@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { CaretDown, Globe } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { useTranslation, SUPPORTED_LANGUAGES, type LangCode } from '@/lib/translation'
+import { cheminEn, cheminFr } from '@/lib/seo'
 
 // ═══════════════════════════════════════════════════════
 // Language Switcher Component
@@ -12,6 +14,8 @@ import { useTranslation, SUPPORTED_LANGUAGES, type LangCode } from '@/lib/transl
 
 export function LanguageSwitcher({ className }: { className?: string }) {
     const { t, lang, setLang } = useTranslation()
+    const pathname = usePathname()
+    const router = useRouter()
     const [isOpen, setIsOpen] = useState(false)
     const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -28,9 +32,12 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         return () => document.removeEventListener('mousedown', handleClickOutside)
     }, [])
 
+    // Pages traduites (lib/seo PAGES_EN) : « EN » mène à l'URL anglaise, toute autre langue depuis /en à l'URL française.
     const handleSelect = (code: LangCode) => {
         setLang(code)
         setIsOpen(false)
+        const cible = code === 'en' ? cheminEn(pathname) : cheminFr(pathname)
+        if (cible) router.push(cible)
     }
 
     return (
