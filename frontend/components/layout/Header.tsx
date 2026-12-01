@@ -28,7 +28,8 @@ export default function Header() {
     ];
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const pathname = usePathname();
+    // « /index » = accueil rendu par une régénération ISR (voir Breadcrumbs).
+    const pathname = usePathname().replace(/\/index$/, '') || '/';
     // Fond transparent seulement sur le haut de l'accueil (voile sombre de la
     // vidéo derrière) ; partout ailleurs, barre sombre : menu toujours lisible.
     const solide = isScrolled || pathname !== '/';

@@ -2,12 +2,11 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Star, Send, CheckCircle, MapPin, User, Briefcase, MessageSquare, Camera } from 'lucide-react';
+import { Quote, Star, Send, CheckCircle, MapPin, User, Briefcase, MessageSquare, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import { useTranslation, T } from "@/lib/translation";
-import { titreService } from "@/lib/titres-services";
 
 interface Testimonial {
     id: string | number;
@@ -20,22 +19,26 @@ interface Testimonial {
     photoUrl?: string;
 }
 
-// Plus aucun avis écrit dans le code (30/11/2026) : seuls les avis publiés
-// en base s'affichent ; sans avis, la liste est masquée.
+// Aucun avis écrit dans le code : seuls les avis publiés en base s'affichent
+// (règle de Kevin du 30/11/2026 ; la base en contient 4).
 
 
 
 function TestimonialCard({ item }: { item: Testimonial }) {
-    const { t, lang } = useTranslation();
+    const { t } = useTranslation();
     return (
-        <div className="w-[85vw] max-w-[380px] shrink-0 snap-start md:w-auto md:max-w-none">
-            <div className="relative bg-white rounded-3xl p-8 border border-slate-200 h-full overflow-hidden">
+        <div className="flex-shrink-0 w-[380px] p-6 mx-3">
+            <div className="relative bg-white/90 backdrop-blur-md rounded-3xl p-8 shadow-xl border border-white/20 hover:border-[#FCD116]/50 transition-all duration-300 h-full group overflow-hidden">
+                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
+                <div className="absolute top-6 right-6 opacity-10">
+                    <Quote size={60} className="text-[#008751]" />
+                </div>
                 <div className="flex items-center gap-4 mb-6 relative z-10">
                     <div className="w-14 h-14 rounded-full border-2 border-[#FCD116] p-0.5 shadow-sm overflow-hidden bg-gray-50 flex-shrink-0">
                         {item.photoUrl ? (
                             <Image
                                 src={item.photoUrl}
-                                alt=""
+                                alt={item.name}
                                 width={56}
                                 height={56}
                                 className="w-full h-full object-cover rounded-full"
@@ -47,11 +50,10 @@ function TestimonialCard({ item }: { item: Testimonial }) {
                         )}
                     </div>
                     <div>
-                        <p className="font-semibold text-rg-encre text-lg leading-tight">{item.name}</p>
-                        {/* « Client » (valeur par défaut de l'API) n'apprend rien : seul un vrai rôle s'affiche. */}
-                        {item.role && item.role !== 'Client' && (
-                            <p className="mt-0.5 text-[13px] text-slate-600">{t(item.role)}</p>
-                        )}
+                        <h4 className="font-bold text-[#1a2332] text-lg leading-tight">{item.name}</h4>
+                        <p className="text-xs text-[#E8112D] font-medium flex items-center gap-1 uppercase tracking-wider mt-0.5">
+                            {t(item.role)}
+                        </p>
                     </div>
                 </div>
                 <div className="flex gap-1 mb-4">
@@ -71,8 +73,8 @@ function TestimonialCard({ item }: { item: Testimonial }) {
                         <MapPin size={12} />
                         <span>{item.location}</span>
                     </div>
-                    <span className="text-xs font-semibold px-2 py-1 rounded bg-rg-vert/10 text-rg-vert-fonce">
-                        {lang === 'fr' ? titreService(item.service) : t(item.service)}
+                    <span className="text-[10px] font-bold px-2 py-1 rounded bg-[#008751]/10 text-[#008751] uppercase tracking-wide">
+                        {t(item.service)}
                     </span>
                 </div>
             </div>
@@ -187,11 +189,10 @@ function SubmissionForm() {
                             <input
                                 type="text"
                                 placeholder={t("Votre nom")}
-                                aria-label={t("Votre nom")}
                                 required
                                 value={formData.name}
                                 onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                                className="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#008751] focus:ring-4 focus:ring-[#008751]/10 transition-all font-medium text-gray-700"
+                                className="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm focus:outline-none focus:border-[#008751] focus:ring-4 focus:ring-[#008751]/10 transition-all font-medium text-gray-700 placeholder:text-gray-400"
                             />
                         </div>
                         <div className="relative group">
@@ -199,11 +200,10 @@ function SubmissionForm() {
                             <input
                                 type="text"
                                 placeholder={t("Votre rôle (ex: Entrepreneur)")}
-                                aria-label={t("Votre rôle (ex: Entrepreneur)")}
                                 required
                                 value={formData.role}
                                 onChange={(e) => setFormData(prev => ({ ...prev, role: e.target.value }))}
-                                className="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#FCD116] focus:ring-4 focus:ring-[#FCD116]/10 transition-all font-medium text-gray-700"
+                                className="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm focus:outline-none focus:border-[#FCD116] focus:ring-4 focus:ring-[#FCD116]/10 transition-all font-medium text-gray-700 placeholder:text-gray-400"
                             />
                         </div>
                     </div>
@@ -213,11 +213,10 @@ function SubmissionForm() {
                             <input
                                 type="text"
                                 placeholder={t("Ville, Pays")}
-                                aria-label={t("Ville, Pays")}
                                 required
                                 value={formData.location}
                                 onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
-                                className="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#E8112D] focus:ring-4 focus:ring-[#E8112D]/10 transition-all font-medium text-gray-700"
+                                className="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm focus:outline-none focus:border-[#E8112D] focus:ring-4 focus:ring-[#E8112D]/10 transition-all font-medium text-gray-700 placeholder:text-gray-400"
                             />
                         </div>
                         <select
@@ -225,14 +224,14 @@ function SubmissionForm() {
                             aria-label={t("Service utilisé")}
                             value={formData.service}
                             onChange={(e) => setFormData(prev => ({ ...prev, service: e.target.value }))}
-                            className="w-full px-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#008751] focus:ring-4 focus:ring-[#008751]/10 transition-all text-gray-600 font-medium cursor-pointer"
+                            className="w-full px-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm focus:outline-none focus:border-[#008751] focus:ring-4 focus:ring-[#008751]/10 transition-all text-gray-600 font-medium cursor-pointer"
                         >
                             <option value=""><T>Service utilisé</T></option>
-                            <option value="Administratif"><T>Nationalité et passeport</T></option>
-                            <option value="Immobilier"><T>Logement</T></option>
-                            <option value="Business"><T>Création d&apos;entreprise</T></option>
-                            <option value="Culture"><T>Tourisme et culture</T></option>
-                            <option value="Construction"><T>Suivi de chantier</T></option>
+                            <option value="Administratif"><T>Passeport & Administratif</T></option>
+                            <option value="Immobilier"><T>Logement Premium</T></option>
+                            <option value="Business"><T>Création d&apos;Entreprise</T></option>
+                            <option value="Culture"><T>Guide Culturel</T></option>
+                            <option value="Construction"><T>Construction</T></option>
                             <option value="Investissement"><T>Investissement</T></option>
                         </select>
                     </div>
@@ -247,7 +246,7 @@ function SubmissionForm() {
                                     type="button"
                                     onClick={() => setFormData(prev => ({ ...prev, rating: star }))}
                                     aria-label={t("Note de {star} sur 5", { star })}
-                                    className="flex h-11 w-11 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#008751] transition-transform hover:scale-110 active:scale-95"
+                                    className="focus:outline-none transition-transform hover:scale-110 active:scale-95"
                                 >
                                     <Star
                                         size={28}
@@ -292,12 +291,11 @@ function SubmissionForm() {
                     <MessageSquare size={18} className="absolute left-4 top-5 text-gray-400 group-focus-within:text-[#008751] transition-colors" />
                     <textarea
                         placeholder={t("Racontez-nous votre histoire...")}
-                                aria-label={t("Racontez-nous votre histoire...")}
                         required
                         rows={4}
                         value={formData.text}
                         onChange={(e) => setFormData(prev => ({ ...prev, text: e.target.value }))}
-                        className="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm placeholder:text-gray-500 focus:outline-none focus:border-[#008751] focus:ring-4 focus:ring-[#008751]/10 transition-all resize-none font-medium text-gray-700"
+                        className="w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200/50 bg-white/50 text-sm focus:outline-none focus:border-[#008751] focus:ring-4 focus:ring-[#008751]/10 transition-all resize-none font-medium text-gray-700 placeholder:text-gray-400"
                     />
                 </div>
                 <Button
@@ -324,7 +322,7 @@ function SubmissionForm() {
 
 export default function TestimonialsCarousel() {
     const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-    const [formulaireOuvert, setFormulaireOuvert] = useState(false);
+
 
     useEffect(() => {
         const fetchTestimonials = async () => {
@@ -337,7 +335,7 @@ export default function TestimonialsCarousel() {
                     setTestimonials(json.testimonials);
                 }
             } catch {
-                // Pas d'avis disponibles : la liste reste masquée.
+                // Avis indisponibles : les bandes défilantes restent masquées.
             }
         };
 
@@ -345,13 +343,15 @@ export default function TestimonialsCarousel() {
     }, []);
 
 
-    // Chaque avis une seule fois (audit du 28/11/2026 : 3 avis répétés en
-    // 36 cartes sur deux bandeaux automatiques, illisibles sur téléphone).
-    // Téléphone : défilement au doigt, une carte entière à la fois ;
-    // bureau : grille de 3 colonnes.
+    const displayItems = testimonials.length < 5 ? [...testimonials, ...testimonials, ...testimonials] : [...testimonials, ...testimonials];
+
     return (
-        <section className="py-24 bg-[#fafbfc] relative font-geist">
-            <div className="container mx-auto px-4 mb-12">
+        <section className="py-24 bg-[#fafbfc] overflow-hidden relative font-geist">
+            <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none">
+                <div className="absolute top-20 right-[-10%] w-[500px] h-[500px] bg-[#FCD116]/10 rounded-full blur-3xl" />
+                <div className="absolute bottom-20 left-[-10%] w-[500px] h-[500px] bg-[#008751]/5 rounded-full blur-3xl" />
+            </div>
+            <div className="container mx-auto px-4 mb-20">
                 <motion.div
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -359,32 +359,53 @@ export default function TestimonialsCarousel() {
                     transition={{ duration: 0.7 }}
                     className="text-center relative z-10"
                 >
+                    <span className="inline-block px-4 py-1.5 rounded-full bg-[#E8112D]/5 text-[#E8112D] text-sm font-bold tracking-widest uppercase mb-4 border border-[#E8112D]/10">
+                        <T>La Voix de la Diaspora</T>
+                    </span>
                     <h2 className="text-4xl md:text-6xl font-bold font-fraunces text-[#1a2332] mb-6">
-                        <T>Avis de nos</T> <span className="text-[#008751]"><T>clients</T></span>
+                        <T>Ils ont osé le</T> <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]"><T>Retour Gagnant</T></span>
                     </h2>
-                    <p className="text-[#4a5751] text-lg max-w-2xl mx-auto leading-relaxed">
-                        <T>Ce que disent les personnes que nous avons accompagnées.</T>
+                    <p className="text-gray-500 text-lg max-w-2xl mx-auto leading-relaxed">
+                        <T>Découvrez les histoires inspirantes de ceux qui ont franchi le pas.</T>
                     </p>
                 </motion.div>
             </div>
-            {testimonials.length > 0 && <div role="region" tabIndex={0} aria-label="Avis clients" className="mx-auto mb-12 flex max-w-[1200px] snap-x focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008751] snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-4 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-8">
-                {testimonials.map((item, i) => (
-                    <TestimonialCard key={`${item.name}-${i}`} item={item} />
-                ))}
-            </div>}
-            {/* Formulaire d'avis replié : il doublait la hauteur de la section sur téléphone. */}
+            {testimonials.length > 0 && (<>
+            <div className="relative mb-8 group">
+                <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-[#fafbfc] to-transparent z-10 pointer-events-none" />
+                <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-[#fafbfc] to-transparent z-10 pointer-events-none" />
+                <motion.div
+                    className="flex gap-4"
+                    animate={{ x: [0, -1500] }}
+                    transition={{
+                        x: { repeat: Infinity, repeatType: "loop", duration: 50, ease: "linear" },
+                    }}
+                    style={{ width: 'max-content' }}
+                >
+                    {[...displayItems, ...displayItems].map((item, i) => (
+                        <TestimonialCard key={`row1-${i}`} item={item} />
+                    ))}
+                </motion.div>
+            </div>
+            <div className="relative mb-20 group">
+                <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-[#fafbfc] to-transparent z-10 pointer-events-none" />
+                <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-[#fafbfc] to-transparent z-10 pointer-events-none" />
+                <motion.div
+                    className="flex gap-4"
+                    animate={{ x: [-1500, 0] }}
+                    transition={{
+                        x: { repeat: Infinity, repeatType: "loop", duration: 55, ease: "linear" },
+                    }}
+                    style={{ width: 'max-content' }}
+                >
+                    {[...displayItems, ...displayItems].reverse().map((item, i) => (
+                        <TestimonialCard key={`row2-${i}`} item={item} />
+                    ))}
+                </motion.div>
+            </div>
+            </>)}
             <div className="container mx-auto px-4 max-w-3xl relative z-20">
-                {formulaireOuvert ? <SubmissionForm /> : (
-                    <div className="text-center">
-                        <button
-                            type="button"
-                            onClick={() => setFormulaireOuvert(true)}
-                            className="inline-flex h-12 items-center rounded-full border border-[#0d1a12]/20 px-6 font-geist text-base font-semibold text-[#0d1a12] transition-colors hover:border-[#008751] hover:text-[#008751]"
-                        >
-                            <T>Partager mon expérience</T>
-                        </button>
-                    </div>
-                )}
+                <SubmissionForm />
             </div>
         </section>
     );

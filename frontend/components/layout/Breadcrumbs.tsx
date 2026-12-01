@@ -49,7 +49,11 @@ const ROUTE_LABELS: Record<string, string> = {
 const LIEN = 'inline-flex min-h-6 items-center rounded px-1 transition-colors hover:text-rg-vert focus-visible:outline focus-visible:outline-2 focus-visible:outline-rg-vert'
 
 export default function Breadcrumbs() {
-    const pathname = usePathname()
+    // Lors d'une régénération en arrière-plan (ISR), Next rend l'accueil sous le
+    // chemin « /index » : sans cette normalisation, le serveur affichait
+    // « Accueil › Index » et le navigateur rien, d'où une erreur d'hydratation
+    // qui faisait redessiner toute la page (constaté en ligne le 01/12/2026).
+    const pathname = usePathname().replace(/\/index$/, '') || '/'
     const { t } = useTranslation()
 
     // Don't show on homepage or admin routes
