@@ -51,6 +51,12 @@
     @apply bg-background text-foreground;
   }
 
+  /* Titres : un mot long passe à la ligne au lieu de déborder sur mobile (01/12/2026). */
+  h1, h2, h3 {
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
   /* ═══════════════════════════════════════════════════════
      🎨 SELECT & OPTION — Dark Theme Global Fix
      Tous les sélecteurs du site ont un fond sombre lisible

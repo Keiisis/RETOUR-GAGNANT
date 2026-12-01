@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { T } from '@/lib/translation'
 
 export const metadata: Metadata = {
-    title: 'Mentions Légales | Retour Gagnant Bénin',
+    title: { absolute: 'Mentions Légales | Retour Gagnant Bénin' },
+    alternates: { canonical: '/mentions-legales' },
     description: 'Mentions légales du site Retour Gagnant Bénin : informations sur l\'éditeur, l\'hébergeur et les conditions d\'utilisation.',
 }
 

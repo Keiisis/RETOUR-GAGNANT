@@ -17,12 +17,14 @@ export default function CountUp({
     const reduce = useReducedMotion()
 
     useEffect(() => {
-        if (reduce) { setVal(to); return }
         const el = ref.current
         if (!el) return
         const io = new IntersectionObserver(entries => {
             if (entries[0].isIntersecting && !started.current) {
                 started.current = true
+                // Mouvement réduit : valeur finale d'un coup, à l'entrée dans l'écran
+                // (même HTML côté serveur et navigateur, pas d'erreur d'hydratation).
+                if (reduce) { setVal(to); return }
                 const t0 = performance.now()
                 const tick = (now: number) => {
                     const p = Math.min(1, (now - t0) / duration)

@@ -1,9 +1,14 @@
 import { T } from "@/lib/translation";
 import ServicesGrid from "@/components/home/ServicesGrid";
+import { lireServices } from "@/lib/services-catalogue";
 
-export default function ServicesPage() {
+// Grille rendue côté serveur, régénérée au plus une fois par heure.
+export const revalidate = 3600;
+
+export default async function ServicesPage() {
+  const services = await lireServices();
     return (
-        <div className="bg-[#FBFAF7] pt-28 pb-24 md:pt-32">
+        <div className="bg-white pt-28 pb-24 md:pt-32">
             <div className="mx-auto max-w-[1400px] px-5 md:px-8">
                 <div className="mb-14 max-w-2xl">
                     <h1 className="font-fraunces text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-[#0d1a12] md:text-6xl">
@@ -13,7 +18,7 @@ export default function ServicesPage() {
                         <T>Chaque étape de votre retour et de votre installation au Bénin, prise en charge par une équipe qui connaît le terrain.</T>
                     </p>
                 </div>
-                <ServicesGrid featuredSlug="nationalite-vip" />
+                <ServicesGrid featuredSlug="nationalite-vip" initial={services} />
             </div>
         </div>
     );

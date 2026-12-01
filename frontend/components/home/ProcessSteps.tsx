@@ -17,10 +17,10 @@ interface Step {
 }
 
 const fallbackSteps: Step[] = [
-    { id: 1, title: "Prise de contact", description: "Échange initial pour comprendre votre projet de retour.", icon_type: "cowrie", order: 1 },
-    { id: 2, title: "Planification", description: "Stratégie sur-mesure et feuille de route claire.", icon_type: "recade", order: 2 },
+    { id: 1, title: "Prise de contact", description: "Appel gratuit de 15 minutes pour comprendre votre projet.", icon_type: "cowrie", order: 1 },
+    { id: 2, title: "Planification", description: "Nous fixons avec vous les étapes et les documents à réunir.", icon_type: "recade", order: 2 },
     { id: 3, title: "Mise en œuvre", description: "Lancement des procédures administratives et logistiques.", icon_type: "drum", order: 3 },
-    { id: 4, title: "Installation", description: "Accueil à Cotonou et remise des clés et documents.", icon_type: "tata", order: 4 },
+    { id: 4, title: "Installation", description: "Accueil à Cotonou et remise de vos documents.", icon_type: "tata", order: 4 },
 ];
 
 const SPAN = 0.82;
@@ -53,26 +53,26 @@ function StepNode({ step, i, count, progress, reduce }: { step: Step; i: number;
         <motion.div
             onMouseMove={onMove}
             onMouseLeave={onLeave}
-            style={reduce ? {} : { opacity, y, rotateX: rotX, rotateY: rotY, transformPerspective: 900 }}
-            className="relative flex flex-col items-center text-center [transform-style:preserve-3d]"
+            style={{ opacity, y, rotateX: rotX, rotateY: rotY, transformPerspective: 900 }}
+            className="relative flex flex-col items-center text-center [transform-style:preserve-3d] motion-reduce:!opacity-100 motion-reduce:![transform:none]"
         >
             <div className="relative" style={{ perspective: 700 }}>
                 <motion.div
-                    style={reduce ? {} : { scale, rotateY: flip }}
-                    className="relative z-10 flex h-[92px] w-[92px] items-center justify-center rounded-full border border-[#ece9e0] bg-white shadow-[0_20px_38px_-18px_rgba(13,26,18,0.45)]"
+                    style={{ scale, rotateY: flip }}
+                    className="motion-reduce:![transform:none] relative z-10 flex h-[92px] w-[92px] items-center justify-center rounded-full border border-slate-200 bg-white shadow-md"
                 >
                     <Step3DIcon kind={KINDS[i] ?? "build"} />
-                    {!reduce && <motion.span style={{ opacity: ring }} className="pointer-events-none absolute inset-[-7px] rounded-full ring-2 ring-[#008751]" />}
+                    <motion.span style={{ opacity: ring }} className="pointer-events-none absolute inset-[-7px] rounded-full ring-2 ring-rg-vert motion-reduce:hidden" />
                     <motion.span
-                        style={reduce ? {} : { scale: badge }}
-                        className="absolute -right-1.5 -top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-[#008751] font-geistmono text-xs font-semibold text-white shadow"
+                        style={{ scale: badge }}
+                        className="motion-reduce:![transform:none] absolute -right-1.5 -top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-rg-vert font-geistmono text-xs font-semibold text-white shadow"
                     >
                         {i + 1}
                     </motion.span>
                 </motion.div>
             </div>
-            <h3 className="mt-6 font-fraunces text-xl font-semibold text-[#0d1a12]">{t(step.title)}</h3>
-            <p className="mt-2 max-w-[26ch] font-geist text-[14px] leading-relaxed text-[#6b756e]">{t(step.description)}</p>
+            <h3 className="mt-6 font-fraunces text-xl font-semibold text-rg-encre">{t(step.title)}</h3>
+            <p className="mt-2 max-w-[26ch] font-geist text-[14px] leading-relaxed text-rg-ardoise">{t(step.description)}</p>
         </motion.div>
     );
 }
@@ -114,37 +114,30 @@ export default function ProcessSteps() {
     }, []);
 
     return (
-        <section className="relative overflow-hidden bg-[#FBFAF7] py-20 md:py-28">
-            {/* fond mesh clair + halos */}
-            <div aria-hidden className="pointer-events-none absolute inset-0">
-                <div className="absolute left-[6%] top-8 h-80 w-80 rounded-full bg-[#008751]/[0.06] blur-[120px]" />
-                <div className="absolute right-[10%] bottom-2 h-72 w-72 rounded-full bg-[#FCD116]/[0.10] blur-[120px]" />
-                <div className="absolute left-1/2 top-1/2 h-64 w-[46rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0a9d63]/[0.04] blur-[130px]" />
-            </div>
-
+        <section className="relative overflow-hidden bg-white py-20 md:py-28">
             <div ref={ref} className="relative mx-auto max-w-[1400px] px-5 md:px-8">
                 <div className="mb-16 max-w-2xl">
-                    <h2 className="font-fraunces text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-[#0d1a12] md:text-5xl">
-                        <T>Un parcours en quatre temps.</T>
+                    <h2 className="font-fraunces text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-rg-encre md:text-5xl">
+                        <T>Comment se déroule votre accompagnement</T>
                     </h2>
-                    <p className="mt-4 font-geist text-lg leading-relaxed text-[#4a5751]">
-                        <T>De la première conversation à la remise des clés, vous savez toujours où vous en êtes.</T>
+                    <p className="mt-4 font-geist text-lg leading-relaxed text-rg-ardoise">
+                        <T>Du premier appel à la remise de vos documents, vous savez où en est votre dossier.</T>
                     </p>
                 </div>
 
                 <div className="relative">
-                    {/* ligne vivante : base grise + remplissage vert lumineux + point qui file */}
-                    <div className="absolute left-[12%] right-[12%] top-[46px] hidden h-[2px] rounded-full bg-[#e2ded3] md:block">
+                    {/* ligne de progression : base grise, remplissage vert, point qui file.
+                        Mouvement réduit : géré en CSS (motion-reduce:), même HTML côté
+                        serveur et navigateur, donc pas d'erreur d'hydratation. */}
+                    <div className="absolute left-[12%] right-[12%] top-[46px] hidden h-[2px] rounded-full bg-slate-200 md:block">
                         <motion.span
-                            style={{ width: reduce ? "100%" : lineWidth }}
-                            className="absolute left-0 top-0 h-full rounded-full bg-gradient-to-r from-[#008751] to-[#0fbf7a] shadow-[0_0_12px_rgba(0,135,81,0.55)]"
+                            style={{ width: lineWidth }}
+                            className="absolute left-0 top-0 h-full rounded-full bg-rg-vert motion-reduce:!w-full"
                         />
-                        {!reduce && (
-                            <motion.span
-                                style={{ left: lineWidth, opacity: dotOpacity }}
-                                className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FCD116] shadow-[0_0_16px_5px_rgba(252,209,22,0.7)]"
-                            />
-                        )}
+                        <motion.span
+                            style={{ left: lineWidth, opacity: dotOpacity }}
+                            className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-rg-or motion-reduce:hidden"
+                        />
                     </div>
                     <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 md:grid-cols-4" style={{ perspective: 1200 }}>
                         {steps.map((step, i) => (

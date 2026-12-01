@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { useTranslation, T } from "@/lib/translation";
 
@@ -13,10 +13,16 @@ import { useTranslation, T } from "@/lib/translation";
 export default function AboutUsSection() {
     const { t } = useTranslation();
     const reduce = useReducedMotion();
+    const cadreVideo = useRef<HTMLDivElement>(null);
+    const procheVideo = useInView(cadreVideo, { once: true, margin: "300px 0px" });
     const [content, setContent] = useState({
         video: "/videos/logo animé.mp4",
-        title: "Le pont de confiance entre la diaspora et sa terre.",
-        text: "Depuis la création de Retour Gagnant Bénin, notre mission est limpide : rendre votre retour simple, sûr et serein.\n\nNous connaissons les doutes qui accompagnent l'envie de revenir, construire ou investir au pays. Nous avons donc bâti un écosystème de services sur-mesure, alliant standards internationaux et maîtrise fine des réalités locales.\n\nImmobilier sécurisé, création d'entreprise, patrimoine, démarches administratives : notre équipe transforme vos ambitions en réalités tangibles.",
+        title: "Qui sommes-nous : une équipe au Bénin pour la diaspora",
+        text: [
+            "Retour Gagnant Bénin accompagne la diaspora afro-descendante dans ses démarches au Bénin : nationalité, logement, création d'entreprise, chantier, séjours.",
+            "Vous vivez à l'étranger : notre équipe sur place monte les dossiers et suit chaque démarche.",
+            "La demande de nationalité est gratuite : nous ne recevons aucune somme des personnes accompagnées pour ce service.",
+        ].join("\n"),
     });
 
     useEffect(() => {
@@ -38,13 +44,7 @@ export default function AboutUsSection() {
             }
         };
         fetchContent();
-        const channel = supabase
-            .channel("about_us_settings")
-            .on("postgres_changes", { event: "UPDATE", schema: "public", table: "settings" }, fetchContent)
-            .subscribe();
-        return () => {
-            supabase.removeChannel(channel);
-        };
+        // Lecture unique : plus de canal temps réel ouvert par visiteur (30/11/2026).
     }, []);
 
     const paragraphs = content.text.split("\n").filter((p) => p.trim() !== "");
@@ -60,8 +60,9 @@ export default function AboutUsSection() {
                     transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
                     className="relative order-2 lg:order-1"
                 >
-                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[1.6rem] border border-[#ece9e0] bg-[#f6f4ee] shadow-[0_36px_70px_-40px_rgba(13,26,18,0.35)]">
-                        <video src={content.video} autoPlay loop muted playsInline className="h-full w-full object-cover" />
+                    {/* Vidéo montée seulement à l'approche de la section (416 Ko) */}
+                    <div ref={cadreVideo} className="relative aspect-[4/3] w-full overflow-hidden rounded-[1.6rem] border border-[#ece9e0] bg-[#f6f4ee] shadow-[0_36px_70px_-40px_rgba(13,26,18,0.35)]">
+                        {procheVideo && !reduce && <video src={content.video} autoPlay loop muted playsInline aria-hidden className="h-full w-full object-cover" />}
                     </div>
                 </motion.div>
 

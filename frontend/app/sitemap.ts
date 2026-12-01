@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
+import { PAGES_EN, langues } from '@/lib/seo'
 
 const BASE_URL = 'https://www.retourgagnantbenin.bj'
 
@@ -63,5 +64,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         // Silently fail : static pages still generated
     }
 
-    return [...staticPages, ...servicePages, ...blogPages]
+    // Versions anglaises (app/en)
+    const enPages: MetadataRoute.Sitemap = Object.values(PAGES_EN).map(path => ({
+        url: BASE_URL + path,
+        lastModified: new Date(),
+        changeFrequency: 'monthly' as const,
+        priority: 0.8,
+    }))
+
+    // hreflang FR/EN sur les pages traduites (accueil compris : app/page.tsx ne les déclare pas dans le <head>)
+    return [...staticPages, ...servicePages, ...enPages, ...blogPages].map(entree => {
+        const languages = langues(entree.url.slice(BASE_URL.length) || '/', BASE_URL)
+        return languages ? { ...entree, alternates: { languages } } : entree
+    })
 }

@@ -34,7 +34,7 @@ export default function FinalCta() {
     };
 
     return (
-        <section className="bg-[#FBFAF7] px-5 py-20 md:px-8 md:py-28">
+        <section className="bg-white px-5 py-20 md:px-8 md:py-28">
             <motion.div
                 initial={reduce ? false : { opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -47,17 +47,17 @@ export default function FinalCta() {
                 {/* RDV */}
                 <div className="relative">
                     <h2 className="max-w-md font-fraunces text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-white md:text-5xl">
-                        <T>Prêt à écrire votre retour ?</T>
+                        <T>Parlons de votre projet au Bénin</T>
                     </h2>
                     <p className="mt-4 max-w-md font-geist text-lg leading-relaxed text-white/80">
-                        <T>Quinze minutes suffisent pour transformer une idée en plan concret. Le premier échange est gratuit.</T>
+                        <T>Le premier appel dure 15 minutes et il est gratuit. Vous présentez votre projet, nous vous orientons vers le bon service.</T>
                     </p>
                     <Link
                         href="/rendez-vous"
                         className="group mt-8 inline-flex items-center gap-2.5 rounded-full bg-white px-7 py-4 font-geist text-[15px] font-semibold text-[#00532f] shadow-[0_16px_40px_-14px_rgba(0,0,0,0.4)] transition-all hover:bg-[#FCD116] hover:text-[#0d1a12] active:scale-[0.98]"
                     >
                         <CalendarBlank size={18} weight="bold" />
-                        <T>Prendre rendez-vous</T>
+                        <T>Réserver mon appel gratuit</T>
                         <ArrowRight size={16} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
                     </Link>
                 </div>
@@ -71,7 +71,7 @@ export default function FinalCta() {
                         <T>Restez informé</T>
                     </h3>
                     <p className="mt-1.5 font-geist text-sm leading-relaxed text-white/70">
-                        <T>Guides, conseils et opportunités. Pas de spam, uniquement de l&apos;utile.</T>
+                        <T>Conseils pratiques et nouveautés sur les démarches au Bénin, par e-mail.</T>
                     </p>
                     {status === "success" ? (
                         <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 text-white">
@@ -93,11 +93,11 @@ export default function FinalCta() {
                                 disabled={status === "loading"}
                                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FCD116] px-5 py-3 font-geist text-sm font-bold text-[#0d1a12] transition-colors hover:bg-[#e5bc00] disabled:opacity-70"
                             >
-                                {status === "loading" ? <CircleNotch size={16} weight="bold" className="animate-spin" /> : <T>S&apos;inscrire</T>}
+                                {status === "loading" ? <CircleNotch size={16} weight="bold" className="animate-spin" /> : <T>Recevoir la lettre</T>}
                             </button>
                         </form>
                     )}
-                    {status === "error" && <p className="mt-2 font-geist text-xs text-[#FCD116]"><T>Une erreur est survenue. Réessayez.</T></p>}
+                    {status === "error" && <p className="mt-2 font-geist text-xs text-[#FCD116]"><T>Inscription non enregistrée. Vérifiez l&apos;adresse puis réessayez.</T></p>}
                 </div>
             </motion.div>
         </section>

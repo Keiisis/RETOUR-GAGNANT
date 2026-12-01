@@ -43,7 +43,7 @@ function HeritageCard({ item }: { item: HeritageItem }) {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0d1a12]/85 via-[#0d1a12]/10 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-                <span className="inline-flex items-center gap-1.5 font-geistmono text-[11px] uppercase tracking-[0.16em] text-[#FCD116]">
+                <span className="inline-flex items-center gap-1.5 font-geist text-sm font-semibold text-[#FCD116]">
                     <MapPin size={12} weight="fill" /> {t(item.location || "Bénin")}
                 </span>
                 <h3 className="mt-1.5 font-fraunces text-xl font-semibold leading-tight">{t(item.title)}</h3>
@@ -85,13 +85,13 @@ export default function HeritageCarousel() {
     const track = [...items, ...items];
 
     return (
-        <section className="overflow-hidden bg-[#FBFAF7] py-20 md:py-28">
+        <section className="overflow-hidden bg-white py-20 md:py-28">
             <div className="mx-auto mb-12 max-w-[1400px] px-5 md:px-8">
                 <h2 className="max-w-2xl font-fraunces text-4xl font-semibold leading-[1.05] tracking-[-0.02em] text-[#0d1a12] md:text-5xl">
                     <T>Patrimoine &amp; culture</T>
                 </h2>
                 <p className="mt-4 max-w-xl font-geist text-lg leading-relaxed text-[#4a5751]">
-                    <T>L&apos;histoire et les traditions qui font la fierté du Bénin. Un héritage vivant, à retrouver.</T>
+                    <T>Ouidah, Abomey, Ganvié, l&apos;Atacora : des lieux à visiter lors d&apos;un séjour organisé avec nous.</T>
                 </p>
             </div>
 

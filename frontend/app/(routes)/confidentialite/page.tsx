@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { T } from '@/lib/translation'
 
 export const metadata: Metadata = {
-    title: 'Politique de Confidentialité | Retour Gagnant Bénin',
+    title: { absolute: 'Politique de Confidentialité | Retour Gagnant Bénin' },
+    alternates: { canonical: '/confidentialite' },
     description: 'Notre politique de confidentialité détaille la collecte, l\'utilisation et la protection de vos données personnelles.',
 }
 

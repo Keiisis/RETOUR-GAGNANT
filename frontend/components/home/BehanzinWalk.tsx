@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF, ContactShadows } from "@react-three/drei";
 import { useReducedMotion } from "framer-motion";
@@ -18,8 +18,10 @@ const AMAZONE_FULL = 0.25;
 
 /** Environnement studio NEUTRE procédural (RoomEnvironment three.js) → PMREM (CSP-safe). */
 function StudioEnv() {
-    const { scene, gl } = useThree();
+    // Scène et moteur lus DANS l'effet (get), pas modifiés depuis le rendu.
+    const get = useThree((s) => s.get);
     useEffect(() => {
+        const { scene, gl } = get();
         const pmrem = new THREE.PMREMGenerator(gl);
         const rt = pmrem.fromScene(new RoomEnvironment(), 0.04);
         scene.environment = rt.texture;
@@ -28,7 +30,7 @@ function StudioEnv() {
             rt.texture.dispose();
             pmrem.dispose();
         };
-    }, [scene, gl]);
+    }, [get]);
     return null;
 }
 
@@ -102,7 +104,8 @@ function King({ reduce, x }: { reduce: boolean; x: number }) {
     const mixerRef = useRef<THREE.AnimationMixer | null>(null);
     const tRef = useRef(0);
 
-    useMemo(() => {
+    // Préparation du modèle juste avant l'affichage (pas pendant le rendu).
+    useLayoutEffect(() => {
         normalize(scene, 2.35);
         prepMaterials(scene, false, []);
         const b: Record<string, THREE.Object3D> = {};
@@ -175,7 +178,6 @@ function DancingAmazone({
     const group = useRef<THREE.Group>(null);
     const { scene, animations } = useGLTF(MODEL_AMAZONE);
     const inst = useMemo(() => cloneSkinned(scene), [scene]);
-    const mats = useRef<THREE.MeshStandardMaterial[]>([]);
     const st = useRef<{
         mixer: THREE.AnimationMixer;
         a: THREE.AnimationAction;
@@ -186,10 +188,9 @@ function DancingAmazone({
         trans: boolean;
     } | null>(null);
 
-    useMemo(() => {
+    useLayoutEffect(() => {
         normalize(inst, 2.0);
-        mats.current = [];
-        prepMaterials(inst, true, mats.current, mirror);
+        prepMaterials(inst, true, [], mirror);
     }, [inst, mirror]);
 
     useEffect(() => {
@@ -252,7 +253,14 @@ function DancingAmazone({
         const eased = t * t * (3 - 2 * t);
         g.visible = reduce || eased > 0.002;
         g.position.y = (1 - eased) * -0.28;
-        for (const m of mats.current) m.opacity = eased;
+        // Opacité de toutes les matières du groupe (clonées et rendues transparentes
+        // par prepMaterials), sans tableau alloué à chaque frame.
+        g.traverse((o) => {
+            const mat = (o as THREE.Mesh).material;
+            if (!mat) return;
+            if (Array.isArray(mat)) for (const m of mat) m.opacity = eased;
+            else mat.opacity = eased;
+        });
     });
 
     return (
@@ -268,8 +276,8 @@ function DancingAmazone({
  * cadre étroit) pour garder les TROIS figures dans le champ.
  */
 function Rig({ progressRef, reduce }: { progressRef: MutableRefObject<number>; reduce: boolean }) {
-    const { camera, size } = useThree();
-    useFrame(() => {
+    // Caméra et taille prises dans l'état de la frame (pas d'une valeur de hook).
+    useFrame(({ camera, size }) => {
         const p = reduce ? 0.35 : progressRef.current;
         const aspect = size.width / Math.max(1, size.height);
         const narrow = aspect < 0.95;
@@ -284,12 +292,21 @@ function Rig({ progressRef, reduce }: { progressRef: MutableRefObject<number>; r
     return null;
 }
 
+/** Monté seulement quand les modèles sont chargés (sortie du Suspense). */
+function Pret({ onReady }: { onReady?: () => void }) {
+    useEffect(() => { onReady?.(); }, [onReady]);
+    return null;
+}
+
 export default function BehanzinWalk({
     progressRef,
     className = "",
+    onReady,
 }: {
     progressRef: MutableRefObject<number>;
     className?: string;
+    /** Appelé quand le roi et les Amazones sont affichés. */
+    onReady?: () => void;
 }) {
     const reduce = useReducedMotion() ?? false;
     return (
@@ -320,6 +337,7 @@ export default function BehanzinWalk({
                     color="#2a2018"
                 />
                 <Rig progressRef={progressRef} reduce={reduce} />
+                <Pret onReady={onReady} />
             </Suspense>
         </Canvas>
     );

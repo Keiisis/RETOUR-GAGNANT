@@ -18,11 +18,14 @@ const config = {
             },
         },
         extend: {
+            // Deux familles sur tout le site (audit du 28/11/2026 : 7 polices) :
+            // Geist pour le texte, Fraunces pour les titres. Les anciens noms
+            // (sans, heading, display, mono) pointent vers elles.
             fontFamily: {
-                sans: ['var(--font-inter)'],
-                heading: ['var(--font-poppins)'],
-                display: ['var(--font-playfair)', 'Georgia', 'serif'],
-                mono: ['JetBrains Mono', 'monospace'],
+                sans: ['var(--font-geist)', 'system-ui', 'sans-serif'],
+                heading: ['var(--font-geist)', 'system-ui', 'sans-serif'],
+                display: ['var(--font-fraunces)', 'Georgia', 'serif'],
+                mono: ['var(--font-geist-mono)', 'monospace'],
                 // Refonte accueil (Phase 1)
                 fraunces: ['var(--font-fraunces)', 'Georgia', 'serif'],
                 geist: ['var(--font-geist)', 'system-ui', 'sans-serif'],
@@ -61,6 +64,19 @@ const config = {
                 card: {
                     DEFAULT: 'hsl(var(--card))',
                     foreground: 'hsl(var(--card-foreground))',
+                },
+                // Site public (accueil, refonte 2026) : couleurs du Bénin et neutres verts
+                rg: {
+                    vert: '#008751',
+                    'vert-fonce': '#006e42',
+                    foret: '#072619',
+                    encre: '#0d1a12',
+                    ardoise: '#3f4b45',
+                    or: '#FCD116',
+                    rouge: '#E8112D',
+                    // Violet propre à la réservation Consultation Fa
+                    fa: '#7C5CCA',
+                    'fa-fonce': '#5B3FA6',
                 },
                 // ═══ Agent Dashboard "Nexus Emerald" palette ═══
                 nexus: {

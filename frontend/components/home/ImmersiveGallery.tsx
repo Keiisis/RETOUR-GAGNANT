@@ -27,22 +27,14 @@ export default function ImmersiveGallery() {
     const [heroIndex, setHeroIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
     const intervalRef = useRef<NodeJS.Timeout | null>(null);
-    const [isMounted, setIsMounted] = useState(false);
 
     const { scrollYProgress } = useScroll();
 
     const headerY = useTransform(scrollYProgress, [0, 0.15], [60, 0]);
     const headerOpacity = useTransform(scrollYProgress, [0, 0.1], [0, 1]);
 
-    useEffect(() => { setIsMounted(true); }, []);
-
-    const fallbackImages: GalleryImage[] = [
-        { id: 1, src: "https://images.unsplash.com/photo-1590059110034-436f901c0c29?q=80&w=1200", filename: "benin-culture-1" },
-        { id: 2, src: "https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?q=80&w=1200", filename: "africa-heritage" },
-        { id: 3, src: "https://images.unsplash.com/photo-1523805081326-78667e783548?q=80&w=1200", filename: "ouidah-spirit" },
-        { id: 4, src: "https://images.unsplash.com/photo-1489749798305-4fea3ae63d43?q=80&w=1200", filename: "cotonou-life" },
-    ];
-
+    // Plus de photos de secours (Unsplash, hors Bénin) : sans photo en base,
+    // la galerie est masquée.
     // Auto-scan gallery folder
     useEffect(() => {
         fetch("/api/gallery")
@@ -50,19 +42,11 @@ export default function ImmersiveGallery() {
             .then((data) => {
                 if (data.images && data.images.length > 0) {
                     // Filter out any images that might have an empty src to prevent Next.js Image errors
-                    const validImages = data.images.filter((img: any) => img.src && img.src.trim() !== "");
-                    if (validImages.length > 0) {
-                        setImages(validImages);
-                    } else {
-                        setImages(fallbackImages);
-                    }
-                } else {
-                    setImages(fallbackImages);
+                    const validImages = data.images.filter((img: GalleryImage) => img.src && img.src.trim() !== "");
+                    setImages(validImages);
                 }
             })
-            .catch(() => {
-                setImages(fallbackImages);
-            });
+            .catch(() => { /* galerie masquée */ });
     }, []);
 
     // Hero slideshow timer : changes main image every 4 seconds
@@ -91,19 +75,11 @@ export default function ImmersiveGallery() {
             )
             : images.slice(0, 8);
 
-    // Pick 20 for the marquee row
-    const marqueeImages =
-        images.length >= 20
-            ? Array.from({ length: 20 }, (_, i) =>
-                images[Math.floor((i * images.length) / 20)]
-            )
-            : images;
-
     if (images.length === 0) return null;
 
     return (
         <section
-            className="relative bg-[#FBFAF7] overflow-hidden"
+            className="relative bg-white overflow-hidden"
         >
             {/* ═══════════════════════════════════════════ */}
             {/* PART 1: Cinematic Hero Slideshow */}
@@ -125,7 +101,6 @@ export default function ImmersiveGallery() {
                             fill
                             className={`object-cover transition-transform duration-[8000ms] ease-out ${kenBurnsVariants[heroIndex % kenBurnsVariants.length]
                                 }`}
-                            priority={heroIndex < 3}
                             sizes="100vw"
                         />
                     </motion.div>
@@ -133,7 +108,7 @@ export default function ImmersiveGallery() {
 
                 {/* Cinematic overlays */}
                 <div className="absolute inset-0 z-[1] pointer-events-none">
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#FBFAF7] via-transparent to-[#FBFAF7]/40" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-white/40" />
                     <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(15,20,30,0.6)_100%)]" />
                 </div>
 
@@ -142,11 +117,8 @@ export default function ImmersiveGallery() {
                     style={{ y: headerY, opacity: headerOpacity }}
                     className="absolute top-16 left-0 right-0 z-10 text-center px-4"
                 >
-                    <span className="mb-4 inline-block font-geistmono text-[11px] font-medium uppercase tracking-[0.28em] text-[#FCD116]">
-                        <T>Immersion visuelle</T>
-                    </span>
                     <h2 className="font-fraunces text-5xl font-semibold text-white drop-shadow-2xl md:text-7xl">
-                        <T>Vision du</T> <span className="italic text-[#FCD116]"><T>Bénin</T></span>
+                        <T>Le Bénin</T> <span className="text-[#FCD116]"><T>en images</T></span>
                     </h2>
                 </motion.div>
 
@@ -182,7 +154,7 @@ export default function ImmersiveGallery() {
                     <button
                         onClick={() => setIsPaused((p) => !p)}
                         aria-label={isPaused ? t('Reprendre le diaporama') : t('Mettre en pause le diaporama')}
-                        className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-all border border-white/10"
+                        className="w-11 h-11 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-colors border border-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-or"
                     >
                         {isPaused ? <Play size={16} /> : <Pause size={16} />}
                     </button>
@@ -204,7 +176,7 @@ export default function ImmersiveGallery() {
                             onClick={() => setHeroIndex(i)}
                             aria-label={t('Voir image') + ' ' + (i + 1)}
                             aria-current={heroIndex === i ? 'true' : undefined}
-                            className={`w-12 h-8 rounded overflow-hidden border-2 transition-all ${heroIndex === i
+                            className={`h-11 w-14 shrink-0 rounded overflow-hidden border-2 transition-all ${heroIndex === i
                                 ? "border-[#FCD116] scale-110 shadow-lg"
                                 : "border-white/20 opacity-50 hover:opacity-80"
                                 }`}
@@ -212,6 +184,7 @@ export default function ImmersiveGallery() {
                             <Image
                                 src={img.src}
                                 alt=""
+                                aria-hidden
                                 width={48}
                                 height={32}
                                 className="w-full h-full object-cover"
@@ -221,44 +194,14 @@ export default function ImmersiveGallery() {
                 </div>
             </div>
 
-            {/* ═══════════════════════════════════════════ */}
-            {/* PART 2: Infinite Scroll Marquee */}
-            {/* ═══════════════════════════════════════════ */}
-            <div className="py-12 relative">
-                <div className="absolute left-0 top-0 bottom-0 w-24 bg-gradient-to-r from-[#FBFAF7] to-transparent z-10" />
-                <div className="absolute right-0 top-0 bottom-0 w-24 bg-gradient-to-l from-[#FBFAF7] to-transparent z-10" />
-
-                <motion.div
-                    className="flex gap-4"
-                    animate={{ x: [0, -(200 * marqueeImages.length)] }}
-                    transition={{
-                        x: { repeat: Infinity, repeatType: "loop", duration: 60, ease: "linear" },
-                    }}
-                >
-                    {[...marqueeImages, ...marqueeImages].map((img, i) => (
-                        <div
-                            key={`marquee-${i}`}
-                            className="flex-shrink-0 w-[180px] h-[120px] rounded-lg overflow-hidden cursor-pointer group"
-                            onClick={() =>
-                                setLightboxIndex(images.findIndex((x) => x.id === img.id))
-                            }
-                        >
-                            <Image
-                                src={img.src}
-                                alt=""
-                                width={180}
-                                height={120}
-                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                            />
-                        </div>
-                    ))}
-                </motion.div>
-            </div>
+            {/* Bandeau défilant retiré le 30/11/2026 (audit) : il répétait deux
+                fois les photos du diaporama et de la mosaïque. */}
 
             {/* ═══════════════════════════════════════════ */}
-            {/* PART 3: Mosaic Grid */}
+            {/* Mosaic Grid : écrans moyens et grands seulement ; sur téléphone
+                le diaporama montre déjà ces photos (images non chargées). */}
             {/* ═══════════════════════════════════════════ */}
-            <div className="container mx-auto px-4 pb-24">
+            <div className="container mx-auto hidden px-4 pt-12 pb-24 md:block">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 auto-rows-[180px] md:auto-rows-[220px]">
                     {mosaicImages.map((img, i) => {
                         // Varied spans for visual rhythm
@@ -294,7 +237,7 @@ export default function ImmersiveGallery() {
                                 {/* Hover overlay */}
                                 <div className="absolute inset-0 flex items-end bg-gradient-to-t from-black/60 via-transparent to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                                     <span className="font-geist text-sm font-semibold text-white drop-shadow-lg">
-                                        <T>Découvrir</T>
+                                        <T>Agrandir</T>
                                     </span>
                                 </div>
                             </motion.div>

@@ -1,19 +1,16 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
+// Requête média lue sans setState dans un effet (01/12/2026). Côté serveur et
+// pendant l'hydratation : false, donc même HTML partout ; mise à jour ensuite.
 export function useMediaQuery(query: string): boolean {
-    const [matches, setMatches] = useState(false)
-
-    useEffect(() => {
+    const abonner = useCallback((prevenir: () => void) => {
         const mql = window.matchMedia(query)
-        setMatches(mql.matches)
-        const handler = (e: MediaQueryListEvent) => setMatches(e.matches)
-        mql.addEventListener('change', handler)
-        return () => mql.removeEventListener('change', handler)
+        mql.addEventListener('change', prevenir)
+        return () => mql.removeEventListener('change', prevenir)
     }, [query])
-
-    return matches
+    return useSyncExternalStore(abonner, () => window.matchMedia(query).matches, () => false)
 }
 
 export function useIsMobile() {

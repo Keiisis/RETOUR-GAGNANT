@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Star, MapPin, Medal as Award, Briefcase, Translate as Languages, X, CircleNotch as Loader2, ChatText as MessageSquare, CaretRight as ChevronRight, User as UserRound, CheckCircle as CheckCircle2, Quotes as Quote } from '@phosphor-icons/react';
+import { Etoile, Croix, Chevron, Coche, Rotation } from '@/components/ui/pictos'
 import { useTranslation, T } from '@/lib/translation'
 
 const ACCENT = '#7C5CCA'
@@ -34,8 +34,8 @@ function Stars({ value, size = 14, onChange }: { value: number; size?: number; o
         return (
             <span className="flex items-center gap-0.5" aria-label={`${Math.round(value * 10) / 10} sur 5`}>
                 {[1, 2, 3, 4, 5].map(i => (
-                    <Star key={i} size={size} className={i <= Math.round(value) ? 'text-amber-400' : 'text-gray-300'}
-                        fill={i <= Math.round(value) ? '#fbbf24' : 'none'} />
+                    <Etoile key={i} taille={size} className={i <= Math.round(value) ? 'text-amber-400' : 'text-gray-300'}
+                        plein={i <= Math.round(value)} />
                 ))}
             </span>
         )
@@ -48,9 +48,9 @@ function Stars({ value, size = 14, onChange }: { value: number; size?: number; o
                     onClick={() => onChange(i)}
                     onMouseEnter={() => setHover(i)}
                     onMouseLeave={() => setHover(0)}
-                    className="transition-transform hover:scale-125">
-                    <Star size={size} className={i <= Math.round(shown) ? 'text-amber-400' : 'text-gray-300'}
-                        fill={i <= Math.round(shown) ? '#fbbf24' : 'none'} />
+                    className="transition-transform hover:scale-125 motion-reduce:transition-none motion-reduce:hover:scale-100">
+                    <Etoile taille={size} className={i <= Math.round(shown) ? 'text-amber-400' : 'text-gray-300'}
+                        plein={i <= Math.round(shown)} />
                 </button>
             ))}
         </div>
@@ -98,7 +98,7 @@ export default function FaPriestsDirectory() {
 
     // Section masquée tant qu'aucun prêtre n'est publié
     if (loading) {
-        return <div className="flex justify-center py-10"><Loader2 size={22} className="animate-spin" style={{ color: ACCENT }} /></div>
+        return <div className="flex justify-center py-10"><Rotation taille={22} className="text-rg-fa" /></div>
     }
     if (priests.length === 0) return null
 
@@ -106,12 +106,12 @@ export default function FaPriestsDirectory() {
         <div className="mb-12">
             <div className="flex items-end justify-between flex-wrap gap-3 mb-6">
                 <div>
-                    <h2 className="text-2xl font-bold text-[#1a2332]"><T>Nos Prêtres Fa</T></h2>
+                    <h2 className="text-2xl font-bold text-rg-encre"><T>Nos Prêtres Fa</T></h2>
                     <p className="text-sm text-gray-500 mt-1">
                         <T>Des Bokonons reconnus, sélectionnés pour leur lignée, leur expérience et le respect du rite.</T>
                     </p>
                 </div>
-                <span className="text-[11px] font-bold px-3 py-1.5 rounded-full"
+                <span className="text-xs font-bold px-3 py-1.5 rounded-full"
                     style={{ backgroundColor: 'rgba(124,92,202,0.10)', color: ACCENT }}>
                     {priests.length} <T>praticien(s) référencé(s)</T>
                 </span>
@@ -127,53 +127,52 @@ export default function FaPriestsDirectory() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                         transition={{ delay: Math.min(i * 0.06, 0.3) }}
-                        className="group text-left bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:border-[#7C5CCA]/30 transition-all"
+                        className="group text-left bg-white border border-gray-100 rounded-2xl p-5 shadow-sm hover:shadow-lg hover:border-rg-fa/30 transition-colors"
                     >
                         <div className="flex items-start gap-4">
-                            <div className="w-[72px] h-[72px] rounded-2xl overflow-hidden shrink-0 border flex items-center justify-center"
-                                style={{ borderColor: 'rgba(124,92,202,0.2)', backgroundColor: 'rgba(124,92,202,0.06)' }}>
-                                {p.photo_url
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    ? <img src={p.photo_url} alt={`${p.prenom} ${p.nom}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                                    : <UserRound size={26} style={{ color: ACCENT }} />}
-                            </div>
+                            {p.photo_url && (
+                                <div className="w-[72px] h-[72px] rounded-2xl overflow-hidden shrink-0 border flex items-center justify-center"
+                                    style={{ borderColor: 'rgba(124,92,202,0.2)', backgroundColor: 'rgba(124,92,202,0.06)' }}>
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src={p.photo_url} alt={`${p.prenom} ${p.nom}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                </div>
+                            )}
                             <div className="flex-1 min-w-0">
-                                <p className="font-black text-[#1a2332] truncate">{p.prenom} {p.nom}</p>
+                                <p className="font-semibold text-rg-encre truncate">{p.prenom} {p.nom}</p>
                                 <p className="text-[12px] text-gray-500 truncate">
                                     {p.titre || 'Bokonon'}
-                                    {p.localisation && <> · <MapPin size={11} className="inline -mt-0.5" /> {p.localisation}</>}
+                                    {p.localisation && <> · {p.localisation}</>}
                                 </p>
                                 <div className="flex items-center gap-2 mt-2">
                                     <Stars value={p.rating_avg} size={13} />
-                                    <span className="text-[12px] font-bold text-[#1a2332]">
+                                    <span className="text-[12px] font-bold text-rg-encre">
                                         {p.rating_avg > 0 ? p.rating_avg.toFixed(1) : '-'}
                                     </span>
-                                    <span className="text-[11px] text-gray-400">({p.rating_count})</span>
+                                    <span className="text-xs text-gray-500">({p.rating_count})</span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                                     {p.experience_ans ? (
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-gray-50 text-gray-600 border border-gray-100">
+                                        <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-gray-50 text-gray-600 border border-gray-100">
                                             {p.experience_ans} <T>ans d&apos;expérience</T>
                                         </span>
                                     ) : null}
                                     {(p.certifications?.length || 0) > 0 && (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border"
-                                            style={{ backgroundColor: 'rgba(252,209,22,0.10)', borderColor: 'rgba(252,209,22,0.3)', color: '#a16207' }}>
-                                            <Award size={10} /> {p.certifications.length} <T>certification(s)</T>
+                                        <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-lg border bg-rg-or/10 border-rg-or/30 text-yellow-800">
+                                            {p.certifications.length} <T>certification(s)</T>
                                         </span>
                                     )}
                                     {(p.langues || []).slice(0, 2).map(l => (
-                                        <span key={l} className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-gray-50 text-gray-600 border border-gray-100">{l}</span>
+                                        <span key={l} className="text-xs font-bold px-2 py-0.5 rounded-lg bg-gray-50 text-gray-600 border border-gray-100">{l}</span>
                                     ))}
                                 </div>
                             </div>
                         </div>
                         <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
-                            <span className="text-[11px] text-gray-400">
+                            <span className="text-xs text-gray-500">
                                 {(p.prestations?.length || 0)} <T>prestation(s)</T> · {(p.gallery?.length || 0)} <T>photo(s)</T>
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[12px] font-black transition-transform group-hover:translate-x-0.5" style={{ color: ACCENT }}>
-                                <T>Voir le profil</T> <ChevronRight size={14} />
+                            <span className="inline-flex items-center gap-1 text-[12px] font-semibold transition-transform group-hover:translate-x-0.5" style={{ color: ACCENT }}>
+                                <T>Voir le profil</T> <Chevron taille={14} className="-rotate-90" />
                             </span>
                         </div>
                     </motion.button>
@@ -192,26 +191,26 @@ export default function FaPriestsDirectory() {
 
                             {/* En-tête */}
                             <div className="relative p-6 pb-5" style={{ background: 'linear-gradient(135deg, rgba(124,92,202,0.12), rgba(124,92,202,0.03))' }}>
-                                <button type="button" title={t('Fermer')} onClick={() => setOpen(null)}
-                                    className="absolute top-4 right-4 p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-white/70 transition-all"><X size={18} /></button>
+                                <button type="button" title={t('Fermer')} aria-label={t('Fermer')} onClick={() => setOpen(null)}
+                                    className="absolute top-4 right-4 p-2 rounded-xl text-gray-500 hover:text-gray-700 hover:bg-white/70 transition-colors"><Croix taille={18} /></button>
                                 <div className="flex items-center gap-4">
-                                    <div className="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border-2 bg-white flex items-center justify-center"
-                                        style={{ borderColor: 'rgba(124,92,202,0.25)' }}>
-                                        {open.photo_url
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            ? <img src={open.photo_url} alt={`${open.prenom} ${open.nom}`} className="w-full h-full object-cover" />
-                                            : <UserRound size={30} style={{ color: ACCENT }} />}
-                                    </div>
+                                    {open.photo_url && (
+                                        <div className="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border-2 bg-white flex items-center justify-center"
+                                            style={{ borderColor: 'rgba(124,92,202,0.25)' }}>
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src={open.photo_url} alt={`${open.prenom} ${open.nom}`} className="w-full h-full object-cover" />
+                                        </div>
+                                    )}
                                     <div className="min-w-0">
-                                        <h3 className="text-xl font-black text-[#1a2332] truncate">{open.prenom} {open.nom}</h3>
+                                        <h3 className="text-xl font-semibold text-rg-encre truncate">{open.prenom} {open.nom}</h3>
                                         <p className="text-[13px] text-gray-600">
                                             {open.titre || 'Bokonon'}
-                                            {open.localisation && <> · <MapPin size={12} className="inline -mt-0.5" /> {open.localisation}</>}
+                                            {open.localisation && <> · {open.localisation}</>}
                                         </p>
                                         <div className="flex items-center gap-2 mt-1.5">
                                             <Stars value={open.rating_avg} size={14} />
-                                            <span className="text-[13px] font-bold text-[#1a2332]">{open.rating_avg > 0 ? open.rating_avg.toFixed(1) : '-'}</span>
-                                            <span className="text-[11px] text-gray-400">({open.rating_count} <T>avis</T>)</span>
+                                            <span className="text-[13px] font-bold text-rg-encre">{open.rating_avg > 0 ? open.rating_avg.toFixed(1) : '-'}</span>
+                                            <span className="text-xs text-gray-500">({open.rating_count} <T>avis</T>)</span>
                                         </div>
                                     </div>
                                 </div>
@@ -223,17 +222,17 @@ export default function FaPriestsDirectory() {
                                 {/* Prestations */}
                                 {(open.prestations?.length || 0) > 0 && (
                                     <section>
-                                        <h4 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3">
-                                            <Briefcase size={13} style={{ color: ACCENT }} /> <T>Prestations</T>
+                                        <h4 className="text-xs font-semibold text-gray-500 mb-3">
+                                            <T>Prestations</T>
                                         </h4>
                                         <div className="space-y-2">
                                             {open.prestations.map((s, i) => (
                                                 <div key={i} className="flex items-start justify-between gap-3 bg-gray-50 rounded-xl px-4 py-3">
                                                     <div className="min-w-0">
-                                                        <p className="text-[13px] font-bold text-[#1a2332]">{s.label}</p>
+                                                        <p className="text-[13px] font-bold text-rg-encre">{s.label}</p>
                                                         {s.description && <p className="text-[12px] text-gray-500 mt-0.5">{s.description}</p>}
                                                     </div>
-                                                    {s.price && <span className="text-[13px] font-black shrink-0" style={{ color: ACCENT }}>{s.price}</span>}
+                                                    {s.price && <span className="text-[13px] font-semibold shrink-0" style={{ color: ACCENT }}>{s.price}</span>}
                                                 </div>
                                             ))}
                                         </div>
@@ -243,16 +242,16 @@ export default function FaPriestsDirectory() {
                                 {/* Certifications */}
                                 {(open.certifications?.length || 0) > 0 && (
                                     <section>
-                                        <h4 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3">
-                                            <Award size={13} className="text-amber-500" /> <T>Certifications & distinctions</T>
+                                        <h4 className="text-xs font-semibold text-gray-500 mb-3">
+                                            <T>Certifications & distinctions</T>
                                         </h4>
                                         <div className="space-y-2">
                                             {open.certifications.map((c, i) => (
                                                 <div key={i} className="flex items-start gap-2.5 rounded-xl px-4 py-3 border"
                                                     style={{ backgroundColor: 'rgba(252,209,22,0.06)', borderColor: 'rgba(252,209,22,0.25)' }}>
-                                                    <CheckCircle2 size={15} className="text-amber-500 mt-0.5 shrink-0" />
+                                                    <Coche taille={15} className="text-amber-500 mt-0.5 shrink-0" />
                                                     <div className="min-w-0">
-                                                        <p className="text-[13px] font-bold text-[#1a2332]">{c.label}</p>
+                                                        <p className="text-[13px] font-bold text-rg-encre">{c.label}</p>
                                                         {(c.issuer || c.year) && (
                                                             <p className="text-[12px] text-gray-500">{[c.issuer, c.year].filter(Boolean).join(' · ')}</p>
                                                         )}
@@ -266,8 +265,8 @@ export default function FaPriestsDirectory() {
                                 {/* Langues */}
                                 {(open.langues?.length || 0) > 0 && (
                                     <section>
-                                        <h4 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">
-                                            <Languages size={13} style={{ color: ACCENT }} /> <T>Langues</T>
+                                        <h4 className="text-xs font-semibold text-gray-500 mb-2">
+                                            <T>Langues</T>
                                         </h4>
                                         <div className="flex flex-wrap gap-1.5">
                                             {open.langues.map(l => (
@@ -280,7 +279,7 @@ export default function FaPriestsDirectory() {
                                 {/* Galerie */}
                                 {(open.gallery?.length || 0) > 0 && (
                                     <section>
-                                        <h4 className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3"><T>Galerie</T></h4>
+                                        <h4 className="text-xs font-semibold text-gray-500 mb-3"><T>Galerie</T></h4>
                                         <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                                             {open.gallery.map((u, i) => (
                                                 <button key={i} type="button" onClick={() => setLightbox(u)} title={t('Agrandir')}
@@ -295,25 +294,25 @@ export default function FaPriestsDirectory() {
 
                                 {/* Avis */}
                                 <section>
-                                    <h4 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3">
-                                        <MessageSquare size={13} style={{ color: ACCENT }} /> <T>Avis des clients</T>
+                                    <h4 className="text-xs font-semibold text-gray-500 mb-3">
+                                        <T>Avis des clients</T>
                                     </h4>
                                     {open.reviews.length === 0 ? (
-                                        <p className="text-[13px] text-gray-400 italic"><T>Aucun avis publié pour le moment.</T></p>
+                                        <p className="text-[13px] text-gray-500"><T>Aucun avis publié pour le moment.</T></p>
                                     ) : (
                                         <div className="space-y-3">
                                             {open.reviews.map((r, i) => (
                                                 <div key={i} className="bg-gray-50 rounded-2xl p-4">
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <p className="text-[13px] font-bold text-[#1a2332]">{r.author_name}</p>
+                                                        <p className="text-[13px] font-bold text-rg-encre">{r.author_name}</p>
                                                         <Stars value={r.rating} size={12} />
                                                     </div>
                                                     {r.comment && (
-                                                        <p className="text-[13px] text-gray-600 mt-2 leading-relaxed flex gap-2">
-                                                            <Quote size={13} className="text-gray-300 shrink-0 mt-1" />{r.comment}
+                                                        <p className="text-[13px] text-gray-600 mt-2 leading-relaxed">
+                                                            {r.comment}
                                                         </p>
                                                     )}
-                                                    <p className="text-[11px] text-gray-400 mt-2">{new Date(r.created_at).toLocaleDateString('fr-FR')}</p>
+                                                    <p className="text-xs text-gray-500 mt-2">{new Date(r.created_at).toLocaleDateString('fr-FR')}</p>
                                                 </div>
                                             ))}
                                         </div>
@@ -322,11 +321,11 @@ export default function FaPriestsDirectory() {
 
                                 {/* Déposer un avis */}
                                 <section className="border-t border-gray-100 pt-5">
-                                    <h4 className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3"><T>Laisser un avis</T></h4>
+                                    <h4 className="text-xs font-semibold text-gray-500 mb-3"><T>Laisser un avis</T></h4>
                                     {sent ? (
                                         <div className="flex items-start gap-2.5 rounded-2xl px-4 py-3.5 border"
                                             style={{ backgroundColor: 'rgba(16,185,129,0.07)', borderColor: 'rgba(16,185,129,0.25)' }}>
-                                            <CheckCircle2 size={16} className="text-emerald-600 mt-0.5 shrink-0" />
+                                            <Coche taille={16} className="text-emerald-600 mt-0.5 shrink-0" />
                                             <p className="text-[13px] text-emerald-700">{sent}</p>
                                         </div>
                                     ) : (
@@ -334,27 +333,27 @@ export default function FaPriestsDirectory() {
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                 <input value={form.author_name} onChange={e => setForm({ ...form, author_name: e.target.value })}
                                                     placeholder={t('Votre nom')} title={t('Votre nom')}
-                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#7C5CCA]/60 transition-colors" />
+                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-rg-fa/60 transition-colors" />
                                                 <input value={form.author_email} onChange={e => setForm({ ...form, author_email: e.target.value })}
                                                     placeholder={t('Votre email (optionnel)')} title={t('Votre email')}
-                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#7C5CCA]/60 transition-colors" />
+                                                    className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-rg-fa/60 transition-colors" />
                                             </div>
                                             <div className="flex items-center gap-3">
                                                 <span className="text-[12px] text-gray-500"><T>Votre note</T></span>
                                                 <Stars value={form.rating} size={20} onChange={v => setForm({ ...form, rating: v })} />
-                                                <span className="text-[13px] font-bold text-[#1a2332]">{form.rating}/5</span>
+                                                <span className="text-[13px] font-bold text-rg-encre">{form.rating}/5</span>
                                             </div>
                                             <textarea rows={3} value={form.comment} onChange={e => setForm({ ...form, comment: e.target.value })}
                                                 placeholder={t('Votre expérience (optionnel)')} title={t('Commentaire')}
-                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-[#7C5CCA]/60 transition-colors" />
+                                                className="w-full bg-gray-50 border border-gray-200 rounded-xl py-2.5 px-3.5 text-[13px] outline-none focus:border-rg-fa/60 transition-colors" />
                                             {err && <p className="text-[12px] text-red-500">{err}</p>}
                                             <button type="button" onClick={submitReview} disabled={sending}
-                                                className="w-full py-3 rounded-xl text-[13px] font-black text-white disabled:opacity-50 transition-all hover:brightness-110 flex items-center justify-center gap-2"
+                                                className="w-full py-3 rounded-xl text-[13px] font-semibold text-white disabled:opacity-50 transition-colors hover:brightness-110 flex items-center justify-center gap-2"
                                                 style={{ backgroundColor: ACCENT }}>
-                                                {sending ? <Loader2 size={15} className="animate-spin" /> : <MessageSquare size={15} />}
+                                                {sending && <Rotation taille={15} />}
                                                 <T>Publier mon avis</T>
                                             </button>
-                                            <p className="text-[11px] text-gray-400 text-center">
+                                            <p className="text-xs text-gray-500 text-center">
                                                 <T>Votre avis est vérifié par notre équipe avant publication.</T>
                                             </p>
                                         </div>
@@ -371,7 +370,7 @@ export default function FaPriestsDirectory() {
                 {lightbox && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                         className="fixed inset-0 z-[80] bg-black/90 flex items-center justify-center p-6" onClick={() => setLightbox(null)}>
-                        <button type="button" title={t('Fermer')} className="absolute top-5 right-5 p-2 text-white/70 hover:text-white"><X size={24} /></button>
+                        <button type="button" title={t('Fermer')} aria-label={t('Fermer')} className="absolute top-5 right-5 p-2 text-white/70 hover:text-white"><Croix taille={24} /></button>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <motion.img initial={{ scale: 0.94 }} animate={{ scale: 1 }} src={lightbox} alt=""
                             className="max-h-[85vh] max-w-full rounded-2xl object-contain" onClick={e => e.stopPropagation()} />

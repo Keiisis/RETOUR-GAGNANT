@@ -20,7 +20,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ArrowRight, CheckCircle2, Lock, Mail, Phone, User, Paperclip, X, FileText, Plus } from 'lucide-react'
+import { Coche, Croix, Fleche, Plus } from '@/components/ui/pictos'
 import { supabase } from '@/lib/supabase'
 import { chargerDocSlots, DOC_SLOTS_DEFAUT, type DocSlot } from '@/lib/nationality-docs'
 import { useTranslation } from '@/lib/translation'
@@ -190,48 +190,47 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
             <section id="demande" className="max-w-3xl mx-auto px-5 md:px-8 py-12 scroll-mt-16">
                 <motion.div
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                    className="bg-white border border-[#e7e1d8] rounded-3xl shadow-[0_8px_40px_rgba(28,25,23,0.06)] p-8 text-center"
+                    className="bg-white border border-slate-200 rounded-3xl p-8 text-center"
                 >
-                    <div className="w-16 h-16 rounded-full bg-[#008751]/10 flex items-center justify-center mx-auto mb-6">
-                        <CheckCircle2 size={30} className="text-[#008751]" />
+                    <div className="w-16 h-16 rounded-full bg-rg-vert/10 flex items-center justify-center mx-auto mb-6">
+                        <Coche taille={30} className="text-rg-vert" />
                     </div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-[#008751] mb-3">{t('Demande enregistrée')}</p>
-                    <h2 className="font-display text-3xl font-bold text-[#1c1917] mb-3">{t('Votre dossier est entre nos mains')}</h2>
-                    <p className="text-[#57534e] leading-relaxed mb-6">
+                    <p className="text-xs font-bold text-rg-vert mb-3">{t('Demande enregistrée')}</p>
+                    <h2 className="font-display text-3xl font-bold text-rg-encre mb-3">{t('Votre dossier est entre nos mains')}</h2>
+                    <p className="text-slate-700 leading-relaxed mb-6">
                         {t('Un analyste reprend votre situation. Vous recevez votre fiche sous {d}.', { d: t(delai) })}
                     </p>
-                    <div className="bg-[#fdfbf7] border border-[#e7e1d8] rounded-2xl px-5 py-4 mb-6 inline-block">
-                        <p className="text-[10px] uppercase tracking-widest text-[#a8a29e] font-bold">{t('Votre référence')}</p>
-                        <p className="font-mono text-lg font-bold text-[#1c1917] mt-1">{reference}</p>
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 mb-6 inline-block">
+                        <p className="text-xs text-slate-600 font-bold">{t('Votre référence')}</p>
+                        <p className="font-mono text-lg font-bold text-rg-encre mt-1">{reference}</p>
                     </div>
                     {/* Dépôt de pièces : facultatif, mais il accélère l'analyse. */}
-                    <div className="text-left bg-[#fdfbf7] border border-[#e7e1d8] rounded-2xl p-5 mb-6">
+                    <div className="text-left bg-slate-50 border border-slate-200 rounded-2xl p-5 mb-6">
                         <div className="flex items-center gap-2 mb-2">
-                            <Paperclip size={15} className="text-[#008751]" />
-                            <p className="text-[11px] font-bold uppercase tracking-widest text-[#1c1917]">
+                            <p className="text-xs font-bold text-rg-encre">
                                 {t('Ajouter des pièces (facultatif)')}
                             </p>
                         </div>
-                        <p className="text-[12px] text-[#57534e] leading-relaxed mb-3">
+                        <p className="text-[12px] text-slate-700 leading-relaxed mb-3">
                             {t('Capture de votre espace MyAfroOrigins, courrier reçu, acte déjà obtenu… Tout ce qui aide à comprendre votre dossier. PDF ou image, 10 Mo maximum.')}
                         </p>
 
                         {envoiPieces && envoiPieces.fait < envoiPieces.total && (
-                            <p className="flex items-center gap-2 text-[12px] font-bold text-[#008751] mb-3">
-                                <span className="w-3.5 h-3.5 border-2 border-[#008751]/30 border-t-[#008751] rounded-full animate-spin" />
+                            <p className="flex items-center gap-2 text-[12px] font-bold text-rg-vert mb-3">
+                                <span className="w-3.5 h-3.5 border-2 border-rg-vert/30 border-t-rg-vert rounded-full animate-spin motion-reduce:animate-none" />
                                 {t('Envoi de vos pièces')} : {envoiPieces.fait}/{envoiPieces.total}
                             </p>
                         )}
                         {!!envoiPieces?.echecs.length && (
-                            <p className="text-[12px] text-[#E8112D] mb-3">
+                            <p className="text-[12px] text-red-700 mb-3">
                                 {t('Ces pièces n’ont pas pu être envoyées, redéposez-les ci-dessous')} : {envoiPieces.echecs.join(', ')}
                             </p>
                         )}
                         {pieces.length > 0 && (
                             <ul className="space-y-1.5 mb-3">
                                 {pieces.map(p => (
-                                    <li key={p.id} className="flex items-center gap-2 text-[12px] text-[#1c1917]">
-                                        <CheckCircle2 size={13} className="text-[#008751] shrink-0" />
+                                    <li key={p.id} className="flex items-center gap-2 text-[12px] text-rg-encre">
+                                        <Coche taille={13} className="text-rg-vert shrink-0" />
                                         <span className="truncate">{p.file_name}</span>
                                     </li>
                                 ))}
@@ -239,21 +238,20 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                         )}
 
                         {!!erreurPiece && (
-                            <p className="flex items-center gap-2 text-[12px] text-[#E8112D] mb-2">
-                                <X size={13} /> {erreurPiece}
+                            <p className="flex items-center gap-2 text-[12px] text-red-700 mb-2">
+                                {erreurPiece}
                             </p>
                         )}
 
-                        <label className={`inline-flex items-center gap-2 bg-white border border-[#e7e1d8] hover:border-[#008751]/40 rounded-xl px-4 py-2.5 text-[12.5px] font-bold text-[#1c1917] cursor-pointer transition-all ${depot ? 'opacity-50 pointer-events-none' : ''}`}>
-                            <Paperclip size={14} className="text-[#008751]" />
+                        <label className={`inline-flex items-center gap-2 bg-white border border-slate-200 hover:border-rg-vert/40 rounded-xl px-4 py-2.5 text-[13px] font-bold text-rg-encre cursor-pointer transition-colors ${depot ? 'pointer-events-none !border-slate-200 !text-slate-600' : ''}`}>
                             {depot ? t('Dépôt en cours…') : t('Choisir un fichier')}
                             <input type="file" onChange={deposerPiece} accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" className="hidden" />
                         </label>
                     </div>
 
                     <div>
-                        <Link href="/" className="inline-flex items-center gap-2 bg-[#008751] hover:bg-[#007445] text-white font-bold text-sm px-7 py-3.5 rounded-2xl transition-all">
-                            {t('Retour à l’accueil')} <ArrowRight size={16} />
+                        <Link href="/" className="inline-flex items-center gap-2 bg-rg-vert hover:bg-rg-vert-fonce text-white font-bold text-sm px-7 py-3.5 rounded-2xl transition-colors">
+                            {t('Retour à l’accueil')} <Fleche taille={16} />
                         </Link>
                     </div>
                 </motion.div>
@@ -264,33 +262,34 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
     return (
         <section id="demande" className="max-w-3xl mx-auto px-5 md:px-8 py-12 scroll-mt-16">
             <div className="mb-8">
-                <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#008751] mb-2">{t('Votre demande')}</p>
-                <h2 className="font-display text-3xl md:text-4xl font-bold text-[#1c1917]">{t('Racontez-nous')}</h2>
+                <p className="text-xs font-semibold text-rg-vert mb-2">{t('Votre demande')}</p>
+                <h2 className="font-display text-3xl md:text-4xl font-bold text-rg-encre">{t('Racontez-nous')}</h2>
                 <p className="mt-2 text-slate-600">
                     {t('Plus votre récit est précis, plus l’analyse est utile. Prenez le temps : c’est la matière de votre fiche.')}
                 </p>
             </div>
 
-            <div className="bg-white border border-[#e7e1d8] rounded-3xl shadow-[0_8px_40px_rgba(28,25,23,0.05)] p-6 md:p-9 space-y-6">
+            <div className="bg-white border border-slate-200 rounded-3xl p-6 md:p-9 space-y-6">
                 <div className="grid sm:grid-cols-2 gap-4">
                     {[
-                        { k: 'prenom' as const, l: 'Prénom', Icone: User, type: 'text' },
-                        { k: 'nom' as const, l: 'Nom', Icone: User, type: 'text' },
-                        { k: 'email' as const, l: 'Email', Icone: Mail, type: 'email' },
-                        { k: 'telephone' as const, l: 'Téléphone / WhatsApp', Icone: Phone, type: 'tel' },
+                        { k: 'prenom' as const, l: 'Prénom', type: 'text' },
+                        { k: 'nom' as const, l: 'Nom', type: 'text' },
+                        { k: 'email' as const, l: 'Email', type: 'email' },
+                        { k: 'telephone' as const, l: 'Téléphone / WhatsApp', type: 'tel' },
                     ].map(ch => (
                         <div key={ch.k}>
-                            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#78716c] mb-2">
-                                {t(ch.l)} <span className="text-[#E8112D]">*</span>
+                            <label htmlFor={`recap-${ch.k}`} className="block text-xs font-bold text-slate-600 mb-2">
+                                {t(ch.l)} <span className="text-red-700">*</span>
                             </label>
-                            <div className="flex items-center gap-3 bg-[#fdfbf7] border border-[#e7e1d8] rounded-xl px-4 py-3 focus-within:border-[#008751] transition-colors">
-                                <ch.Icone size={16} className="text-[#008751] shrink-0" />
+                            <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus-within:border-rg-vert transition-colors">
                                 <input
+                                    id={`recap-${ch.k}`}
+                                    aria-required
                                     type={ch.type}
                                     value={form[ch.k]}
                                     onChange={e => setForm(f => ({ ...f, [ch.k]: e.target.value }))}
                                     disabled={envoi}
-                                    className="w-full bg-transparent text-sm font-semibold text-[#1c1917] outline-none disabled:opacity-60"
+                                    className="w-full bg-transparent text-sm font-semibold text-rg-encre outline-none disabled:opacity-60"
                                 />
                             </div>
                         </div>
@@ -304,76 +303,79 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                         { k: 'depuis_quand' as const, l: 'Sans nouvelle depuis', ph: '8 mois…' },
                     ].map(ch => (
                         <div key={ch.k}>
-                            <label className="block text-[10px] font-bold uppercase tracking-widest text-[#78716c] mb-2">{t(ch.l)}</label>
+                            <label htmlFor={`recap-${ch.k}`} className="block text-xs font-bold text-slate-600 mb-2">{t(ch.l)}</label>
                             <input
+                                id={`recap-${ch.k}`}
                                 value={form[ch.k]}
                                 onChange={e => setForm(f => ({ ...f, [ch.k]: e.target.value }))}
                                 placeholder={t(ch.ph)}
                                 disabled={envoi}
-                                className="w-full bg-[#fdfbf7] border border-[#e7e1d8] rounded-xl px-4 py-3 text-sm font-semibold text-[#1c1917] outline-none focus:border-[#008751] transition-colors placeholder:font-normal placeholder:text-[#a8a29e] disabled:opacity-60"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-rg-encre outline-none focus:border-rg-vert transition-colors placeholder:font-normal placeholder:text-slate-500 disabled:opacity-60"
                             />
                         </div>
                     ))}
                 </div>
 
                 <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#78716c] mb-2">
-                        {t('Votre situation')} <span className="text-[#E8112D]">*</span>
+                    <label htmlFor="recap-situation" className="block text-xs font-bold text-slate-600 mb-2">
+                        {t('Votre situation')} <span className="text-red-700">*</span>
                     </label>
                     <textarea
+                        id="recap-situation"
+                        aria-required
                         value={form.situation}
                         onChange={e => setForm(f => ({ ...f, situation: e.target.value }))}
                         rows={7}
                         maxLength={4000}
                         disabled={envoi}
                         placeholder={t('Quand avez-vous déposé votre demande ? Qu’avez-vous fourni ? Qu’est-ce qu’on vous a répondu, s’il y a eu une réponse ? Qu’est-ce qui vous semble bloquer ?')}
-                        className="w-full bg-[#fdfbf7] border border-[#e7e1d8] rounded-xl px-4 py-3 text-sm text-[#1c1917] leading-relaxed outline-none focus:border-[#008751] transition-colors placeholder:text-[#a8a29e] disabled:opacity-60"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-rg-encre leading-relaxed outline-none focus:border-rg-vert transition-colors placeholder:text-slate-500 disabled:opacity-60"
                     />
                     <div className="flex justify-between mt-2">
-                        <p className={`text-[11px] ${form.situation.trim().length >= 40 ? 'text-[#008751]' : 'text-[#a8a29e]'}`}>
+                        <p className={`text-xs ${form.situation.trim().length >= 40 ? 'text-rg-vert' : 'text-slate-600'}`}>
                             {form.situation.trim().length < 40
                                 ? t('Encore {n} caractères pour une analyse exploitable.', { n: 40 - form.situation.trim().length })
                                 : t('Merci, c’est suffisamment précis.')}
                         </p>
-                        <p className="text-[11px] text-[#a8a29e]">{form.situation.length}/4000</p>
+                        <p className="text-xs text-slate-600">{form.situation.length}/4000</p>
                     </div>
                 </div>
 
                 <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-widest text-[#78716c] mb-2">{t('Ce que vous attendez de nous')}</label>
+                    <label htmlFor="recap-attentes" className="block text-xs font-bold text-slate-600 mb-2">{t('Ce que vous attendez de nous')}</label>
                     <textarea
+                        id="recap-attentes"
                         value={form.attentes}
                         onChange={e => setForm(f => ({ ...f, attentes: e.target.value }))}
                         rows={3}
                         maxLength={2000}
                         disabled={envoi}
-                        className="w-full bg-[#fdfbf7] border border-[#e7e1d8] rounded-xl px-4 py-3 text-sm text-[#1c1917] outline-none focus:border-[#008751] transition-colors disabled:opacity-60"
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-rg-encre outline-none focus:border-rg-vert transition-colors disabled:opacity-60"
                     />
                 </div>
 
                 {/* ── Pièces du dossier (toutes facultatives) ── */}
-                <div className="bg-[#fdfbf7] border border-[#e7e1d8] rounded-2xl p-5">
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
                     <div className="flex items-center gap-2 mb-1">
-                        <Paperclip size={15} className="text-[#008751]" />
-                        <p className="text-[11px] font-bold uppercase tracking-widest text-[#1c1917]">
+                        <p className="text-xs font-bold text-rg-encre">
                             {t('Vos pièces (facultatif)')}
                         </p>
                     </div>
-                    <p className="text-[12px] text-[#57534e] leading-relaxed mb-4">
+                    <p className="text-[12px] text-slate-700 leading-relaxed mb-4">
                         {t('Joignez ce que vous avez déjà : aucune pièce n’est obligatoire. Plus votre dossier est complet, plus la vérification est rapide. PDF, image ou Word, 10 Mo maximum par fichier.')}
                     </p>
                     <div className="space-y-2">
                         {slots.map(slot => {
                             const choisies = aEnvoyer.filter(p => p.categorie === slot.key)
                             return (
-                                <div key={slot.key} className="bg-white border border-[#e7e1d8] rounded-xl px-4 py-3">
+                                <div key={slot.key} className="bg-white border border-slate-200 rounded-xl px-4 py-3">
                                     <div className="flex items-center justify-between gap-3">
                                         <div className="min-w-0">
-                                            <p className="text-[12.5px] font-semibold text-[#1c1917]">{t(slot.label)}</p>
-                                            {slot.hint && <p className="text-[11px] text-[#a8a29e]">{t(slot.hint)}</p>}
+                                            <p className="text-[13px] font-semibold text-rg-encre">{t(slot.label)}</p>
+                                            {slot.hint && <p className="text-xs text-slate-600">{t(slot.hint)}</p>}
                                         </div>
-                                        <label className={`shrink-0 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-[#008751] border border-[#008751]/30 hover:bg-[#008751]/5 rounded-lg px-3 py-1.5 cursor-pointer ${envoi ? 'opacity-50 pointer-events-none' : ''}`}>
-                                            <Plus size={13} /> {choisies.length && !slot.multi ? t('Remplacer') : t('Ajouter')}
+                                        <label className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-bold text-rg-vert border border-rg-vert/30 hover:bg-rg-vert/5 rounded-lg px-3 py-1.5 cursor-pointer ${envoi ? 'pointer-events-none !border-slate-200 !text-slate-600' : ''}`}>
+                                            <Plus taille={13} /> {choisies.length && !slot.multi ? t('Remplacer') : t('Ajouter')}
                                             <input
                                                 type="file"
                                                 multiple={!!slot.multi}
@@ -390,12 +392,11 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                                     {choisies.length > 0 && (
                                         <ul className="mt-2 space-y-1">
                                             {choisies.map(p => (
-                                                <li key={p.id} className="flex items-center gap-2 text-[11.5px] text-[#57534e]">
-                                                    <FileText size={12} className="text-[#008751] shrink-0" />
+                                                <li key={p.id} className="flex items-center gap-2 text-xs text-slate-700">
                                                     <span className="truncate flex-1">{p.file.name}</span>
                                                     <button type="button" onClick={() => setAEnvoyer(l => l.filter(x => x.id !== p.id))}
-                                                        className="text-[#a8a29e] hover:text-[#E8112D]" aria-label={t('Retirer')}>
-                                                        <X size={13} />
+                                                        className="text-slate-600 hover:text-red-700" aria-label={t('Retirer')}>
+                                                        <Croix taille={13} />
                                                     </button>
                                                 </li>
                                             ))}
@@ -406,17 +407,18 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                         })}
 
                         {/* Pièce libre : ce que la liste ne prévoit pas (capture MyAfroOrigins, courrier reçu…). */}
-                        <div className="bg-white border border-dashed border-[#e7e1d8] rounded-xl px-4 py-3">
-                            <p className="text-[12.5px] font-semibold text-[#1c1917] mb-2">{t('Autre document')}</p>
+                        <div className="bg-white border border-dashed border-slate-200 rounded-xl px-4 py-3">
+                            <label htmlFor="recap-autre-titre" className="block text-[13px] font-semibold text-rg-encre mb-2">{t('Autre document')}</label>
                             <div className="flex flex-col sm:flex-row gap-2">
                                 <input
+                                    id="recap-autre-titre"
                                     value={autreTitre}
                                     onChange={e => setAutreTitre(e.target.value)}
                                     placeholder={t('Nom du document (ex. capture de mon espace MyAfroOrigins)')}
-                                    className="flex-1 bg-[#fdfbf7] border border-[#e7e1d8] rounded-lg px-3 py-2 text-[12.5px] text-[#1c1917] outline-none focus:border-[#008751]"
+                                    className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-[13px] text-rg-encre outline-none focus:border-rg-vert"
                                 />
-                                <label className={`shrink-0 inline-flex items-center justify-center gap-1.5 text-[11.5px] font-bold text-[#008751] border border-[#008751]/30 hover:bg-[#008751]/5 rounded-lg px-3 py-2 cursor-pointer ${!autreTitre.trim() || envoi ? 'opacity-50 pointer-events-none' : ''}`}>
-                                    <Plus size={13} /> {t('Ajouter')}
+                                <label className={`shrink-0 inline-flex items-center justify-center gap-1.5 text-xs font-bold text-rg-vert border border-rg-vert/30 hover:bg-rg-vert/5 rounded-lg px-3 py-2 cursor-pointer ${!autreTitre.trim() || envoi ? 'pointer-events-none !border-slate-200 !text-slate-600' : ''}`}>
+                                    <Plus taille={13} /> {t('Ajouter')}
                                     <input
                                         type="file"
                                         multiple
@@ -429,12 +431,11 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                             {aEnvoyer.filter(p => p.categorie === 'autre').length > 0 && (
                                 <ul className="mt-2 space-y-1">
                                     {aEnvoyer.filter(p => p.categorie === 'autre').map(p => (
-                                        <li key={p.id} className="flex items-center gap-2 text-[11.5px] text-[#57534e]">
-                                            <FileText size={12} className="text-[#008751] shrink-0" />
+                                        <li key={p.id} className="flex items-center gap-2 text-xs text-slate-700">
                                             <span className="truncate flex-1"><strong>{p.titre}</strong> · {p.file.name}</span>
                                             <button type="button" onClick={() => setAEnvoyer(l => l.filter(x => x.id !== p.id))}
-                                                className="text-[#a8a29e] hover:text-[#E8112D]" aria-label={t('Retirer')}>
-                                                <X size={13} />
+                                                className="text-slate-600 hover:text-red-700" aria-label={t('Retirer')}>
+                                                <Croix taille={13} />
                                             </button>
                                         </li>
                                     ))}
@@ -443,22 +444,21 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                         </div>
                     </div>
                     {!!erreurPiece && !reference && (
-                        <p className="flex items-center gap-2 text-[12px] text-[#E8112D] mt-3"><X size={13} /> {erreurPiece}</p>
+                        <p className="flex items-center gap-2 text-[12px] text-red-700 mt-3">{erreurPiece}</p>
                     )}
                     {aEnvoyer.length > 0 && (
-                        <p className="text-[11px] text-[#008751] font-bold mt-3">
+                        <p className="text-xs text-rg-vert font-bold mt-3">
                             {aEnvoyer.length} {aEnvoyer.length > 1 ? t('pièces seront envoyées avec votre demande.') : t('pièce sera envoyée avec votre demande.')}
                         </p>
                     )}
                 </div>
 
                 {/* ── Information et consentement ── */}
-                <div className="bg-[#fdfbf7] border border-[#e7e1d8] rounded-2xl p-5">
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
                     <div className="flex items-center gap-2 mb-3">
-                        <Lock size={15} className="text-[#008751]" />
-                        <p className="text-[11px] font-bold uppercase tracking-widest text-[#1c1917]">{t('Protection de vos données')}</p>
+                        <p className="text-xs font-bold text-rg-encre">{t('Protection de vos données')}</p>
                     </div>
-                    <ul className="space-y-1.5 text-[12px] text-[#57534e] leading-relaxed mb-4">
+                    <ul className="space-y-1.5 text-[12px] text-slate-700 leading-relaxed mb-4">
                         <li>· {t('Responsable du traitement : Agence Retour Gagnant Bénin.')}</li>
                         <li>· {t('Finalité : analyser votre dossier et vous remettre votre fiche. Rien d’autre.')}</li>
                         <li>· {t('Destinataires : nos analystes uniquement. Aucune revente, aucun partage commercial.')}</li>
@@ -472,47 +472,47 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                             checked={consentement}
                             onChange={e => setConsentement(e.target.checked)}
                             disabled={envoi}
-                            className="mt-0.5 w-4 h-4 accent-[#008751] shrink-0"
+                            className="mt-0.5 w-4 h-4 accent-rg-vert shrink-0"
                         />
-                        <span className="text-[12.5px] text-[#1c1917] leading-relaxed">
+                        <span className="text-[13px] text-rg-encre leading-relaxed">
                             {t('Je consens au traitement des informations ci-dessus pour l’analyse de mon dossier.')}
-                            <span className="text-[#E8112D]"> *</span>
+                            <span className="text-red-700"> *</span>
                         </span>
                     </label>
                 </div>
 
                 {!!erreur && (
-                    <div className="bg-[#E8112D]/8 border border-[#E8112D]/25 rounded-xl px-4 py-3">
-                        <p className="text-sm text-[#E8112D] font-semibold">{erreur}</p>
+                    <div className="bg-rg-rouge/10 border border-rg-rouge/25 rounded-xl px-4 py-3">
+                        <p className="text-sm text-red-700 font-semibold">{erreur}</p>
                     </div>
                 )}
 
                 {/* ── Envoi : le récap est gratuit (agence agréée). Un lien de
                        reprise émis « déjà payé » avant la gratuité garde sa
                        mention : la facture existe, le client l'a réglée. ── */}
-                <div className="border-t border-[#e7e1d8] pt-6">
-                    <div className="bg-[#008751]/8 border border-[#008751]/25 rounded-2xl px-5 py-4 mb-5 flex items-start gap-3">
-                        <CheckCircle2 size={20} className="text-[#008751] shrink-0 mt-0.5" />
+                <div className="border-t border-slate-200 pt-6">
+                    <div className="bg-rg-vert/10 border border-rg-vert/25 rounded-2xl px-5 py-4 mb-5 flex items-start gap-3">
+                        <Coche taille={20} className="text-rg-vert shrink-0 mt-0.5" />
                         {prepaye ? (
                             <div>
-                                <p className="text-sm font-bold text-[#1c1917]">{t('Vos frais de reprise sont déjà réglés.')}</p>
-                                <p className="text-[12px] text-[#57534e] mt-0.5">
+                                <p className="text-sm font-bold text-rg-encre">{t('Vos frais de reprise sont déjà réglés.')}</p>
+                                <p className="text-[12px] text-slate-700 mt-0.5">
                                     {t('Aucun paiement ne vous sera demandé.')}
                                     {reprise?.factureNumero ? ` ${t('Facture')} ${reprise.factureNumero}.` : ''}
                                 </p>
                             </div>
                         ) : (
                             <div>
-                                <p className="text-sm font-bold text-[#1c1917]">{t('Gratuit · agence agréée')}</p>
-                                <p className="text-[12px] text-[#57534e] mt-0.5">
+                                <p className="text-sm font-bold text-rg-encre">{t('Gratuit · agence agréée')}</p>
+                                <p className="text-[12px] text-slate-700 mt-0.5">
                                     {t('Retour Gagnant Bénin traite votre récap MyAfroOrigins sans aucun frais.')}
                                 </p>
                             </div>
                         )}
                     </div>
                     {envoi ? (
-                        <div className="flex items-center justify-center gap-3 py-4 text-[#008751] font-bold text-sm">
-                            <span className="w-4 h-4 border-2 border-[#008751]/30 border-t-[#008751] rounded-full animate-spin" />
+                        <div className="flex items-center justify-center gap-3 py-4 text-rg-vert font-bold text-sm">
+                            <span className="w-4 h-4 border-2 border-rg-vert/30 border-t-rg-vert rounded-full animate-spin motion-reduce:animate-none" />
                             {t('Enregistrement de votre demande…')}
                         </div>
                     ) : (
@@ -520,13 +520,13 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                             type="button"
                             onClick={() => enregistrer()}
                             disabled={!pretAEnvoyer}
-                            className="w-full font-bold text-sm px-6 py-4 rounded-2xl transition-all disabled:opacity-40 disabled:cursor-not-allowed bg-[#008751] hover:bg-[#007445] text-white"
+                            className="w-full font-bold text-sm px-6 py-4 rounded-2xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-rg-vert hover:bg-rg-vert-fonce text-white"
                         >
                             {t('Envoyer mon récap')}
                         </button>
                     )}
                     {!pretAEnvoyer && !envoi && (
-                        <p className="text-[11px] text-[#a8a29e] text-center mt-3">
+                        <p className="text-xs text-slate-600 text-center mt-3">
                             {!champsRemplis
                                 ? t('Complétez les champs obligatoires pour continuer.')
                                 : t('Votre consentement est nécessaire pour poursuivre.')}

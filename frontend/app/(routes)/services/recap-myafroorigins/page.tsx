@@ -1,5 +1,3 @@
-'use client'
-
 /**
  * Service « Récap de dossier MyAfroOrigins ».
  *
@@ -13,29 +11,17 @@
  * formulaire de dépôt s'insère donc dans le gabarit via `slotBeforeFinal`,
  * comme la réservation du permis.
  */
-import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
 import ServiceLanding from '@/components/services/ServiceLanding'
 import RecapMyafroForm from '@/components/services/RecapMyafroForm'
 import { DEFAULT_RECAP_MYAFRO } from '@/lib/content/recapMyafro'
-import { mergeServiceLanding, type ServiceLandingContent } from '@/lib/content/serviceLanding'
+import { contenuService } from '@/lib/contenu-page'
 
-export default function RecapMyafroOriginsPage() {
-    const [c, setC] = useState<ServiceLandingContent>(DEFAULT_RECAP_MYAFRO)
+// Page rendue côté serveur : le texte de l'admin (page_sections) est dans le
+// HTML dès le premier affichage. Mise à jour en moins d'une minute après une
+// modification dans l'admin (lib/contenu-page.ts).
+export const revalidate = 60
 
-    useEffect(() => {
-        (async () => {
-            try {
-                const { data } = await supabase
-                    .from('page_sections').select('content')
-                    .eq('page', 'recap-myafroorigins').eq('section_key', 'page_content')
-                    .eq('is_active', true).single()
-                if (data?.content) {
-                    setC(mergeServiceLanding(DEFAULT_RECAP_MYAFRO, data.content as Partial<ServiceLandingContent>))
-                }
-            } catch { /* repli sur les valeurs par défaut */ }
-        })()
-    }, [])
-
+export default async function RecapMyafroOriginsPage() {
+    const c = await contenuService('recap-myafroorigins', DEFAULT_RECAP_MYAFRO)
     return <ServiceLanding content={c} slotBeforeFinal={<RecapMyafroForm />} />
 }

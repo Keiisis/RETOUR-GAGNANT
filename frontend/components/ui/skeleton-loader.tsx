@@ -9,28 +9,41 @@ interface SkeletonProps {
     variant?: '3d' | 'card' | 'text' | 'rect';
 }
 
+// Étoiles du fond « 3d » : positions pseudo-aléatoires FIXES, calculées une fois
+// (même rendu serveur et navigateur ; pas de Math.random pendant le rendu).
+const hasard = (i: number, graine: number) => {
+    const x = Math.sin((i + 1) * graine) * 10000;
+    return x - Math.floor(x);
+};
+const ETOILES = Array.from({ length: 20 }, (_, i) => ({
+    taille: hasard(i, 12.9898) * 3 + 1,
+    gauche: `${hasard(i, 78.233) * 100}%`,
+    haut: `${hasard(i, 37.719) * 100}%`,
+    duree: hasard(i, 93.989) * 3 + 2,
+}));
+
 export function SkeletonLoader({ className, variant = 'rect' }: SkeletonProps) {
     if (variant === '3d') {
         return (
             <div className={cn("absolute inset-0 bg-[#05080a] overflow-hidden", className)}>
                 {/* Simulated Star Field with Skeletons */}
                 <div className="absolute inset-0 opacity-20">
-                    {[...Array(20)].map((_, i) => (
+                    {ETOILES.map((e, i) => (
                         <motion.div
                             key={i}
                             className="absolute bg-white rounded-full"
                             style={{
-                                width: Math.random() * 3 + 1,
-                                height: Math.random() * 3 + 1,
-                                left: `${Math.random() * 100}%`,
-                                top: `${Math.random() * 100}%`,
+                                width: e.taille,
+                                height: e.taille,
+                                left: e.gauche,
+                                top: e.haut,
                             }}
                             animate={{
                                 opacity: [0.2, 0.5, 0.2],
                                 scale: [1, 1.2, 1],
                             }}
                             transition={{
-                                duration: Math.random() * 3 + 2,
+                                duration: e.duree,
                                 repeat: Infinity,
                                 ease: "easeInOut",
                             }}

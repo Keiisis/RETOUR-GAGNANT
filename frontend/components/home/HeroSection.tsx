@@ -1,25 +1,65 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import Image from "next/image";
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { useTranslation, T } from "@/lib/translation";
-import { supabase } from "@/lib/supabase";
 
 /**
  * Hero : vidéo plein écran (direction d'origine conservée). Seule la
  * typographie évolue : titre en Fraunces, corps en Geist. Titre/sous-titre/
  * vidéo restent éditables via `settings` (Supabase).
+ *
+ * Audit du 28/11/2026 :
+ * - une action principale (appel gratuit) et une secondaire (nationalité),
+ *   les autres services sont présentés juste en dessous ;
+ * - voile sombre au lieu du dégradé vert, pour lire le titre et le menu ;
+ * - image fixe tirée de la vidéo d'abord, vidéo (1,5 Mo) chargée seulement
+ *   après la page, et jamais en mode économie de données, sur une connexion
+ *   lente ou avec « réduire les animations ».
  */
-export default function HeroSection() {
+// Textes et vidéo par défaut, remplacés par les réglages de l'admin (settings :
+// frontend_hero_title / _subtitle / _video), lus côté serveur par app/page.tsx.
+const PAR_DEFAUT = {
+    title: "VOTRE RETOUR GAGNANT",
+    subtitle: "Nous accompagnons la diaspora afro-descendante dans ses démarches au Bénin : nationalité béninoise, logement, création d'entreprise, suivi de chantier et séjours.",
+    video: "/videos/hero.mp4",
+};
+
+export default function HeroSection({ titre, sousTitre, video }: { titre?: string; sousTitre?: string; video?: string }) {
     const { t, lang } = useTranslation();
     const [isVideoLoaded, setIsVideoLoaded] = useState(false);
-    const [content, setContent] = useState({
-        title: "VOTRE RETOUR GAGNANT",
-        subtitle: "Réalisez vos ambitions au cœur du Bénin : là où vos racines deviennent des héritages d'exception.",
-        video: "/videos/hero.mp4",
-    });
+    const [lancerVideo, setLancerVideo] = useState(false);
+    // Plus de relecture dans le navigateur (01/12/2026) : le H1 était redessiné
+    // après le chargement du JavaScript, ce qui retardait l'affichage principal (LCP).
+    const content = {
+        title: titre || PAR_DEFAUT.title,
+        subtitle: sousTitre || PAR_DEFAUT.subtitle,
+        video: video || PAR_DEFAUT.video,
+    };
     const videoRef = useRef<HTMLVideoElement>(null);
+
+    // Vidéo par défaut : 540 px (1,5 Mo) sur téléphone, 720 px (2,8 Mo) sur
+    // grand écran ; une vidéo choisie dans l'admin sert partout.
+    const [grandEcran, setGrandEcran] = useState(false);
+    const sourceVideo = content.video === "/videos/hero.mp4" && grandEcran ? "/videos/hero-720.mp4" : content.video;
+
+    useEffect(() => {
+        const reseau = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+        if (reseau?.saveData || /(^|-)(2g|3g)$/.test(reseau?.effectiveType ?? "")) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const lancer = () => {
+            setGrandEcran(window.matchMedia("(min-width: 1024px)").matches);
+            setLancerVideo(true);
+        };
+        if (document.readyState === "complete") {
+            const id = setTimeout(lancer, 0);
+            return () => clearTimeout(id);
+        }
+        window.addEventListener("load", lancer, { once: true });
+        return () => window.removeEventListener("load", lancer);
+    }, []);
 
     const SLOGAN_VALS: Record<string, string> = {
         en: "YOUR WINNING RETURN",
@@ -31,38 +71,6 @@ export default function HeroSection() {
     };
 
     useEffect(() => {
-        const fetchHeroContent = async () => {
-            try {
-                const { data, error } = await supabase
-                    .from("settings")
-                    .select("key, value")
-                    .or("key.eq.frontend_hero_title,key.eq.frontend_hero_subtitle,key.eq.frontend_hero_video");
-                if (data && !error) {
-                    setContent((prev) => {
-                        const next = { ...prev };
-                        data.forEach((item) => {
-                            if (item.key === "frontend_hero_title") next.title = item.value;
-                            if (item.key === "frontend_hero_subtitle") next.subtitle = item.value;
-                            if (item.key === "frontend_hero_video") next.video = item.value;
-                        });
-                        return next;
-                    });
-                }
-            } catch (err) {
-                console.error("Error fetching hero content:", err);
-            }
-        };
-        fetchHeroContent();
-        const channel = supabase
-            .channel("hero_settings_changes")
-            .on("postgres_changes", { event: "UPDATE", schema: "public", table: "settings" }, fetchHeroContent)
-            .subscribe();
-        return () => {
-            supabase.removeChannel(channel);
-        };
-    }, []);
-
-    useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
         const handleReady = () => setIsVideoLoaded(true);
@@ -70,14 +78,12 @@ export default function HeroSection() {
         video.addEventListener("canplay", handleReady);
         video.addEventListener("playing", handleReady);
         if (video.readyState >= 2) handleReady();
-        const timeout = setTimeout(() => setIsVideoLoaded(true), 2000);
         return () => {
             video.removeEventListener("loadeddata", handleReady);
             video.removeEventListener("canplay", handleReady);
             video.removeEventListener("playing", handleReady);
-            clearTimeout(timeout);
         };
-    }, [content.video]);
+    }, [sourceVideo, lancerVideo]);
 
     const renderTitle = (title: string) => {
         let translated = t(title);
@@ -89,9 +95,10 @@ export default function HeroSection() {
                 <>
                     {words.map((word, i) => {
                         let className = "text-white/90";
-                        if (i === 0) className = "text-[#008751]";
-                        else if (i === 1) className = "text-[#FCD116] drop-shadow-[0_0_30px_rgba(252,209,22,0.4)] italic";
-                        else if (i === 2) className = "text-[#E8112D]";
+                        // Couleurs du drapeau éclaircies juste assez pour se lire sur le voile sombre.
+                        if (i === 0) className = "text-[#19b26f]";
+                        else if (i === 1) className = "text-[#FCD116]";
+                        else if (i === 2) className = "text-[#ff4a5f]";
                         return (
                             <span key={i} className={className}>
                                 {word}
@@ -107,85 +114,47 @@ export default function HeroSection() {
 
     return (
         <section className="relative -mt-20 flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#0a1628]">
-            {/* Vidéo plein écran */}
-            <div key={content.video} className={`absolute inset-0 z-[1] transition-all duration-[2000ms] ease-out will-change-[opacity] ${isVideoLoaded ? "scale-100 opacity-100" : "scale-105 opacity-0"}`}>
-                <video ref={videoRef} autoPlay loop muted playsInline preload="none" poster="/images/hero-bg.jpg" className="h-full w-full object-cover">
-                    <source src={content.video} type="video/mp4" />
-                </video>
-            </div>
+            {/* Image fixe tirée de la vidéo : premier affichage (LCP), 41 Ko */}
+            <Image src="/images/hero-poster.webp" alt="" aria-hidden fill priority unoptimized sizes="100vw" className="z-0 object-cover" />
 
-            {/* Repli statique */}
-            <div className={`absolute inset-0 z-0 bg-[url('/images/hero-bg.jpg')] bg-cover bg-center transition-opacity duration-1000 ${isVideoLoaded ? "opacity-0" : "opacity-100"}`} />
+            {/* Vidéo, montée après le chargement de la page */}
+            {lancerVideo && (
+                <div key={sourceVideo} className={`absolute inset-0 z-[1] transition-opacity duration-1000 ease-out ${isVideoLoaded ? "opacity-100" : "opacity-0"}`}>
+                    <video ref={videoRef} autoPlay loop muted playsInline preload="auto" poster="/images/hero-poster.webp" className="h-full w-full object-cover">
+                        <source src={sourceVideo} type="video/mp4" />
+                    </video>
+                </div>
+            )}
 
-            {/* Voiles cinématiques */}
-            <div className="pointer-events-none absolute inset-0 z-[2]">
-                <div className="absolute inset-0 bg-gradient-to-t from-[#008751]/80 via-transparent to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(0,0,0,0.5)_100%)]" />
-            </div>
-
-            {/* Particules */}
-            <div className="pointer-events-none absolute inset-0 z-[3] overflow-hidden">
-                <div className="animate-spin-slow absolute -top-1/2 -right-1/2 h-full w-full rounded-full bg-[#FCD116]/5 blur-[120px]" />
-                <div className="animate-float absolute left-[15%] top-[20%] h-2 w-2 rounded-full bg-[#FCD116] opacity-40" />
-                <div className="animate-float-delayed absolute right-[20%] top-[70%] h-3 w-3 rounded-full bg-[#E8112D] opacity-30" />
-                <div className="animate-float absolute left-[70%] top-[40%] h-1.5 w-1.5 rounded-full bg-white opacity-50" />
-                <div className="animate-float-delayed absolute left-[30%] top-[60%] h-2 w-2 rounded-full bg-[#008751] opacity-35" />
-            </div>
+            {/* Voile sombre : titre, sous-titre et menu lisibles sur toute image */}
+            <div className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-b from-black/60 via-black/45 to-black/75" />
 
             {/* Contenu */}
-            <div className="container relative z-10 px-4 text-center">
-                <h1 className="animate-in zoom-in-95 mb-6 font-fraunces text-5xl font-semibold leading-[1.02] tracking-[-0.02em] drop-shadow-2xl duration-1000 sm:text-6xl md:mb-8 md:text-7xl lg:text-8xl">
+            <div className="container relative z-10 px-5 text-center">
+                {/* Le slogan reste le plus grand ; le H1 (lu par Google) est la phrase
+                    qui dit ce que fait l'agence (audit SEO du 30/11/2026). Pas de fondu
+                    d'entrée : le texte s'affiche tout de suite (LCP, 01/12/2026). */}
+                <p className="mb-6 font-fraunces text-5xl font-semibold leading-[1.02] tracking-[-0.02em] sm:text-6xl md:mb-8 md:text-7xl lg:text-8xl">
                     {renderTitle(content.title)}
-                </h1>
-
-                <p className="animate-in fade-in mx-auto mb-8 max-w-2xl font-geist text-base leading-relaxed text-white/85 duration-1000 md:text-lg">
-                    {t(content.subtitle)}
                 </p>
 
-                <div className="animate-in fade-in slide-in-from-bottom-10 mx-auto flex w-full max-w-4xl flex-col flex-wrap items-center justify-center gap-4 delay-700 duration-1000 md:flex-row">
-                    <Link href="/nationalite">
-                        <Button size="lg" className="h-14 w-full rounded-full bg-[#008751] px-8 font-geist text-base font-semibold text-white shadow-[0_8px_32px_rgba(0,135,81,0.4)] transition-all duration-300 hover:scale-105 hover:bg-[#006e42] md:h-16 md:w-auto md:text-lg">
-                            <T>Obtenez la nationalité Béninoise</T>
-                        </Button>
-                    </Link>
-                    <Link href="/services/culture">
-                        <Button size="lg" className="h-14 w-full rounded-full border border-yellow-400/50 bg-[#FCD116] px-8 font-geist text-base font-bold text-[#0d1a12] shadow-[0_8px_32px_rgba(252,209,22,0.4)] transition-all duration-300 hover:scale-105 hover:bg-[#e5bc14] md:h-16 md:w-auto md:text-lg">
-                            <T>Visitez le Bénin</T>
-                        </Button>
-                    </Link>
-                    <Link href="/services/investissement">
-                        <Button size="lg" className="h-14 w-full rounded-full bg-[#E8112D] px-8 font-geist text-base font-semibold text-white shadow-[0_8px_32px_rgba(232,17,45,0.4)] transition-all duration-300 hover:scale-105 hover:bg-[#c40e25] md:h-16 md:w-auto md:text-lg">
-                            <T>Investir &amp; S&apos;installer au Bénin</T>
-                        </Button>
-                    </Link>
+                <h1 className="mx-auto mb-10 max-w-2xl font-geist text-lg font-medium leading-relaxed text-white md:text-xl">
+                    {t(content.subtitle)}
+                </h1>
+
+                <div className="mx-auto flex w-full max-w-md flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
+                    <Button asChild size="lg" className="h-14 w-full rounded-full bg-[#008751] px-8 font-geist text-base font-semibold text-white shadow-[0_8px_28px_rgba(0,0,0,0.35)] transition-colors duration-200 hover:bg-[#006e42] sm:w-auto md:h-16 md:text-lg">
+                        <Link href="/rendez-vous"><T>Réserver mon appel gratuit</T></Link>
+                    </Button>
+                    <Button asChild size="lg" className="h-14 w-full rounded-full border border-white/70 bg-black/20 px-8 font-geist text-base font-semibold text-white backdrop-blur-sm transition-colors duration-200 hover:bg-white hover:text-[#0d1a12] sm:w-auto md:h-16 md:text-lg">
+                        <Link href="/nationalite"><T>Vérifier mon éligibilité à la nationalité</T></Link>
+                    </Button>
                 </div>
-            </div>
 
-            {/* Indicateur de défilement */}
-            <div className="animate-bounce absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2">
-                <span className="font-geistmono text-xs uppercase tracking-widest text-white/50"><T>Défiler</T></span>
-                <div className="h-10 w-px bg-gradient-to-b from-white/60 to-transparent" />
+                <p className="mt-6 font-geist text-[15px] font-medium text-white/90">
+                    <T>Demande de nationalité gratuite · Premier appel de 15 minutes offert</T>
+                </p>
             </div>
-
-            <style jsx>{`
-                @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-                @keyframes float {
-                    0%, 100% { transform: translateY(0px) translateX(0px); }
-                    25% { transform: translateY(-20px) translateX(10px); }
-                    50% { transform: translateY(-10px) translateX(-5px); }
-                    75% { transform: translateY(-25px) translateX(15px); }
-                }
-                @keyframes float-delayed {
-                    0%, 100% { transform: translateY(0px) translateX(0px); }
-                    25% { transform: translateY(15px) translateX(-10px); }
-                    50% { transform: translateY(-15px) translateX(8px); }
-                    75% { transform: translateY(10px) translateX(-12px); }
-                }
-                .animate-spin-slow { animation: spin-slow 60s linear infinite; }
-                .animate-float { animation: float 8s ease-in-out infinite; }
-                .animate-float-delayed { animation: float-delayed 10s ease-in-out infinite; }
-            `}</style>
         </section>
     );
 }

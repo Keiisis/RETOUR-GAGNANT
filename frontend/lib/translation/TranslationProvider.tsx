@@ -36,17 +36,27 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 let pendingTexts: Set<string> = new Set()
 let pendingTimer: ReturnType<typeof setTimeout> | null = null
 
-export function TranslationProvider({ children }: { children: React.ReactNode }) {
-    const [lang, setLangState] = useState<LangCode>(DEFAULT_LANG)
-    const [cache, setCache] = useState<Map<string, string>>(new Map())
+// forcedLang + initialDict : pages anglaises indexables (app/en, via EnProvider). La langue est fixée dès le
+// rendu serveur avec le dictionnaire déjà chargé ; ni cookie, ni base, ni traduction à la volée :
+// un texte absent du dictionnaire reste en français.
+export function TranslationProvider({ children, forcedLang, initialDict }: {
+    children: React.ReactNode
+    forcedLang?: LangCode
+    initialDict?: Record<string, string>
+}) {
+    const [lang, setLangState] = useState<LangCode>(forcedLang ?? DEFAULT_LANG)
+    const [cache, setCache] = useState<Map<string, string>>(() => new Map(Object.entries(initialDict ?? {})))
     const [isLoading, setIsLoading] = useState(false)
     // Pas de demande à l'IA avant la fin du chargement (dictionnaire + base) : sinon chaque texte de la page
     // partait à /api/translate au premier rendu, la limite par IP tombait et des pans entiers restaient en français.
     const charge = useRef(false)
     const pathname = usePathname()
+    // Sous /en, c'est le fournisseur imbriqué (EnProvider) qui traduit : celui de la racine ne charge rien.
+    const relaye = !forcedLang && (pathname === '/en' || !!pathname?.startsWith('/en/'))
 
     // Read language from cookie on mount
     useEffect(() => {
+        if (forcedLang) return
         const isDashboard = pathname?.startsWith('/admin') || pathname?.startsWith('/agent')
 
         if (isDashboard) {
@@ -71,10 +81,11 @@ export function TranslationProvider({ children }: { children: React.ReactNode })
                 document.cookie = `${LANG_COOKIE_NAME}=${detected};path=/;max-age=${365 * 24 * 3600};SameSite=Lax`
             }
         }
-    }, [pathname])
+    }, [pathname, forcedLang])
 
     // Load translations from Supabase when language changes
     useEffect(() => {
+        if (forcedLang || relaye) return
         if (lang === 'fr') {
             setCache(new Map())
             return
@@ -144,12 +155,13 @@ export function TranslationProvider({ children }: { children: React.ReactNode })
         }
 
         loadTranslations()
-    }, [lang])
+    }, [lang, forcedLang, relaye])
 
     // Set language with cookie persistence
     const setLang = useCallback((newLang: LangCode) => {
         if (!SUPPORTED_LANGUAGES.find(l => l.code === newLang)) return
-        setLangState(newLang)
+        // Langue fixée : seul le cookie change (le sélecteur mène ensuite à la page dans la langue choisie)
+        if (!forcedLang) setLangState(newLang)
 
         const isDashboard = window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/agent')
         if (isDashboard) {
@@ -158,11 +170,11 @@ export function TranslationProvider({ children }: { children: React.ReactNode })
             document.cookie = `${LANG_COOKIE_NAME}=${newLang};path=/;max-age=${365 * 24 * 3600};SameSite=Lax`
         }
         document.documentElement.lang = newLang
-    }, [])
+    }, [forcedLang])
 
     // Request translation for missing text (batched)
     const requestTranslation = useCallback((text: string) => {
-        if (lang === 'fr' || !text.trim() || !charge.current) return
+        if (lang === 'fr' || forcedLang || !text.trim() || !charge.current) return
 
         pendingTexts.add(text)
 
@@ -194,7 +206,7 @@ export function TranslationProvider({ children }: { children: React.ReactNode })
                 }
             } catch { /* silent fail - text stays in French */ }
         }, 300) // Batch every 300ms
-    }, [lang])
+    }, [lang, forcedLang])
 
     // The main translation function
     const t = useCallback((text: string, vars?: Record<string, string | number>): string => {

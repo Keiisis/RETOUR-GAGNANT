@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { T } from '@/lib/translation'
 
 export const metadata: Metadata = {
-    title: 'Conditions Générales de Vente | Retour Gagnant Bénin',
+    title: { absolute: 'Conditions Générales de Vente | Retour Gagnant Bénin' },
+    alternates: { canonical: '/conditions-generales' },
     description: 'Conditions générales de vente et de prestation de services de Retour Gagnant Bénin.',
 }
 

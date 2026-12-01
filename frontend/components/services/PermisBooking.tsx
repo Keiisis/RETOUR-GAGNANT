@@ -10,7 +10,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { IdentificationCard, Car, MapPin, Clock, Check, CircleNotch as Loader2, CreditCard, CheckCircle as CheckCircle2, WarningCircle as AlertCircle } from '@phosphor-icons/react'
+import { Coche, Rotation } from '@/components/ui/pictos'
 import { useTranslation, T } from '@/lib/translation'
 import { convertCurrency } from '@/lib/currency'
 import { ensureKkiapaySDK, ensureFedaPaySDK } from '@/lib/ensurePaymentSDK'
@@ -173,15 +173,15 @@ export default function PermisBooking() {
         { id: 'fedapay' as const, ready: settings.fedapay_enabled === 'true' && !!settings.fedapay_public_key },
     ]).filter(p => p.ready)
 
-    const IC = 'w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-slate-900 text-sm focus:outline-none focus:border-[#008751]/60 focus:ring-2 focus:ring-[#008751]/10 placeholder:text-slate-400 transition-all'
+    const IC = 'w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-slate-900 text-sm focus:outline-none focus:border-rg-vert/60 focus:ring-2 focus:ring-rg-vert/10 placeholder:text-slate-500 transition-colors'
 
     if (step === 'success') return (
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}
             className="bg-white rounded-3xl border border-emerald-100 shadow-lg p-8 text-center">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
-                <CheckCircle2 size={30} className="text-emerald-600" />
+                <Coche taille={30} className="text-emerald-600" />
             </div>
-            <h3 className="text-xl font-black text-slate-900 mb-2"><T>Inscription confirmée</T></h3>
+            <h3 className="text-xl font-semibold text-slate-900 mb-2"><T>Inscription confirmée</T></h3>
             <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">
                 <T>Votre paiement est confirmé et votre reçu vous a été envoyé par email. Notre équipe vous contacte sous 24 h pour lancer votre dossier de permis et planifier votre formation.</T>
             </p>
@@ -190,7 +190,6 @@ export default function PermisBooking() {
 
     if (types.length === 0) return (
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center">
-            <IdentificationCard size={22} className="text-amber-500 mx-auto mb-2" />
             <p className="text-sm text-amber-800"><T>Les catégories de permis seront bientôt disponibles. Contactez-nous pour lancer votre permis dès maintenant.</T></p>
         </div>
     )
@@ -199,29 +198,29 @@ export default function PermisBooking() {
         <div className="space-y-6">
             {/* ── Choix de la catégorie (le prix en dépend) ── */}
             <div>
-                <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#008751] mb-3"><T>1. Votre catégorie de permis</T></p>
+                <p className="text-xs font-semibold text-rg-vert mb-3"><T>1. Votre catégorie de permis</T></p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {types.map(ty => {
                         const active = typeId === ty.id
                         const pEur = typeof ty.price_eur === 'number' && ty.price_eur > 0 ? ty.price_eur : null
                         return (
                             <button key={ty.id} type="button" onClick={() => setTypeId(ty.id)} title={ty.label}
-                                className={`text-left rounded-2xl border-2 p-5 transition-all ${active
-                                    ? 'border-[#008751] bg-[#008751]/[0.04] shadow-[0_10px_35px_rgba(0,135,81,0.12)]'
+                                className={`text-left rounded-2xl border-2 p-5 transition-colors ${active
+                                    ? 'border-rg-vert bg-rg-vert/[0.04]'
                                     : 'border-slate-100 bg-white hover:border-slate-200'}`}>
                                 <div className="flex items-center justify-between mb-1.5">
-                                    <span className="inline-flex items-center gap-2 font-black text-slate-900">
-                                        <span className="w-8 h-8 rounded-lg flex items-center justify-center text-[12px] font-black" style={{ background: active ? ACCENT : '#eef2f0', color: active ? '#fff' : '#475569' }}>{ty.category}</span>
+                                    <span className="inline-flex items-center gap-2 font-semibold text-slate-900">
+                                        <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold ${active ? 'bg-rg-vert text-white' : 'bg-slate-100 text-slate-600'}`}>{ty.category}</span>
                                         {ty.label.replace(/\s*\([^)]*\)\s*$/, '')}
                                     </span>
-                                    {active && <Check size={16} className="text-[#008751]" />}
+                                    {active && <Coche taille={16} className="text-rg-vert" />}
                                 </div>
                                 {ty.description && <p className="text-[12.5px] text-slate-500 leading-snug">{ty.description}</p>}
                                 <div className="flex items-center gap-3 mt-2.5">
-                                    <span className="text-lg font-black" style={{ color: ACCENT }}>
-                                        {pEur ? <>{pEur} € <span className="text-[11px] font-bold text-slate-400">≈ {fmtXOF(convertCurrency(pEur, 'EUR', 'XOF'))}</span></> : <span className="text-sm text-slate-400 font-bold"><T>Tarif à confirmer</T></span>}
+                                    <span className="text-lg font-semibold" style={{ color: ACCENT }}>
+                                        {pEur ? <>{pEur} € <span className="text-xs font-bold text-slate-500">≈ {fmtXOF(convertCurrency(pEur, 'EUR', 'XOF'))}</span></> : <span className="text-sm text-slate-500 font-bold"><T>Tarif à confirmer</T></span>}
                                     </span>
-                                    {ty.duration && <span className="text-[11px] text-slate-500 flex items-center gap-1"><Clock size={12} className="text-[#008751]" /> {ty.duration}</span>}
+                                    {ty.duration && <span className="text-xs text-slate-500 flex items-center gap-1">{ty.duration}</span>}
                                 </div>
                             </button>
                         )
@@ -232,31 +231,28 @@ export default function PermisBooking() {
             {/* ── Choix de l'auto-école (facultatif) ── */}
             {schools.length > 0 && (
                 <div>
-                    <p className="text-[11px] font-black uppercase tracking-[0.15em] text-[#008751] mb-1"><T>2. Votre auto-école</T></p>
-                    <p className="text-xs text-slate-500 mb-3"><T>Facultatif. Sans choix, nous vous orientons vers l'auto-école partenaire la plus proche.</T></p>
+                    <p className="text-xs font-semibold text-rg-vert mb-1"><T>2. Votre auto-école</T></p>
+                    <p className="text-xs text-slate-500 mb-3"><T>Facultatif. Sans choix, nous vous orientons vers l&apos;auto-école partenaire la plus proche.</T></p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <button type="button" onClick={() => setSchoolId('')}
-                            className={`flex items-center gap-3 p-3 rounded-2xl border text-left transition-all ${schoolId === '' ? 'border-[#008751] bg-[#008751]/5' : 'border-slate-200 hover:border-slate-300'}`}>
-                            <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center shrink-0"><Car size={16} className="text-slate-400" /></div>
+                            className={`flex items-center gap-3 p-3 rounded-2xl border text-left transition-colors ${schoolId === '' ? 'border-rg-vert bg-rg-vert/5' : 'border-slate-200 hover:border-slate-300'}`}>
                             <div className="min-w-0">
                                 <p className="text-[13px] font-bold text-slate-900"><T>Laisser RGB choisir</T></p>
-                                <p className="text-[11px] text-slate-400"><T>La plus proche de vous</T></p>
+                                <p className="text-xs text-slate-500"><T>La plus proche de vous</T></p>
                             </div>
                         </button>
                         {schools.map(s => {
                             const on = schoolId === s.id
                             return (
                                 <button key={s.id} type="button" onClick={() => setSchoolId(s.id)}
-                                    className={`flex items-center gap-3 p-3 rounded-2xl border text-left transition-all ${on ? 'border-[#008751] bg-[#008751]/5' : 'border-slate-200 hover:border-slate-300'}`}>
-                                    <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#008751]/10 flex items-center justify-center shrink-0">
-                                        {s.photo_url
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            ? <img src={s.photo_url} alt={s.nom} className="w-full h-full object-cover" />
-                                            : <Car size={16} className="text-[#008751]" />}
-                                    </div>
+                                    className={`flex items-center gap-3 p-3 rounded-2xl border text-left transition-colors ${on ? 'border-rg-vert bg-rg-vert/5' : 'border-slate-200 hover:border-slate-300'}`}>
+                                    {s.photo_url
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        ? <div className="w-10 h-10 rounded-xl overflow-hidden bg-rg-vert/10 flex items-center justify-center shrink-0"><img src={s.photo_url} alt={s.nom} className="w-full h-full object-cover" /></div>
+                                        : null}
                                     <div className="min-w-0">
                                         <p className="text-[13px] font-bold text-slate-900 truncate">{s.nom}</p>
-                                        {s.ville && <p className="text-[11px] text-slate-400 truncate flex items-center gap-1"><MapPin size={10} /> {s.ville}</p>}
+                                        {s.ville && <p className="text-xs text-slate-500 truncate flex items-center gap-1">{s.ville}</p>}
                                     </div>
                                 </button>
                             )
@@ -268,14 +264,11 @@ export default function PermisBooking() {
             {/* ── Coordonnées + paiement ── */}
             <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 space-y-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-[#008751]/10 flex items-center justify-center">
-                        <IdentificationCard size={18} className="text-[#008751]" />
-                    </div>
                     <div>
-                        <p className="font-black text-slate-900 text-sm"><T>Lancer mon permis</T></p>
-                        <p className="text-xs text-slate-400">
+                        <p className="font-semibold text-slate-900 text-sm"><T>Lancer mon permis</T></p>
+                        <p className="text-xs text-slate-500">
                             {selected ? selected.label.replace(/\s*\([^)]*\)\s*$/, '') : t('Choisissez une catégorie ci-dessus')}
-                            {priceReady ? <> · {priceEUR} € <span className="text-slate-300">(≈ {fmtXOF(amountXOF)})</span></> : null}
+                            {priceReady ? <> · {priceEUR} € <span className="text-slate-500">(≈ {fmtXOF(amountXOF)})</span></> : null}
                         </p>
                     </div>
                 </div>
@@ -288,33 +281,32 @@ export default function PermisBooking() {
 
                 {step === 'paying' && submitting === false && (
                     <button type="button" onClick={() => (settings.fedapay_enabled === 'true' ? launchFedapay(orderIdRef.current) : launchKkiapay(orderIdRef.current))}
-                        className="w-full py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-500 hover:text-[#008751] hover:border-[#008751]/40 transition-all">
-                        <T>La fenêtre s'est fermée ? Relancer le paiement</T>
+                        className="w-full py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-500 hover:text-rg-vert hover:border-rg-vert/40 transition-colors">
+                        <T>La fenêtre s&apos;est fermée ? Relancer le paiement</T>
                     </button>
                 )}
 
                 {submitting ? (
                     <div className="flex flex-col items-center py-4">
-                        <Loader2 size={26} className="animate-spin text-[#008751]" />
+                        <Rotation taille={26} className="text-rg-vert" />
                         <p className="text-xs text-slate-500 mt-2"><T>Finalisez le paiement dans la fenêtre sécurisée…</T></p>
                     </div>
                 ) : (
                     <div className="space-y-2">
                         {providers.length === 0 ? (
                             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-center">
-                                <CreditCard size={20} className="text-slate-400 mx-auto mb-1" />
                                 <p className="text-xs text-amber-800"><T>Aucune passerelle de paiement active. Contactez-nous pour finaliser votre inscription.</T></p>
                             </div>
                         ) : providers.map(p => (
                             <button key={p.id} type="button" onClick={() => startPayment(p.id)} disabled={!typeId || !priceReady}
                                 title={p.id === 'kkiapay' ? 'Kkiapay' : 'FedaPay'}
-                                className={`w-full flex items-center justify-between gap-3 p-4 rounded-2xl border transition-all text-left ${typeId && priceReady
-                                    ? 'bg-[#008751] border-[#008751] text-white hover:bg-[#007043] shadow-[0_10px_30px_rgba(0,135,81,0.25)]'
-                                    : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'}`}>
-                                <span className="flex items-center gap-3 text-sm font-black">
-                                    <CreditCard size={18} /> {t('Payer')}{priceReady ? ` ${priceEUR} €` : ''} · {p.id === 'kkiapay' ? 'Kkiapay' : 'FedaPay'}
+                                className={`w-full flex items-center justify-between gap-3 p-4 rounded-2xl border transition-colors text-left ${typeId && priceReady
+                                    ? 'bg-rg-vert border-rg-vert text-white hover:bg-rg-vert-fonce'
+                                    : 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed'}`}>
+                                <span className="flex items-center gap-3 text-sm font-semibold">
+                                    {t('Payer')}{priceReady ? ` ${priceEUR} €` : ''} · {p.id === 'kkiapay' ? 'Kkiapay' : 'FedaPay'}
                                 </span>
-                                <span className="text-[10px] font-bold uppercase tracking-widest opacity-70">{t('Mobile Money / Carte')}</span>
+                                <span className="text-xs font-bold opacity-70">{t('Mobile Money / Carte')}</span>
                             </button>
                         ))}
                     </div>
@@ -324,12 +316,12 @@ export default function PermisBooking() {
                     {error && (
                         <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                             className="text-xs text-red-700 flex items-center gap-2 bg-red-50 border border-red-100 rounded-xl p-3">
-                            <AlertCircle size={13} className="shrink-0" /> {error}
+                            {error}
                         </motion.p>
                     )}
                 </AnimatePresence>
 
-                <p className="text-[10px] text-slate-400 text-center">
+                <p className="text-xs text-slate-500 text-center">
                     <T>Paiement 100 % sécurisé. Encaissement en FCFA au taux fixe BCEAO. Reçu envoyé par email dès confirmation.</T>
                 </p>
             </div>
