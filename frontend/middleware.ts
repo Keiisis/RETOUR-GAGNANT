@@ -1285,7 +1285,9 @@ export const config = {
          * l'ouverture des liens dans les applications — panne silencieuse et
          * très difficile à diagnostiquer, puisque le navigateur, lui,
          * continuerait de fonctionner.
+         * Même raison pour le fichier de vérification Google Search Console
+         * (public/google<code>.html) : à garder en ligne, même après validation.
          */
-        '/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|robots\\.txt|sitemap\\.xml|manifest\\.json|\\.well-known/|icons/|images/|fonts/|models/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|eot|mp4|webm|mp3|pdf|glb|gltf|bin)$).*)',
+        '/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|robots\\.txt|sitemap\\.xml|manifest\\.json|google[0-9a-f]+\\.html$|\\.well-known/|icons/|images/|fonts/|models/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|eot|mp4|webm|mp3|pdf|glb|gltf|bin)$).*)',
     ],
 }
