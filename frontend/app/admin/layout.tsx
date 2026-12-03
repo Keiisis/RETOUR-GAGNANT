@@ -142,6 +142,7 @@ function AdminLayoutContent({
         { title: 'Smart Slides', icon: Sparkles, href: '/admin/proposals' },
         { title: 'Demandes de séjour', icon: Sparkles, href: '/admin/demandes-sejour' },
         { title: 'Événements', icon: Calendar, href: '/admin/evenements' },
+        { title: t('Séjours événementiels'), icon: Building2, href: '/admin/sejours' },
         { title: 'Sponsors', icon: Star, href: '/admin/sponsors' },
         { title: 'Analytics', icon: BarChart3, href: '/admin/analytics' },
         { title: 'Visiteurs Live', icon: Activity, href: '/admin/analytics-live' },

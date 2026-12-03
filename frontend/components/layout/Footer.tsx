@@ -95,6 +95,7 @@ export default function Footer() {
                             {[
                                 { name: 'Nationalité béninoise', href: '/services/nationalite-beninoise' },
                                 { name: 'Achat Immobilier', href: '/services/logement' },
+                                { name: 'Séjours & navettes', href: '/services/sejours' },
                                 { name: 'Création Entreprise', href: '/services/business' },
                                 { name: 'Tourisme & Culture', href: '/services/culture' },
                                 { name: 'Suivi de Chantier', href: '/services/construction' }

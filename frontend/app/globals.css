@@ -354,6 +354,26 @@
   }
 }
 
+/* Séjours & navettes (téléphone) : tant que la barre de réservation est collée en bas
+   (html[data-barre-reservation], hauteur dans --barre-reservation-h, posées par
+   ReservationSejours), la bulle de l'assistant, son panneau et le bouton son remontent
+   au-dessus d'elle, et un champ focalisé ou en erreur ne passe jamais dessous. */
+@media (max-width: 1023.98px) {
+  html[data-barre-reservation] {
+    scroll-padding-bottom: calc(var(--barre-reservation-h, 0px) + 1rem);
+  }
+  html[data-barre-reservation] [data-flottant-bas] {
+    bottom: calc(var(--barre-reservation-h, 0px) + 1.5rem);
+  }
+  html[data-barre-reservation] [data-flottant-bas="panneau"] {
+    bottom: calc(var(--barre-reservation-h, 0px) + 6rem);
+    max-height: calc(100dvh - var(--barre-reservation-h, 0px) - 8rem);
+  }
+  html[data-barre-reservation] #reservation :is(input, select, textarea, button, summary, [tabindex]) {
+    scroll-margin-bottom: calc(var(--barre-reservation-h, 0px) + 1rem);
+  }
+}
+
 /* Touch-friendly tap targets */
 @layer utilities {
   .touch-target {
@@ -1104,6 +1124,22 @@
 }
 [data-panel="admin"][data-theme="light"] .group-hover\/item\:border-\[\#FCD116\]\/30:is(:where(.group\/item):hover *) {
   border-color: rgba(184,150,10,0.3) !important;
+}
+/* Séjours (03/12) : teintes claires lisibles sur fond sombre, assombries en thème clair. */
+[data-panel="admin"][data-theme="light"] .text-\[\#34d399\],
+[data-panel="admin"][data-theme="light"] .text-\[\#6ee7b7\] {
+  color: #047857 !important;
+}
+[data-panel="admin"][data-theme="light"] .text-\[\#bfdbfe\] {
+  color: #1d4ed8 !important;
+}
+[data-panel="admin"][data-theme="light"] .text-red-100,
+[data-panel="admin"][data-theme="light"] .text-red-200,
+[data-panel="admin"][data-theme="light"] .text-red-300 {
+  color: #b91c1c !important;
+}
+[data-panel="admin"][data-theme="light"] .text-gray-100 {
+  color: var(--panel-text) !important;
 }
 
 /* --- ACTIVE SIDEBAR GRADIENT LIGHT --- */

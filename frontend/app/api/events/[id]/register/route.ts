@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { secretBillets } from '@/lib/event-tickets'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
 import { ttcFromHt } from '@/lib/tax'
@@ -7,7 +8,6 @@ import { requireStaff } from '@/lib/api-guard'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-const TICKET_SECRET = process.env.TICKET_HMAC_SECRET || 'rgb-ticket-secret-2026'
 
 function getSupabase() {
     if (!supabaseUrl || !supabaseKey) throw new Error('Supabase config missing')
@@ -22,7 +22,7 @@ function generateTicketCode(eventSlug: string): string {
 
 function signTicket(ticketCode: string, eventId: string, registrationId: string): string {
     const payload = { ticket_code: ticketCode, event_id: eventId, registration_id: registrationId }
-    const hmac = crypto.createHmac('sha256', TICKET_SECRET).update(JSON.stringify(payload)).digest('hex')
+    const hmac = crypto.createHmac('sha256', secretBillets()).update(JSON.stringify(payload)).digest('hex')
     return JSON.stringify({ ...payload, hash: hmac })
 }
 

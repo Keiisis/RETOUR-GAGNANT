@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createErpInvoiceForOrder } from '@/lib/erp-invoice'
 import { createClient } from '@supabase/supabase-js'
+import { confirmerPaiementSejour } from '@/lib/sejours-paiement'
 
 // Client SERVEUR (service role) : un webhook ne doit pas dépendre des règles
 // d'accès de la clé publique du navigateur.
@@ -157,6 +158,8 @@ export async function POST(request: Request) {
 
                 // Facture ERP → compta (idempotent : skip si verify l'a déjà créée)
                 await createErpInvoiceForOrder({ orderId: customId, method: 'paypal', transactionId: captureId })
+                // Séjour : réservation « payee » + justificatif (idempotent).
+                await confirmerPaiementSejour(supabase, String(customId))
                 break
             }
 

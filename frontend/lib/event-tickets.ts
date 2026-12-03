@@ -19,7 +19,17 @@ import crypto from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import QRCode from 'qrcode'
 
-const TICKET_SECRET = process.env.TICKET_HMAC_SECRET || 'rgb-ticket-secret-2026'
+/**
+ * Secret de signature des billets et justificatifs (variable Vercel
+ * TICKET_HMAC_SECRET). Aucun secret de repli dans le code : un secret écrit
+ * en clair permettait à quiconque lit le dépôt de fabriquer des billets.
+ * Sans la variable, la signature échoue franchement.
+ */
+export function secretBillets(): string {
+    const s = process.env.TICKET_HMAC_SECRET
+    if (!s) throw new Error('TICKET_HMAC_SECRET absent : billets impossibles à signer ou vérifier.')
+    return s
+}
 
 export interface TicketPayload {
     ticket_code: string
@@ -36,7 +46,7 @@ export function generateTicketCode(eventSlug: string): string {
 
 /** Contenu du QR : la charge utile plus sa signature HMAC. */
 export function signTicket(payload: TicketPayload): string {
-    const hmac = crypto.createHmac('sha256', TICKET_SECRET)
+    const hmac = crypto.createHmac('sha256', secretBillets())
         .update(JSON.stringify(payload)).digest('hex')
     return JSON.stringify({ ...payload, hash: hmac })
 }
@@ -47,7 +57,7 @@ export function verifyTicketQr(raw: string): { ok: boolean; payload?: TicketPayl
         const parsed = JSON.parse(raw) as TicketPayload & { hash?: string }
         const { hash, ...payload } = parsed
         if (!hash || !payload.ticket_code) return { ok: false }
-        const expected = crypto.createHmac('sha256', TICKET_SECRET)
+        const expected = crypto.createHmac('sha256', secretBillets())
             .update(JSON.stringify({
                 ticket_code: payload.ticket_code,
                 event_id: payload.event_id,

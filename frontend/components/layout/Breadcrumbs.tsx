@@ -17,6 +17,7 @@ const ROUTE_LABELS: Record<string, string> = {
     'confidentialite': 'Confidentialité',
     'conditions-generales': 'CGV',
     'evenements': 'Événements',
+    'sejours': 'Séjours & navettes',
     'simulateur': 'Simulateur',
     'boutique': 'Boutique',
     'nationalite': 'Nationalité',

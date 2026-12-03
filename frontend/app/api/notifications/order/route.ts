@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { secretBillets } from '@/lib/event-tickets'
 import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import crypto from 'crypto'
@@ -6,7 +7,6 @@ import { lienFacture } from '@/lib/lien-facture'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
-const TICKET_SECRET = process.env.TICKET_HMAC_SECRET || 'rgb-ticket-secret-2026'
 
 // Notification API : sends email notifications for order events using SMTP
 export async function POST(request: Request) {
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
 
           // Generer le payload + signature HMAC
           const payload = { ticket_code: ticketCode, event_id: registration.event_id, registration_id: registration.id }
-          const hmac = crypto.createHmac('sha256', TICKET_SECRET).update(JSON.stringify(payload)).digest('hex')
+          const hmac = crypto.createHmac('sha256', secretBillets()).update(JSON.stringify(payload)).digest('hex')
           const qrData = JSON.stringify({ ...payload, hash: hmac })
 
           const { data: newTicket } = await supabase.from('event_tickets').insert({
