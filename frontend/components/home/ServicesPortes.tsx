@@ -45,7 +45,7 @@ const FAMILLES = [
         nom: "S’installer et investir",
         photo: "/images/services/portes-installer.webp",
         position: "center 45%",
-        slugs: ["logement", "construction", "business", "investissement", "autres"],
+        slugs: ["logement", "sejours", "construction", "business", "investissement", "autres"],
     },
 ] as const;
 
@@ -94,6 +94,7 @@ const ICONES_LEGERES = new Set([
     "icone_Consultation_Fa_Racines", "icone_Creation_d_Entreprise", "icone_Guide_culturel",
     "icone_Investissement", "icone_Langues_Racines", "icone_Nationalite_Beninoise",
     "icone_Passeport_Documents", "icone_recap-myafroorigins", "permis-conduire",
+    "icone_Sejours_Navettes",
 ]);
 function iconeLegere(src: string): string | null {
     const nom = src.match(/^\/assets\/icones\/(.+)\.png$/i)?.[1];
