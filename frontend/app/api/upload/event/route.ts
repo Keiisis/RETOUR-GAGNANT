@@ -2,12 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { scanUpload } from '@/lib/waf'
 import { requireStaff } from '@/lib/api-guard'
+import { TAILLE_MAX_IMAGE_EVENEMENT_MO as MAX_SIZE_MB, TYPES_IMAGE_EVENEMENT as ALLOWED_TYPES } from '@/lib/upload-event'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-
-const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']
-const MAX_SIZE_MB = 8
 
 export async function POST(request: NextRequest) {
     const garde = await requireStaff(request, 'agent')
@@ -26,11 +24,11 @@ export async function POST(request: NextRequest) {
         if (!file) return NextResponse.json({ error: 'Fichier manquant' }, { status: 400 })
 
         if (!ALLOWED_TYPES.includes(file.type)) {
-            return NextResponse.json({ error: 'Format non autorisé. Utilisez JPG, PNG ou WebP.' }, { status: 400 })
+            return NextResponse.json({ error: 'Format non autorisé. Utilisez JPG, PNG, WebP ou GIF.' }, { status: 400 })
         }
 
         if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-            return NextResponse.json({ error: `Fichier trop lourd. Maximum ${MAX_SIZE_MB}MB.` }, { status: 400 })
+            return NextResponse.json({ error: `Fichier trop lourd. Maximum ${MAX_SIZE_MB} Mo.` }, { status: 400 })
         }
 
         const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'

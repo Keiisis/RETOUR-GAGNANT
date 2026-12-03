@@ -22,6 +22,22 @@ interface DBMessage {
 
 type ChatMode = "ai" | "checking_agents" | "offline_form" | "live_form" | "live_chat" | "success";
 
+/** Reconnaissance vocale du navigateur (Chrome, Edge) : seulement ce que la bulle utilise. */
+interface ReconnaissanceVocale {
+    lang: string;
+    interimResults: boolean;
+    continuous: boolean;
+    onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+    onerror: (() => void) | null;
+    onend: (() => void) | null;
+    start: () => void;
+    stop: () => void;
+}
+type FenetreVocale = Window & {
+    SpeechRecognition?: new () => ReconnaissanceVocale;
+    webkitSpeechRecognition?: new () => ReconnaissanceVocale;
+};
+
 export default function ChatAssistant() {
     const { t, lang } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
@@ -76,7 +92,7 @@ export default function ChatAssistant() {
     const [isRecording, setIsRecording] = useState(false);
     const [voiceTranscript, setVoiceTranscript] = useState("");
     const [recordingDuration, setRecordingDuration] = useState(0);
-    const recognitionRef = useRef<any>(null);
+    const recognitionRef = useRef<ReconnaissanceVocale | null>(null);
     const timerRef = useRef<NodeJS.Timeout | null>(null);
 
     useEffect(() => {
@@ -166,7 +182,8 @@ export default function ChatAssistant() {
     }, [voiceTranscript, recordingDuration, sendVoiceMessage]);
 
     const startRecording = useCallback(() => {
-        const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+        const fenetre = window as FenetreVocale;
+        const SpeechRecognition = fenetre.SpeechRecognition || fenetre.webkitSpeechRecognition;
         if (!SpeechRecognition) {
             alert("Votre navigateur ne supporte pas la reconnaissance vocale. Essayez Chrome ou Edge.");
             return;
@@ -177,7 +194,7 @@ export default function ChatAssistant() {
         recognition.interimResults = true;
         recognition.continuous = true;
 
-        recognition.onresult = (event: any) => {
+        recognition.onresult = (event) => {
             let finalTranscript = "";
             for (let i = 0; i < event.results.length; i++) {
                 finalTranscript += event.results[i][0].transcript;
@@ -345,6 +362,7 @@ export default function ChatAssistant() {
         <>
             <motion.button
                 onClick={() => setIsOpen(!isOpen)}
+                data-flottant-bas=""
                 className="fixed bottom-6 right-6 z-50 w-16 h-16 rounded-full bg-gradient-to-tr from-[#008751] to-[#00b06a] text-white shadow-[0_8px_30px_rgba(0,135,81,0.4)] flex items-center justify-center hover:scale-110 transition-transform"
                 whileTap={{ scale: 0.9 }}
                 animate={!isOpen ? { scale: [1, 1.05, 1], boxShadow: ["0 8px 30px rgba(0,135,81,0.4)", "0 8px 40px rgba(0,135,81,0.6)", "0 8px 30px rgba(0,135,81,0.4)"] } : {}}
@@ -362,6 +380,7 @@ export default function ChatAssistant() {
                         initial={{ opacity: 0, y: 20, scale: 0.95 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 20, scale: 0.95 }}
+                        data-flottant-bas="panneau"
                         className="fixed bottom-24 right-6 z-50 w-[400px] max-w-[calc(100vw-3rem)] h-[600px] max-h-[calc(100vh-8rem)] bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col border border-black/5"
                     >
                         <div className="bg-gradient-to-r from-[#008751] to-[#006039] text-white px-6 py-5 flex items-center justify-between shadow-md relative z-10">

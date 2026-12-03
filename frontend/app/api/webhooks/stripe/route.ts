@@ -3,6 +3,7 @@ import { createErpInvoiceForOrder } from '@/lib/erp-invoice'
 import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { paiementStripeSuffisant, chargerTauxServeur } from '@/lib/stripe-montant'
+import { confirmerPaiementSejour } from '@/lib/sejours-paiement'
 
 // Client SERVEUR (service role) : un webhook ne doit pas dépendre des règles
 // d'accès de la clé publique du navigateur.
@@ -118,6 +119,8 @@ export async function POST(request: Request) {
 
                 // Facture ERP → compta (idempotent : skip si verify l'a déjà créée)
                 await createErpInvoiceForOrder({ orderId, method: 'stripe', transactionId: pi.id })
+                // Séjour : réservation « payee » + justificatif (idempotent).
+                await confirmerPaiementSejour(supabase, orderId)
                 break
             }
 

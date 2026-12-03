@@ -17,6 +17,7 @@ import { createTicketForRegistration } from '@/lib/event-tickets'
 import { envoyerBilletParEmail } from '@/lib/event-ticket-email'
 import { usagesTransaction } from '@/lib/mobile-paiement'
 import { detaillerMoyenPaiement } from '@/lib/moyen-paiement-detail'
+import { confirmerPaiementSejour, ZONE_COMMANDE_SEJOUR } from '@/lib/sejours-paiement'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -73,6 +74,9 @@ export async function POST(request: Request) {
             existingOrder.payment_status === 'completed' &&
             existingOrder.transaction_id === transaction_id
         ) {
+            // Séjour : le webhook a pu marquer la commande avant ce retour
+            // navigateur. Idempotent (sans effet si la réservation est déjà payée).
+            await confirmerPaiementSejour(supabase, order_id)
             return NextResponse.json({ success: true, message: 'Already verified' })
         }
 
@@ -716,8 +720,12 @@ export async function POST(request: Request) {
 
         // Aucune ligne modifiée = commande n'était pas pending (idempotence silencieuse)
         if (!updatedRows || updatedRows.length === 0) {
+            await confirmerPaiementSejour(supabase, order_id)
             return NextResponse.json({ success: true, message: 'Already verified' })
         }
+
+        // Séjour : réservation « payee » + justificatif (idempotent, ne lève jamais).
+        await confirmerPaiementSejour(supabase, order_id)
 
         // ── Classement Client : passage automatique en « converti » ──
         if (existingOrder.customer_email) {
@@ -865,7 +873,9 @@ export async function POST(request: Request) {
                         .maybeSingle()
 
                     const isEvent = !!eventReg
-                    const sourceLabel = isEvent ? 'Événement' : 'Boutique en ligne'
+                    const sourceLabel = fullOrder.shipping_zone === ZONE_COMMANDE_SEJOUR
+                        ? 'Séjour'
+                        : isEvent ? 'Événement' : 'Boutique en ligne'
 
                     // Construire les items de la facture depuis le panier
                     type CartItemRaw = {

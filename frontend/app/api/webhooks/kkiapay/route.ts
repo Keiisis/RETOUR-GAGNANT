@@ -10,6 +10,7 @@ import { createErpInvoiceForOrder } from '@/lib/erp-invoice'
 import { markClientConverted } from '@/lib/classement/track'
 import { confirmDocumentPayment } from '@/lib/document-payment'
 import { lireBrouillon, ecrireBrouillon, colonnesDepuisBrouillon } from '@/lib/nationality-brouillon'
+import { confirmerPaiementSejour } from '@/lib/sejours-paiement'
 
 /* Client SERVEUR (service role). Ce webhook importait le client du NAVIGATEUR
    (clé anonyme) : il ne fonctionnait qu'aussi longtemps que les règles d'accès
@@ -485,6 +486,8 @@ export async function POST(request: Request) {
 
                 // Facture ERP → compta (idempotent : skip si verify l'a déjà créée)
                 await createErpInvoiceForOrder({ orderId, method: 'kkiapay', transactionId })
+                // Séjour : réservation « payee » + justificatif (idempotent).
+                await confirmerPaiementSejour(supabase, orderId)
 
                 return NextResponse.json({ ok: true, message: 'Paiement vérifié et confirmé' })
             }

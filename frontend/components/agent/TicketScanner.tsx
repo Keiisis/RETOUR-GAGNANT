@@ -86,13 +86,15 @@ export function extraireCode(brut: string): string {
 }
 
 export default function TicketScanner({
-    eventId, eventTitle, validatedBy, onClose, onValidated,
+    eventId, eventTitle, validatedBy, onClose, onValidated, urlValidation,
 }: {
     eventId: string
     eventTitle: string
     validatedBy: string
     onClose: () => void
     onValidated?: () => void
+    /** Route de validation à appeler à la place de /api/events/[id]/validate (ex. montée en navette). */
+    urlValidation?: string
 }) {
     const [mode, setMode] = useState<'camera' | 'manuel'>('camera')
     const [camEtat, setCamEtat] = useState<'init' | 'ok' | 'refus' | 'absente' | 'insecure'>('init')
@@ -118,7 +120,7 @@ export default function TicketScanner({
         setEnCours(true)
 
         try {
-            const res = await fetch(`/api/events/${eventId}/validate`, {
+            const res = await fetch(urlValidation ?? `/api/events/${eventId}/validate`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ ticket_code: code, validated_by: validatedBy || 'Agent' }),
@@ -126,7 +128,7 @@ export default function TicketScanner({
             const d = await res.json().catch(() => ({}))
 
             if (res.ok && d.valid) {
-                const reg = d.ticket?.event_registrations
+                const reg = d.invite ?? d.ticket?.event_registrations
                 const inv: Invite | undefined = Array.isArray(reg) ? reg[0] : reg
                 setVerdict({
                     kind: 'ok',
@@ -160,7 +162,7 @@ export default function TicketScanner({
             // repasse volontairement pour relire le verdict.
             setTimeout(() => { if (monteRef.current) dernierRef.current = '' }, 2500)
         }
-    }, [eventId, validatedBy, onValidated])
+    }, [eventId, validatedBy, onValidated, urlValidation])
 
     /* ── Caméra ── */
     useEffect(() => {

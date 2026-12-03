@@ -13,6 +13,7 @@ import { nextDocumentNumber } from './document-numbering'
 import { classifyProposalPayment } from './proposal-classify'
 import { TVA_RATE } from './tax'
 import { detaillerMoyenPaiement } from '@/lib/moyen-paiement-detail'
+import { ZONE_COMMANDE_SEJOUR } from '@/lib/sejours-paiement'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
@@ -52,7 +53,9 @@ export async function createErpInvoiceForOrder(opts: {
             .select('id')
             .eq('order_id', orderId)
             .maybeSingle()
-        const sourceLabel = eventReg ? 'Événement' : 'Boutique en ligne'
+        const sourceLabel = fullOrder.shipping_zone === ZONE_COMMANDE_SEJOUR
+            ? 'Séjour'
+            : eventReg ? 'Événement' : 'Boutique en ligne'
 
         type CartItemRaw = { title?: string; name?: string; price?: number; sale_price?: number; quantity?: number }
         const cartItems: CartItemRaw[] =

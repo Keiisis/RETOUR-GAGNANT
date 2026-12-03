@@ -421,6 +421,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
             items: [
                 { title: t('Agenda'), icon: CalendarDays, href: '/agent/agenda', badge: rdvEnAttente },
                 { title: t('Événements'), icon: CalendarDays, href: '/agent/evenements' },
+                { title: t('Séjours événementiels'), icon: Building2, href: '/agent/sejours' },
                 { title: t('Documents'), icon: FolderOpen, href: '/agent/documents' },
                 /* Les recaps MyAfroOrigins vivent EN BAS de la page Documents.
                    L'admin a depuis toujours une entree de menu qui les nomme ;

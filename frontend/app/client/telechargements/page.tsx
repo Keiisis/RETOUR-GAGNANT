@@ -16,6 +16,7 @@ import { Download, FileText, ShoppingBag, CircleNotch as Loader2, CheckCircle as
 import { EmptyState, RowSkeleton } from '@/components/panel/PanelStates'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import ChoixLangueDocument, { useLangueDocument } from '@/components/shared/ChoixLangueDocument'
+import JustificatifsClient from '@/components/sejours/JustificatifsClient'
 
 interface Doc {
     id: string
@@ -148,6 +149,8 @@ export default function TelechargementsPage() {
                     )}
                 </div>
             </header>
+
+            <JustificatifsClient />
 
             {loading ? (
                 <RowSkeleton rows={4} />
