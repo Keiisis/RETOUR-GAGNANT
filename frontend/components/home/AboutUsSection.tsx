@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { supabase } from "@/lib/supabase";
-import { useTranslation, T } from "@/lib/translation";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslation } from "@/lib/translation";
+import { GUIDE_EN, GUIDE_FR } from "@/components/nationalite/LienGuide";
 
 /**
  * Qui sommes-nous : éditorial image + prose, un seul message. Palette claire.
@@ -12,6 +15,7 @@ import { useTranslation, T } from "@/lib/translation";
  */
 export default function AboutUsSection() {
     const { t } = useTranslation();
+    const en = usePathname()?.startsWith("/en") ?? false;
     const reduce = useReducedMotion();
     const cadreVideo = useRef<HTMLDivElement>(null);
     const procheVideo = useInView(cadreVideo, { once: true, margin: "300px 0px" });
@@ -21,7 +25,7 @@ export default function AboutUsSection() {
         text: [
             "Retour Gagnant Bénin accompagne la diaspora afro-descendante dans ses démarches au Bénin : nationalité, logement, création d'entreprise, chantier, séjours.",
             "Vous vivez à l'étranger : notre équipe sur place monte les dossiers et suit chaque démarche.",
-            "La demande de nationalité est gratuite : nous ne recevons aucune somme des personnes accompagnées pour ce service.",
+            "Notre accompagnement à la nationalité est gratuit : nous ne recevons aucune somme des personnes accompagnées pour ce service.",
         ].join("\n"),
     });
 
@@ -90,6 +94,10 @@ export default function AboutUsSection() {
                             </motion.p>
                         ))}
                     </div>
+                    {/* Maillage : guide de la nationalité des Afro-descendants (03/12/2026) */}
+                    <Link href={en ? GUIDE_EN : GUIDE_FR} className="mt-6 inline-flex min-h-11 items-center font-geist text-[17px] font-semibold text-rg-vert-fonce underline decoration-1 underline-offset-[0.2em] hover:text-rg-foret focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-vert">
+                        {en ? "Read our guide to Benin citizenship for Afro-descendants" : t("Lire le guide de la nationalité béninoise des Afro-descendants")}
+                    </Link>
                 </div>
             </div>
         </section>

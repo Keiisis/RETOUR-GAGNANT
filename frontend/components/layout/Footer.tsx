@@ -94,6 +94,7 @@ export default function Footer() {
                         <ul className="space-y-4 text-gray-300">
                             {[
                                 { name: 'Nationalité béninoise', href: '/services/nationalite-beninoise' },
+                                { name: 'Guide de la nationalité des Afro-descendants', href: '/nationalite/afro-descendants' },
                                 { name: 'Achat Immobilier', href: '/services/logement' },
                                 { name: 'Séjours & navettes', href: '/services/sejours' },
                                 { name: 'Création Entreprise', href: '/services/business' },

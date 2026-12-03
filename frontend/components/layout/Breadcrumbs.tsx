@@ -21,6 +21,8 @@ const ROUTE_LABELS: Record<string, string> = {
     'simulateur': 'Simulateur',
     'boutique': 'Boutique',
     'nationalite': 'Nationalité',
+    'afro-descendants': 'Guide des Afro-descendants',
+    'benin-citizenship-afro-descendants': 'Benin citizenship guide',
     'suivi-dossier': 'Suivi de dossier',
     'partenaires': 'Partenaires',
     'patrimoine': 'Patrimoine',

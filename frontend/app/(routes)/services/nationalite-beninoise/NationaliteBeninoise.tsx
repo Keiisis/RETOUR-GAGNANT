@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { T, useTranslation } from '@/lib/translation';
-import { Fleche, Chevron, Coche, Croix } from '@/components/ui/pictos';
+import { Fleche, Coche, Croix } from '@/components/ui/pictos';
 import { titreService, typoFr } from '@/lib/titres-services';
 import QuestionOuiNon from '@/components/services/QuestionOuiNon';
+import FaqItem, { FaqLd } from '@/components/services/FaqItem';
+import LienGuide from '@/components/nationalite/LienGuide';
 import type { NationaliteVipContent } from '@/lib/content/nationaliteVip';
 
 /**
@@ -167,11 +169,15 @@ export default function NationaliteBeninoise({ contenu: c }: { contenu: National
                 </div>
             </section>
 
+            {/* ═══ GUIDE DES AFRO-DESCENDANTS (maillage) ═══ */}
+            <LienGuide />
+
             {/* ═══ FAQ ═══ */}
             {c.faq.length > 0 && (
                 <section className="mx-auto max-w-3xl px-5 py-16 md:px-8">
                     <h2 className="mb-9 text-center font-display text-3xl font-semibold md:text-4xl"><T>Questions fréquentes</T></h2>
-                    <div className="space-y-3">{c.faq.map((f, i) => <FaqItem key={i} q={t(f.q)} r={t(f.r)} reduce={reduce} />)}</div>
+                    <div className="space-y-3">{c.faq.map((f, i) => <FaqItem key={i} q={t(f.q)} r={t(f.r)} />)}</div>
+                    <FaqLd items={c.faq.map(f => ({ q: t(f.q), r: t(f.r) }))} />
                 </section>
             )}
 
@@ -251,27 +257,3 @@ function EligibiliteCheck({ q1, q2, cta, reduce }: { q1: string; q2: string; cta
     );
 }
 
-/* ── FAQ (accordéon) ── */
-function FaqItem({ q, r, reduce }: { q: string; r: string; reduce: boolean }) {
-    const [open, setOpen] = useState(false);
-    return (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-            <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpen(o => !o)}
-                className={`flex min-h-14 w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-slate-50 active:bg-slate-100 ${FOCUS}`}
-            >
-                <span className="text-[15px] font-semibold">{q}</span>
-                <Chevron className={`shrink-0 text-slate-500 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
-            </button>
-            <AnimatePresence initial={false}>
-                {open && (
-                    <motion.div initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }}>
-                        <p className="whitespace-pre-line px-5 pb-4 text-sm leading-relaxed text-slate-600">{r}</p>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
-    );
-}

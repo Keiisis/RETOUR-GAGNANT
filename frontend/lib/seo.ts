@@ -13,6 +13,7 @@ export const PAGES_EN: Record<string, string> = {
     '/services/passeport': '/en/benin-passport',
     '/services/recherche-ancestrale': '/en/benin-ancestry',
     '/services/business': '/en/start-a-business-in-benin',
+    '/nationalite/afro-descendants': '/en/benin-citizenship-afro-descendants',
 }
 export const cheminEn = (fr: string): string | null => PAGES_EN[fr] ?? null
 export const cheminFr = (en: string): string | null => Object.keys(PAGES_EN).find(fr => PAGES_EN[fr] === en) ?? null
@@ -49,8 +50,10 @@ export function pageMeta(title: string, description: string, path: string, image
     }
 }
 
+// Même entité que l'Organization du layout racine (@id) : Google relie les deux.
 const ORG = {
     '@type': 'Organization',
+    '@id': `${SITE.base}/#organization`,
     name: SITE.name,
     url: SITE.base,
     logo: `${SITE.base}/icons/icon-512.png`,
@@ -110,7 +113,24 @@ export function faqLd(items: Array<{ q: string; r: string }>) {
     }
 }
 
-// Sérialise un ou plusieurs objets JSON-LD pour un <script>.
+// Donnée structurée : Article (guide), daté ; auteur et éditeur = l'agence.
+export function articleLd(a: { titre: string; description: string; path: string; publie: string; modifie: string; langue: string }) {
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: a.titre,
+        description: a.description,
+        datePublished: a.publie,
+        dateModified: a.modifie,
+        inLanguage: a.langue,
+        mainEntityOfPage: SITE.base + a.path,
+        author: ORG,
+        publisher: ORG,
+    }
+}
+
+// Sérialise un ou plusieurs objets JSON-LD pour un <script>. « < » échappé
+// (doc Next, guide JSON-LD) : un texte saisi dans l'admin ne peut pas fermer la balise.
 export function ldJson(objs: object[]): string {
-    return JSON.stringify(objs.length === 1 ? objs[0] : objs)
+    return JSON.stringify(objs.length === 1 ? objs[0] : objs).replace(/</g, '\\u003c')
 }

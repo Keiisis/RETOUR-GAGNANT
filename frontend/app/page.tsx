@@ -14,8 +14,9 @@ import FinalCta from "@/components/home/FinalCta";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
+  title: { absolute: "Afro-descendants : nationalité béninoise | Retour Gagnant" },
   description:
-    "Nationalité béninoise, logement, création d'entreprise, investissement : Retour Gagnant Bénin accompagne la diaspora dans son retour au Bénin.",
+    "Afro-descendants et diaspora : Retour Gagnant Bénin accompagne votre demande de nationalité béninoise, logement, entreprise et séjours au Bénin.",
   alternates: { canonical: "/" },
 };
 

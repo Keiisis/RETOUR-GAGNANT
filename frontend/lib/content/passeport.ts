@@ -26,7 +26,7 @@ export const DEFAULT_PASSEPORT: ServiceLandingContent = {
     intro_text: "Vous n'avez plus de démarche passeport à mener. Vous déposez votre demande de nationalité béninoise, notre agence agréée vous accompagne gratuitement, et au terme de la procédure l'État vous remet votre passeport lors de la cérémonie officielle de remise.",
     etapes_title: "Du dépôt à la remise",
     etapes: [
-        { num: "01", title: "Demande de nationalité", desc: "Vous remplissez le formulaire en ligne et déposez vos pièces. La demande est gratuite." },
+        { num: "01", title: "Demande de nationalité", desc: "Vous remplissez le formulaire en ligne et déposez vos pièces. Notre accompagnement est gratuit." },
         { num: "02", title: "Suivi du dossier", desc: "Notre agence agréée vérifie votre dossier et en assure le suivi auprès des autorités." },
         { num: "03", title: "Cérémonie officielle de remise", desc: "L'État vous remet votre passeport béninois lors de la cérémonie." },
     ],
@@ -41,7 +41,7 @@ export const DEFAULT_PASSEPORT: ServiceLandingContent = {
         "Aucune visibilité sur l'avancement",
     ],
     avec: [
-        "Demande de nationalité gratuite",
+        "Accompagnement gratuit à la demande de nationalité",
         "Dossier vérifié par une agence agréée",
         "Passeport remis par l'État lors de la cérémonie",
         "Aucun frais de passeport",
@@ -74,6 +74,6 @@ export const DEFAULT_PASSEPORT: ServiceLandingContent = {
     ],
 
     final_title: "Votre passeport commence par la demande de nationalité.",
-    final_text: "Déposez votre demande gratuitement : notre agence agréée suit votre dossier jusqu'à la cérémonie officielle où l'État vous remet votre passeport.",
+    final_text: "Déposez votre demande : notre agence agréée vous accompagne gratuitement et suit votre dossier jusqu'à la cérémonie officielle où l'État vous remet votre passeport.",
     final_note: "Gratuit · agence agréée · aucune démarche passeport séparée.",
 }

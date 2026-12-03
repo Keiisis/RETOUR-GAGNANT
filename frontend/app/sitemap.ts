@@ -1,79 +1,107 @@
 import type { MetadataRoute } from 'next'
-import { createClient } from '@supabase/supabase-js'
 import { PAGES_EN, langues } from '@/lib/seo'
+import { lireContenuPage, lireLignes } from '@/lib/contenu-page'
+import { lireServices } from '@/lib/services-catalogue'
+import { DEFAULT_GUIDE_AFRO_EN, DEFAULT_GUIDE_AFRO_FR, type GuideAfroContent } from '@/lib/content/guideAfro'
 
 const BASE_URL = 'https://www.retourgagnantbenin.bj'
 
+type Frequence = NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>
+
+// Pages fixes : [chemin, fréquence, priorité].
+const PAGES: Array<[string, Frequence, number]> = [
+    ['/', 'weekly', 1],
+    ['/nationalite', 'monthly', 0.9],
+    ['/nationalite/afro-descendants', 'monthly', 0.9],
+    ['/services', 'weekly', 0.9],
+    ['/a-propos', 'monthly', 0.7],
+    ['/contact', 'monthly', 0.7],
+    ['/blog', 'daily', 0.8],
+    ['/rendez-vous', 'monthly', 0.8],
+    ['/simulateur', 'monthly', 0.7],
+    ['/notre-histoire', 'monthly', 0.6],
+    ['/patrimoine', 'monthly', 0.6],
+    ['/patrimoine/behanzin', 'monthly', 0.6],
+    ['/evenements', 'weekly', 0.6],
+    ['/boutique', 'weekly', 0.6],
+    ['/partenaires', 'monthly', 0.5],
+    ['/suivi-dossier', 'monthly', 0.5],
+    ['/faq', 'monthly', 0.6],
+    ['/mentions-legales', 'yearly', 0.3],
+    ['/confidentialite', 'yearly', 0.3],
+    ['/conditions-generales', 'yearly', 0.3],
+]
+
+// Pages de services : chemin -> slug dans la table services (nationalite-beninoise = 'nationalite-vip').
+const SERVICES: Record<string, string> = {
+    'nationalite-beninoise': 'nationalite-vip',
+    'passeport': 'passeport',
+    'recap-myafroorigins': 'recap-myafroorigins',
+    'recherche-ancestrale': 'recherche-ancestrale',
+    'consultation-fa-racines': 'consultation-fa-racines',
+    'langues-racines': 'langues-racines',
+    'permis-conduire': 'permis-conduire',
+    'logement': 'logement',
+    'business': 'business',
+    'culture': 'culture',
+    'construction': 'construction',
+    'investissement': 'investissement',
+    'sejours': 'sejours',
+    'autres': 'autres',
+}
+
+const date = (v: unknown): Date | null => {
+    const d = typeof v === 'string' ? new Date(v) : null
+    return d && !Number.isNaN(d.getTime()) ? d : null
+}
+
+// Sitemap statique : calculé à la compilation. lastModified = date réelle quand
+// la base en a une (updated_at, date de mise à jour du guide), sinon la date de
+// la compilation, la même pour toutes ces pages (plus de new Date() par entrée).
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    const supabase = createClient(supabaseUrl, supabaseKey)
+    const compilation = new Date()
+    const [services, posts, guideFr, guideEn] = await Promise.all([
+        lireServices(),
+        lireLignes<{ slug: string; updated_at: string | null; created_at: string }>('blog_posts', 'slug, updated_at, created_at', { egal: ['is_published', true], tri: ['created_at', false] }),
+        lireContenuPage<GuideAfroContent>('guide-afro-descendants'),
+        lireContenuPage<GuideAfroContent>('guide-afro-descendants-en'),
+    ])
+    const majService = new Map(services.map(s => [String(s.slug), date(s.updated_at)]))
+    const majGuide = date(guideFr?.maj ?? DEFAULT_GUIDE_AFRO_FR.maj)
+    const majGuideEn = date(guideEn?.maj ?? DEFAULT_GUIDE_AFRO_EN.maj)
 
-    // Static pages
-    const staticPages: MetadataRoute.Sitemap = [
-        { url: BASE_URL, lastModified: new Date(), changeFrequency: 'weekly', priority: 1 },
-        { url: `${BASE_URL}/services`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
-        { url: `${BASE_URL}/a-propos`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-        { url: `${BASE_URL}/contact`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-        { url: `${BASE_URL}/blog`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
-        { url: `${BASE_URL}/rendez-vous`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
-        { url: `${BASE_URL}/simulateur`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-        { url: `${BASE_URL}/notre-histoire`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-        { url: `${BASE_URL}/evenements`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.6 },
-        { url: `${BASE_URL}/boutique`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.6 },
-        { url: `${BASE_URL}/partenaires`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
-        { url: `${BASE_URL}/nationalite`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
-        { url: `${BASE_URL}/suivi-dossier`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
-        { url: `${BASE_URL}/mentions-legales`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
-        { url: `${BASE_URL}/confidentialite`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
-        { url: `${BASE_URL}/conditions-generales`, lastModified: new Date(), changeFrequency: 'yearly', priority: 0.3 },
-        { url: `${BASE_URL}/faq`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
-    ]
+    const fixes: MetadataRoute.Sitemap = PAGES.map(([chemin, changeFrequency, priority]) => ({
+        url: BASE_URL + (chemin === '/' ? '' : chemin),
+        lastModified: (chemin === '/nationalite/afro-descendants' && majGuide) || compilation,
+        changeFrequency,
+        priority,
+    }))
 
-    // Service detail pages
-    const servicesSlugs = [
-        'passeport', 'logement', 'business', 'culture',
-        'construction', 'investissement', 'nationalite-beninoise',
-        'recherche-ancestrale', 'autres',
-    ]
-    const servicePages: MetadataRoute.Sitemap = servicesSlugs.map(slug => ({
-        url: `${BASE_URL}/services/${slug}`,
-        lastModified: new Date(),
-        changeFrequency: 'monthly' as const,
+    const pagesServices: MetadataRoute.Sitemap = Object.entries(SERVICES).map(([chemin, slug]) => ({
+        url: `${BASE_URL}/services/${chemin}`,
+        lastModified: majService.get(slug) || compilation,
+        changeFrequency: 'monthly',
         priority: 0.8,
     }))
 
-    // Blog posts (dynamic)
-    let blogPages: MetadataRoute.Sitemap = []
-    try {
-        const { data: posts } = await supabase
-            .from('blog_posts')
-            .select('slug, updated_at, created_at')
-            .eq('is_published', true)
-            .order('created_at', { ascending: false })
+    const pagesBlog: MetadataRoute.Sitemap = posts.map(post => ({
+        url: `${BASE_URL}/blog/${post.slug}`,
+        lastModified: date(post.updated_at) || date(post.created_at) || compilation,
+        changeFrequency: 'monthly',
+        priority: 0.6,
+    }))
 
-        if (posts) {
-            blogPages = posts.map(post => ({
-                url: `${BASE_URL}/blog/${post.slug}`,
-                lastModified: new Date(post.updated_at || post.created_at),
-                changeFrequency: 'monthly' as const,
-                priority: 0.6,
-            }))
-        }
-    } catch {
-        // Silently fail : static pages still generated
-    }
-
-    // Versions anglaises (app/en)
-    const enPages: MetadataRoute.Sitemap = Object.values(PAGES_EN).map(path => ({
-        url: BASE_URL + path,
-        lastModified: new Date(),
-        changeFrequency: 'monthly' as const,
+    // Versions anglaises (app/en) : même date que la page française correspondante.
+    const parUrl = new Map([...fixes, ...pagesServices].map(e => [e.url, e.lastModified]))
+    const pagesEn: MetadataRoute.Sitemap = Object.entries(PAGES_EN).map(([fr, en]) => ({
+        url: BASE_URL + en,
+        lastModified: (en === '/en/benin-citizenship-afro-descendants' && majGuideEn) || parUrl.get(BASE_URL + (fr === '/' ? '' : fr)) || compilation,
+        changeFrequency: 'monthly',
         priority: 0.8,
     }))
 
     // hreflang FR/EN sur les pages traduites (accueil compris : app/page.tsx ne les déclare pas dans le <head>)
-    return [...staticPages, ...servicePages, ...enPages, ...blogPages].map(entree => {
+    return [...fixes, ...pagesServices, ...pagesEn, ...pagesBlog].map(entree => {
         const languages = langues(entree.url.slice(BASE_URL.length) || '/', BASE_URL)
         return languages ? { ...entree, alternates: { languages } } : entree
     })

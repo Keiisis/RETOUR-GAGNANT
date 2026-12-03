@@ -24,7 +24,7 @@ export default function FAQPage() {
         },
         {
             q: "Puis-je obtenir la nationalité béninoise en tant qu'afro-descendant ?",
-            a: "Oui, le Bénin offre des procédures facilitées pour les afro-descendants. La demande est gratuite, tout comme notre accompagnement complet : Retour Gagnant Bénin est une agence agréée. Nous constituons le dossier, assurons la liaison avec le Ministère de la Justice et le suivi jusqu'à la cérémonie officielle de remise."
+            a: "Oui. La loi n° 2024-31 reconnaît la nationalité béninoise aux Afro-descendants de 18 ans ou plus, sur demande en ligne auprès de la plateforme officielle My Afro Origins, qui applique ses propres frais. Notre accompagnement est gratuit : Retour Gagnant Bénin est une agence agréée. Nous constituons le dossier, assurons la liaison avec le Ministère de la Justice et le suivi jusqu'à la cérémonie officielle de remise."
         },
         {
             q: "Comment se déroule un accompagnement immobilier ?",
@@ -32,7 +32,7 @@ export default function FAQPage() {
         },
         {
             q: "Quels sont vos délais de traitement ?",
-            a: "Les délais varient selon le service. Pour la nationalité, ils dépendent du dossier et de l'administration. La création d'entreprise prend 1-2 semaines. Nous vous communiquons un délai précis lors de la consultation initiale."
+            a: "Les délais varient selon le service. Pour la nationalité, la plateforme officielle annonce 3 mois à compter de la réception du dossier complet. La création d'entreprise prend 1-2 semaines. Nous vous communiquons un délai précis lors de la consultation initiale."
         },
         {
             q: "La première consultation est-elle gratuite ?",

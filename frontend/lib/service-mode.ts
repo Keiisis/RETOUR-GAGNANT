@@ -86,7 +86,7 @@ export const MODE_COPY: Record<ServiceMode, { cta: string; note: string }> = {
     },
     form: {
         cta: 'Déposer ma demande',
-        note: 'Ce service dispose de son propre formulaire de dossier. La demande est gratuite : agence agréée, passeport inclus.',
+        note: 'Ce service dispose de son propre formulaire de dossier. Notre accompagnement est gratuit : agence agréée, passeport inclus.',
     },
     shop: {
         cta: 'Ouvrir la boutique',
