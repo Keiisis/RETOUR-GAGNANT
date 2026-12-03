@@ -12,6 +12,7 @@
  * comme la réservation du permis.
  */
 import ServiceLanding from '@/components/services/ServiceLanding'
+import LienGuide from '@/components/nationalite/LienGuide'
 import RecapMyafroForm from '@/components/services/RecapMyafroForm'
 import { DEFAULT_RECAP_MYAFRO } from '@/lib/content/recapMyafro'
 import { contenuService } from '@/lib/contenu-page'
@@ -23,5 +24,5 @@ export const revalidate = 60
 
 export default async function RecapMyafroOriginsPage() {
     const c = await contenuService('recap-myafroorigins', DEFAULT_RECAP_MYAFRO)
-    return <ServiceLanding content={c} slotBeforeFinal={<RecapMyafroForm />} />
+    return <ServiceLanding content={c} slotAfterFeatures={<LienGuide />} slotBeforeFinal={<RecapMyafroForm />} />
 }

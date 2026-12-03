@@ -152,7 +152,7 @@ export default function HeroSection({ titre, sousTitre, video }: { titre?: strin
                 </div>
 
                 <p className="mt-6 font-geist text-[15px] font-medium text-white/90">
-                    <T>Demande de nationalité gratuite · Premier appel de 15 minutes offert</T>
+                    <T>Accompagnement nationalité gratuit · Premier appel de 15 minutes offert</T>
                 </p>
             </div>
         </section>

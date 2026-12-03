@@ -60,16 +60,16 @@ export interface NationaliteVipContent {
 }
 
 export const DEFAULT_NATIONALITE_VIP: NationaliteVipContent = {
-    hero_badge: "Gratuit — agence agréée",
+    hero_badge: "Accompagnement gratuit — agence agréée",
     hero_title: "Nationalité Béninoise : Accompagnement complet",
-    hero_subtitle: "Procédure personnalisée et accompagnée de A à Z par une agence agréée, sans frais. Votre passeport béninois est inclus : l'État vous le remet lors de la cérémonie officielle.",
-    hero_chips: ["Gratuit", "Agence agréée", "Passeport inclus", "Réponse 48 h"],
+    hero_subtitle: "Procédure personnalisée et accompagnée de A à Z par une agence agréée ; notre accompagnement est gratuit. Votre passeport béninois est inclus : l'État vous le remet lors de la cérémonie officielle.",
+    hero_chips: ["Accompagnement gratuit", "Agence agréée", "Passeport inclus", "Réponse 48 h"],
 
     piliers: [
         { title: "Accompagnement complet", desc: "Pris en charge de A à Z" },
         { title: "Suivi personnalisé", desc: "Un conseiller dédié, transparent" },
         { title: "Pensé pour la diaspora", desc: "Tout géré à distance" },
-        { title: "Gratuit", desc: "Sans frais, passeport inclus" },
+        { title: "Accompagnement gratuit", desc: "Frais officiels : 100 $ sur My Afro Origins" },
     ],
 
     accompagnement_eyebrow: "Notre métier",
@@ -121,7 +121,7 @@ export const DEFAULT_NATIONALITE_VIP: NationaliteVipContent = {
     elig_q2: "Pouvez-vous documenter un lien avec le Bénin (ascendance, actes) ?",
 
     reassurance: [
-        { title: "Gratuit", desc: "La demande et l'accompagnement sont sans frais." },
+        { title: "Accompagnement gratuit", desc: "Notre accompagnement est gratuit. La plateforme officielle affiche des frais de 100 $." },
         { title: "Un conseiller dédié", desc: "La même personne vous suit du début à la fin." },
         { title: "Confidentialité", desc: "Vos documents et informations restent privés." },
     ],
@@ -130,8 +130,8 @@ export const DEFAULT_NATIONALITE_VIP: NationaliteVipContent = {
         { q: "Qui peut demander la nationalité par afro-descendance ?", r: "Toute personne de la diaspora afro-descendante en mesure d'établir un lien avec le Bénin. Nos conseillers évaluent précisément votre situation lors du premier échange, sans engagement." },
         { q: "Dois-je résider au Bénin pour lancer la démarche ?", r: "Non. Nous accompagnons la diaspora à distance : la constitution du dossier et le suivi se font sans que vous ayez à vous déplacer." },
         { q: "Et si des documents de mes parents ou grands-parents manquent ?", r: "C'est fréquent sur plusieurs générations. Nous vous indiquons les pièces alternatives acceptées et vous aidons à reconstituer ce qui manque." },
-        { q: "Combien de temps prend la procédure ?", r: "Les délais dépendent de votre dossier et de l'administration. Nous vous donnons une estimation réaliste dès l'analyse de votre situation." },
-        { q: "Combien coûte l'accompagnement ?", r: "Rien. La demande de nationalité et l'accompagnement complet par notre agence agréée sont gratuits." },
+        { q: "Combien de temps prend la procédure ?", r: "La plateforme officielle annonce 3 mois à compter de la réception du dossier complet. Nous vous aidons à le réunir avant le dépôt." },
+        { q: "Combien coûte l'accompagnement ?", r: "Notre accompagnement est gratuit. La plateforme officielle My Afro Origins affiche des frais de 100 $, payés en ligne." },
         { q: "Et le passeport ?", r: "Il est inclus dans la demande de nationalité et gratuit : l'État vous le remet lors de la cérémonie officielle de remise. Aucune démarche séparée." },
     ],
 
@@ -145,5 +145,5 @@ export const DEFAULT_NATIONALITE_VIP: NationaliteVipContent = {
 
     final_title: "La nationalité se gagne sur un dossier impeccable.",
     final_text: "Un dossier mal monté, c'est un rejet et des mois perdus. Nous montons le vôtre pour qu'il passe : et nous vous suivons jusqu'à la remise de vos documents.",
-    final_note: "Gratuit · agence agréée · passeport inclus.",
+    final_note: "Accompagnement gratuit · agence agréée · passeport inclus.",
 }

@@ -49,6 +49,26 @@ export async function lireReglages(cles: string[]): Promise<Record<string, strin
     }
 }
 
+/**
+ * Lignes publiques d'une table (clé anon : mêmes droits que la lecture faite
+ * avant par le navigateur), lues côté serveur pour qu'elles soient dans le HTML.
+ * [] si la base ne répond pas.
+ */
+export async function lireLignes<T>(table: string, colonnes: string, opts: { egal?: [string, unknown]; tri?: [string, boolean] } = {}): Promise<T[]> {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const cle = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    if (!url || !cle) return []
+    try {
+        let q = createClient(url, cle).from(table).select(colonnes)
+        if (opts.egal) q = q.eq(opts.egal[0], opts.egal[1])
+        if (opts.tri) q = q.order(opts.tri[0], { ascending: opts.tri[1] })
+        const { data, error } = await q
+        return error || !data ? [] : (data as T[])
+    } catch {
+        return []
+    }
+}
+
 /** Contenu d'une page service : texte par défaut complété par celui de l'admin. */
 export async function contenuService(page: string, defaut: ServiceLandingContent): Promise<ServiceLandingContent> {
     return mergeServiceLanding(defaut, await lireContenuPage<ServiceLandingContent>(page))

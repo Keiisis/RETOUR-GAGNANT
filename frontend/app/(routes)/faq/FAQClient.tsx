@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { CaretDown as ChevronDown, Question as HelpCircle, MagnifyingGlass as Search, ChatCircle as MessageCircle } from '@phosphor-icons/react';
 import Link from 'next/link'
 import { useTranslation, T } from '@/lib/translation'
+import LienGuide from '@/components/nationalite/LienGuide'
 
 interface FAQItem {
     q: string
@@ -21,7 +22,10 @@ function FAQAccordion({ item, index, isOpen, toggle }: { item: FAQItem; index: n
             className="border border-gray-100 rounded-2xl overflow-hidden bg-white shadow-sm hover:shadow-md transition-shadow"
         >
             <button
+                type="button"
                 onClick={toggle}
+                aria-expanded={isOpen}
+                aria-controls={`faq-r-${index}`}
                 className="w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left"
             >
                 <span className="font-semibold text-[#1a2332] text-sm md:text-base pr-4">{t(item.q)}</span>
@@ -33,22 +37,11 @@ function FAQAccordion({ item, index, isOpen, toggle }: { item: FAQItem; index: n
                     <ChevronDown size={16} />
                 </motion.div>
             </button>
-            <AnimatePresence>
-                {isOpen && (
-                    <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.25 }}
-                        className="overflow-hidden"
-                    >
-                        <div className="px-5 md:px-6 pb-5 md:pb-6">
-                            <div className="h-px bg-gray-100 mb-4" />
-                            <p className="text-gray-600 text-sm leading-relaxed">{t(item.a)}</p>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            {/* Réponse toujours dans le HTML (Google, IA), masquée quand la question est fermée (03/12/2026) */}
+            <div id={`faq-r-${index}`} className={isOpen ? 'px-5 md:px-6 pb-5 md:pb-6 duration-200 animate-in fade-in-0' : 'hidden'}>
+                <div className="h-px bg-gray-100 mb-4" />
+                <p className="text-gray-600 text-sm leading-relaxed">{t(item.a)}</p>
+            </div>
         </motion.div>
     )
 }
@@ -115,6 +108,9 @@ export default function FAQClient({ items }: { items: FAQItem[] }) {
                         ))
                     )}
                 </div>
+
+                {/* Guide des Afro-descendants (maillage) */}
+                <div className="mt-12"><LienGuide nu /></div>
 
                 {/* CTA */}
                 <motion.div
