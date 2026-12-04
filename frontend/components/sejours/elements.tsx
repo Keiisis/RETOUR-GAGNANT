@@ -24,7 +24,8 @@ import {
 
 export const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-vert'
 export const EASE = [0.22, 1, 0.36, 1] as const
-export const CHAMP = 'h-12 w-full rounded-xl border border-rg-encre/40 bg-white px-4 text-[16px] text-rg-encre placeholder:text-rg-encre/65 transition-colors hover:border-rg-encre/70 focus:border-rg-vert focus:outline-none focus:ring-2 focus:ring-rg-vert/25 aria-[invalid=true]:border-rg-rouge'
+// hover:bg-white : la règle de base « select:hover » (globals.css, fond sombre du site) l'emportait sur bg-white.
+export const CHAMP = 'h-12 w-full rounded-xl border border-rg-encre/40 bg-white px-4 text-[16px] text-rg-encre placeholder:text-rg-encre/65 transition-colors hover:border-rg-encre/70 hover:bg-white focus:border-rg-vert focus:outline-none focus:ring-2 focus:ring-rg-vert/25 aria-[invalid=true]:border-rg-rouge'
 /** Bouton d'action principal : pilule verte, lisible désactivé. */
 export const BOUTON = `inline-flex h-12 items-center justify-center gap-2 rounded-full bg-rg-vert px-6 text-[16px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-rg-vert-fonce active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-rg-encre/[0.07] disabled:text-rg-encre/60 disabled:active:scale-100 motion-reduce:active:scale-100 ${FOCUS}`
 /** Bouton secondaire : contour encre. */
@@ -178,13 +179,14 @@ export function Etapes({ etape, payant, onAller }: { etape: Etape; payant: boole
                             <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums transition-colors duration-300 ${courante ? 'bg-rg-encre text-white' : faite ? 'bg-rg-vert text-white' : 'border border-rg-encre/25 text-rg-encre/65'}`}>
                                 {faite ? <Coche taille={14} /> : i + 1}
                             </span>
-                            <span className={courante ? 'font-semibold text-rg-encre' : 'text-rg-ardoise'}>{lib}</span>
+                            {/* Téléphone : seul le nom de l'étape en cours s'affiche (les trois tiennent sur une ligne) ; les autres restent lus. */}
+                            <span className={courante ? 'font-semibold text-rg-encre' : 'sr-only text-rg-ardoise sm:not-sr-only'}>{lib}</span>
                         </>
                     )
                     return (
                         <li key={e} className="flex items-center gap-2" aria-current={courante ? 'step' : undefined}>
                             {faite
-                                ? <button type="button" onClick={() => onAller(e)} className={`flex min-h-11 items-center gap-2 rounded-lg pr-2 text-[15px] underline-offset-4 hover:underline ${FOCUS}`}>{contenu}<span className="sr-only"> ({t('modifier')})</span></button>
+                                ? <button type="button" onClick={() => onAller(e)} className={`flex min-h-11 min-w-11 items-center gap-2 rounded-lg pr-2 text-[15px] underline-offset-4 hover:underline ${FOCUS}`}>{contenu}<span className="sr-only"> ({t('modifier')})</span></button>
                                 : <span className="flex min-h-11 items-center gap-2 text-[15px]">{contenu}</span>}
                             {i < liste.length - 1 && <span aria-hidden className="h-px w-6 bg-rg-encre/20 sm:w-10" />}
                         </li>

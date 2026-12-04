@@ -1186,6 +1186,8 @@ export interface ChampOffre {
     saisie?: 'puces' | 'photos'
     /** Nombre ou montant strictement supérieur à 0 (logement sans place ni prix refusé, Kevin 03/12). */
     positif?: boolean
+    /** Nombre positif : ce qu'il compte, au singulier, pour le message « Au moins 1 personne. ». */
+    unite?: string
 }
 
 /** Liste blanche des colonnes éditables, avec leur type. Source unique pour l'API et les formulaires. */
@@ -1220,12 +1222,12 @@ export const CHAMPS_OFFRE: Record<TableOffre, ChampOffre[]> = {
     logements: [
         { cle: 'site', type: 'texte', libelle: 'Site', requis: true },
         { cle: 'type', type: 'texte', libelle: 'Type de logement', requis: true },
-        { cle: 'capacite_personnes', type: 'entier', libelle: 'Personnes par unité', requis: true, positif: true,
+        { cle: 'capacite_personnes', type: 'entier', libelle: 'Personnes par unité', requis: true, positif: true, unite: 'personne',
             aide: 'Une unité est un appartement ou une chambre de ce bloc. Combien de personnes y dorment ?' },
         { cle: 'chambres', type: 'entier_optionnel', libelle: 'Chambres' },
         { cle: 'salles_de_bain', type: 'entier_optionnel', libelle: 'Salles de bain' },
         { cle: 'surface_m2', type: 'entier_optionnel', libelle: 'Surface (m²)' },
-        { cle: 'nombre_unites', type: 'entier', libelle: 'Nombre d’unités louées', requis: true, positif: true,
+        { cle: 'nombre_unites', type: 'entier', libelle: 'Nombre d’unités louées', requis: true, positif: true, unite: 'unité',
             aide: 'Combien d’unités de ce type sont louées pour la période : c’est le stock vendu chaque nuit.' },
         { cle: 'prix_nuit', type: 'montant', libelle: 'Prix par nuit et par unité', requis: true, positif: true,
             aide: 'Ce que paie le client pour une unité et une nuit.' },
@@ -1287,7 +1289,7 @@ export const CHAMPS_OFFRE: Record<TableOffre, ChampOffre[]> = {
         { cle: 'navette_id', type: 'navette', libelle: 'Circuit', requis: true },
         { cle: 'nom', type: 'texte', libelle: 'Nom du véhicule (ex. Bus 1)', requis: true },
         { cle: 'immatriculation', type: 'texte', libelle: 'Immatriculation', interne: true },
-        { cle: 'places', type: 'entier', libelle: 'Places assises', requis: true, positif: true,
+        { cle: 'places', type: 'entier', libelle: 'Places assises', requis: true, positif: true, unite: 'place',
             aide: 'Places vendues aux clients dans ce bus. Quand elles sont toutes achetées, le client voit « Complet ».' },
         { cle: 'jours', type: 'jours', libelle: 'Jours de service (aucun coché : tous les jours du circuit)' },
         { cle: 'description', type: 'texte_long', libelle: 'Description',
@@ -1372,8 +1374,9 @@ export function verifierChamps(
                 if (c.type === 'entier_optionnel' && vide(v)) { valeurs[c.cle] = null; break }
                 if (c.requis && vide(v)) { requis(c); break }
                 const n = Number(v)
-                if (!Number.isSafeInteger(n) || n < 0) faute(c, 'nombre entier positif attendu')
-                else if (c.positif && n === 0) faute(c, 'nombre supérieur à 0 attendu')
+                // Critique 2 (03/12) : la règle dite dans les mots du champ, « Au moins 1 personne. », plus de jargon.
+                if (Number.isSafeInteger(n) && c.positif && n < 1) faute(c, `au moins 1 ${c.unite ?? ''}`.trim())
+                else if (!Number.isSafeInteger(n) || n < 0) faute(c, 'nombre entier positif attendu')
                 else valeurs[c.cle] = n
                 break
             }
@@ -1382,8 +1385,8 @@ export function verifierChamps(
                 if (c.type === 'montant_optionnel' && vide(v)) { valeurs[c.cle] = null; break }
                 if (c.requis && vide(v)) { requis(c); break }
                 const n = Number(v)
-                if (!Number.isFinite(n) || n < 0) faute(c, 'montant positif attendu')
-                else if (c.positif && !(arrondi(n) > 0)) faute(c, 'montant supérieur à 0 attendu')
+                // Prix vu du client : « supérieur à 0 » ; coût interne : 0 reste permis.
+                if (!Number.isFinite(n) || n < 0 || (c.positif && !(arrondi(n) > 0))) faute(c, c.interne ? 'saisissez un montant de 0 ou plus' : 'saisissez un prix supérieur à 0')
                 else valeurs[c.cle] = arrondi(n)
                 break
             }

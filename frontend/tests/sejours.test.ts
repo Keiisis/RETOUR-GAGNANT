@@ -406,7 +406,9 @@ describe('nettoyerChamps', () => {
     })
 
     it('refuse montants négatifs, entiers invalides, slug et choix hors liste', () => {
-        expect(erreur(nettoyerChamps('logements', { cout_bloc: -1 }, true))).toMatch(/montant positif/)
+        // Critique 2 (point 10) : coût interne négatif, message sans jargon ; prix client négatif, « supérieur à 0 ».
+        expect(erreur(nettoyerChamps('logements', { cout_bloc: -1 }, true))).toBe('Coût du bloc pour la période : saisissez un montant de 0 ou plus.')
+        expect(erreur(nettoyerChamps('logements', { prix_nuit: -5 }, true))).toBe('Prix par nuit et par unité : saisissez un prix supérieur à 0.')
         expect(erreur(nettoyerChamps('logements', { nombre_unites: 1.5 }, true))).toMatch(/entier/)
         expect(erreur(nettoyerChamps('evenements', { slug: 'Vodun Days' }, true))).toMatch(/minuscules/)
         expect(erreur(nettoyerChamps('options', { type: 'helicoptere' }, true))).toMatch(/non permise/)

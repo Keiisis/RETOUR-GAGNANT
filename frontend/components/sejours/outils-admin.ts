@@ -8,13 +8,13 @@
 //  que celui que voit le client. Testé dans tests/sejours-admin.test.ts.
 // ══════════════════════════════════════════════════════════════
 import {
-    LIBELLES_SENS, busDuDepart, capaciteDepartJour, capaciteNavetteJour, decalerDate, departsCircuit, disponibilites, estHeure, joursCircuit,
+    CHAMPS_OFFRE, LIBELLES_SENS, busDuDepart, capaciteDepartJour, capaciteNavetteJour, decalerDate, departsCircuit, disponibilites, estHeure, joursCircuit,
     joursDepart, joursEvenement, nuitsLocation, tableauDeBord,
-    type CatalogueInterne, type DepartCalcul, type ReservationCapacite, type SejourEvenement, type SejourNavette, type SejourReservation,
-    type SejourVehicule, type SensDepart, type TableOffre, type VehiculeCalcul,
+    type CatalogueInterne, type DepartCalcul, type LigneOption, type ReservationCapacite, type SejourEvenement, type SejourNavette, type SejourOption,
+    type SejourReservation, type SejourVehicule, type SensDepart, type TableOffre, type VehiculeCalcul,
 } from '@/lib/sejours'
 import { TAILLE_MAX_IMAGE_EVENEMENT_MO, TYPES_IMAGE_EVENEMENT } from '@/lib/upload-event'
-import { etatJourNavette, type EtatJour } from './outils-sejours'
+import { accord, etatJourNavette, type EtatJour, type Traduire } from './outils-sejours'
 
 type Reservations = (ReservationCapacite & Pick<SejourReservation, 'montant_total'>)[]
 
@@ -235,7 +235,48 @@ export function alertesOffre(cat: CatalogueInterne, reservations: Reservations, 
         }
     }
 
+    alertes.push(...alertesTextesProvisoires(cat))
+
     return [...alertes.filter(a => a.gravite === 'urgent'), ...alertes.filter(a => a.gravite === 'attention')]
+}
+
+/**
+ * Textes provisoires oubliés (« [à mesurer] ») dans les champs que le client
+ * voit : tout champ de texte ou de liste qui n'est pas interne et contient
+ * « [ ». Les horaires écrits d'un circuit à départs ne sont pas montrés au
+ * client (il voit les départs) : ils ne comptent pas.
+ */
+function alertesTextesProvisoires(cat: CatalogueInterne): AlerteOffre[] {
+    const nomCircuit = (id: string) => cat.navettes.find(n => n.id === id)?.circuit ?? ''
+    const lignes: { table: TableOffre; ligne: { id: string }; nom: string }[] = [
+        { table: 'evenements', ligne: cat.evenement, nom: cat.evenement.titre },
+        ...cat.logements.map(l => ({ table: 'logements' as const, ligne: l, nom: nomLogement(l) })),
+        ...cat.forfaits.map(f => ({ table: 'forfaits' as const, ligne: f, nom: f.libelle })),
+        ...cat.options.map(o => ({ table: 'options' as const, ligne: o, nom: o.libelle })),
+        ...cat.navettes.map(n => ({ table: 'navettes' as const, ligne: n, nom: n.circuit })),
+        ...(cat.vehicules ?? []).map(v => ({ table: 'vehicules' as const, ligne: v, nom: v.nom })),
+        ...(cat.departs ?? []).map(d => ({ table: 'departs' as const, ligne: d, nom: `${nomCircuit(d.navette_id)} · ${d.heure}` })),
+    ]
+    const alertes: AlerteOffre[] = []
+    for (const { table, ligne, nom } of lignes) {
+        const aDeparts = table === 'navettes' && departsCircuit(cat.departs, ligne.id).length > 0
+        const valeurs = CHAMPS_OFFRE[table]
+            .filter(c => !c.interne && c.saisie !== 'photos' && ['texte', 'texte_long', 'liste'].includes(c.type) && !(aDeparts && c.cle === 'horaires'))
+            .flatMap(c => {
+                const v = (ligne as Record<string, unknown>)[c.cle]
+                return Array.isArray(v) ? v.map(String) : typeof v === 'string' ? [v] : []
+            })
+            .filter(v => v.includes('['))
+        // Texte court : en entier (« Trajet [à mesurer] ») ; texte long : seulement le passage entre crochets.
+        const extraits = [...new Set(valeurs.map(v => (v.length <= 60 ? v.trim() : (v.match(/\[[^\]\n]{0,60}\]?/g) ?? []).join(' … '))))]
+        if (!extraits.length) continue
+        alertes.push({
+            cle: `texte-provisoire-${table}-${ligne.id}`, gravite: 'attention',
+            texte: 'Texte provisoire visible du client : {textes} sur « {nom} ».', params: { textes: extraits.map(x => `« ${x} »`).join(', '), nom },
+            cible: { table, id: ligne.id }, action: 'Corriger le texte',
+        })
+    }
+    return alertes
 }
 
 /**
@@ -286,6 +327,26 @@ function alertesDeparts(
         }
     }
     return alertes
+}
+
+// ─── Réservations : libellé d'une option ──────────────────────
+
+/**
+ * Option d'une réservation dans la liste de l'admin : « Navette · 2 jours ·
+ * 4 pers. », « Navette · 4 trajets · 2 pers. » (tarif au trajet),
+ * « Transfert aéroport ». Jamais « × quantité », qui mêle jours et personnes.
+ */
+export function libelleLigneOption(
+    o: Pick<LigneOption, 'libelle' | 'type' | 'jours' | 'creneaux'>,
+    personnes: number,
+    opt: Pick<SejourOption, 'par_personne' | 'tarif_navette'> | undefined,
+    t: Traduire,
+): string {
+    const morceaux = [o.libelle]
+    if (o.type === 'navette_jour' && opt?.tarif_navette === 'trajet') morceaux.push(accord(t, o.creneaux?.length ?? 0, '1 trajet', '{n} trajets'))
+    else if (o.jours?.length) morceaux.push(accord(t, o.jours.length, '1 jour', '{n} jours'))
+    if (opt?.par_personne) morceaux.push(accord(t, personnes, '1 pers.', '{n} pers.'))
+    return morceaux.join(' · ')
 }
 
 // ─── Départs : « journée type » ───────────────────────────────

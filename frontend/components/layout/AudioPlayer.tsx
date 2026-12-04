@@ -43,7 +43,7 @@ export default function AudioPlayer() {
                 plus de chevauchement avec les titres en haut des pages. */}
             <motion.button
                 onClick={toggleMute}
-                data-flottant-bas=""
+                data-flottant-bas="son"
                 className="fixed bottom-6 left-6 z-40 w-11 h-11 rounded-full bg-[#0f141e]/80 backdrop-blur-md text-white flex items-center justify-center shadow-lg active:scale-95 transition-colors border border-white/10"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}

@@ -35,7 +35,7 @@ import { capaciteNavetteJour,
 import { accord, detailTarif } from './outils-sejours'
 import { TAILLE_MAX_IMAGE_EVENEMENT_MO } from '@/lib/upload-event'
 import {
-    SUGGESTIONS_EQUIPEMENTS, affectationBus, ajouterPuces, alertesOffre, capaciteAvecBus, deplacer, erreurPhoto, grilleRemplissage, journeeType, nomLogement,
+    SUGGESTIONS_EQUIPEMENTS, affectationBus, ajouterPuces, alertesOffre, capaciteAvecBus, deplacer, erreurPhoto, grilleRemplissage, journeeType, libelleLigneOption, nomLogement,
     placesCircuit, titreCopie, versSlug,
     type AlerteOffre, type CaseRemplissage, type GrilleRemplissage,
 } from './outils-admin'
@@ -60,12 +60,13 @@ const lien = 'inline-flex items-center gap-1 text-[13px] font-semibold text-whit
 const etiquette = 'block text-[13px] font-medium text-gray-200 mb-1.5'
 const erreurChamp = 'mt-1.5 text-xs font-semibold text-red-300'
 
+// Couleurs du panneau selon le thème : variables --sej-* de .sejours-panneau (globals.css), sombres ou claires.
 const COULEUR_STATUT: Record<StatutReservation, string> = {
-    pre_reservation: '#FCD116',
-    attente_paiement: '#60A5FA',
-    payee: '#008751',
-    a_rembourser: '#F97316',
-    annulee: '#E8112D',
+    pre_reservation: 'var(--sej-or)',
+    attente_paiement: 'var(--sej-bleu)',
+    payee: 'var(--sej-payee)',
+    a_rembourser: 'var(--sej-orange)',
+    annulee: 'var(--sej-rouge)',
 }
 
 const TITRES_TABLE: Record<TableOffre, string> = {
@@ -91,6 +92,9 @@ const montant = (n: number, devise: string) =>
 const dateCourte = (iso: string | null) =>
     iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '-'
 /** Date dans une phrase (alertes, messages) : mois en toutes lettres, pas de point d'abréviation avant le point final. */
+/** Jour d'un horodatage (création d'un dossier), à l'heure du Bénin : « 1 déc. ». */
+const jourMois = (horodatage: string | null) =>
+    horodatage ? new Date(horodatage).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Africa/Porto-Novo' }) : ''
 const dateLongue = (iso: string) =>
     new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' })
 const pourcent = (x: number) => `${Math.round(x * 100)} %`
@@ -321,7 +325,7 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
     ]
 
     return (
-        <div className="space-y-6">
+        <div className="sejours-panneau space-y-6">
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-semibold flex items-center gap-3">
@@ -465,20 +469,20 @@ function TableauDeBordVue({ offre, mode, onCible, onRemplissage }: {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <Tuile libelle={t('Nuits vendues')} valeur={tb.nuits_vendues} detail={accord(t, tb.nuits_payees, 'dont 1 payée', 'dont {n} payées')} />
                 <Tuile libelle={t('Nuits disponibles')} valeur={tb.nuits_disponibles} detail={t('unités × nuits de l’événement')} />
-                <Tuile libelle={t('Taux d’occupation prévu')} valeur={pourcent(tb.taux_occupation)} couleur="text-[#FCD116]" />
-                <Tuile libelle={t('Taux d’occupation payé')} valeur={pourcent(tb.taux_occupation_paye)} couleur="text-[#34d399]" />
+                <Tuile libelle={t('Taux d’occupation prévu')} valeur={pourcent(tb.taux_occupation)} couleur="text-[color:var(--sej-or)]" />
+                <Tuile libelle={t('Taux d’occupation payé')} valeur={pourcent(tb.taux_occupation_paye)} couleur="text-[color:var(--sej-vert)]" />
             </div>
 
             {mode === 'admin' && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <Tuile libelle={t('Chiffre d’affaires prévu')} valeur={montant(tb.ca_prevu, devise)} couleur="text-[#FCD116]" />
-                    <Tuile libelle={t('Chiffre d’affaires encaissé')} valeur={montant(tb.ca_encaisse, devise)} couleur="text-[#34d399]" />
+                    <Tuile libelle={t('Chiffre d’affaires prévu')} valeur={montant(tb.ca_prevu, devise)} couleur="text-[color:var(--sej-or)]" />
+                    <Tuile libelle={t('Chiffre d’affaires encaissé')} valeur={montant(tb.ca_encaisse, devise)} couleur="text-[color:var(--sej-vert)]" />
                     <Tuile libelle={t('Coût du bloc')} valeur={montant(tb.cout_bloc, devise)} />
                     <Tuile libelle={t('Ameublement')} valeur={montant(tb.cout_ameublement, devise)} />
                     <Tuile libelle={t('Coût des navettes')} valeur={montant(tb.cout_navettes, devise)} detail={t('coût par jour × jours de service')} />
                     <Tuile libelle={t('Coût total')} valeur={montant(tb.cout_total, devise)} />
-                    <Tuile libelle={t('Marge prévue')} valeur={montant(tb.marge_prevue, devise)} couleur={tb.marge_prevue < 0 ? 'text-red-400' : 'text-[#FCD116]'} />
-                    <Tuile libelle={t('Marge encaissée')} valeur={montant(tb.marge_encaissee, devise)} couleur={tb.marge_encaissee < 0 ? 'text-red-400' : 'text-[#34d399]'} />
+                    <Tuile libelle={t('Marge prévue')} valeur={montant(tb.marge_prevue, devise)} couleur={tb.marge_prevue < 0 ? 'text-red-400' : 'text-[color:var(--sej-or)]'} />
+                    <Tuile libelle={t('Marge encaissée')} valeur={montant(tb.marge_encaissee, devise)} couleur={tb.marge_encaissee < 0 ? 'text-red-400' : 'text-[color:var(--sej-vert)]'} />
                 </div>
             )}
 
@@ -500,7 +504,7 @@ function AlertesVue({ offre, onCible }: { offre: Offre; onCible: (c: AlerteOffre
     return (
         <section className={`${carte} p-5`} aria-labelledby={idTitre}>
             <h2 id={idTitre} className="text-sm font-semibold flex items-center gap-2 mb-3">
-                <Warning size={16} className="text-[#FCD116]" aria-hidden /> <T>Points à vérifier</T>
+                <Warning size={16} className="text-[color:var(--sej-or)]" aria-hidden /> <T>Points à vérifier</T>
                 {alertes.length > 0 && <span className="text-gray-300 tabular-nums">({alertes.length})</span>}
             </h2>
             {!alertes.length ? (
@@ -514,7 +518,7 @@ function AlertesVue({ offre, onCible }: { offre: Offre; onCible: (c: AlerteOffre
                         <li key={a.cle} className="flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-1 py-2.5 border-t border-white/[0.05] first:border-t-0">
                             {a.gravite === 'urgent'
                                 ? <Prohibit size={16} weight="bold" className="text-red-400 mt-0.5 shrink-0" aria-hidden />
-                                : <Warning size={16} weight="bold" className="text-[#FCD116] mt-0.5 shrink-0" aria-hidden />}
+                                : <Warning size={16} weight="bold" className="text-[color:var(--sej-or)] mt-0.5 shrink-0" aria-hidden />}
                             <p className="flex-1 min-w-[15rem] sm:min-w-0 text-sm text-gray-200 text-pretty">
                                 <span className="sr-only">{a.gravite === 'urgent' ? t('Urgent') : t('À surveiller')} : </span>
                                 {t(a.texte, 'sens' in a.params ? { ...a.params, sens: t(String(a.params.sens)) } : a.params)}
@@ -609,7 +613,7 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
             </div>
 
             <section className={`${carte} p-5`}>
-                <h2 className="text-sm font-semibold flex items-center gap-2 mb-3"><Bed size={16} className="text-[#34d399]" aria-hidden /> <T>Logements : unités vendues par nuit</T></h2>
+                <h2 className="text-sm font-semibold flex items-center gap-2 mb-3"><Bed size={16} className="text-[color:var(--sej-vert)]" aria-hidden /> <T>Logements : unités vendues par nuit</T></h2>
                 {!g.logements.length ? (
                     <div className="flex flex-wrap items-center gap-3 text-sm text-gray-300">
                         <T>Aucun logement saisi.</T>
@@ -643,7 +647,7 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
             </section>
 
             <section className={`${carte} p-5`}>
-                <h2 className="text-sm font-semibold flex items-center gap-2 mb-1"><Bus size={16} className="text-[#34d399]" aria-hidden /> <T>Navettes : places vendues par jour</T></h2>
+                <h2 className="text-sm font-semibold flex items-center gap-2 mb-1"><Bus size={16} className="text-[color:var(--sej-vert)]" aria-hidden /> <T>Navettes : places vendues par jour</T></h2>
                 <p className="text-[13px] text-gray-300 mb-3"><T>Les places se vendent par circuit ; sous chaque circuit, une ligne par départ (heure, sens), puis les places de chaque bus ce jour-là. Pour un circuit à départs, la ligne du circuit montre les allers et les retours à part.</T></p>
                 {!g.circuits.length ? (
                     <div className="flex flex-wrap items-center gap-3 text-sm text-gray-300">
@@ -765,11 +769,11 @@ function LigneOffre({ table, ligne, titre, details, interne, vignette, actions }
                     {!ligne.actif && <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-white/[0.06] text-gray-200">{t(non)}</span>}
                 </div>
                 {details.filter(Boolean).map((d, i) => <div key={i} className="text-[13px] text-gray-300 mt-0.5">{d}</div>)}
-                {interne && <div className="text-[13px] text-[#FCD116] mt-0.5"><T>Interne</T> : {interne}</div>}
+                {interne && <div className="text-[13px] text-[color:var(--sej-or)] mt-0.5"><T>Interne</T> : {interne}</div>}
             </div>
             <div className="flex items-center gap-1 ml-auto">
                 <Interrupteur actif={ligne.actif} libelle={oui} nom={titre} onBasculer={() => actions.onBasculer(table, ligne.id, !ligne.actif)} />
-                <button onClick={() => actions.onOuvrir(table, ligne)} className={`${boutonIcone} hover:text-[#FCD116]`} title={t('Modifier')} aria-label={t('Modifier {nom}', { nom: titre })}>
+                <button onClick={() => actions.onOuvrir(table, ligne)} className={`${boutonIcone} hover:text-[color:var(--sej-or)]`} title={t('Modifier')} aria-label={t('Modifier {nom}', { nom: titre })}>
                     <PencilSimple size={15} />
                 </button>
                 <button onClick={() => actions.onSupprimer(table, ligne.id)} className={`${boutonIcone} hover:text-red-400 hover:bg-red-500/10`} title={t('Supprimer')} aria-label={t('Supprimer {nom}', { nom: titre })}>
@@ -823,16 +827,16 @@ function OffreVue({ offre, onDupliquer, ...actions }: { offre: Offre; onDuplique
                         )}
                         <div className="flex flex-wrap gap-2 mt-3">
                             {interrupteurs.map(([actif, libelle]) => (
-                                <span key={libelle} className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md ${actif ? 'bg-[#008751]/15 text-[#34d399]' : 'bg-white/[0.06] text-gray-300'}`}>
+                                <span key={libelle} className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md ${actif ? 'bg-[#008751]/15 text-[color:var(--sej-vert)]' : 'bg-white/[0.06] text-gray-300'}`}>
                                     {actif ? <CheckCircle size={11} weight="fill" aria-hidden /> : <X size={11} weight="bold" aria-hidden />}
                                     <span className="sr-only">{actif ? t('Oui') : t('Non')} : </span>{t(libelle)}
                                 </span>
                             ))}
                         </div>
-                        {!ev.conditions_annulation && <p className="text-[13px] text-[#FCD116] mt-3"><T>Conditions d’annulation à écrire avant d’ouvrir les paiements.</T></p>}
-                        {!ev.telephone_permanence && <p className="text-[13px] text-[#FCD116] mt-1"><T>Numéro de permanence à saisir.</T></p>}
+                        {!ev.conditions_annulation && <p className="text-[13px] text-[color:var(--sej-or)] mt-3"><T>Conditions d’annulation à écrire avant d’ouvrir les paiements.</T></p>}
+                        {!ev.telephone_permanence && <p className="text-[13px] text-[color:var(--sej-or)] mt-1"><T>Numéro de permanence à saisir.</T></p>}
                         {ev.paiement_actif && !(Number(ev.delai_paiement_minutes) > 0) && (
-                            <p className="text-[13px] text-[#FCD116] mt-1"><T>Délai pour payer à saisir : sans lui, le paiement en ligne reste fermé.</T></p>
+                            <p className="text-[13px] text-[color:var(--sej-or)] mt-1"><T>Délai pour payer à saisir : sans lui, le paiement en ligne reste fermé.</T></p>
                         )}
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -1301,8 +1305,8 @@ function ApercuTarifs({ valeurs, devise }: { valeurs: Record<string, Valeur>; de
                 })}
                 {journee > 0 && <li>{t('1 journée = {p}', { p: montant(journee, devise) })}{valeurs.heures_journee ? <span className="text-gray-300"> · {String(valeurs.heures_journee)}</span> : null}</li>}
             </ul>
-            {semaineIgnoree && <p className="mt-2 text-xs text-[#FCD116]"><T>Le prix pour 7 nuits n’est pas plus bas que 7 nuits à l’unité : il ne sera jamais appliqué.</T></p>}
-            {moisIgnore && <p className="mt-1 text-xs text-[#FCD116]"><T>Le prix pour 30 nuits n’est pas plus bas que les autres tarifs : il ne sera jamais appliqué.</T></p>}
+            {semaineIgnoree && <p className="mt-2 text-xs text-[color:var(--sej-or)]"><T>Le prix pour 7 nuits n’est pas plus bas que 7 nuits à l’unité : il ne sera jamais appliqué.</T></p>}
+            {moisIgnore && <p className="mt-1 text-xs text-[color:var(--sej-or)]"><T>Le prix pour 30 nuits n’est pas plus bas que les autres tarifs : il ne sera jamais appliqué.</T></p>}
         </div>
     )
 }
@@ -1332,7 +1336,7 @@ function PrixNavette({ catalogue, devise, onOuvrir }: {
                     {!opt.actif && <span className="ml-2 rounded-md bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-gray-200"><T>Pas en vente</T></span>}
                 </p>
             ) : (
-                <p className="mt-2 text-[13px] text-[#FCD116]"><T>Aucun prix de navette : le client ne peut pas réserver la navette seule.</T></p>
+                <p className="mt-2 text-[13px] text-[color:var(--sej-or)]"><T>Aucun prix de navette : le client ne peut pas réserver la navette seule.</T></p>
             )}
             <p className="mt-1 text-xs text-gray-300"><T>Ce prix vaut pour tous les circuits de l’occasion.</T></p>
         </section>
@@ -1420,7 +1424,15 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
             {!circuitId ? (
                 <p className="mt-2 text-[13px] text-gray-300 text-pretty"><T>Enregistrez d’abord le circuit : la fenêtre reste ouverte pour lui ajouter ses départs.</T></p>
             ) : !departs.length ? (
-                <p className="mt-2 text-[13px] text-gray-300 text-pretty"><T>Aucun départ : le client choisit seulement ses jours, et les places se comptent par jour. Ajoutez des départs pour qu’il choisisse son horaire.</T></p>
+                <>
+                    <p className="mt-2 text-[13px] text-gray-300 text-pretty"><T>Aucun départ : le client choisit seulement ses jours, et les places se comptent par jour. Ajoutez des départs pour qu’il choisisse son horaire.</T></p>
+                    {/* Sans départ, avec des bus : la ligne des places (sans bus, la section Bus la donne déjà). */}
+                    {nav && ev && bus.length > 0 && (
+                        <p className="mt-3 text-[13px] text-gray-200">
+                            {t('Places par jour')} : <span className="font-semibold text-white">{resumePlaces(placesCircuit(nav, ev, catalogue?.vehicules, catalogue?.departs), false, t)}</span>
+                        </p>
+                    )}
+                </>
             ) : (
                 <>
                     <ul className="mt-3 space-y-1.5">
@@ -1429,7 +1441,7 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                             const zero = vide(d)
                             return (
                                 <li key={d.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 ${zero ? 'bg-red-500/10 ring-1 ring-inset ring-red-400/60' : 'bg-white/[0.03]'}`}>
-                                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${d.sens === 'aller' ? 'bg-[#008751]/20 text-[#6ee7b7]' : 'bg-[#60A5FA]/15 text-[#bfdbfe]'}`}>{t(LIBELLES_SENS[d.sens])}</span>
+                                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${d.sens === 'aller' ? 'bg-[#008751]/20 text-[color:var(--sej-aller)]' : 'bg-[#60A5FA]/15 text-[color:var(--sej-retour)]'}`}>{t(LIBELLES_SENS[d.sens])}</span>
                                     <span className="shrink-0 text-sm font-semibold tabular-nums text-white">{d.heure}</span>
                                     <span className="flex-1 min-w-[10rem] text-[13px] text-gray-300">
                                         {[b ? `${b.nom} · ${accord(t, b.places, '1 place', '{n} places')}` : d.places ? t('{p} places sans bus', { p: d.places }) : t('Aucun bus, aucune place'),
@@ -1445,8 +1457,8 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                         })}
                     </ul>
                     {nav && ev && (
-                        <p className="mt-3 text-[13px] font-semibold text-gray-100">
-                            {t('Places des départs : {p}.', { p: resumePlaces(placesCircuit(nav, ev, catalogue?.vehicules, catalogue?.departs), true, t) })}
+                        <p className="mt-3 text-[13px] text-gray-200">
+                            {t('Places des départs')} : <span className="font-semibold text-white">{resumePlaces(placesCircuit(nav, ev, catalogue?.vehicules, catalogue?.departs), true, t)}</span>
                         </p>
                     )}
                     {bus.length > 0 && (
@@ -1502,7 +1514,7 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                             aria-describedby={sansPlaces ? `${base}-sans-places` : undefined} className={champ} />
                     </div>
                     {sansPlaces && (
-                        <p id={`${base}-sans-places`} className="sm:col-span-2 text-[13px] font-semibold text-[#FCD116]">
+                        <p id={`${base}-sans-places`} className="sm:col-span-2 text-[13px] font-semibold text-[color:var(--sej-or)]">
                             <T>Choisissez un bus ou saisissez des places : sans places, le client verrait ces départs complets.</T>
                         </p>
                     )}
@@ -1556,6 +1568,9 @@ const BLOCS: Partial<Record<TableOffre, { titre: string; champs: string[]; repli
 const PUBLICATION: Partial<Record<TableOffre, [string, string]>> = {
     logements: ['Enregistrer et mettre en vente', 'Enregistrer sans publier'],
     navettes: ['Enregistrer et mettre en vente', 'Enregistrer sans publier'],
+    // Critique 2 (point 7) : options et forfaits passent au même modèle.
+    options: ['Enregistrer et mettre en vente', 'Enregistrer sans publier'],
+    forfaits: ['Enregistrer et mettre en vente', 'Enregistrer sans publier'],
     vehicules: ['Enregistrer et mettre en service', 'Enregistrer hors service'],
 }
 
@@ -1651,7 +1666,6 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
     }
 
     const busDuCircuit = table === 'navettes' && edition.id ? (catalogue?.vehicules ?? []).filter(v => v.navette_id === edition.id) : []
-    const circuitEnregistre = table === 'navettes' && edition.id ? catalogue?.navettes.find(n => n.id === edition.id) : undefined
     const fautes = Object.keys(erreurs)
 
     const rendreChamp = (c: ChampOffre) => {
@@ -1667,7 +1681,7 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
         const titre = (
             <>
                 {t(c.libelle)}{c.requis ? ' *' : ''}
-                {c.interne && <span className="ml-2 font-normal text-[#FCD116]">(<T>interne, jamais affiché au public</T>)</span>}
+                {c.interne && <span className="ml-2 font-normal text-[color:var(--sej-or)]">(<T>interne, jamais affiché au public</T>)</span>}
             </>
         )
         if (c.type === 'booleen') {
@@ -1900,12 +1914,7 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
                                         </li>
                                     ))}
                                 </ul>
-                                {circuitEnregistre && evenement && (
-                                    <p className="mt-3 text-[13px] font-semibold text-gray-100">
-                                        {/* Circuit à départs : places des départs, jamais les places des bus additionnées. */}
-                                        {t('Places enregistrées : {p}.', { p: resumePlaces(placesCircuit(circuitEnregistre, evenement, catalogue?.vehicules, catalogue?.departs), aDeparts, t) })}
-                                    </p>
-                                )}
+                                {/* Critique 2 (point 8) : les places s'écrivent une seule fois, sous « Départs ». */}
                             </>
                         )}
                     </section>
@@ -2052,7 +2061,7 @@ function DupliquerOccasion({ offre, onFermer, onCree }: { offre: Offre; onFermer
                         <p className="font-semibold text-red-300" role="alert"><T>Le dernier départ doit suivre la première arrivée.</T></p>
                     )}
                     {datesOk && ecartJours(debut, fin) !== dureeSource && (
-                        <p className="flex items-start gap-1.5 text-[#FCD116]">
+                        <p className="flex items-start gap-1.5 text-[color:var(--sej-or)]">
                             <Warning size={14} className="shrink-0 mt-px" aria-hidden />
                             {t('La nouvelle occasion dure {a} au lieu de {b} : vérifiez les forfaits après la copie.', {
                                 a: accord(t, ecartJours(debut, fin), '1 jour', '{n} jours'),
@@ -2080,6 +2089,49 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
         return l ? `${l.site} · ${l.type}` : t('Non logé')
     }
 
+    // Morceaux d'un dossier, communs au tableau (ordinateur) et aux cartes (téléphone).
+    const sejour = (r: SejourReservation) => (
+        <>
+            <div>{libelleLogement(r.logement_id)}</div>
+            {r.journees?.length
+                ? <div className="text-gray-300">{t('À la journée : {jours}', { jours: r.journees.map(dateCourte).join(', ') })}</div>
+                : r.date_arrivee && <div className="text-gray-300">{dateCourte(r.date_arrivee)} → {dateCourte(r.date_depart)}</div>}
+            <div className="text-gray-300">
+                {[accord(t, r.personnes, '1 personne', '{n} personnes'),
+                    ...(r.logement_id ? [accord(t, r.unites, '1 unité', '{n} unités'), r.journees?.length
+                        ? accord(t, r.journees.length, '1 journée', '{n} journées')
+                        : accord(t, r.nuits, '1 nuit', '{n} nuits')] : [])].join(' · ')}
+            </div>
+        </>
+    )
+    // « Navette · 2 jours · 2 pers. » (critique 2, point 9), jamais « Navette × 4 ».
+    const options = (r: SejourReservation) => (r.options || []).map((o, i) => (
+        <div key={i}>{libelleLigneOption(o, r.personnes, catalogue.options.find(x => x.id === o.option_id), t)}</div>
+    ))
+    const selectStatut = (r: SejourReservation) => (
+        <>
+            <select value={r.statut} onChange={e => onMaj(r.id, { statut: e.target.value })} aria-label={t('Statut')}
+                className="min-h-9 px-2.5 py-1.5 rounded-lg text-xs font-semibold border bg-transparent cursor-pointer"
+                style={{ color: COULEUR_STATUT[r.statut], borderColor: `color-mix(in srgb, ${COULEUR_STATUT[r.statut]} 35%, transparent)` }}>
+                {STATUTS_RESERVATION.map(s => <option key={s} value={s}>{t(LIBELLES_STATUT[s])}</option>)}
+            </select>
+            {estExpiree(r) && <div className="text-xs text-[color:var(--sej-or)] mt-1"><T>Délai de paiement dépassé : places libérées</T></div>}
+        </>
+    )
+    const champUnite = (r: SejourReservation, id?: string) => (
+        <>
+            <input id={id} key={`${r.id}-${r.updated_at}`} defaultValue={r.unite_attribuee} placeholder={t('ex. bâtiment, n°')}
+                onBlur={e => { if (e.target.value.trim() !== r.unite_attribuee) onMaj(r.id, { unite_attribuee: e.target.value }) }}
+                className={`${champ} py-1.5 min-w-[9rem] ${conflits.has(r.id) ? 'border-[#FCD116]' : ''}`} aria-label={id ? undefined : t('Unité attribuée')} />
+            {conflits.has(r.id) && <div className="text-xs text-[color:var(--sej-or)] mt-1"><T>Unité déjà attribuée sur ces nuits</T></div>}
+        </>
+    )
+    const champNotes = (r: SejourReservation, id?: string) => (
+        <textarea id={id} key={`${r.id}-${r.updated_at}`} defaultValue={r.notes} rows={2}
+            onBlur={e => { if (e.target.value.trim() !== r.notes) onMaj(r.id, { notes: e.target.value }) }}
+            className={`${champ} py-1.5 min-w-[12rem] resize-y`} aria-label={id ? undefined : t('Notes internes')} />
+    )
+
     const q = recherche.trim().toLowerCase()
     const visibles = reservations.filter(r =>
         (!statut || r.statut === statut)
@@ -2104,7 +2156,7 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
             </div>
 
             {conflits.size > 0 && (
-                <p className="flex items-center gap-2 text-[13px] font-semibold text-[#FCD116] bg-[#FCD116]/10 p-3 rounded-xl">
+                <p className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--sej-or)] bg-[#FCD116]/10 p-3 rounded-xl">
                     <Warning size={14} aria-hidden /> {accord(t, conflits.size, '1 réservation partage une unité avec une autre sur des nuits communes.', '{n} réservations partagent une même unité sur des nuits communes.')}
                 </p>
             )}
@@ -2114,8 +2166,26 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
                     <Users size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
                     <p className="text-sm text-gray-300"><T>Aucune réservation.</T></p>
                 </div>
-            ) : (
-                <div className={`${carte} overflow-x-auto`}>
+            ) : (<>
+                {/* Téléphone (sous md) : une carte par dossier, dans l'ordre nom, code, statut, dates, total, actions. */}
+                <ul className="space-y-3 md:hidden">
+                    {visibles.map(r => (
+                        <li key={r.id} data-carte-reservation className={`${carte} p-4 text-xs`}>
+                            <div className="text-sm font-semibold text-white">{`${r.prenom} ${r.nom}`.trim()}</div>
+                            <div className="mt-0.5 text-gray-300 tabular-nums">{[r.code_qr, r.pays, jourMois(r.created_at)].filter(Boolean).join(' · ')}</div>
+                            {(r.email || r.telephone) && <div className="text-gray-300 break-words">{[r.email, r.telephone].filter(Boolean).join(' · ')}</div>}
+                            {r.message_client && <div className="mt-1 text-gray-200 whitespace-pre-line">{r.message_client}</div>}
+                            <div className="mt-3">{selectStatut(r)}</div>
+                            <div className="mt-3 text-gray-200">{sejour(r)}{options(r)}</div>
+                            <div className="mt-3 text-sm font-semibold text-[color:var(--sej-or)] tabular-nums">{t('Total')} : {montant(r.montant_total, r.devise)}</div>
+                            <div className="mt-3 grid gap-3">
+                                {r.logement_id && <div><label htmlFor={`unite-${r.id}`} className={etiquette}><T>Unité attribuée</T></label>{champUnite(r, `unite-${r.id}`)}</div>}
+                                <div><label htmlFor={`notes-${r.id}`} className={etiquette}><T>Notes internes</T></label>{champNotes(r, `notes-${r.id}`)}</div>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+                <div className={`${carte} hidden overflow-x-auto md:block`}>
                     <table className="w-full text-xs">
                         <thead>
                             <tr className="border-b border-white/[0.06] text-xs text-gray-300">
@@ -2134,54 +2204,21 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
                                     <td className="px-4 py-3">
                                         <div className="font-semibold text-white">{`${r.prenom} ${r.nom}`.trim()}</div>
                                         <div className="text-gray-300">{[r.email, r.telephone].filter(Boolean).join(' · ')}</div>
-                                        <div className="text-gray-300">{[r.pays, r.code_qr, r.created_at?.slice(0, 10)].filter(Boolean).join(' · ')}</div>
+                                        <div className="text-gray-300">{[r.pays, r.code_qr, jourMois(r.created_at)].filter(Boolean).join(' · ')}</div>
                                         {r.message_client && <div className="text-gray-200 mt-1 max-w-xs whitespace-pre-line">{r.message_client}</div>}
                                     </td>
-                                    <td className="px-4 py-3 text-gray-200">
-                                        <div>{libelleLogement(r.logement_id)}</div>
-                                        {r.journees?.length
-                                            ? <div className="text-gray-300">{t('À la journée : {jours}', { jours: r.journees.map(dateCourte).join(', ') })}</div>
-                                            : r.date_arrivee && <div className="text-gray-300">{dateCourte(r.date_arrivee)} → {dateCourte(r.date_depart)}</div>}
-                                        <div className="text-gray-300">
-                                            {[accord(t, r.personnes, '1 personne', '{n} personnes'),
-                                                ...(r.logement_id ? [accord(t, r.unites, '1 unité', '{n} unités'), r.journees?.length
-                                                    ? accord(t, r.journees.length, '1 journée', '{n} journées')
-                                                    : accord(t, r.nuits, '1 nuit', '{n} nuits')] : [])].join(' · ')}
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3 text-gray-200">
-                                        {(r.options || []).map((o, i) => <div key={i}>{o.libelle} × {o.quantite}</div>)}
-                                    </td>
-                                    <td className="px-4 py-3 text-right font-semibold text-[#FCD116] whitespace-nowrap tabular-nums">{montant(r.montant_total, r.devise)}</td>
-                                    <td className="px-4 py-3">
-                                        <select value={r.statut} onChange={e => onMaj(r.id, { statut: e.target.value })} aria-label={t('Statut')}
-                                            className="min-h-9 px-2.5 py-1.5 rounded-lg text-xs font-semibold border bg-transparent cursor-pointer"
-                                            style={{ color: COULEUR_STATUT[r.statut], borderColor: `${COULEUR_STATUT[r.statut]}55` }}>
-                                            {STATUTS_RESERVATION.map(s => <option key={s} value={s}>{t(LIBELLES_STATUT[s])}</option>)}
-                                        </select>
-                                        {estExpiree(r) && <div className="text-xs text-[#FCD116] mt-1"><T>Délai de paiement dépassé : places libérées</T></div>}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        {r.logement_id ? (
-                                            <>
-                                                <input key={`${r.id}-${r.updated_at}`} defaultValue={r.unite_attribuee} placeholder={t('ex. bâtiment, n°')}
-                                                    onBlur={e => { if (e.target.value.trim() !== r.unite_attribuee) onMaj(r.id, { unite_attribuee: e.target.value }) }}
-                                                    className={`${champ} py-1.5 min-w-[9rem] ${conflits.has(r.id) ? 'border-[#FCD116]' : ''}`} aria-label={t('Unité attribuée')} />
-                                                {conflits.has(r.id) && <div className="text-xs text-[#FCD116] mt-1"><T>Unité déjà attribuée sur ces nuits</T></div>}
-                                            </>
-                                        ) : <span className="text-gray-300">-</span>}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <textarea key={`${r.id}-${r.updated_at}`} defaultValue={r.notes} rows={2}
-                                            onBlur={e => { if (e.target.value.trim() !== r.notes) onMaj(r.id, { notes: e.target.value }) }}
-                                            className={`${champ} py-1.5 min-w-[12rem] resize-y`} aria-label={t('Notes internes')} />
-                                    </td>
+                                    <td className="px-4 py-3 text-gray-200">{sejour(r)}</td>
+                                    <td className="px-4 py-3 text-gray-200">{options(r)}</td>
+                                    <td className="px-4 py-3 text-right font-semibold text-[color:var(--sej-or)] whitespace-nowrap tabular-nums">{montant(r.montant_total, r.devise)}</td>
+                                    <td className="px-4 py-3">{selectStatut(r)}</td>
+                                    <td className="px-4 py-3">{r.logement_id ? champUnite(r) : <span className="text-gray-300">-</span>}</td>
+                                    <td className="px-4 py-3">{champNotes(r)}</td>
                                 </tr>
                             ))}
                         </tbody>
                     </table>
                 </div>
-            )}
+            </>)}
         </div>
     )
 }

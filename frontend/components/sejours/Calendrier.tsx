@@ -16,11 +16,8 @@
 
 import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from '@/lib/translation'
-import { accord, decalerJour, moisDe, plageLibre, type Nuit } from './outils-sejours'
+import { PEU_RESTANTS, accord, decalerJour, moisDe, peuRestants, plageLibre, type Nuit } from './outils-sejours'
 import { FOCUS, useDates } from './elements'
-
-/** Point d'alerte : il reste 2 appartements ou moins cette nuit-là. */
-const PEU = 2
 
 interface Props {
     debut: string
@@ -42,11 +39,13 @@ interface Props {
     nuitsMin?: number
     /** Un logement est choisi : prix et places sont les siens, pas le plus bas de tous. */
     unLogement?: boolean
+    /** Unités louées des logements montrés (point « peu de places » seulement s'il en manque). */
+    stock?: number
 }
 
 export default function Calendrier({
     debut, fin, nuits, du, au, modifiable, onChoisir, prixCourt, prixLong, deviseCourte, mode = 'plage', jours = [], onBasculerJour, nuitsMin = 1,
-    unLogement = false,
+    unLogement = false, stock = 0,
 }: Props) {
     const { t } = useTranslation()
     const d = useDates()
@@ -136,6 +135,9 @@ export default function Calendrier({
                     : t('Arrivée le {date}. Choisissez votre départ.', { date: d.long(du) })
                 : du && au ? t('Du {du} au {au}.', { du: d.long(du), au: d.long(au) }) : t('Choisissez votre arrivée.')
 
+    // Légende du point : seulement si une case le porte.
+    const avecPoint = Object.entries(nuits).some(([j, n]) => j >= debut && j < fin && peuRestants(n.restant, stock))
+
     const prixLegende = parJour
         ? (unLogement ? t('Prix de la journée, en {devise}', { devise: deviseCourte }) : t('Prix de la journée le plus bas, en {devise}', { devise: deviseCourte }))
         : (unLogement ? t('Prix par nuit, en {devise}', { devise: deviseCourte }) : t('Prix par nuit le plus bas, en {devise}', { devise: deviseCourte }))
@@ -146,7 +148,7 @@ export default function Calendrier({
             <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1 text-[14px] text-rg-ardoise" aria-label={t('Légende du calendrier')}>
                 <li>{prixLegende}</li>
                 <li><span className="text-rg-encre/65 line-through decoration-1">12</span> {parJour ? t('complet ce jour-là') : t('nuit complète')}</li>
-                <li className="flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-700" />{t('{n} restants ou moins', { n: PEU })}</li>
+                {avecPoint && <li className="flex items-center gap-1.5"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-700" />{t('{n} restants ou moins', { n: PEU_RESTANTS })}</li>}
             </ul>
             {/* Mois côte à côte dès que la colonne le permet (cases d'au moins 46 px : le prix tient sans troncature), sinon l'un sous l'autre. */}
             <div ref={grille} className="grid gap-x-8 gap-y-6 xl:grid-cols-2 xl:items-start" onMouseLeave={() => setSurvol('')}>
@@ -169,7 +171,7 @@ export default function Calendrier({
                                         const n = nuits[j]
                                         const vendable = periode && j < fin
                                         const complet = vendable && !nuitLibre(j)
-                                        const peu = vendable && !complet && (n?.restant ?? 0) <= PEU
+                                        const peu = vendable && !complet && peuRestants(n?.restant ?? 0, stock)
                                         const borne = parJour ? jours.includes(j) : j === du || j === au
                                         const plage = dansPlage(j)
                                         const actifCase = choisissable(j)

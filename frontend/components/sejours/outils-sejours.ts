@@ -26,6 +26,8 @@ export interface LogementOffre {
     prix_semaine?: number | null; prix_mois?: number | null; nuits_min?: number | null
     /** Location à la journée, sans nuit. */
     journee_possible?: boolean; prix_journee?: number | null; heures_journee?: string
+    /** Unités louées (le stock de chaque nuit). */
+    nombre_unites?: number
     restant_par_nuit: Record<string, number>
 }
 
@@ -46,6 +48,11 @@ export interface BusOffre { id: string; nom: string; places: number; photos: str
 
 export interface NavetteOffre {
     id: string; circuit: string; points_prise_en_charge: string[]; horaires: string[]
+    /**
+     * Jours de service (les clés) et places restantes. Circuit à départs :
+     * copie des places du départ le moins rempli ; la page n'en garde que les
+     * jours et lit les places sur les départs eux-mêmes (jourDeparts).
+     */
     places_restantes_par_jour: Record<string, number>
     /** Places totales du jour (somme des bus saisis dans l'admin). */
     capacite_par_jour?: Record<string, number>
@@ -285,6 +292,9 @@ export function libelleJours(jours: string[], f: FormatsJours, t: Traduire, jour
     })
 }
 
+/** Première lettre en capitale (début de phrase, en-tête). */
+export const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1)
+
 /** « 1 semaine + 2 nuits » : le découpage retenu par prixLogement. */
 export function detailTarif(x: Pick<TarifLogement, 'mois' | 'semaines' | 'nuits'>, t: Traduire): string {
     return [
@@ -381,9 +391,7 @@ export interface Nuit { restant: number; prixMin: number | null }
 export function nuitsCalendrier(o: Offre, journee = false, logementId = ''): Record<string, Nuit> {
     const r: Record<string, Nuit> = {}
     const p = periodeOffre(o)
-    const aLaJournee = (l: LogementOffre) => !!l.journee_possible && Number(l.prix_journee) > 0
-    const choisi = o.logements.find(l => l.id === logementId && (!journee || aLaJournee(l)))
-    const logements = choisi ? [choisi] : journee ? o.logements.filter(aLaJournee) : o.logements
+    const logements = logementsCalendrier(o, journee, logementId)
     for (const n of nuitsEntre(p.debut, p.fin)) {
         let restant = 0
         let prixMin: number | null = null
@@ -397,6 +405,26 @@ export function nuitsCalendrier(o: Offre, journee = false, logementId = ''): Rec
     }
     return r
 }
+
+/** Logements que montre le calendrier : le logement choisi, sinon tous (à la journée : ceux qui s'y louent). */
+function logementsCalendrier(o: Offre, journee: boolean, logementId: string): LogementOffre[] {
+    const aLaJournee = (l: LogementOffre) => !!l.journee_possible && Number(l.prix_journee) > 0
+    const choisi = o.logements.find(l => l.id === logementId && (!journee || aLaJournee(l)))
+    return choisi ? [choisi] : journee ? o.logements.filter(aLaJournee) : o.logements
+}
+
+/** Unités louées des logements que montre le calendrier (mêmes logements que nuitsCalendrier). */
+export const stockCalendrier = (o: Offre, journee = false, logementId = '') =>
+    logementsCalendrier(o, journee, logementId).reduce((s, l) => s + (Number(l.nombre_unites) || 0), 0)
+
+/** Seuil du point « peu de places » sur une case du calendrier. */
+export const PEU_RESTANTS = 2
+
+/**
+ * Point « 2 restants ou moins » : il en reste peu ET une partie du stock est
+ * déjà vendue. Un logement de 2 unités encore libres n'est pas presque complet.
+ */
+export const peuRestants = (restant: number, stock: number) => restant > 0 && restant <= PEU_RESTANTS && restant < stock
 
 /** Nuits minimum que le calendrier impose : celles du logement choisi, sinon le plus petit minimum. */
 export function nuitsMinimum(o: Offre, logementId: string): number {
@@ -473,6 +501,19 @@ export function resumeDeparts(nav: Pick<NavetteOffre, 'departs'>): { min: number
     return { min: Math.min(...parJour), max: Math.max(...parJour), premiere: heures[0], derniere: heures[heures.length - 1] }
 }
 
+/**
+ * Un jour d'un circuit à départs, lu sur ses départs (le serveur refuse de
+ * même : verifierCapacites, départ par départ). « complet » : aucun départ
+ * n'a de place ; « pas_assez » : un départ a de la place, mais moins que le
+ * groupe ; « libre » : `horaires` départs prennent le groupe.
+ */
+export function jourDeparts(nav: Pick<NavetteOffre, 'departs'>, jour: string, voyageurs: number): { etat: 'complet' | 'pas_assez' | 'libre'; horaires: number } {
+    const restes = (nav.departs ?? []).map(d => d.places_restantes_par_jour?.[jour]).filter((x): x is number => x !== undefined)
+    const horaires = restes.filter(r => r >= voyageurs).length
+    if (horaires) return { etat: 'libre', horaires }
+    return { etat: restes.some(r => r > 0) ? 'pas_assez' : 'complet', horaires: 0 }
+}
+
 /** Le circuit a-t-il au moins un départ avec des places, un jour au moins ? (Sinon : « Aucun départ ouvert ».) */
 export const departsOuverts = (nav: Pick<NavetteOffre, 'departs'>) =>
     (nav.departs ?? []).some(d => Object.values(d.capacite_par_jour ?? {}).some(c => c > 0))
@@ -542,8 +583,8 @@ export function normaliser(s: Selection, o: Offre): { selection: Selection; retr
     const nav = o.navettes.find(n => n.id === r.circuit)
     r.jours = [...new Set(r.jours)].sort().filter(j => {
         const reste = nav?.places_restantes_par_jour?.[j]
-        if (reste === undefined) return false
-        if (reste < r.voyageurs) {
+        if (!nav || reste === undefined) return false
+        if (nav.departs?.length ? jourDeparts(nav, j, r.voyageurs).etat !== 'libre' : reste < r.voyageurs) {
             retraits.push({ quoi: 'jour', libelle: j })
             return false
         }

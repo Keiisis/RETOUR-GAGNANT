@@ -15,18 +15,18 @@
 //  l'envoi et ignore tout montant venu du navigateur.
 // ══════════════════════════════════════════════════════════════
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from '@/lib/translation'
 import { LIBELLES_SENS, donneAccesNavette, nuitsEntre, type LigneOption } from '@/lib/sejours'
-import { Bulle, Bus, Coche, Copier, Fleche, Horloge, Lit, Partager, Personnes, Repere, Rotation, Telephone } from '@/components/ui/pictos'
+import { Bulle, Bus, Coche, Copier, Croix, Fleche, Horloge, Lit, Partager, Personnes, Repere, Rotation, Telephone } from '@/components/ui/pictos'
 import {
     aUnChoix, accord, appartementsNecessaires, besoinNavette, cartesLogement, datesDe, decalerJour, demandeDe, departsOuverts, detailTarif, devisDe,
-    ecrireSelection, erreursContact, etatJourNavette, indicatifParLangue, joursHoraires, journeePossible, libelleJours, lienWhatsApp, lireSelection,
+    ecrireSelection, erreursContact, etatJourNavette, indicatifParLangue, jourDeparts, joursHoraires, journeePossible, libelleJours, lienWhatsApp, lireSelection, majuscule,
     normaliser, nuitsCalendrier, nuitsMinimum, numeroComplet, optionNavetteJour, optionsSejour, periodeOffre, plageLibre, recommandation,
-    resumeDeparts, selectionDepart, trier,
+    resumeDeparts, selectionDepart, stockCalendrier, trier,
     type CarteLogement, type ChampContact, type Contact, type NavetteOffre, type Occasion, type Offre, type Retrait, type Selection, type Tri,
 } from './outils-sejours'
 import ChoixDeparts, { FichesBus, busAMontrer } from './ChoixDeparts'
@@ -99,6 +99,7 @@ export default function ReservationSejours() {
     const refCalendrier = useRef<HTMLDivElement>(null)
     const refModifierDates = useRef<HTMLButtonElement>(null)
     const refBarre = useRef<HTMLDivElement>(null)
+    const refFiltres = useRef<HTMLDialogElement>(null)
     const [moduleVu, setModuleVu] = useState(true)
 
     useEffect(() => { sRef.current = s })
@@ -212,6 +213,7 @@ export default function ReservationSejours() {
     // Logement choisi : le calendrier ne montre que lui (son prix, ses unités restantes).
     const logementCal = s?.logement ?? ''
     const nuitsCal = useMemo(() => (offre ? nuitsCalendrier(offre, aLaJournee, logementCal) : {}), [offre, aLaJournee, logementCal])
+    const stockCal = offre ? stockCalendrier(offre, aLaJournee, logementCal) : 0
     const unLogementCal = !!offre?.logements.some(l => l.id === logementCal && (!aLaJournee || (l.journee_possible && Number(l.prix_journee) > 0)))
     const dates = s && offre ? datesDe(s, offre) : { a: '', b: '' }
     // À la journée, les journées choisies tiennent la place des nuits (mêmes cases, mêmes places).
@@ -292,6 +294,16 @@ export default function ReservationSejours() {
     }
 
     const choisirLogement = (id: string) => maj({ logement: s?.logement === id ? '' : id })
+    const effacerFiltres = () => { setFiltreSite(''); setFiltreCapacite(0); setFiltreEquipements([]) }
+    // Feuille des filtres : Tab tourne dans la feuille (sans ça, le navigateur sort vers sa barre d'adresse).
+    const garderFocus = (e: ReactKeyboardEvent<HTMLDialogElement>) => {
+        if (e.key !== 'Tab') return
+        const f = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not([disabled]),select,input,a[href]')].filter(x => x.offsetParent !== null)
+        if (!f.length) return
+        const [premier, dernier] = [f[0], f[f.length - 1]]
+        if (e.shiftKey && document.activeElement === premier) { e.preventDefault(); dernier.focus() }
+        else if (!e.shiftKey && document.activeElement === dernier) { e.preventDefault(); premier.focus() }
+    }
 
     const basculerOption = (id: string, coche: boolean) => {
         if (!s || !offre) return
@@ -322,6 +334,7 @@ export default function ReservationSejours() {
             code, paye,
             debut: v.date_arrivee ?? jours[0] ?? '',
             fin: v.journees?.length ? v.journees[v.journees.length - 1] : v.date_depart ?? jours[jours.length - 1] ?? '',
+            jours: v.journees?.length ? v.journees : jours,
             nuits: v.nuits,
             logement: lg ? [`${lg.type}, ${lg.site}${v.unites > 1 ? ` (× ${v.unites})` : ''}`,
                 v.journees?.length ? t('à la journée : {jours}', { jours: [v.journees.map(d.court).join(', '), lg.heures_journee].filter(Boolean).join(', ') }) : ''].filter(Boolean).join(', ') : '',
@@ -618,6 +631,36 @@ export default function ReservationSejours() {
             : []
         const filtrer = offre.logements.length >= 3
         const nbAffiches = listees.length + sansJournee.length
+        const nbFiltres = (filtreSite ? 1 : 0) + (filtreCapacite ? 1 : 0) + filtreEquipements.length
+        // Tri, site, capacité : en ligne sur ordinateur, l'un sous l'autre dans la feuille du téléphone.
+        const selecteurs = (
+            <div className={mobile ? 'grid gap-4' : 'flex flex-wrap items-end gap-3'}>
+                <Choix id="tri" libelle={t('Trier par')} valeur={tri} onChange={v => setTri(v as Tri)}
+                    options={[['prix', t('Prix total')], ['trajet', t('Temps de trajet')], ['places', t('Places restantes')]]} />
+                {sites.length > 1 && <Choix id="filtre-site" libelle={t('Site')} valeur={filtreSite} onChange={setFiltreSite}
+                    options={[['', t('Tous les sites')], ...sites.map(x => [x, x] as [string, string])]} />}
+                {capacites.length > 1 && <Choix id="filtre-capacite" libelle={t('Capacité')} valeur={String(filtreCapacite)} onChange={v => setFiltreCapacite(Number(v))}
+                    options={[['0', t('Toutes')], ...capacites.map(c => [String(c), accord(t, c, '1 personne ou plus', '{n} personnes ou plus')] as [string, string])]} />}
+            </div>
+        )
+        const puces = (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="titre-filtre-equipements">
+                <span id="titre-filtre-equipements" className={mobile ? 'basis-full text-[13px] font-medium text-rg-ardoise' : 'mr-1 text-[14px] font-medium text-rg-ardoise'}>{t('Équipements')}</span>
+                {equipements.map(e => {
+                    const coche = filtreEquipements.includes(e)
+                    return (
+                        <button key={e} type="button" aria-pressed={coche} data-equipement={e}
+                            onClick={() => setFiltreEquipements(f => (coche ? f.filter(x => x !== e) : [...f, e]))}
+                            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] motion-reduce:active:scale-100 ${coche ? 'border-rg-encre bg-rg-encre text-white' : 'border-rg-encre/20 bg-white text-rg-encre hover:border-rg-encre/60'} ${FOCUS}`}>
+                            {coche && <Coche taille={14} />}{e}
+                        </button>
+                    )
+                })}
+                <p className="ml-1 text-[14px] tabular-nums text-rg-ardoise" role="status" aria-live="polite" data-resultats>
+                    {accord(t, nbAffiches, '1 appartement', '{n} appartements')}
+                </p>
+            </div>
+        )
         // Barre résumé du calendrier replié : « Sam. 2 janv. → sam. 9 janv. · 7 nuits · 2 voyageurs ».
         const resumeDates = aLaJournee
             ? [majuscule(libelleJours(s.journees, d, t, true)), ...(s.journees.length > 2 ? [] : [accord(t, s.journees.length, '1 journée', '{n} journées')])]
@@ -675,7 +718,7 @@ export default function ReservationSejours() {
                                 prixCourt={mt.court} prixLong={mt.m} deviseCourte={mt.devise === 'XOF' ? 'FCFA' : mt.devise}
                                 mode={aLaJournee ? 'jours' : 'plage'} jours={s.journees}
                                 onBasculerJour={j => { setCalOuvert(true); maj({ journees: s.journees.includes(j) ? s.journees.filter(x => x !== j) : [...s.journees, j] }) }}
-                                nuitsMin={nuitsMin} unLogement={unLogementCal}
+                                nuitsMin={nuitsMin} unLogement={unLogementCal} stock={stockCal}
                             />
                             {raccourcis.length > 0 && (
                                 <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={t('Durée depuis votre arrivée')}>
@@ -696,8 +739,9 @@ export default function ReservationSejours() {
                             )}
                         </div>
                     ) : (
-                        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-rg-encre/15 bg-white py-3 pl-5 pr-3">
-                            <p id="resume-dates" className="min-w-0 text-[16px] text-rg-encre">
+                        // « Modifier » reste à droite du résumé, même quand le résumé passe sur deux lignes (téléphone).
+                        <div className="mt-5 flex items-center justify-between gap-x-4 rounded-2xl border border-rg-encre/15 bg-white py-3 pl-5 pr-3">
+                            <p id="resume-dates" className="min-w-0 flex-1 text-[16px] text-rg-encre">
                                 <span className="font-semibold">{resumeDates[0]}</span>
                                 {resumeDates.slice(1).map(x => <span key={x} className="text-rg-ardoise"> · {x}</span>)}
                                 <span className="text-rg-ardoise"> · {accord(t, s.voyageurs, '1 voyageur', '{n} voyageurs')}</span>
@@ -724,34 +768,38 @@ export default function ReservationSejours() {
                                 </p>
                             )}
                         </div>
-                        {filtrer && (
-                            <div className="flex flex-wrap items-end gap-3">
-                                <Choix id="tri" libelle={t('Trier par')} valeur={tri} onChange={v => setTri(v as Tri)}
-                                    options={[['prix', t('Prix total')], ['trajet', t('Temps de trajet')], ['places', t('Places restantes')]]} />
-                                {sites.length > 1 && <Choix id="filtre-site" libelle={t('Site')} valeur={filtreSite} onChange={setFiltreSite}
-                                    options={[['', t('Tous les sites')], ...sites.map(x => [x, x] as [string, string])]} />}
-                                {capacites.length > 1 && <Choix id="filtre-capacite" libelle={t('Capacité')} valeur={String(filtreCapacite)} onChange={v => setFiltreCapacite(Number(v))}
-                                    options={[['0', t('Toutes')], ...capacites.map(c => [String(c), accord(t, c, '1 personne ou plus', '{n} personnes ou plus')] as [string, string])]} />}
-                            </div>
+                        {filtrer && !mobile && selecteurs}
+                        {/* Téléphone et tablette : les filtres attendent derrière un bouton, la grille vient tout de suite. */}
+                        {filtrer && mobile && (
+                            <button type="button" aria-haspopup="dialog" onClick={() => refFiltres.current?.showModal()} className={BOUTON_2} data-ouvrir-filtres>
+                                {t('Filtres')}{nbFiltres > 0 && <span className="tabular-nums"> ({nbFiltres})</span>}
+                            </button>
                         )}
                     </div>
-                    {filtrer && equipements.length > 0 && (
-                        <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-labelledby="titre-filtre-equipements">
-                            <span id="titre-filtre-equipements" className="mr-1 text-[14px] font-medium text-rg-ardoise">{t('Équipements')}</span>
-                            {equipements.map(e => {
-                                const coche = filtreEquipements.includes(e)
-                                return (
-                                    <button key={e} type="button" aria-pressed={coche} data-equipement={e}
-                                        onClick={() => setFiltreEquipements(f => (coche ? f.filter(x => x !== e) : [...f, e]))}
-                                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] motion-reduce:active:scale-100 ${coche ? 'border-rg-encre bg-rg-encre text-white' : 'border-rg-encre/20 bg-white text-rg-encre hover:border-rg-encre/60'} ${FOCUS}`}>
-                                        {coche && <Coche taille={14} />}{e}
-                                    </button>
-                                )
-                            })}
-                            <p className="ml-1 text-[14px] tabular-nums text-rg-ardoise" role="status" aria-live="polite" data-resultats>
-                                {accord(t, nbAffiches, '1 appartement', '{n} appartements')}
-                            </p>
-                        </div>
+                    {filtrer && !mobile && equipements.length > 0 && <div className="mt-4">{puces}</div>}
+                    {filtrer && mobile && (
+                        <dialog ref={refFiltres} aria-labelledby="titre-filtres" data-filtres
+                            onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close() }}
+                            onKeyDown={garderFocus}
+                            className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white p-0 text-rg-encre shadow-[0_-12px_40px] shadow-rg-encre/20 backdrop:bg-rg-encre/45 open:animate-in open:slide-in-from-bottom open:duration-300 motion-reduce:open:animate-none">
+                            <div className="flex items-center justify-between gap-3 border-b border-rg-encre/10 px-5 py-3">
+                                <h2 id="titre-filtres" className="text-[20px] font-semibold text-rg-encre">{t('Filtres')}</h2>
+                                <button type="button" onClick={() => refFiltres.current?.close()} aria-label={t('Fermer')}
+                                    className={`flex h-11 w-11 items-center justify-center rounded-full text-rg-encre hover:bg-rg-encre/[0.06] ${FOCUS}`}><Croix taille={18} /></button>
+                            </div>
+                            <div className="grid gap-6 px-5 py-5">
+                                {selecteurs}
+                                {equipements.length > 0 && puces}
+                            </div>
+                            <div className="sticky bottom-0 flex items-center justify-between gap-3 border-t border-rg-encre/10 bg-white px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                                {nbFiltres > 0
+                                    ? <button type="button" onClick={effacerFiltres} className={`min-h-11 rounded-full px-2 text-[15px] font-semibold text-rg-vert-fonce underline underline-offset-4 ${FOCUS}`}>{t('Tout effacer')}</button>
+                                    : <span />}
+                                <button type="button" disabled={!nbAffiches} onClick={() => refFiltres.current?.close()} className={BOUTON}>
+                                    {nbAffiches ? accord(t, nbAffiches, 'Voir 1 appartement', 'Voir {n} appartements') : t('Aucun appartement')}
+                                </button>
+                            </div>
+                        </dialog>
                     )}
 
                     {offre.logements.length === 0 && <p className="mt-6 text-[16px] text-rg-ardoise">{t('Les appartements de cette occasion seront bientôt en ligne.')}</p>}
@@ -768,7 +816,7 @@ export default function ReservationSejours() {
                     )}
 
                     {affichees.length === 0 && cartes.length > 0 && (
-                        <p className="mt-6 text-[16px] text-rg-ardoise">{t('Aucun appartement ne correspond à ces filtres.')} <button type="button" onClick={() => { setFiltreSite(''); setFiltreCapacite(0); setFiltreEquipements([]) }} className={`font-semibold text-rg-vert-fonce underline underline-offset-4 ${FOCUS}`}>{t('Tout afficher')}</button></p>
+                        <p className="mt-6 text-[16px] text-rg-ardoise">{t('Aucun appartement ne correspond à ces filtres.')} <button type="button" onClick={effacerFiltres} className={`font-semibold text-rg-vert-fonce underline underline-offset-4 ${FOCUS}`}>{t('Tout afficher')}</button></p>
                     )}
 
                     <ul className="mt-6 grid gap-5 sm:grid-cols-2" data-grille-appartements>
@@ -890,15 +938,16 @@ export default function ReservationSejours() {
                             {Object.entries(nav.places_restantes_par_jour ?? {}).map(([j, reste]) => {
                                 const actif = s.jours.includes(j)
                                 const capacite = nav.capacite_par_jour?.[j]
-                                const e = etatJourNavette(reste, capacite)
-                                const pasAssez = reste < s.voyageurs
-                                // Circuit à départs : le jour annonce ses départs ; les places se lisent sur chaque horaire.
-                                const departsDuJour = (nav.departs ?? []).filter(x => (x.places_restantes_par_jour?.[j] ?? 0) >= s.voyageurs).length
-                                const places = nav.departs?.length
+                                // Circuit à départs : le jour se lit sur ses départs (jamais le chiffre du circuit).
+                                const parDeparts = nav.departs?.length ? jourDeparts(nav, j, s.voyageurs) : null
+                                const e = parDeparts ? (parDeparts.etat === 'complet' ? 'complet' : 'libre') : etatJourNavette(reste, capacite)
+                                const pasAssez = parDeparts ? parDeparts.etat === 'pas_assez' : reste < s.voyageurs
+                                const departsDuJour = parDeparts?.horaires ?? 0
+                                const places = parDeparts
                                     ? accord(t, departsDuJour, '1 horaire possible', '{n} horaires possibles')
                                     : capacite ? t('{n} places sur {total}', { n: reste, total: capacite }) : accord(t, reste, '1 place', '{n} places')
                                 // Circuit à départs : « 4 horaires », « 1 horaire » ; à 0, le statut dit « Complet » (ou « Pas assez pour 5 »).
-                                const compte = nav.departs?.length
+                                const compte = parDeparts
                                     ? departsDuJour ? accord(t, departsDuJour, '1 horaire', '{n} horaires') : ''
                                     : capacite ? `${reste}/${capacite}` : String(reste)
                                 const statut = e === 'complet' ? t('Complet') : pasAssez ? t('Pas assez pour {n}', { n: s.voyageurs }) : e === 'presque' ? t('Presque complet') : ''
@@ -1205,14 +1254,12 @@ export default function ReservationSejours() {
     }
 }
 
-const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1)
-
 function Choix({ id, libelle, valeur, onChange, options }: { id: string; libelle: string; valeur: string; onChange: (v: string) => void; options: [string, string][] }) {
     return (
         <div className="grid gap-1">
             <label htmlFor={id} className="text-[13px] font-medium text-rg-ardoise">{libelle}</label>
             <select id={id} name={id} value={valeur} onChange={e => onChange(e.target.value)}
-                className={`h-11 cursor-pointer rounded-xl border border-rg-encre/40 bg-white px-3 text-[15px] text-rg-encre hover:border-rg-encre/70 ${FOCUS}`}>
+                className={`h-11 cursor-pointer rounded-xl border border-rg-encre/40 bg-white px-3 text-[15px] text-rg-encre hover:border-rg-encre/70 hover:bg-white ${FOCUS}`}>
                 {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
         </div>

@@ -11,7 +11,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from '@/lib/translation'
 import { Bulle, Calendrier, Coche, Copier, Telephone } from '@/components/ui/pictos'
 import { BOUTON_2, EASE, FOCUS, useDates } from './elements'
-import { decalerJour, fichierIcs, lienWhatsApp, type Offre } from './outils-sejours'
+import { decalerJour, fichierIcs, libelleJours, lienWhatsApp, majuscule, type Offre } from './outils-sejours'
 
 export interface Recu {
     code: string
@@ -19,6 +19,8 @@ export interface Recu {
     /** Dates du séjour, ou jours de navette (premier et dernier). */
     debut: string
     fin: string
+    /** Sans nuit (navette seule, journées) : les jours réservés, qui ne se suivent pas forcément. */
+    jours?: string[]
     nuits: number
     logement: string
     /** Lignes du récapitulatif : « Navette », « Trajet » ou « Option » (titre passé à t()), puis le détail. */
@@ -79,7 +81,10 @@ export default function Confirmation({ recu, ev, urlPage, onNouvelle }: { recu: 
         setTimeout(() => URL.revokeObjectURL(url), 1000)
     }
 
-    const periode = recu.debut && recu.fin ? t('Du {du} au {au}', { du: d.long(recu.debut), au: d.long(recu.fin) }) : ''
+    // Jours sans nuit : « Jeu. 7 et sam. 9 janv. », jamais « du … au … » qui ferait croire à des jours qui se suivent.
+    const periode = recu.nuits === 0 && recu.jours?.length
+        ? majuscule(libelleJours(recu.jours, d, t, !!recu.journees?.length))
+        : recu.debut && recu.fin ? t('Du {du} au {au}', { du: d.long(recu.debut), au: d.long(recu.fin) }) : ''
     const partage = t('Je pars pour {titre} avec Retour Gagnant Bénin. Réserve ton appartement ou ta navette ici : {url}', { titre: ev.titre, url: urlPage })
     const equipe = t('Bonjour, je vous écris au sujet de ma réservation {code} ({titre}).', { code: recu.code, titre: ev.titre })
     const suite = recu.paye
