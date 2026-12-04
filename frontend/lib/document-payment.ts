@@ -30,7 +30,7 @@ const STAFF_RECIPIENTS = [
     'pdg.retourgagnantbenin@gmail.com',
     'ornelmitchai6@gmail.com',
     'jeanbaptiste01rgb@gmail.com',
-    'tiamiounadjathrgb@gmail.com',
+    'michael29.rgb@gmail.com',
 ]
 
 const esc = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
