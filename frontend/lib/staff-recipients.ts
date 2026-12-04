@@ -11,7 +11,6 @@ export const STAFF_RECIPIENTS = [
     'pdg.retourgagnantbenin@gmail.com',
     'ornelmitchai6@gmail.com',
     'jeanbaptiste01rgb@gmail.com',
-    'tiamiounadjathrgb@gmail.com',
     'michael29.rgb@gmail.com',
 ]
 
