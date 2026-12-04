@@ -1,6 +1,6 @@
 // ══════════════════════════════════════════════════════════════
 // Destinataires des notifications internes (RDV, paiements, prospects).
-// Les 5 adresses fixes de l'équipe + l'email admin configuré
+// Les adresses fixes de l'équipe + l'email admin configuré
 // (Admin > Paramètres > Email), dédupliqués.
 // ══════════════════════════════════════════════════════════════
 
@@ -12,9 +12,10 @@ export const STAFF_RECIPIENTS = [
     'ornelmitchai6@gmail.com',
     'jeanbaptiste01rgb@gmail.com',
     'tiamiounadjathrgb@gmail.com',
+    'michael29.rgb@gmail.com',
 ]
 
-/** Ligne « to » complète : 5 fixes + adminEmail configuré (dédupliqués). */
+/** Ligne « to » complète : adresses fixes + adminEmail configuré (dédupliqués). */
 export async function getStaffToLine(): Promise<string> {
     try {
         const config = await getEmailConfig()

@@ -20,6 +20,7 @@ const STAFF_RECIPIENTS = [
     'ornelmitchai6@gmail.com',
     'jeanbaptiste01rgb@gmail.com',
     'tiamiounadjathrgb@gmail.com',
+    'michael29.rgb@gmail.com',
 ]
 
 export interface NationalityPaymentInfo {

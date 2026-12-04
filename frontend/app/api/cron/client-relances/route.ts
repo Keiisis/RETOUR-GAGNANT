@@ -25,6 +25,7 @@ const FIXED_RECIPIENTS = [
     'ornelmitchai6@gmail.com',
     'jeanbaptiste01rgb@gmail.com',
     'tiamiounadjathrgb@gmail.com',
+    'michael29.rgb@gmail.com',
 ]
 
 // Décision 2026-07-02 : relances UNIQUEMENT pour les clients qui ont payé
