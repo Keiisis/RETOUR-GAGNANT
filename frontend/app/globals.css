@@ -359,18 +359,23 @@
    ReservationSejours), la bulle de l'assistant, son panneau et le bouton son remontent
    au-dessus d'elle, et un champ focalisé ou en erreur ne passe jamais dessous. */
 @media (max-width: 1023.98px) {
+  /* 6rem : la bulle de l'assistant, posée au-dessus de la barre, ne couvre pas un champ focalisé. */
   html[data-barre-reservation] {
-    scroll-padding-bottom: calc(var(--barre-reservation-h, 0px) + 1rem);
+    scroll-padding-bottom: calc(var(--barre-reservation-h, 0px) + 6rem);
   }
   html[data-barre-reservation] [data-flottant-bas] {
     bottom: calc(var(--barre-reservation-h, 0px) + 1.5rem);
+  }
+  /* Le bouton son se retire tant que la barre est là (il cachait des champs et « Voir le détail »). */
+  html[data-barre-reservation] [data-flottant-bas="son"] {
+    display: none;
   }
   html[data-barre-reservation] [data-flottant-bas="panneau"] {
     bottom: calc(var(--barre-reservation-h, 0px) + 6rem);
     max-height: calc(100dvh - var(--barre-reservation-h, 0px) - 8rem);
   }
   html[data-barre-reservation] #reservation :is(input, select, textarea, button, summary, [tabindex]) {
-    scroll-margin-bottom: calc(var(--barre-reservation-h, 0px) + 1rem);
+    scroll-margin-bottom: calc(var(--barre-reservation-h, 0px) + 6rem);
   }
 }
 
@@ -712,8 +717,11 @@
 /* --- TEXT COLOR OVERRIDES --- */
 /* On NE flippe PAS le texte des éléments posés sur un fond explicitement
    sombre (slate-900/800/950) : ce sont des îlots sombres volontaires
-   (modals, cartes) où le blanc doit rester blanc. */
-[data-theme="light"] .text-white:not(.bg-slate-900):not(.bg-slate-800):not(.bg-slate-950) {
+   (modals, cartes) où le blanc doit rester blanc. Ni sur les fonds pleins
+   du vert de marque (#008751, #006e42), ni dans leurs enfants : le bloc
+   « PRESERVE » plus bas ne l'emportait pas (spécificité plus faible), d'où
+   un texte foncé sur bouton vert, contraste 2,81 (critique du 03/12). */
+[data-theme="light"] .text-white:not(.bg-slate-900):not(.bg-slate-800):not(.bg-slate-950):not(.bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#008751\] *, .bg-\[\#006e42\] *) {
   color: var(--panel-text-heading) !important;
 }
 /* Variantes OPACIFIÉES de text-white : elles échappaient à la règle ci-dessus
@@ -1124,6 +1132,33 @@
 }
 [data-panel="admin"][data-theme="light"] .group-hover\/item\:border-\[\#FCD116\]\/30:is(:where(.group\/item):hover *) {
   border-color: rgba(184,150,10,0.3) !important;
+}
+/* Séjours (04/12, critique 2) : couleurs du panneau par variables, une valeur par thème.
+   Sombre : teintes claires sur #13120F. Clair : amber-800, emerald-800, blue-700, orange-700, red-700
+   (contraste AA sur blanc, sur les tuiles #f0eeea et sur les pastilles teintées ; amber-700 ne donnait
+   que 4,33 sur les tuiles). */
+.sejours-panneau {
+  --sej-or: #FCD116;
+  --sej-vert: #34d399;
+  --sej-aller: #6ee7b7;
+  --sej-retour: #bfdbfe;
+  --sej-bleu: #60A5FA;
+  --sej-payee: #008751;
+  --sej-orange: #F97316;
+  --sej-rouge: #E8112D;
+}
+[data-theme="light"] .sejours-panneau {
+  --sej-or: #92400e;
+  --sej-vert: #065f46;
+  --sej-aller: #065f46;
+  --sej-retour: #1d4ed8;
+  --sej-bleu: #1d4ed8;
+  --sej-payee: #065f46;
+  --sej-orange: #c2410c;
+  --sej-rouge: #b91c1c;
+}
+[data-theme="light"] .sejours-panneau thead th {
+  color: #4b5563 !important;
 }
 /* Séjours (03/12) : teintes claires lisibles sur fond sombre, assombries en thème clair. */
 [data-panel="admin"][data-theme="light"] .text-\[\#34d399\],

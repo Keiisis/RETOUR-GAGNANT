@@ -153,8 +153,9 @@ describe('saisie d’un logement et d’un bus (points 6 et 7)', () => {
     it('0 n’est pas une valeur : supérieur à 0 exigé, à la création comme en modification', () => {
         const r = verifierChamps('logements', { site: 'S', type: 'T', capacite_personnes: 0, nombre_unites: '0', prix_nuit: 0 }, false)
         expect(r.erreurs.map(e => e.cle)).toEqual(['capacite_personnes', 'nombre_unites', 'prix_nuit'])
-        expect(r.erreurs[2]).toMatchObject({ message: 'Prix par nuit et par unité : montant supérieur à 0 attendu.', court: 'Montant supérieur à 0 attendu.' })
-        expect(erreur(nettoyerChamps('logements', { nombre_unites: 0 }, true))).toMatch(/supérieur à 0/)
+        // Critique 2 (point 10) : messages dans les mots du champ, sans jargon.
+        expect(r.erreurs[2]).toMatchObject({ message: 'Prix par nuit et par unité : saisissez un prix supérieur à 0.', court: 'Saisissez un prix supérieur à 0.' })
+        expect(erreur(nettoyerChamps('logements', { nombre_unites: 0 }, true))).toBe('Nombre d’unités louées : au moins 1 unité.')
         expect(nettoyerChamps('logements', { site: 'S', type: 'T', capacite_personnes: '2', nombre_unites: '1', prix_nuit: '15000' }, false))
             .toMatchObject({ ok: true, valeur: { capacite_personnes: 2, nombre_unites: 1, prix_nuit: 15000 } })
     })
@@ -162,8 +163,8 @@ describe('saisie d’un logement et d’un bus (points 6 et 7)', () => {
     it('bus sans places ou à 0 place refusé (navigateur et serveur, même règle)', () => {
         const circuit = '44444444-4444-4444-8444-444444444444'
         expect(verifierChamps('vehicules', { navette_id: circuit, nom: 'Bus 2', places: '' }, false).erreurs.map(e => [e.cle, e.court])).toEqual([['places', 'À remplir.']])
-        expect(erreur(nettoyerChamps('vehicules', { navette_id: circuit, nom: 'Bus 2', places: 0 }, false))).toBe('Places assises : nombre supérieur à 0 attendu.')
-        expect(erreur(nettoyerChamps('vehicules', { places: '0' }, true))).toMatch(/supérieur à 0/)
+        expect(erreur(nettoyerChamps('vehicules', { navette_id: circuit, nom: 'Bus 2', places: 0 }, false))).toBe('Places assises : au moins 1 place.')
+        expect(erreur(nettoyerChamps('vehicules', { places: '0' }, true))).toMatch(/au moins 1 place/)
         expect(nettoyerChamps('vehicules', { navette_id: circuit, nom: 'Bus 2', places: '45' }, false)).toMatchObject({ ok: true, valeur: { places: 45 } })
     })
 

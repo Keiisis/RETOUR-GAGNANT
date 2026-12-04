@@ -65,6 +65,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
                 chambres: l.chambres ?? null,
                 salles_de_bain: l.salles_de_bain ?? null,
                 surface_m2: l.surface_m2 ?? null,
+                // Stock de chaque nuit : le calendrier ne marque « 2 restants ou moins » que s'il en manque.
+                nombre_unites: l.nombre_unites,
                 restant_par_nuit: dispo.logements[l.id],
             })),
             forfaits: cat.forfaits.map(f => ({
@@ -100,6 +102,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
                     circuit: n.circuit,
                     points_prise_en_charge: n.points_prise_en_charge,
                     horaires: n.horaires,
+                    // Circuit à départs : places du départ le moins rempli, gardées pour les jours de service ;
+                    // la page lit les places sur `departs` (jourDeparts), une seule source.
                     places_restantes_par_jour: dispo.navettes[n.id],
                     // Places totales du jour (somme des bus), pour afficher « 12 places sur 50 ».
                     // Circuit à départs : places du départ le plus grand ce jour-là ; le détail est dans `departs`.
