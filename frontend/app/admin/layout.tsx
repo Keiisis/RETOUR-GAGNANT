@@ -5,14 +5,43 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 import { Authenticated, useLogout, useGetIdentity } from '@refinedev/core'
 import { usePathname, useRouter } from 'next/navigation'
-import { SquaresFour as LayoutDashboard, Gear as Settings, ChatText as MessageSquare, ShieldCheck, SignOut as LogOut, Bell, List as Menu, Globe, Sparkle as Sparkles, User, Question as HelpCircle, ShoppingBag, Receipt, UserGear as UserCog, Tag, Calculator, Envelope as Mail, FileText, Compass, X, Sidebar as PanelLeftClose, SidebarSimple as PanelLeft, ChartBar as BarChart3, FileText as FileSignature, FolderOpen, Palette, Calendar, Star, Translate as Languages, Crosshair as Radar, Cube as Box, Coins, Megaphone, Pulse as Activity, StackSimple as Layers, Bank as Landmark, Buildings as Building2, ShieldWarning as ShieldAlert, Key as KeyRound, GitFork, PaperPlaneTilt as Send, MagnifyingGlass as Search, Car, Archive, BookOpen, Handshake, Brain, ClipboardText } from '@phosphor-icons/react';
+import { SquaresFour as LayoutDashboard, Gear as Settings, ChatText as MessageSquare, ShieldCheck, SignOut as LogOut, Bell, Globe, Sparkle as Sparkles, User, Question as HelpCircle, ShoppingBag, Receipt, UserGear as UserCog, Tag, Calculator, Envelope as Mail, FileText, Compass, Sidebar as PanelLeftClose, SidebarSimple as PanelLeft, ChartBar as BarChart3, FileText as FileSignature, FolderOpen, Palette, Calendar, Star, Translate as Languages, Crosshair as Radar, Cube as Box, Coins, Megaphone, Pulse as Activity, StackSimple as Layers, Bank as Landmark, Buildings as Building2, ShieldWarning as ShieldAlert, Key as KeyRound, GitFork, PaperPlaneTilt as Send, MagnifyingGlass as Search, Car, Archive, BookOpen, Handshake, Brain, ClipboardText } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useState, useEffect } from 'react'
 import { RefineContext } from '@/components/admin/refine-context'
 import { supabase } from '@/lib/supabase'
 import { ThemeProvider } from '@/lib/theme/ThemeContext'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
+import { BarreOngletsMobile, titrePage, type ElementNav, type SectionNav } from '@/components/panel/NavigationMobile'
+import { CartesTableaux } from '@/components/panel/CartesTableaux'
+
+/* Téléphone (04/12) : la feuille « Plus » range les 50 entrées du menu par
+   métier, au lieu d'une liste de 50 lignes. L'ordre du menu est conservé dans
+   chaque groupe ; une entrée sans groupe tombe dans « Autres ». */
+const GROUPES_ADMIN: Record<string, string> = {
+    '/admin': 'Pilotage', '/admin/recherche': 'Pilotage', '/admin/radar': 'Pilotage', '/admin/analytics': 'Pilotage',
+    '/admin/analytics-live': 'Pilotage', '/admin/rapport-hebdo': 'Pilotage',
+    '/admin/dossiers': 'Clients et dossiers', '/admin/leads-oracle': 'Clients et dossiers', '/admin/classement-client': 'Clients et dossiers',
+    '/admin/nationalite': 'Clients et dossiers', '/admin/nationalite/faq': 'Clients et dossiers', '/admin/genealogie': 'Clients et dossiers',
+    '/admin/documents#myafro': 'Clients et dossiers', '/admin/contrats': 'Clients et dossiers', '/admin/fiches-suivi': 'Clients et dossiers',
+    '/admin/rendez-vous': 'Clients et dossiers', '/admin/disponibilites': 'Clients et dossiers',
+    '/admin/evenements': 'Événements et séjours', '/admin/sejours': 'Événements et séjours', '/admin/demandes-sejour': 'Événements et séjours',
+    '/admin/logements': 'Événements et séjours', '/admin/logements/prospects': 'Événements et séjours', '/admin/sponsors': 'Événements et séjours',
+    '/admin/proposals': 'Événements et séjours',
+    '/admin/comptabilite': 'Finances', '/admin/facturation': 'Finances', '/admin/liens-paiement': 'Finances', '/admin/orders': 'Finances',
+    '/admin/coupons': 'Finances', '/admin/boutique': 'Finances', '/admin/inventory': 'Finances', '/admin/grille-tarifaire': 'Finances',
+    '/admin/settings/currency': 'Finances',
+    '/admin/messages': 'Communication', '/admin/notifications': 'Communication', '/admin/email-templates': 'Communication',
+    '/admin/newsletter': 'Communication', '/admin/partenaires': 'Communication', '/admin/blog': 'Communication',
+    '/admin/community-manager': 'Communication', '/admin/traductions': 'Communication',
+    '/admin/frontend': 'Site et services', '/admin/pretres-fa': 'Site et services', '/admin/permis-types': 'Site et services',
+    '/admin/auto-ecoles': 'Site et services',
+    '/admin/users': 'Réglages et sécurité', '/admin/settings': 'Réglages et sécurité', '/admin/settings/erp': 'Réglages et sécurité',
+    '/admin/settings/ai': 'Réglages et sécurité', '/admin/securite': 'Réglages et sécurité', '/admin/settings/2fa': 'Réglages et sécurité',
+    '/admin/rgpd': 'Réglages et sécurité', '/admin/sauvegarde': 'Réglages et sécurité',
+}
+const ORDRE_GROUPES = ['Pilotage', 'Clients et dossiers', 'Événements et séjours', 'Finances', 'Communication', 'Site et services', 'Réglages et sécurité', 'Autres']
 
 function AdminLayoutContent({
     children,
@@ -26,7 +55,6 @@ function AdminLayoutContent({
     const { t } = useTranslation()
     const [scrolled, setScrolled] = useState(false)
     const [isSidebarOpen, setIsSidebarOpen] = useState(true)
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
     const isLoginPage = pathname === '/admin/login'
 
@@ -67,13 +95,6 @@ function AdminLayoutContent({
         const handleScroll = () => setScrolled(el.scrollTop > 20)
         el.addEventListener('scroll', handleScroll)
         return () => el.removeEventListener('scroll', handleScroll)
-    }, [pathname])
-
-    // Fermeture du tiroir mobile au changement de route.
-    // Dépendance UNIQUEMENT sur `pathname` : ajouter `mobileMenuOpen` ferait
-    // rejouer l'effet à l'ouverture et refermerait le menu aussitôt.
-    useEffect(() => {
-        setMobileMenuOpen(false)
     }, [pathname])
 
     // Unread Counters
@@ -201,6 +222,21 @@ function AdminLayoutContent({
         return <>{children}</>
     }
 
+    // ─── Téléphone : 4 onglets + « Plus » groupé ───
+    const ongletsMobiles: ElementNav[] = [
+        { titre: t('Tableau'), href: '/admin', icone: LayoutDashboard },
+        { titre: t('Dossiers'), href: '/admin/dossiers', icone: FileText },
+        { titre: t('Séjours'), href: '/admin/sejours', icone: Building2 },
+        { titre: t('Messages'), href: '/admin/messages', icone: MessageSquare, badge: unreadMessages },
+    ]
+    const sectionsMobiles: SectionNav[] = ORDRE_GROUPES.map(g => ({
+        titre: t(g),
+        elements: menuItems
+            .filter(i => (GROUPES_ADMIN[i.href] ?? 'Autres') === g)
+            .map(i => ({ titre: t(i.title), href: i.href, icone: i.icon, badge: i.badge })),
+    })).filter(s => s.elements.length)
+    const titreMobile = titrePage(pathname || '', sectionsMobiles, '/admin', t('Administration'))
+
     // ═══ Reusable Sidebar Content ═══
     const renderSidebarContent = (compact = false) => (
         <>
@@ -218,13 +254,8 @@ function AdminLayoutContent({
                             animate={{ opacity: 1, x: 0 }}
                             className="overflow-hidden whitespace-nowrap"
                         >
-                            <h1 className="text-lg font-black font-heading tracking-tighter text-white">
-                                KAGE <span className="text-[#FCD116]"><T>ADMIN</T></span>
-                            </h1>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                                <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                                <span className="text-[9px] text-gray-500 font-bold uppercase tracking-[0.2em]"><T>Secure Node</T></span>
-                            </div>
+                            <p className="text-lg font-black font-heading tracking-tight text-white">Retour Gagnant</p>
+                            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-[0.15em] mt-0.5"><T>Administration</T></p>
                         </motion.div>
                     )}
                 </div>
@@ -238,7 +269,6 @@ function AdminLayoutContent({
                         <Link
                             key={item.href}
                             href={item.href}
-                            onClick={() => setMobileMenuOpen(false)}
                             className={cn(
                                 'group relative flex items-center gap-3 rounded-xl transition-all duration-200',
                                 compact ? 'justify-center p-3' : 'px-3 py-2.5',
@@ -293,7 +323,7 @@ function AdminLayoutContent({
                             </div>
                             <div className="flex-1 overflow-hidden">
                                 <p className="text-xs font-bold text-white truncate">{user?.email?.split('@')[0] || 'Admin'}</p>
-                                <p className="text-[9px] text-gray-400 font-mono uppercase truncate"><T>Super User</T></p>
+                                <p className="text-[10px] text-gray-400 truncate"><T>Administration</T></p>
                             </div>
                         </div>
                         <button
@@ -339,38 +369,6 @@ function AdminLayoutContent({
                     {renderSidebarContent(!isSidebarOpen)}
                 </motion.aside>
 
-                {/* ═══════════ MOBILE SIDEBAR OVERLAY ═══════════ */}
-                <AnimatePresence>
-                    {mobileMenuOpen && (
-                        <>
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] md:hidden"
-                                onClick={() => setMobileMenuOpen(false)}
-                            />
-                            <motion.aside
-                                initial={{ x: -320, opacity: 0 }}
-                                animate={{ x: 0, opacity: 1 }}
-                                exit={{ x: -320, opacity: 0 }}
-                                transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                                className="fixed left-0 top-0 h-full w-[85vw] max-w-[300px] border-r flex flex-col z-[101] md:hidden shadow-2xl"
-                                style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}
-                            >
-                                <button
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    title={t("Fermer le menu")}
-                                    className="absolute top-4 right-4 p-2 rounded-lg hover:bg-white/5 text-gray-400 z-10"
-                                >
-                                    <X size={18} />
-                                </button>
-                                {renderSidebarContent(false)}
-                            </motion.aside>
-                        </>
-                    )}
-                </AnimatePresence>
-
                 {/* ═══════════ MAIN CONTENT ═══════════ */}
                 <main className="flex-1 flex flex-col overflow-hidden relative">
                     {/* Background Pattern : halos décoratifs (quasi invisibles en
@@ -392,16 +390,21 @@ function AdminLayoutContent({
                             borderColor: 'var(--panel-border)',
                         }}
                     >
-                        <div className="flex items-center gap-3">
-                            {/* Mobile hamburger */}
-                            <button
-                                onClick={() => setMobileMenuOpen(true)}
-                                title={t("Ouvrir le menu")}
-                                className="p-2 -ml-1 rounded-lg hover:bg-white/5 active:bg-white/10 transition-colors text-gray-400 md:hidden"
-                            >
-                                <Menu size={20} />
-                            </button>
+                        {/* Téléphone : titre de la page ; le menu est dans l'onglet « Plus ». */}
+                        <p className="md:hidden min-w-0 flex-1 truncate text-[17px] font-semibold" style={{ color: 'var(--panel-text-heading)' }}>
+                            {titreMobile}
+                        </p>
+                        <Link href="/admin/notifications" aria-label={unreadNotifications ? t('Notifications : {n} non lues', { n: unreadNotifications }) : t('Notifications')}
+                            className="md:hidden relative grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ color: 'var(--panel-text-heading)' }}>
+                            <Bell size={22} />
+                            {unreadNotifications > 0 && (
+                                <span className="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#B91C1C] px-1 text-[11px] font-bold leading-none text-[#fff]">
+                                    {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                                </span>
+                            )}
+                        </Link>
 
+                        <div className="hidden md:flex items-center gap-3">
                             {/* Desktop sidebar toggle */}
                             <button
                                 onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -411,23 +414,19 @@ function AdminLayoutContent({
                                 {isSidebarOpen ? <PanelLeftClose size={18} /> : <PanelLeft size={18} />}
                             </button>
 
-                            <div className="hidden md:flex items-center gap-2 text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] bg-white/5 px-3 py-1.5 rounded-full border border-white/5">
-                                <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                                Secure • 256-bit
-                            </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="hidden md:flex items-center gap-2">
                             <ThemeToggle />
                             <Link href="/admin/notifications" title="Notifications" aria-label="Notifications" className="p-2 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-all">
                                 <Bell size={17} />
                             </Link>
                             {/* « Aide » retiré : aucune page d'aide admin n'existe (bouton sans effet). */}
 
-                            {/* KAGE IA : ouvre l'assistant du tableau de bord (ancre #kage-ia). */}
-                            <Link href="/admin#kage-ia" className="flex items-center gap-1.5 bg-[#FCD116]/10 hover:bg-[#FCD116]/20 text-[#FCD116] border border-[#FCD116]/20 px-3 py-1.5 rounded-xl transition-all text-[10px] font-black tracking-widest">
-                                <Sparkles size={14} className="animate-pulse" />
-                                <span className="hidden sm:inline"><T>KAGE IA</T></span>
+                            {/* Assistant : ouvre l'assistant de rédaction du tableau de bord (ancre #assistant). */}
+                            <Link href="/admin#assistant" className="flex items-center gap-1.5 bg-[#FCD116]/10 hover:bg-[#FCD116]/20 text-[#FCD116] border border-[#FCD116]/20 px-3 py-1.5 rounded-xl transition-all text-[10px] font-black tracking-widest">
+                                <Sparkles size={14} />
+                                <span className="hidden sm:inline"><T>Assistant</T></span>
                             </Link>
 
                             {/* Avatar */}
@@ -454,6 +453,37 @@ function AdminLayoutContent({
                             </motion.div>
                         </div>
                     </div>
+                    <CartesTableaux racine="admin-content-scroll" />
+
+                    {/* ═══ TÉLÉPHONE : ONGLETS EN BAS ═══ */}
+                    <BarreOngletsMobile
+                        onglets={ongletsMobiles}
+                        sections={sectionsMobiles}
+                        racine="/admin"
+                        entete={
+                            <div className="flex items-center gap-3">
+                                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#008751] text-[16px] font-bold text-[#fff]">
+                                    {user?.email?.charAt(0).toUpperCase() || 'A'}
+                                </span>
+                                <span className="min-w-0">
+                                    <span className="block truncate text-[17px] font-semibold" style={{ color: 'var(--panel-text-heading)' }}>{user?.email?.split('@')[0] || t('Administration')}</span>
+                                    <span className="block text-[14px]" style={{ color: 'var(--panel-text-muted)' }}>{t('Administration')}</span>
+                                </span>
+                            </div>
+                        }
+                        pied={
+                            <div className="grid gap-2">
+                                <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl bg-[var(--panel-badge-bg)] px-4">
+                                    <span className="text-[16px] font-medium" style={{ color: 'var(--panel-text-heading)' }}>{t('Thème clair ou sombre')}</span>
+                                    <ThemeToggle size={20} />
+                                </div>
+                                <button type="button" onClick={() => logout()}
+                                    className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-[var(--panel-badge-bg)] px-4 text-[16px] font-semibold text-[#B91C1C] [[data-theme=dark]_&]:text-[#FCA5A5]">
+                                    <LogOut size={22} /> {t('Se déconnecter')}
+                                </button>
+                            </div>
+                        }
+                    />
                 </main>
             </div>
             </ThemeProvider>

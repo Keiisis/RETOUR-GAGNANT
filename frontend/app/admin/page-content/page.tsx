@@ -160,7 +160,7 @@ export default function AdminPageContent() {
                                                     </div>
                                                     <div>
                                                         <label className="text-xs text-gray-400 mb-1 block"><T>Contenu (JSON)</T></label>
-                                                        <textarea
+                                                        <textarea aria-label="Contenu (JSON)"
                                                             title={t("Contenu JSON")}
                                                             placeholder='{"key": "value"}'
                                                             value={editContent}

@@ -133,7 +133,7 @@ export default function GedcomImportButton({ treeId, onImported, isDark = false 
                                 <>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="p-3 rounded-xl" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)' }}>
-                                            <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#10B981' }}>Personnes</p>
+                                            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Personnes</p>
                                             <p className="text-2xl font-black mt-1" style={{ color: textColor }}>{summary.individuals_imported}</p>
                                         </div>
                                         <div className="p-3 rounded-xl" style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.25)' }}>

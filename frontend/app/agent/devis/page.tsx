@@ -430,7 +430,7 @@ export default function AgentDevisPage() {
             <div className="flex flex-col sm:flex-row items-center gap-3">
                 <div className="relative flex-1 w-full">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher par Numéro ou Client..." className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                    <input aria-label="Rechercher par Numéro ou Client..." type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher par Numéro ou Client..." className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
                 </div>
                 <div className="flex gap-1 bg-white/5 rounded-xl p-1 w-full sm:w-auto">
                     {[
@@ -681,7 +681,7 @@ export default function AgentDevisPage() {
                                 <div className="border-t border-white/5 pt-4">
                                     <p className="text-xs text-info-400 mb-2 flex items-center gap-2">
                                         <AlertCircle size={14}/>
-                                        En tant qu'Agent, laissez le système changer le statut automatiquement lorsque le client signe ou paie via le lien.
+                                        En tant qu’Agent, laissez le système changer le statut automatiquement lorsque le client signe ou paie via le lien.
                                     </p>
                                 </div>
                             </div>

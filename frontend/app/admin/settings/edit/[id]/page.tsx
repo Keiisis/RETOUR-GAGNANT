@@ -115,7 +115,7 @@ export default function SettingsEdit() {
                             <label className="text-[10px] font-black text-[#FCD116] uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
                                 <Database size={14} /> Clé Identifiant
                             </label>
-                            <input
+                            <input aria-label="Clé Identifiant"
                                 name="key"
                                 value={formData.key || ''}
                                 readOnly
@@ -132,7 +132,7 @@ export default function SettingsEdit() {
                         <label className="text-[10px] font-black text-[#FCD116] uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
                             <LayoutGrid size={14} /> Valeur
                         </label>
-                        <textarea
+                        <textarea aria-label="Valeur"
                             name="value"
                             value={formData.value || ''}
                             onChange={handleChange}
@@ -153,7 +153,7 @@ export default function SettingsEdit() {
                 <div>
                     <h4 className="text-red-500 font-bold text-sm uppercase tracking-widest mb-1"><T>Attention</T></h4>
                     <p className="text-gray-400 text-xs font-medium leading-relaxed">
-                        La modification de ces variables système peut altérer le fonctionnement public de l'application. Soyez certain des changements apportés.
+                        La modification de ces variables système peut altérer le fonctionnement public de l’application. Soyez certain des changements apportés.
                     </p>
                 </div>
             </div>

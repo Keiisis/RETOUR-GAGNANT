@@ -20,16 +20,17 @@ import Image from 'next/image'
 import { useTranslation, T } from '@/lib/translation'
 import {
     ArrowRight, Bed, Bus, CalendarDots, CaretDown, CaretLeft, CaretRight, ChartBar, CheckCircle, CircleNotch, Copy, DownloadSimple,
-    FloppyDisk, GridFour, ImageSquare, ListChecks, PencilSimple, Plus, Prohibit, QrCode, Star, Trash, UploadSimple,
-    Users, Warning, X,
+    FloppyDisk, GridFour, ImageSquare, ListChecks, PencilSimple, Phone, Plus, Prohibit, QrCode, Star, Trash, UploadSimple,
+    Users, Warning, WhatsappLogo, X, DoorOpen,
 } from '@phosphor-icons/react'
 import TicketScanner from '@/components/agent/TicketScanner'
+import { lienAppel, lienWhatsApp, correspond, type Cible } from '@/components/agent/scanner-outils'
 import { capaciteNavetteJour,
     CHAMPS_OFFRE, LIBELLES_SENS, LIBELLES_STATUT, LIBELLES_TARIF_NAVETTE, LIBELLES_TYPE_OPTION, LISTE_MAX, STATUTS_RESERVATION,
     capaciteDepartJour, conflitsAttribution, departsCircuit, ecartJours, estDateIso, estExpiree, heureBenin, jourBenin,
     joursCircuit, joursDepart, joursEvenement, listePassagers, nombreNuits, periodeLocation, placesPayees,
-    prixLogement, prochainDepart, tableauDeBord, verifierChamps,
-    type CatalogueInterne, type ChampOffre, type SejourDepart, type SejourEvenement, type SejourReservation, type SejourVehicule, type StatutReservation,
+    prixLogement, prochainDepart, tableauDeBord, verifierChamps, arriveesDuJour, jourArrivee,
+    type ArriveeConsignee, type CatalogueInterne, type ChampOffre, type SejourDepart, type SejourEvenement, type SejourReservation, type SejourVehicule, type StatutReservation,
     type TableOffre,
 } from '@/lib/sejours'
 import { accord, detailTarif } from './outils-sejours'
@@ -42,8 +43,14 @@ import {
 
 const API = '/api/agent/sejours'
 
+/** Cible du scanner terrain pour un circuit (et un départ) de cet événement. */
+const cibleNavette = (ev: SejourEvenement, n: { id: string; circuit: string }, d?: Pick<SejourDepart, 'id' | 'heure' | 'sens'> | null): Cible => ({
+    type: 'navette', evenement_id: ev.id, evenement_titre: ev.titre || ev.slug, navette_id: n.id, circuit: n.circuit,
+    depart_id: d?.id ?? null, heure: d?.heure ?? '', sens: d ? LIBELLES_SENS[d.sens] : '',
+})
+
 type Mode = 'admin' | 'agent'
-type Onglet = 'tableau' | 'remplissage' | 'offre' | 'reservations' | 'passagers' | 'montees'
+type Onglet = 'tableau' | 'remplissage' | 'offre' | 'reservations' | 'passagers' | 'montees' | 'arrivees'
 type Valeur = string | boolean | string[]
 interface Offre { catalogue: CatalogueInterne; reservations: SejourReservation[] }
 interface Edition { table: TableOffre; id?: string; valeurs: Record<string, Valeur> }
@@ -322,7 +329,9 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
         { id: 'reservations', libelle: 'Réservations', icone: ListChecks },
         { id: 'passagers', libelle: 'Passagers navette', icone: Bus },
         { id: 'montees', libelle: 'Montées', icone: QrCode },
+        { id: 'arrivees', libelle: 'Arrivées du jour', icone: DoorOpen },
     ]
+    const [scanner, setScanner] = useState(false)
 
     return (
         <div className="sejours-panneau space-y-6">
@@ -374,12 +383,13 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
                 <div className="flex justify-center py-20" role="status" aria-label={t('Chargement')}><CircleNotch size={26} className="animate-spin text-[#008751]" /></div>
             ) : (
                 <>
-                    <div className="flex flex-wrap gap-2 border-b border-white/[0.06] pb-3">
+                    {/* Téléphone : une seule ligne qui défile au doigt (sept onglets sur quatre lignes avant). */}
+                    <div className="-mx-4 flex gap-2 overflow-x-auto border-b border-white/[0.06] px-4 pb-3 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
                         {onglets.map(o => {
                             const Icone = o.icone
                             return (
                                 <button key={o.id} onClick={() => setOnglet(o.id)} aria-pressed={onglet === o.id}
-                                    className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-semibold transition-colors cursor-pointer ${onglet === o.id ? 'bg-white/[0.1] text-white ring-1 ring-inset ring-white/[0.14]' : 'text-gray-300 hover:text-white hover:bg-white/[0.05]'}`}>
+                                    className={`inline-flex shrink-0 items-center gap-2 px-4 py-2 min-h-11 md:min-h-0 rounded-xl text-[15px] md:text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${onglet === o.id ? 'bg-white/[0.1] text-white ring-1 ring-inset ring-white/[0.14]' : 'text-gray-300 hover:text-white hover:bg-white/[0.05]'}`}>
                                     <Icone size={14} /> {t(o.libelle)}
                                 </button>
                             )
@@ -396,7 +406,23 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
                     {onglet === 'reservations' && <ReservationsVue offre={offreCourante} onMaj={majReservation} />}
                     {onglet === 'passagers' && <PassagersVue offre={offreCourante} />}
                     {onglet === 'montees' && <MonteesVue offre={offreCourante} />}
+                    {onglet === 'arrivees' && <ArriveesVue offre={offreCourante} />}
                 </>
+            )}
+
+            {/* Le scanner terrain au pouce (téléphone), réglé sur les séjours du jour :
+                occasion en cours, circuit, prochain départ (heure du Bénin). Collé au
+                bas de la zone de défilement : jamais sous les onglets du bas. */}
+            {!!evenements?.length && (
+                <div className="sticky bottom-4 z-20 flex justify-end md:hidden pointer-events-none">
+                    <button type="button" onClick={() => setScanner(true)} data-scanner-sejours
+                        className="pointer-events-auto inline-flex h-14 items-center gap-2 rounded-full bg-[#008751] pl-5 pr-6 text-[16px] font-semibold text-[#fff] shadow-[0_10px_28px_-8px_rgba(0,135,81,0.75)] active:scale-[0.97] transition-transform">
+                        <QrCode size={24} weight="bold" aria-hidden /> {t('Scanner')}
+                    </button>
+                </div>
+            )}
+            {scanner && (
+                <TicketScanner limiter="sejours" offre={offreCourante} onClose={() => { setScanner(false); recharger() }} />
             )}
 
             {editions.map((e, i) => (
@@ -2248,6 +2274,13 @@ function PassagersVue({ offre }: { offre: Offre }) {
         const l = catalogue.logements.find(x => x.id === id)
         return l ? `${l.site} · ${l.type}` : t('Non logé')
     }
+    const [recherche, setRecherche] = useState('')
+    const [scanner, setScanner] = useState(false)
+    const visibles = passagers.filter(r => correspond(recherche, `${r.prenom} ${r.nom}`, r.code_qr))
+    // Scanner ce départ : seulement le jour du trajet (le serveur contrôle la date du Bénin).
+    // « Tous les départs » : le prochain départ de la journée.
+    const aujourdhui = jourBenin()
+    const departScan = depart ?? (departs.length ? prochainDepart(departs, heureBenin()) : null)
 
     if (!catalogue.navettes.length) {
         return (
@@ -2260,6 +2293,15 @@ function PassagersVue({ offre }: { offre: Offre }) {
 
     return (
         <div className="space-y-4">
+            {navette && jour === aujourdhui && (
+                <button type="button" onClick={() => setScanner(true)} data-scanner-depart className={`${boutonVert} w-full justify-center sm:w-auto min-h-12 text-[15px]`}>
+                    <QrCode size={18} /> {depart ? t('Scanner ce départ') : departs.length ? t('Scanner le prochain départ ({h})', { h: departScan?.heure ?? '' }) : t('Scanner ce circuit')}
+                </button>
+            )}
+            {scanner && navette && (
+                <TicketScanner cible={cibleNavette(catalogue.evenement, navette, departScan)} offre={offre} limiter="sejours"
+                    onClose={() => setScanner(false)} />
+            )}
             <div className="flex flex-wrap items-center gap-2">
                 <select value={navette?.id ?? ''} onChange={e => setNavetteId(e.target.value)} className={`${champ} sm:w-auto`} aria-label={t('Circuit')}>
                     {catalogue.navettes.map(n => <option key={n.id} value={n.id}>{n.circuit}</option>)}
@@ -2295,8 +2337,22 @@ function PassagersVue({ offre }: { offre: Offre }) {
                     <Users size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
                     <p className="text-sm text-gray-300">{depart ? t('Aucun passager à ce départ.') : t('Aucun passager ce jour sur ce circuit.')}</p>
                 </div>
-            ) : (
-                <div className={`${carte} overflow-x-auto`}>
+            ) : (<>
+                <RechercheListe valeur={recherche} onChange={setRecherche} />
+                {/* Téléphone : une carte par réservation, appel et WhatsApp au pouce. */}
+                <ul className="space-y-2 md:hidden" data-cartes-passagers>
+                    {visibles.map(r => (
+                        <CartePersonne key={r.id} nom={`${r.prenom} ${r.nom}`.trim()} code={r.code_qr} telephone={r.telephone}
+                            etat={<span style={{ color: COULEUR_STATUT[r.statut] }}>{t(LIBELLES_STATUT[r.statut])}</span>}
+                            lignes={[
+                                accord(t, r.personnes, '1 personne', '{n} personnes'),
+                                departs.length ? trajets(r) : '',
+                                [libelleLogement(r.logement_id), r.unite_attribuee].filter(Boolean).join(' · '),
+                            ]} />
+                    ))}
+                    {!visibles.length && <li className="text-sm text-gray-300 py-6 text-center">{t('Personne ne correspond à « {q} ».', { q: recherche })}</li>}
+                </ul>
+                <div className={`${carte} overflow-x-auto hidden md:block`}>
                     <table className="w-full text-xs">
                         <thead>
                             <tr className="border-b border-white/[0.06] text-xs text-gray-300">
@@ -2311,7 +2367,7 @@ function PassagersVue({ offre }: { offre: Offre }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {passagers.map(r => (
+                            {visibles.map(r => (
                                 <tr key={r.id} className="border-b border-white/[0.04]">
                                     <td className="px-4 py-2.5 font-mono text-gray-300">{r.code_qr}</td>
                                     <td className="px-4 py-2.5 font-semibold text-white">{`${r.prenom} ${r.nom}`.trim()}</td>
@@ -2326,6 +2382,156 @@ function PassagersVue({ offre }: { offre: Offre }) {
                         </tbody>
                     </table>
                 </div>
+            </>)}
+        </div>
+    )
+}
+
+// ─── Listes terrain sur téléphone : recherche et cartes ───────
+
+function RechercheListe({ valeur, onChange }: { valeur: string; onChange: (v: string) => void }) {
+    const { t } = useTranslation()
+    return (
+        <label className="block">
+            <span className="sr-only">{t('Rechercher par nom ou code')}</span>
+            <input type="search" value={valeur} onChange={e => onChange(e.target.value)} placeholder={t('Rechercher : nom ou code')}
+                enterKeyHint="search" autoComplete="off" className={`${champ} min-h-12 text-base`} />
+        </label>
+    )
+}
+
+/** Une personne d'une liste terrain : nom, code, état, et les gestes d'appel. */
+function CartePersonne({ nom, code, telephone, etat, lignes }: {
+    nom: string; code: string; telephone: string; etat: React.ReactNode; lignes: string[]
+}) {
+    const { t } = useTranslation()
+    const wa = telephone ? lienWhatsApp(telephone) : null
+    return (
+        <li className={`${carte} p-4`} data-carte-personne>
+            <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="text-base font-semibold text-white truncate">{nom}</p>
+                    <p className="font-mono text-[15px] text-gray-300 truncate">{code}</p>
+                </div>
+                <span className="shrink-0 text-[15px] font-semibold">{etat}</span>
+            </div>
+            {lignes.filter(Boolean).map(l => <p key={l} className="mt-1 text-[15px] text-gray-200">{l}</p>)}
+            {telephone && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                    <a href={lienAppel(telephone)} className={`${boutonDiscret} min-h-11 justify-center text-[15px]`}><Phone size={18} aria-hidden /> {t('Appeler')}</a>
+                    {wa ? <a href={wa} target="_blank" rel="noopener noreferrer" className={`${boutonDiscret} min-h-11 justify-center text-[15px]`}><WhatsappLogo size={18} aria-hidden /> WhatsApp</a> : <span />}
+                </div>
+            )}
+        </li>
+    )
+}
+
+// ─── Arrivées au logement (accueil, Kevin 04/12) ──────────────
+
+const heureBj = (iso: string) =>
+    new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Porto-Novo' })
+
+function ArriveesVue({ offre }: { offre: Offre }) {
+    const { t } = useTranslation()
+    const { catalogue, reservations } = offre
+    const ev = catalogue.evenement
+    const aujourdhui = jourBenin()
+    const [arrivees, setArrivees] = useState<ArriveeConsignee[] | null>(null)
+    const [erreur, setErreur] = useState('')
+    const [version, setVersion] = useState(0)
+    const [jourChoisi, setJourChoisi] = useState('')
+    const [filtre, setFiltre] = useState<'tous' | 'manquants' | 'arrives'>('tous')
+    const [recherche, setRecherche] = useState('')
+    const [scanner, setScanner] = useState(false)
+    const recharger = useCallback(() => setVersion(v => v + 1), [])
+
+    useEffect(() => {
+        let annule = false
+        ;(async () => {
+            try {
+                const j = await appel(`${API}/arrivees?evenement_id=${encodeURIComponent(ev.id)}`)
+                if (!annule) { setArrivees(j.arrivees || []); setErreur('') }
+            } catch (e) {
+                if (!annule) setErreur(e instanceof Error ? e.message : String(e))
+            }
+        })()
+        return () => { annule = true }
+    }, [ev.id, version])
+
+    // Jours où quelqu'un arrive, et aujourd'hui. Par défaut : aujourd'hui s'il y a des arrivées, sinon la prochaine.
+    const actives = reservations.filter(r => !estExpiree(r))
+    const joursArrivee = [...new Set(actives.filter(r => r.statut === 'payee' && r.logement_id).map(jourArrivee).filter((j): j is string => !!j))]
+    const jours = [...new Set([aujourdhui, ...joursArrivee])].sort()
+    const jourDefaut = joursArrivee.includes(aujourdhui) ? aujourdhui : (joursArrivee.find(j => j > aujourdhui) ?? aujourdhui)
+    const jour = jours.includes(jourChoisi) ? jourChoisi : jourDefaut
+    const duJour = arriveesDuJour(actives, arrivees ?? [], jour)
+    const manquants = duJour.attendus - duJour.arrives
+    const libelleLogement = (id: string | null) => {
+        const l = catalogue.logements.find(x => x.id === id)
+        return l ? `${l.site} · ${l.type}` : ''
+    }
+    const lignes = duJour.lignes
+        .filter(l => filtre === 'tous' || (filtre === 'arrives' ? !!l.arrivee : !l.arrivee))
+        .filter(l => correspond(recherche, `${l.reservation.prenom} ${l.reservation.nom}`, l.reservation.code_qr))
+
+    return (
+        <div className="space-y-4" data-arrivees>
+            <div className="flex flex-wrap items-center gap-2">
+                <select value={jour} onChange={e => setJourChoisi(e.target.value)} className={`${champ} sm:w-auto`} aria-label={t('Jour')}>
+                    {jours.map(j => <option key={j} value={j}>{dateCourte(j)}{j === aujourdhui ? ` (${t('aujourd’hui')})` : ''}</option>)}
+                </select>
+                <p className="text-[15px] text-gray-200" data-compteur-arrivees>
+                    <span className="text-2xl font-semibold text-white tabular-nums">{duJour.arrives} / {duJour.attendus}</span> {t('arrivés')}
+                </p>
+                <div className="ml-auto flex flex-wrap gap-2">
+                    <button onClick={recharger} className={boutonDiscret}><T>Actualiser</T></button>
+                    {jour === aujourdhui && (
+                        <button onClick={() => setScanner(true)} className={boutonVert} data-scanner-arrivees><QrCode size={14} /> <T>Scanner les arrivées</T></button>
+                    )}
+                </div>
+            </div>
+
+            <div role="group" aria-label={t('Filtrer')} className="flex flex-wrap gap-2">
+                {([['tous', t('Attendus'), duJour.attendus], ['arrives', t('Arrivés'), duJour.arrives], ['manquants', t('Manquants'), manquants]] as const).map(([f, libelle, n]) => (
+                    <button key={f} type="button" aria-pressed={filtre === f} onClick={() => setFiltre(f)}
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors ${filtre === f ? 'bg-white/[0.1] text-white ring-1 ring-inset ring-white/[0.14]' : 'text-gray-300 hover:text-white hover:bg-white/[0.05]'}`}>
+                        {libelle} <span className="tabular-nums">{n}</span>
+                    </button>
+                ))}
+            </div>
+
+            {erreur && <p role="alert" className="flex items-center gap-2 text-[13px] font-semibold text-red-300 bg-red-500/10 p-3 rounded-xl"><Warning size={14} aria-hidden /> {erreur}</p>}
+
+            {arrivees === null && !erreur ? (
+                <div className="flex justify-center py-14"><CircleNotch size={24} className="animate-spin text-[#008751]" /></div>
+            ) : !duJour.attendus ? (
+                <div className={`${carte} text-center py-14`}>
+                    <DoorOpen size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
+                    <p className="text-sm text-gray-300"><T>Aucune arrivée attendue ce jour.</T></p>
+                </div>
+            ) : (<>
+                <RechercheListe valeur={recherche} onChange={setRecherche} />
+                <ul className="grid gap-2 md:grid-cols-2">
+                    {lignes.map(({ reservation: r, arrivee }) => (
+                        <CartePersonne key={r.id} nom={`${r.prenom} ${r.nom}`.trim()} code={r.code_qr} telephone={r.telephone}
+                            etat={arrivee
+                                ? <span className="text-[color:var(--sej-payee)]">{t('Arrivé à {h}', { h: heureBj(arrivee.created_at) })}</span>
+                                : <span className="text-[color:var(--sej-or)]">{t('Attendu')}</span>}
+                            lignes={[
+                                arrivee
+                                    ? t('{n} sur {p} · validé par {a}', { n: arrivee.personnes, p: r.personnes, a: arrivee.par || t('l’équipe') })
+                                    : accord(t, r.personnes, '1 personne', '{n} personnes'),
+                                [libelleLogement(r.logement_id), r.unite_attribuee && t('Unité {u}', { u: r.unite_attribuee })].filter(Boolean).join(' · '),
+                                jourArrivee(r) !== jour ? t('Arrivée prévue le {d}', { d: dateCourte(jourArrivee(r)) }) : '',
+                            ]} />
+                    ))}
+                    {!lignes.length && <li className="text-sm text-gray-300 py-6 text-center md:col-span-2">{t('Personne dans cette liste.')}</li>}
+                </ul>
+            </>)}
+
+            {scanner && (
+                <TicketScanner cible={{ type: 'accueil', evenement_id: ev.id, evenement_titre: ev.titre || ev.slug, heure: '' }}
+                    offre={offre} limiter="sejours" onChange={recharger} onClose={() => { setScanner(false); recharger() }} />
             )}
         </div>
     )
@@ -2459,11 +2665,10 @@ function MonteesVue({ offre }: { offre: Offre }) {
 
             {scanner && navette && (
                 <TicketScanner
-                    eventId={ev.id}
-                    eventTitle={`${ev.titre} · ${navette.circuit}${depart ? ` · ${depart.heure} ${t(LIBELLES_SENS[depart.sens]).toLowerCase()}` : ''}`}
-                    validatedBy=""
-                    urlValidation={`${API}/valider?evenement_id=${encodeURIComponent(ev.id)}&navette_id=${encodeURIComponent(navette.id)}${depart ? `&depart_id=${encodeURIComponent(depart.id)}` : ''}`}
-                    onValidated={recharger}
+                    cible={cibleNavette(ev, navette, depart)}
+                    offre={offre}
+                    limiter="sejours"
+                    onChange={recharger}
                     onClose={() => { setScanner(false); recharger() }}
                 />
             )}

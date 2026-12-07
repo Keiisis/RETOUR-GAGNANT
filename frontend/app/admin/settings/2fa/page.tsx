@@ -185,7 +185,7 @@ export default function Admin2FASettingsPage() {
 
                     <div className="border-t border-gray-700 pt-4">
                         <h2 className="text-white font-semibold mb-3">Étape 2 : Confirmez avec un code</h2>
-                        <input
+                        <input aria-label="123456"
                             type="text"
                             inputMode="numeric"
                             maxLength={6}
@@ -216,7 +216,7 @@ export default function Admin2FASettingsPage() {
                     <p className="text-gray-400 text-sm">
                         Entrez un code valide de votre application pour désactiver la 2FA.
                     </p>
-                    <input
+                    <input aria-label="123456"
                         type="text"
                         inputMode="numeric"
                         maxLength={6}

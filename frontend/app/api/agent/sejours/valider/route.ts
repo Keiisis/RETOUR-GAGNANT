@@ -13,12 +13,14 @@
 //  jour, départ) : le premier scan gagne, y compris entre deux agents
 //  simultanés.
 //
-//  Réponse au format attendu par components/agent/TicketScanner.
+//  Réponse au format attendu par components/agent/TicketScanner. Montée en
+//  double : 409 avec l'heure du premier scan et l'agent (`premier`).
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { requireStaff } from '@/lib/api-guard'
 import { supabaseServeur as db } from '@/lib/supabase-serveur'
 import { controlerMontee, lirePass } from '@/lib/sejours-paiement'
+import { nomsEquipe } from '@/lib/sejours-serveur'
 import { jourBenin, type SejourDepart, type SejourReservation } from '@/lib/sejours'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -75,19 +77,34 @@ export async function POST(request: NextRequest) {
         passager: pass.passager,
         agent: g.userId ?? '',
     })
+    const nom = `${r.prenom} ${r.nom}`.trim()
     if (errMontee) {
         if (errMontee.code === '23505') {
+            // Le premier scan : son heure et l'agent, pour trancher sur place.
+            let q = db.from('sejour_montees').select('agent, created_at')
+                .eq('reservation_id', r.id).eq('passager', pass.passager).eq('navette_id', navetteId).eq('jour', jour)
+            if (depart) q = q.eq('depart_id', depart.id)
+            const { data: prem } = await q.limit(1).maybeSingle()
+            const p = prem as { agent: string; created_at: string } | null
+            const par = p ? (await nomsEquipe([p.agent])).get(p.agent) || '' : ''
+            const quand = p
+                ? ` à ${new Date(p.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Porto-Novo' })}${par ? ` par ${par}` : ''}`
+                : ''
             return refus(depart
-                ? `Passager ${pass.passager} déjà monté aujourd’hui au départ de ${depart.heure}.`
-                : `Passager ${pass.passager} déjà monté aujourd’hui sur ce circuit.`, 409, { already_used: true })
+                ? `Passager ${pass.passager} déjà monté aujourd’hui au départ de ${depart.heure}${quand}.`
+                : `Passager ${pass.passager} déjà monté aujourd’hui sur ce circuit${quand}.`, 409, {
+                already_used: true,
+                premier: p ? { le: p.created_at, par } : null,
+                nom, passager: pass.passager, personnes: r.personnes,
+            })
         }
         console.error('[sejours/valider]', errMontee)
         return refus('Montée non enregistrée. Réessayez.', 500)
     }
 
-    const nom = `${r.prenom} ${r.nom}`.trim()
     return NextResponse.json({
         valid: true,
+        nom, passager: pass.passager, personnes: r.personnes,
         invite: { full_name: `${nom} · ${pass.passager} / ${r.personnes}`, phone: r.telephone },
         message: `Montée enregistrée : ${nom}, passager ${pass.passager} / ${r.personnes}.`,
     })

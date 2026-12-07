@@ -168,7 +168,7 @@ export default function DepliantPage() {
                 <div className="absolute top-0 right-0 w-64 h-64 bg-[#C9A84C]/5 rounded-full blur-[80px]" />
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <Link href="/admin/design"
+                        <Link href="/admin/design" aria-label="Retour aux supports imprimés"
                             className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:text-white transition-all">
                             <ArrowLeft size={16} />
                         </Link>

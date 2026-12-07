@@ -116,6 +116,7 @@ export default function ResetPasswordPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowPwd((p) => !p)}
+                                        aria-label={showPwd ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}
                                         className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
                                     >
                                         {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}

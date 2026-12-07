@@ -821,6 +821,74 @@ export function monteLe(r: Pick<SejourReservation, 'personnes' | 'options'>, nav
     return p.has(`${navetteId}|${jour}`) || [...p.keys()].some(k => k.startsWith(`${navetteId}|${jour}|`))
 }
 
+// ─── Accueil au logement (arrivées) ───────────────────────────
+
+/** « 2 janv. » : date d'un message à l'agent. */
+export const jourCourt = (iso: string) =>
+    new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+/** Jour d'arrivée au logement : première journée louée, sinon la date d'arrivée. */
+export const jourArrivee = (r: Pick<SejourReservation, 'date_arrivee' | 'journees'>): string | null =>
+    r.journees?.length ? [...r.journees].sort()[0] : r.date_arrivee
+
+/** Premier jour APRÈS le séjour : lendemain de la dernière journée, sinon la date de départ. */
+const finSejour = (r: Pick<SejourReservation, 'date_depart' | 'journees'>): string | null =>
+    r.journees?.length ? decalerDate([...r.journees].sort().slice(-1)[0], 1) : r.date_depart
+
+/**
+ * L'arrivée au logement peut-elle être enregistrée ce jour-là (heure du
+ * Bénin) ? Réservation payée de cet événement, avec un logement, pendant
+ * le séjour. La veille de l'arrivée prévue : acceptée avec un avertissement
+ * (décision de Kevin, 04/12) ; plus tôt ou après le séjour : refusée.
+ * L'unicité (une arrivée par réservation) est vérifiée par la base.
+ */
+export function controlerArrivee(
+    r: Pick<SejourReservation, 'evenement_id' | 'statut' | 'logement_id' | 'date_arrivee' | 'date_depart' | 'journees'>,
+    evenementId: string,
+    jour: string,
+): { ok: true; avertissement: string } | { ok: false; erreur: string; statut: number } {
+    const ko = (erreur: string, statut = 403) => ({ ok: false as const, erreur, statut })
+    if (r.evenement_id !== evenementId) return ko('Justificatif d’un autre événement.')
+    if (r.statut !== 'payee') return ko('Réservation non payée : arrivée refusée.')
+    if (!r.logement_id) return ko('Aucun logement sur cette réservation.')
+    const debut = jourArrivee(r)
+    const fin = finSejour(r)
+    if (!debut || !estDateIso(debut) || !fin || !estDateIso(fin)) return ko('Dates du séjour absentes : vérifiez la réservation.', 409)
+    const avance = ecartJours(jour, debut)
+    if (avance > 1) return ko(`Arrivée prévue le ${jourCourt(debut)} : trop tôt.`)
+    if (jour >= fin) return ko(`Séjour terminé : départ le ${jourCourt(fin)}.`)
+    return { ok: true, avertissement: avance === 1 ? `En avance d’un jour : arrivée prévue le ${jourCourt(debut)}.` : '' }
+}
+
+/** Arrivée consignée, telle que la renvoie /api/agent/sejours/arrivees. */
+export interface ArriveeConsignee {
+    id: string
+    reservation_id: string
+    jour: string
+    personnes: number
+    created_at: string
+    /** Nom de l'agent qui l'a validée. */
+    par: string
+}
+
+/**
+ * Arrivées d'un jour : réservations payées avec logement attendues ce jour-là
+ * (ou arrivées ce jour-là, en avance), chacune avec son arrivée si elle est
+ * consignée. Manquants d'abord, puis par nom.
+ */
+export function arriveesDuJour<R extends Pick<SejourReservation, 'id' | 'statut' | 'logement_id' | 'date_arrivee' | 'journees' | 'nom'>>(
+    reservations: R[],
+    arrivees: ArriveeConsignee[],
+    jour: string,
+): { lignes: { reservation: R; arrivee: ArriveeConsignee | null }[]; attendus: number; arrives: number } {
+    const parResa = new Map(arrivees.map(a => [a.reservation_id, a]))
+    const lignes = reservations
+        .filter(r => r.statut === 'payee' && r.logement_id && (jourArrivee(r) === jour || parResa.get(r.id)?.jour === jour))
+        .map(reservation => ({ reservation, arrivee: parResa.get(reservation.id) ?? null }))
+        .sort((a, b) => Number(!!a.arrivee) - Number(!!b.arrivee) || a.reservation.nom.localeCompare(b.reservation.nom, 'fr'))
+    return { lignes, attendus: lignes.length, arrives: lignes.filter(l => l.arrivee).length }
+}
+
 /**
  * Dates où la réservation occupe ses unités : ses nuits (date du soir), ou
  * ses journées. Une journée D et la nuit qui commence le soir de D

@@ -135,7 +135,7 @@ export default function AdminRgpdPage() {
                 <h2 className="text-[var(--panel-text-heading)] font-semibold mb-1 flex items-center gap-2"><Search className="w-4 h-4 text-emerald-500" /> Droit d&apos;accès & d&apos;effacement</h2>
                 <p className="text-[var(--panel-text-muted)] text-sm mb-4">Recherchez les données d&apos;un utilisateur par email, puis exportez ou effacez à sa demande.</p>
                 <div className="flex flex-col sm:flex-row gap-3">
-                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="email@exemple.com"
+                    <input aria-label="email@exemple.com" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="email@exemple.com"
                         className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--panel-surface-alt)] border border-[var(--panel-border-strong)] text-[var(--panel-text-heading)] placeholder:text-[var(--panel-text-faint)] outline-none focus:border-emerald-500" />
                     <button onClick={lookup} disabled={loading}
                         className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[#fff] font-medium flex items-center justify-center gap-2 disabled:opacity-60">

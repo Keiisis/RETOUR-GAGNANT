@@ -384,7 +384,7 @@ export default function SecuritePage() {
                     <div className="flex items-center gap-3">
                         <div className="flex-1 relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                            <input value={logSearch} onChange={e => setLogSearch(e.target.value)}
+                            <input aria-label="Filtrer par IP, chemin, type de menace..." value={logSearch} onChange={e => setLogSearch(e.target.value)}
                                 placeholder="Filtrer par IP, chemin, type de menace..."
                                 className="w-full bg-gray-900 border border-gray-600 rounded-lg pl-9 pr-4 py-2 text-sm text-white focus:outline-none focus:border-amber-500 transition-colors" />
                         </div>
@@ -426,9 +426,9 @@ export default function SecuritePage() {
                             <Plus className="w-4 h-4 text-amber-400" /> Bloquer une IP manuellement
                         </h2>
                         <div className="flex gap-3 flex-wrap">
-                            <input value={newIp} onChange={e => setNewIp(e.target.value)} placeholder="192.168.1.1"
+                            <input aria-label="192.168.1.1" value={newIp} onChange={e => setNewIp(e.target.value)} placeholder="192.168.1.1"
                                 className="bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm font-mono focus:outline-none focus:border-red-500 transition-colors w-48" />
-                            <input value={newReason} onChange={e => setNewReason(e.target.value)} placeholder="Raison (optionnel)"
+                            <input aria-label="Raison (optionnel)" value={newReason} onChange={e => setNewReason(e.target.value)} placeholder="Raison (optionnel)"
                                 className="flex-1 min-w-48 bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-red-500 transition-colors" />
                             <button onClick={blockIp} disabled={blocking || !newIp}
                                 className="flex items-center gap-2 bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white font-semibold px-4 py-2 rounded-lg text-sm transition-colors">
@@ -485,7 +485,7 @@ export default function SecuritePage() {
                             <div className="grid md:grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-gray-400 text-xs mb-1 block">Nom *</label>
-                                    <input value={ruleForm.name} onChange={e => setRuleForm(f => ({ ...f, name: e.target.value }))}
+                                    <input aria-label="Nom" value={ruleForm.name} onChange={e => setRuleForm(f => ({ ...f, name: e.target.value }))}
                                         placeholder="ex: Blocage User-Agent custom"
                                         className="w-full bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500" />
                                 </div>
@@ -504,7 +504,7 @@ export default function SecuritePage() {
                             <div>
                                 <label className="text-gray-400 text-xs mb-1 block">Pattern Regex *</label>
                                 <div className="flex gap-2">
-                                    <input value={ruleForm.pattern} onChange={e => { setRuleForm(f => ({ ...f, pattern: e.target.value })); setTestResult(null) }}
+                                    <input aria-label="ex: (?i)(malicious|badbot|scrapy)" value={ruleForm.pattern} onChange={e => { setRuleForm(f => ({ ...f, pattern: e.target.value })); setTestResult(null) }}
                                         placeholder="ex: (?i)(malicious|badbot|scrapy)"
                                         className="flex-1 bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-white font-mono text-sm focus:outline-none focus:border-amber-500" />
                                     <button onClick={() => testRegex(ruleForm.pattern)}
@@ -554,7 +554,7 @@ export default function SecuritePage() {
 
                             <div>
                                 <label className="text-gray-400 text-xs mb-1 block">Description</label>
-                                <input value={ruleForm.description} onChange={e => setRuleForm(f => ({ ...f, description: e.target.value }))}
+                                <input aria-label="Description" value={ruleForm.description} onChange={e => setRuleForm(f => ({ ...f, description: e.target.value }))}
                                     placeholder="Description de la règle (optionnel)"
                                     className="w-full bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-amber-500" />
                             </div>
@@ -667,7 +667,7 @@ export default function SecuritePage() {
                         <div className="py-3 border-b border-gray-700">
                             <p className="text-white font-medium mb-1">Pays bloqués</p>
                             <p className="text-gray-400 text-sm mb-2">Codes ISO-3166 séparés par des virgules (ex: KP, IR, RU)</p>
-                            <input
+                            <input aria-label="ex: KP, IR, RU"
                                 value={(() => { try { return JSON.parse(editConfig.blocked_countries || config?.blocked_countries || '[]').join(', ') } catch { return '' } })()}
                                 onChange={e => {
                                     const arr = e.target.value.split(',').map(s => s.trim().toUpperCase()).filter(Boolean)
@@ -682,7 +682,7 @@ export default function SecuritePage() {
                         <div className="py-3 border-b border-gray-700">
                             <p className="text-white font-medium mb-1">IPs exemptées du WAF</p>
                             <p className="text-gray-400 text-sm mb-2">Séparées par des virgules (ex: 1.2.3.4, 5.6.7.8)</p>
-                            <input
+                            <input aria-label="ex: 1.2.3.4, 10.0.0.1"
                                 value={(() => { try { return JSON.parse(editConfig.whitelisted_ips || config?.whitelisted_ips || '[]').join(', ') } catch { return '' } })()}
                                 onChange={e => {
                                     const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean)
@@ -697,7 +697,7 @@ export default function SecuritePage() {
                         <div className="py-3">
                             <p className="text-white font-medium mb-1">Chemins exemptés du WAF</p>
                             <p className="text-gray-400 text-sm mb-2">Séparés par des virgules (ex: /api/webhook, /api/cron)</p>
-                            <input
+                            <input aria-label="ex: /api/webhooks/stripe, /api/cron"
                                 value={(() => { try { return JSON.parse(editConfig.whitelisted_paths || config?.whitelisted_paths || '[]').join(', ') } catch { return '' } })()}
                                 onChange={e => {
                                     const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean)

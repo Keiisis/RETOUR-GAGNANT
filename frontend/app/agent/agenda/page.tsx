@@ -513,7 +513,7 @@ export default function AgentAgendaPage() {
                                     ) : (
                                         <div className="space-y-2">
                                             <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1"><Mail size={10} /> Réponse à {selectedRDV.client_email}</p>
-                                            <textarea
+                                            <textarea aria-label="Écrivez votre réponse..."
                                                 value={replyMsg}
                                                 onChange={e => setReplyMsg(e.target.value)}
                                                 placeholder="Écrivez votre réponse..."
@@ -543,7 +543,7 @@ export default function AgentAgendaPage() {
                         <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-[#0a0f14] border border-white/10 rounded-2xl p-6 w-full max-w-md">
                             <h3 className="text-lg font-bold text-white mb-4">Nouvel Événement</h3>
                             <div className="space-y-3">
-                                <input type="text" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Titre" title="Titre" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Titre" type="text" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Titre" title="Titre" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} title="Date" className="bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50" />
                                     <input type="time" value={newTime} onChange={e => setNewTime(e.target.value)} title="Heure" className="bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50" />
@@ -554,8 +554,8 @@ export default function AgentAgendaPage() {
                                     <option value="visite">Visite Terrain</option>
                                     <option value="reunion">Réunion</option>
                                 </select>
-                                <input type="text" value={newClient} onChange={e => setNewClient(e.target.value)} placeholder="Client (optionnel)" title="Client" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
-                                <input type="text" value={newLocation} onChange={e => setNewLocation(e.target.value)} placeholder="Lieu (optionnel)" title="Lieu" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Client (optionnel)" type="text" value={newClient} onChange={e => setNewClient(e.target.value)} placeholder="Client (optionnel)" title="Client" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Lieu (optionnel)" type="text" value={newLocation} onChange={e => setNewLocation(e.target.value)} placeholder="Lieu (optionnel)" title="Lieu" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
                                 <div className="flex gap-3 pt-2">
                                     <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 text-sm font-bold">Annuler</button>
                                     <button type="button" onClick={handleAddEvent} disabled={saving || !newTitle.trim() || !newDate} className="flex-1 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">

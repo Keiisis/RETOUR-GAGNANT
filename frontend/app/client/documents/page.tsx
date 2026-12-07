@@ -129,7 +129,7 @@ export default function ClientDocumentsPage() {
             <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
                     <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" />
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+                    <input aria-label="Rechercher par numéro..." type="text" value={search} onChange={e => setSearch(e.target.value)}
                         placeholder="Rechercher par numéro..."
                         className="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-[var(--panel-accent)] text-sm transition-colors" />
                 </div>

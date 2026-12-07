@@ -224,7 +224,7 @@ function VueAgentNationalite() {
             <div className="flex flex-col md:flex-row gap-4">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
-                    <input
+                    <input aria-label="Rechercher par nom, réf..."
                         type="text"
                         placeholder="Rechercher par nom, réf..."
                         title="Rechercher"
@@ -245,7 +245,7 @@ function VueAgentNationalite() {
                         {STATUTS_DOSSIER.map(x => <option key={x.v} value={x.v}>{x.l}</option>)}
                     </select>
                 </div>
-                <Button onClick={fetchApps} variant="outline" className="border-white/10 text-gray-500">
+                <Button onClick={fetchApps} variant="outline" className="bg-transparent border-white/10 text-gray-400">
                     <Clock size={16} className="mr-2" /> Actualiser
                 </Button>
             </div>

@@ -293,7 +293,7 @@ export default function ContractsManager({ role }: { role: 'admin' | 'agent' }) 
             <div className="max-w-5xl mx-auto">
                 <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
                     <div>
-                        <span className="text-[10px] font-bold uppercase tracking-[0.3em]" style={{ color: '#10B981' }}><T>Gestion</T></span>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-400"><T>Gestion</T></span>
                         <h1 className="text-2xl font-black flex items-center gap-2" style={{ color: 'var(--panel-text-heading, #fff)' }}>
                             <FileSignature size={22} style={{ color: '#10B981' }} /> <T>Contrats</T>
                         </h1>

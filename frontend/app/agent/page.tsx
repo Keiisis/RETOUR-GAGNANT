@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
-import { FileText, ChatText as MessageSquare, Compass, ArrowUpRight, TrendUp as TrendingUp, Headphones, Calendar, Users, CaretRight as ChevronRight, ChartBar as BarChart3, Phone, Envelope as Mail, Pulse as Activity, Clock, Target, Sparkle as Sparkles, Globe } from '@phosphor-icons/react';
+import { FileText, ChatText as MessageSquare, Compass, ArrowUpRight, TrendUp as TrendingUp, Headphones, Calendar, Users, CaretRight as ChevronRight, ChartBar as BarChart3, Phone, Envelope as Mail, Clock, Target, Globe, QrCode, Bed } from '@phosphor-icons/react';
 import Link from 'next/link'
 import { useTranslation, T } from '@/lib/translation'
 import { AnyRecord } from '@/types'
@@ -340,12 +340,6 @@ export default function AgentDashboard() {
             <motion.div variants={staggerItem}>
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
                     <div>
-                        <div className="flex items-center gap-2 mb-1.5">
-                            <Sparkles size={14} className="text-emerald-400" />
-                            <span className="text-[9px] font-bold text-emerald-400 uppercase tracking-[0.3em]">
-                                <T>Bureau Opérationnel</T>
-                            </span>
-                        </div>
                         <h1 className="text-2xl lg:text-3xl font-black text-white tracking-tight">
                             {getGreeting()}, <span className="text-emerald-400">{agentName}</span>
                         </h1>
@@ -359,15 +353,19 @@ export default function AgentDashboard() {
                             }) : '-'}
                         </p>
                     </div>
-
-                    {/* Live status */}
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/8 border border-emerald-500/15">
-                        <Activity size={12} className="text-emerald-400 animate-nexus-pulse" />
-                        <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-                            <T>Système Actif</T>
-                        </span>
-                    </div>
                 </div>
+            </motion.div>
+
+            {/* Téléphone : le terrain d'abord (scanner, séjours du jour). */}
+            <motion.div variants={staggerItem} className="md:hidden grid grid-cols-2 gap-3">
+                <Link href="/agent/scanner" className="flex min-h-[88px] flex-col justify-between rounded-2xl bg-[#008751] p-4 text-[#fff]">
+                    <QrCode size={26} weight="bold" aria-hidden />
+                    <span className="text-[16px] font-semibold">{t('Ouvrir le scanner')}</span>
+                </Link>
+                <Link href="/agent/sejours" className="flex min-h-[88px] flex-col justify-between rounded-2xl border border-nexus-border-subtle bg-white/[0.04] p-4">
+                    <Bed size={26} className="text-emerald-400" aria-hidden />
+                    <span className="text-[16px] font-semibold text-white">{t('Séjours du jour')}</span>
+                </Link>
             </motion.div>
 
             {erreur && (
@@ -379,13 +377,13 @@ export default function AgentDashboard() {
             {/* ═══ KPI Cards ═══ */}
             <motion.div
                 variants={staggerContainer}
-                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+                className="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4"
             >
                 {kpiCards.map((kpi) => (
                     <motion.div key={kpi.label} variants={staggerItem}>
                         <Link
                             href={kpi.href}
-                            className={`block p-5 glass-nexus-card group ${kpi.borderGlow} transition-all duration-300`}
+                            className={`block h-full p-4 md:p-5 glass-nexus-card group ${kpi.borderGlow} transition-all duration-300`}
                         >
                             <div className="flex items-start justify-between mb-3">
                                 {/* Pastille sobre : la couleur vit dans l'icône et la sparkline,
@@ -403,9 +401,9 @@ export default function AgentDashboard() {
                             <div className="flex items-end justify-between">
                                 <div>
                                     <p className="text-2xl font-black text-white mb-0.5">{kpi.value}</p>
-                                    <p className="text-[10px] text-nexus-text-muted font-bold uppercase tracking-wider">{kpi.label}</p>
+                                    <p className="text-[13px] md:text-[10px] text-nexus-text-muted font-semibold md:font-bold md:uppercase md:tracking-wider">{kpi.label}</p>
                                 </div>
-                                <Sparkline data={kpi.sparkData} color={kpi.sparkColor} />
+                                <span className="hidden sm:block"><Sparkline data={kpi.sparkData} color={kpi.sparkColor} /></span>
                             </div>
                         </Link>
                     </motion.div>
@@ -441,7 +439,7 @@ export default function AgentDashboard() {
                             <FileText size={14} className="text-emerald-400" />
                             <h3 className="font-bold text-white text-[13px]"><T>Dossiers Récents</T></h3>
                         </div>
-                        <Link href="/agent/dossiers" className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-0.5 uppercase tracking-wider">
+                        <Link href="/agent/dossiers" className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-0.5 uppercase tracking-wider min-h-12 px-1">
                             <T>Tout voir</T> <ChevronRight size={12} />
                         </Link>
                     </div>
@@ -479,7 +477,7 @@ export default function AgentDashboard() {
                             <MessageSquare size={14} className="text-blue-400" />
                             <h3 className="font-bold text-white text-[13px]"><T>Messages Récents</T></h3>
                         </div>
-                        <Link href="/agent/messages" className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-0.5 uppercase tracking-wider">
+                        <Link href="/agent/messages" className="text-[10px] text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-0.5 uppercase tracking-wider min-h-12 px-1">
                             <T>Tout voir</T> <ChevronRight size={12} />
                         </Link>
                     </div>

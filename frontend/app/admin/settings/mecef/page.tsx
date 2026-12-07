@@ -36,7 +36,7 @@ function Toggle({ value, onChange, label, hint }: { value: string; onChange: (v:
                 <p className="text-sm font-bold text-white">{label}</p>
                 {hint && <p className="text-[11px] text-gray-500 mt-0.5">{hint}</p>}
             </div>
-            <button type="button" onClick={() => onChange(on ? 'false' : 'true')} aria-pressed={on}
+            <button type="button" onClick={() => onChange(on ? 'false' : 'true')} aria-pressed={on} aria-label={label}
                 className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${on ? 'bg-[#008751]' : 'bg-white/10'}`}>
                 <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${on ? 'translate-x-6' : ''}`} />
             </button>

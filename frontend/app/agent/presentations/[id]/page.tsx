@@ -354,34 +354,34 @@ export default function AgentPresentationEditor({ params }: { params: Promise<{ 
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     <div>
                                                         <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Type</label>
-                                                        <select title="Type" value={item.type} onChange={e => updateItem(item.id, 'type', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:border-[#FCD116] focus:outline-none text-sm">
+                                                        <select aria-label="Type" title="Type" value={item.type} onChange={e => updateItem(item.id, 'type', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:border-[#FCD116] focus:outline-none text-sm">
                                                             {TYPE_OPTIONS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                                                         </select>
                                                     </div>
                                                     <div>
                                                         <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Lieu</label>
-                                                        <input type="text" title="Lieu" value={item.location || ''} onChange={e => updateItem(item.id, 'location', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:border-[#FCD116] focus:outline-none text-sm" />
+                                                        <input aria-label="Lieu" type="text" title="Lieu" value={item.location || ''} onChange={e => updateItem(item.id, 'location', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white focus:border-[#FCD116] focus:outline-none text-sm" />
                                                     </div>
                                                 </div>
 
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Titre</label>
-                                                    <input type="text" title="Titre" value={item.title} onChange={e => updateItem(item.id, 'title', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white font-bold focus:border-[#FCD116] focus:outline-none" />
+                                                    <input aria-label="Titre" type="text" title="Titre" value={item.title} onChange={e => updateItem(item.id, 'title', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white font-bold focus:border-[#FCD116] focus:outline-none" />
                                                 </div>
 
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Sous-titre</label>
-                                                    <input type="text" title="Sous-titre" value={item.subtitle || ''} onChange={e => updateItem(item.id, 'subtitle', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-300 focus:border-[#FCD116] focus:outline-none text-sm" placeholder="Phrase d'accroche courte..." />
+                                                    <input aria-label="Sous-titre" type="text" title="Sous-titre" value={item.subtitle || ''} onChange={e => updateItem(item.id, 'subtitle', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-300 focus:border-[#FCD116] focus:outline-none text-sm" placeholder="Phrase d'accroche courte..." />
                                                 </div>
 
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Description</label>
-                                                    <textarea rows={3} title="Description" value={item.description || ''} onChange={e => updateItem(item.id, 'description', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-300 focus:border-[#FCD116] focus:outline-none leading-relaxed text-sm" placeholder="Décrivez ce lieu avec passion..." />
+                                                    <textarea aria-label="Description" rows={3} title="Description" value={item.description || ''} onChange={e => updateItem(item.id, 'description', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-300 focus:border-[#FCD116] focus:outline-none leading-relaxed text-sm" placeholder="Décrivez ce lieu avec passion..." />
                                                 </div>
 
                                                 <div>
                                                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1 block">Points forts (séparés par des virgules)</label>
-                                                    <input type="text" title="Highlights" value={(item.highlights || []).join(', ')} onChange={e => updateItem(item.id, 'highlights', e.target.value.split(',').map(s => s.trim()).filter(Boolean) as unknown as string)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-300 focus:border-[#FCD116] focus:outline-none text-sm" placeholder="WiFi, Piscine, Vue mer..." />
+                                                    <input aria-label="Points forts (séparés par des virgules)" type="text" title="Highlights" value={(item.highlights || []).join(', ')} onChange={e => updateItem(item.id, 'highlights', e.target.value.split(',').map(s => s.trim()).filter(Boolean) as unknown as string)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-slate-300 focus:border-[#FCD116] focus:outline-none text-sm" placeholder="WiFi, Piscine, Vue mer..." />
                                                 </div>
                                             </div>
 
@@ -423,7 +423,7 @@ export default function AgentPresentationEditor({ params }: { params: Promise<{ 
                                                         />
                                                     </div>
                                                     {/* URL fallback */}
-                                                    <input type="text" title="URL image" value={item.image_url || ''} onChange={e => updateItem(item.id, 'image_url', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-500 text-xs focus:border-[#FCD116] focus:outline-none mt-2" placeholder="Ou coller une URL..." />
+                                                    <input aria-label="Ou coller une URL..." type="text" title="URL image" value={item.image_url || ''} onChange={e => updateItem(item.id, 'image_url', e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-500 text-xs focus:border-[#FCD116] focus:outline-none mt-2" placeholder="Ou coller une URL..." />
                                                     <SlideGalleryEditor
                                                         images={item.images || []}
                                                         onChange={imgs => setItems(prev => prev.map(x => x.id === item.id ? { ...x, images: imgs } : x))}
@@ -441,7 +441,7 @@ export default function AgentPresentationEditor({ params }: { params: Promise<{ 
                                                         </div>
                                                         <div>
                                                             <label className="text-[10px] font-bold text-[#FCD116]/70 uppercase tracking-widest mb-1 block">Prix Client *</label>
-                                                            <input type="number" title="Prix Client" value={item.selling_price} onChange={e => updateItem(item.id, 'selling_price', parseFloat(e.target.value) || 0)} className="w-full bg-[#FCD116]/10 border border-[#FCD116]/30 rounded-xl px-3 py-2.5 text-[#FCD116] font-bold focus:border-[#FCD116] focus:outline-none text-sm" />
+                                                            <input aria-label="Prix Client" type="number" title="Prix Client" value={item.selling_price} onChange={e => updateItem(item.id, 'selling_price', parseFloat(e.target.value) || 0)} className="w-full bg-[#FCD116]/10 border border-[#FCD116]/30 rounded-xl px-3 py-2.5 text-[#FCD116] font-bold focus:border-[#FCD116] focus:outline-none text-sm" />
                                                         </div>
                                                     </div>
                                                 )}

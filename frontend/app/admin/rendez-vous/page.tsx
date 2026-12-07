@@ -123,16 +123,16 @@ export default function AdminRendezVousPage() {
                 {([['a_venir', 'À venir'], ['en_attente', 'En attente'], ['passes', 'Passés'], ['tous', 'Tous']] as [Filtre, string][]).map(([f, lbl]) => (
                     <button key={f} onClick={() => setFiltre(f)}
                         className={`px-3.5 py-1.5 rounded-lg text-sm font-bold border transition-colors ${filtre === f
-                            ? 'bg-blue-500 text-white border-blue-500'
+                            ? 'bg-blue-600 text-white border-blue-600'
                             : 'bg-transparent text-gray-500 border-gray-200 dark:border-white/10 hover:border-blue-500/40'}`}>
                         {lbl}
                     </button>
                 ))}
                 <div className="relative ml-auto">
                     <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input value={recherche} onChange={e => setRecherche(e.target.value)}
+                    <input aria-label="Rechercher un client…" value={recherche} onChange={e => setRecherche(e.target.value)}
                         placeholder="Rechercher un client…"
-                        className="pl-9 pr-3 py-1.5 rounded-lg text-sm bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 focus:border-blue-500/50 outline-none w-52" />
+                        className="pl-9 pr-3 py-1.5 rounded-lg text-sm bg-[var(--panel-surface)] border border-[var(--panel-border)] focus:border-blue-500/50 outline-none w-52" />
                 </div>
             </div>
 

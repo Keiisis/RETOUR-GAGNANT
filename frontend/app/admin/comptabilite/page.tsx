@@ -1449,12 +1449,8 @@ export default function AdminComptabilitePage() {
             {/* ── HEADER ── */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div>
-                    <div className="flex items-center gap-2 text-[#FCD116] mb-2">
-                        <Landmark size={16} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.4em]">ERP Admin · Comptabilité</span>
-                    </div>
-                    <h1 className="text-3xl font-black text-white font-heading tracking-tighter">
-                        COMPTABILITÉ <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FCD116] to-[#008751]">GLOBALE</span>
+                    <h1 className="text-3xl font-black text-white font-heading tracking-tight flex items-center gap-3">
+                        <Landmark size={26} className="text-[#FCD116]" /> Comptabilité
                     </h1>
                     <div className="flex items-center gap-4 mt-1.5 flex-wrap">
                         <span className="text-gray-500 text-sm">{nAgents} agents actifs · {docs.length} documents · {orders.length} commandes</span>
@@ -1563,7 +1559,7 @@ export default function AdminComptabilitePage() {
                     <div className="flex items-end gap-3">
                         <span className="text-5xl font-black font-mono" style={{ color: scoreSante.color }}>{scoreSante.score}</span>
                         <span className="text-sm text-gray-400 mb-1">/ 100</span>
-                        <span className="ml-auto text-xs font-bold px-3 py-1 rounded-full" style={{ background: `${scoreSante.color}22`, color: scoreSante.color }}>{scoreSante.label}</span>
+                        <span className="ml-auto text-xs font-bold px-3 py-1 rounded-full" style={{ background: `${scoreSante.color}22`, color: `color-mix(in srgb, ${scoreSante.color} 40%, var(--panel-text-heading))` }}>{scoreSante.label}</span>
                     </div>
                     <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
                         <div className="h-full rounded-full transition-all duration-700" style={{ width: `${scoreSante.score}%`, background: scoreSante.color }} />
@@ -1942,7 +1938,7 @@ export default function AdminComptabilitePage() {
                     <div className="flex gap-3 flex-wrap">
                         <div className="relative flex-1 min-w-[200px]">
                             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
-                            <input type="text" placeholder="Rechercher…" value={searchQ}
+                            <input aria-label="Rechercher…" type="text" placeholder="Rechercher…" value={searchQ}
                                 onChange={e => { setSearchQ(e.target.value); setJournalPage(1) }}
                                 className="w-full bg-white/5 border border-white/10 rounded-xl text-sm text-white pl-9 pr-4 py-2.5 focus:outline-none placeholder-gray-600 focus:border-[#008751]/30" />
                         </div>
@@ -2205,7 +2201,7 @@ export default function AdminComptabilitePage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Montant ({paymentDoc.currency || 'XOF'})</label>
-                                    <input required type="number" min="1" value={newPayment.montant} onChange={e => setNewPayment(p => ({ ...p, montant: e.target.value }))}
+                                    <input aria-label="0" required type="number" min="1" value={newPayment.montant} onChange={e => setNewPayment(p => ({ ...p, montant: e.target.value }))}
                                         className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm font-mono" placeholder="0" />
                                     {paymentDoc.currency && paymentDoc.currency !== 'XOF' && Number(newPayment.montant) > 0 && (
                                         <p className="text-[9px] text-gray-500 mt-1">≈ {fmt(Math.round(Number(newPayment.montant) * rateOf(paymentDoc.currency)))} enregistré en comptabilité</p>
@@ -2213,13 +2209,13 @@ export default function AdminComptabilitePage() {
                                 </div>
                                 <div>
                                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Date</label>
-                                    <input type="date" title="Date du paiement" value={newPayment.date} onChange={e => setNewPayment(p => ({ ...p, date: e.target.value }))}
+                                    <input aria-label="Date" type="date" title="Date du paiement" value={newPayment.date} onChange={e => setNewPayment(p => ({ ...p, date: e.target.value }))}
                                         className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" />
                                 </div>
                             </div>
                             <div>
                                 <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Référence <span className="normal-case text-gray-600">(optionnel)</span></label>
-                                <input type="text" value={newPayment.reference} onChange={e => setNewPayment(p => ({ ...p, reference: e.target.value }))}
+                                <input aria-label="Référence (optionnel)" type="text" value={newPayment.reference} onChange={e => setNewPayment(p => ({ ...p, reference: e.target.value }))}
                                     className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" placeholder="N° de virement, chèque..." />
                             </div>
                             <button disabled={savingPayment || !newPayment.montant} type="submit"
@@ -2244,16 +2240,16 @@ export default function AdminComptabilitePage() {
                         <form onSubmit={e => { e.preventDefault(); saveDep() }} className="p-6 space-y-4">
                             <div>
                                 <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Libellé</label>
-                                <input required value={editDep.titre} onChange={e => setEditDep(v => v ? { ...v, titre: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" />
+                                <input aria-label="Libellé" required value={editDep.titre} onChange={e => setEditDep(v => v ? { ...v, titre: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Montant (XOF)</label>
-                                    <input required type="number" value={editDep.montant} onChange={e => setEditDep(v => v ? { ...v, montant: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm font-mono" />
+                                    <input aria-label="Montant (XOF)" required type="number" value={editDep.montant} onChange={e => setEditDep(v => v ? { ...v, montant: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm font-mono" />
                                 </div>
                                 <div>
                                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Catégorie</label>
-                                    <select title="Catégorie" value={editDep.categorie} onChange={e => setEditDep(v => v ? { ...v, categorie: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm appearance-none">
+                                    <select aria-label="Catégorie" title="Catégorie" value={editDep.categorie} onChange={e => setEditDep(v => v ? { ...v, categorie: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm appearance-none">
                                         {EXPENSE_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                                     </select>
                                 </div>
@@ -2261,11 +2257,11 @@ export default function AdminComptabilitePage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Date exacte</label>
-                                    <input type="date" title="Date de la dépense" value={editDep.date} onChange={e => setEditDep(v => v ? { ...v, date: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" />
+                                    <input aria-label="Date exacte" type="date" title="Date de la dépense" value={editDep.date} onChange={e => setEditDep(v => v ? { ...v, date: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" />
                                 </div>
                                 <div>
                                     <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">IFU <span className="normal-case text-gray-600">(optionnel)</span></label>
-                                    <input value={editDep.ifu} onChange={e => setEditDep(v => v ? { ...v, ifu: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm font-mono" placeholder="N° IFU" />
+                                    <input aria-label="IFU (optionnel)" value={editDep.ifu} onChange={e => setEditDep(v => v ? { ...v, ifu: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm font-mono" placeholder="N° IFU" />
                                 </div>
                             </div>
                             <button disabled={savingDep} type="submit" className="w-full py-4 bg-emerald-500 text-white font-black rounded-xl hover:bg-emerald-600 transition-all disabled:opacity-50 flex items-center justify-center gap-2 mt-2">

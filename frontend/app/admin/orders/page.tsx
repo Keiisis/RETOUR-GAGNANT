@@ -379,7 +379,7 @@ export default function AdminOrdersPage() {
                                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
                                         <T>Code de suivi</T>
                                     </label>
-                                    <input
+                                    <input aria-label="Code de suivi"
                                         type="text"
                                         value={trackingForm.tracking_code}
                                         onChange={(e) => setTrackingForm(f => ({ ...f, tracking_code: e.target.value }))}
@@ -393,7 +393,7 @@ export default function AdminOrdersPage() {
                                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
                                         <T>Transporteur</T>
                                     </label>
-                                    <input
+                                    <input aria-label="Transporteur"
                                         type="text"
                                         value={trackingForm.tracking_carrier}
                                         onChange={(e) => setTrackingForm(f => ({ ...f, tracking_carrier: e.target.value }))}
@@ -407,7 +407,7 @@ export default function AdminOrdersPage() {
                                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
                                         <T>Lien de suivi (optionnel)</T>
                                     </label>
-                                    <input
+                                    <input aria-label="Lien de suivi (optionnel)"
                                         type="url"
                                         value={trackingForm.tracking_url}
                                         onChange={(e) => setTrackingForm(f => ({ ...f, tracking_url: e.target.value }))}
@@ -421,7 +421,7 @@ export default function AdminOrdersPage() {
                                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
                                         <T>Note evenement (optionnel)</T>
                                     </label>
-                                    <textarea
+                                    <textarea aria-label="Note evenement (optionnel)"
                                         value={trackingForm.event_description}
                                         onChange={(e) => setTrackingForm(f => ({ ...f, event_description: e.target.value }))}
                                         placeholder="Ex: Colis remis au transporteur ce matin"

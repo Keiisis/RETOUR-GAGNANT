@@ -138,7 +138,7 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                         {/* Name */}
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nom *</label>
-                            <input value={form.name} onChange={e => set('name', e.target.value)}
+                            <input aria-label="Nom" value={form.name} onChange={e => set('name', e.target.value)}
                                 placeholder="Jean-Baptiste K." maxLength={80}
                                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
                             />
@@ -150,7 +150,7 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
                                     <MapPin size={10} /> Localisation
                                 </label>
-                                <input value={form.location} onChange={e => set('location', e.target.value)}
+                                <input aria-label="Localisation" value={form.location} onChange={e => set('location', e.target.value)}
                                     placeholder="Paris, France" maxLength={80}
                                     className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
                                 />
@@ -159,7 +159,7 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                                     Rôle (Profession)
                                 </label>
-                                <input value={form.role} onChange={e => set('role', e.target.value)}
+                                <input aria-label="Rôle (Profession)" value={form.role} onChange={e => set('role', e.target.value)}
                                     placeholder="Entrepreneur" maxLength={80}
                                     className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
                                 />
@@ -169,7 +169,7 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                         {/* Text */}
                         <div className="space-y-1.5">
                             <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Témoignage *</label>
-                            <textarea value={form.text} onChange={e => set('text', e.target.value)}
+                            <textarea aria-label="Témoignage" value={form.text} onChange={e => set('text', e.target.value)}
                                 rows={4} maxLength={1000}
                                 placeholder="Décrivez votre expérience avec Retour Gagnant..."
                                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all resize-none"
@@ -183,7 +183,7 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
                                     <Briefcase size={10} /> Service
                                 </label>
-                                <input value={form.service} onChange={e => set('service', e.target.value)}
+                                <input aria-label="Service" value={form.service} onChange={e => set('service', e.target.value)}
                                     placeholder="Nationalité Béninoise" maxLength={80}
                                     className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
                                 />
@@ -200,7 +200,7 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                                 <Link2 size={10} /> URL Photo (optionnel)
                             </label>
                             <div className="flex gap-2 items-center">
-                                <input value={form.photo} onChange={e => set('photo', e.target.value)}
+                                <input aria-label="https://..." value={form.photo} onChange={e => set('photo', e.target.value)}
                                     placeholder="https://..." type="url"
                                     className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
                                 />
@@ -453,7 +453,7 @@ export default function AdminTestimonialsPage() {
                     {/* Search */}
                     <div className="relative flex-1 sm:w-72">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" size={16} />
-                        <input
+                        <input aria-label="Rechercher..."
                             type="search"
                             placeholder="Rechercher..."
                             value={searchTerm}

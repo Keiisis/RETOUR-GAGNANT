@@ -404,7 +404,7 @@ export default function AdminGrilleTarifaire() {
                                     )}
                                 >
                                     <span className="truncate pr-2">{g.title}</span>
-                                    <span className="text-[9px] bg-white/5 text-gray-500 px-2 py-0.5 rounded-full shrink-0">
+                                    <span className="text-[10px] border border-white/10 px-2 py-0.5 rounded-full shrink-0">
                                         {g.rows.length} {t('lignes')}
                                     </span>
                                 </button>
@@ -477,7 +477,7 @@ export default function AdminGrilleTarifaire() {
                                                             type="text"
                                                             value={row.no}
                                                             onChange={e => handleRowChange(idx, 'no', e.target.value)}
-                                                            className="w-10 bg-transparent border-0 text-center text-xs font-bold text-gray-400 focus:outline-none focus:ring-0 focus:text-white"
+                                                            className="w-11 bg-transparent border-0 text-center text-xs font-bold text-gray-400 focus:outline-none focus:ring-0 focus:text-white"
                                                             title={t("N°")}
                                                         />
                                                     </td>

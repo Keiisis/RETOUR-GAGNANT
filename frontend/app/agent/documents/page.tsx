@@ -212,7 +212,7 @@ export default function AgentDocumentsPage() {
             <div className="flex items-center gap-3">
                 <div className="relative flex-1">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un fichier, un client..." title="Rechercher" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                    <input aria-label="Rechercher un fichier, un client..." type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un fichier, un client..." title="Rechercher" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
                 </div>
                 {filterCategory && (
                     <button onClick={() => setFilterCategory(null)} className="flex items-center gap-1 text-xs text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded-xl font-bold hover:bg-emerald-500/20">
@@ -290,19 +290,19 @@ export default function AgentDocumentsPage() {
                                 {/* Category */}
                                 <div>
                                     <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">Catégorie</label>
-                                    <select value={uploadCategory} onChange={e => setUploadCategory(e.target.value)} title="Catégorie" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                                    <select aria-label="Catégorie" value={uploadCategory} onChange={e => setUploadCategory(e.target.value)} title="Catégorie" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50">
                                         {categories.map(c => <option key={c.id} value={c.id}>{t(c.label)}</option>)}
                                     </select>
                                 </div>
 
                                 {/* Subcategory */}
-                                <input type="text" value={uploadSubcategory} onChange={e => setUploadSubcategory(e.target.value)} placeholder="Sous-catégorie (optionnel)" title="Sous-catégorie" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Sous-catégorie (optionnel)" type="text" value={uploadSubcategory} onChange={e => setUploadSubcategory(e.target.value)} placeholder="Sous-catégorie (optionnel)" title="Sous-catégorie" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
 
                                 {/* Client Name */}
-                                <input type="text" value={uploadClientName} onChange={e => setUploadClientName(e.target.value)} placeholder="Nom du client associé (optionnel)" title="Client" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Nom du client associé (optionnel)" type="text" value={uploadClientName} onChange={e => setUploadClientName(e.target.value)} placeholder="Nom du client associé (optionnel)" title="Client" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
 
                                 {/* Notes */}
-                                <textarea value={uploadNotes} onChange={e => setUploadNotes(e.target.value)} placeholder="Notes / Description du document" title="Notes" rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 resize-none" />
+                                <textarea aria-label="Notes / Description du document" value={uploadNotes} onChange={e => setUploadNotes(e.target.value)} placeholder="Notes / Description du document" title="Notes" rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 resize-none" />
 
                                 <div className="flex gap-3 pt-2">
                                     <button onClick={() => setShowUpload(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 text-sm font-bold">Annuler</button>

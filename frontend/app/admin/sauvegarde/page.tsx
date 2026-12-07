@@ -198,7 +198,7 @@ export default function SauvegardePage() {
             {/* ═══ Recherche ═══ */}
             <div className="relative max-w-md">
                 <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-muted)]" />
-                <input
+                <input aria-label="Rechercher un client (nom, e-mail, service…)"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     placeholder="Rechercher un client (nom, e-mail, service…)"

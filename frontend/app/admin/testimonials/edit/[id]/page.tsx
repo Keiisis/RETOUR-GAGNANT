@@ -135,7 +135,7 @@ export default function TestimonialsEdit() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Identité de l&apos;auteur</T></label>
-                                    <input
+                                    <input aria-label="Identité de l&apos;auteur"
                                         name="name"
                                         value={formData.name || ''}
                                         onChange={handleChange}
@@ -145,7 +145,7 @@ export default function TestimonialsEdit() {
                                 </div>
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Localisation / Diaspora</T></label>
-                                    <input
+                                    <input aria-label="Localisation / Diaspora"
                                         name="location"
                                         value={formData.location || ''}
                                         onChange={handleChange}
@@ -159,7 +159,7 @@ export default function TestimonialsEdit() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Service Concerné</T></label>
-                                    <input
+                                    <input aria-label="Service Concerné"
                                         name="service"
                                         value={formData.service || ''}
                                         onChange={handleChange}
@@ -215,7 +215,7 @@ export default function TestimonialsEdit() {
                             {/* Photo URL */}
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>URL de la photo de profil</T></label>
-                                <input
+                                <input aria-label="URL de la photo de profil"
                                     name="photo"
                                     value={formData.photo || ''}
                                     onChange={handleChange}

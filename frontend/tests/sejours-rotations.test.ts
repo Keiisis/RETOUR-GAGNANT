@@ -4,7 +4,16 @@
 //  Logique pure : aucun accès base, réseau ni e-mail. Montants, heures et
 //  capacités : valeurs de test arbitraires, pas des tarifs.
 // ══════════════════════════════════════════════════════════════
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+
+// lib/sejours-paiement charge lib/supabase-serveur, qui crée son client à
+// l'import : sans adresse, le fichier échouait seul et ne passait que si un
+// autre fichier de test l'avait fixée avant lui (ordre des fichiers, 04/12).
+// Valeurs factices : aucun appel n'est fait.
+vi.hoisted(() => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL ??= 'https://exemple.supabase.co'
+    process.env.SUPABASE_SERVICE_ROLE_KEY ??= 'cle-service-test'
+})
 import {
     calculerDevis, capaciteDepartJour, disponibilites, joursCircuit, listePassagers, monteLe, nettoyerChamps,
     passagersNavette, periodeLocation, planDuplication, prixLogement, prochainDepart, tableauDeBord, verifierCapacites,

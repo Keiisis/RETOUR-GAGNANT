@@ -535,7 +535,7 @@ export default function AgentDossiersPage() {
                     </button>
                     <div className="relative">
                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                        <input
+                        <input aria-label="Rechercher..."
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
@@ -840,7 +840,7 @@ export default function AgentDossiersPage() {
                                     )}
                                 </div>
                                 <div className="flex gap-2">
-                                    <input
+                                    <input aria-label="Réclamer un document au client (Ex: Scan Passeport)"
                                         type="text"
                                         value={docRequest}
                                         onChange={(e) => setDocRequest(e.target.value)}
@@ -911,7 +911,7 @@ export default function AgentDossiersPage() {
                                         </div>
                                         {/* Zone saisie */}
                                         <div className="p-3 border-t border-blue-500/10 flex gap-2 bg-[#060c12]">
-                                            <textarea
+                                            <textarea aria-label="Répondre au client · Entrée pour envoyer"
                                                 value={chatInput}
                                                 onChange={e => setChatInput(e.target.value)}
                                                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatReply() } }}
@@ -937,7 +937,7 @@ export default function AgentDossiersPage() {
                                     <div className="p-4 space-y-2">
                                         <p className="text-xs text-gray-500">Pas de fil de messagerie : envoyez un email :</p>
                                         <div className="flex gap-2">
-                                            <textarea
+                                            <textarea aria-label="Message à envoyer par email..."
                                                 value={chatInput}
                                                 onChange={e => setChatInput(e.target.value)}
                                                 placeholder="Message à envoyer par email..."
@@ -958,7 +958,7 @@ export default function AgentDossiersPage() {
                                 <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-2">
                                     <StickyNote size={12} /> Notes Internes
                                 </p>
-                                <textarea
+                                <textarea aria-label="Ajouter une note interne sur ce dossier..."
                                     value={noteText}
                                     onChange={(e) => setNoteText(e.target.value)}
                                     placeholder="Ajouter une note interne sur ce dossier..."

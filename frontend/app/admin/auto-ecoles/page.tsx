@@ -202,7 +202,7 @@ export default function AutoEcolesAdmin() {
                             style={{ background: 'var(--panel-surface, #fff)' }}>
                             <div className="flex items-center justify-between mb-5">
                                 <h2 className="text-lg font-black" style={{ color: 'var(--panel-text, #1a2332)' }}>{editing === 'new' ? 'Nouvelle auto-école' : "Éditer l'auto-école"}</h2>
-                                <button onClick={close} className="p-2 rounded-lg hover:bg-gray-100"><X size={18} style={{ color: 'var(--panel-text-muted, #6B7280)' }} /></button>
+                                <button aria-label="Fermer" onClick={close} className="p-2 rounded-lg hover:bg-gray-100"><X size={18} style={{ color: 'var(--panel-text-muted, #6B7280)' }} /></button>
                             </div>
 
                             {/* Photo */}
@@ -226,30 +226,30 @@ export default function AutoEcolesAdmin() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                                 <div>
-                                    <label className={LABEL} style={labelStyle}>Nom de l'auto-école *</label>
-                                    <input value={draft.nom} onChange={e => setDraft(d => ({ ...d, nom: e.target.value }))} placeholder="Ex : Auto-École Étoile" className={IN} style={inStyle} />
+                                    <label className={LABEL} style={labelStyle}>Nom de l’auto-école *</label>
+                                    <input aria-label="Nom de l'auto-école" value={draft.nom} onChange={e => setDraft(d => ({ ...d, nom: e.target.value }))} placeholder="Ex : Auto-École Étoile" className={IN} style={inStyle} />
                                 </div>
                                 <div>
                                     <label className={LABEL} style={labelStyle}><MapPin size={11} /> Ville</label>
-                                    <input value={draft.ville || ''} onChange={e => setDraft(d => ({ ...d, ville: e.target.value }))} placeholder="Ex : Cotonou" className={IN} style={inStyle} />
+                                    <input aria-label="Ville" value={draft.ville || ''} onChange={e => setDraft(d => ({ ...d, ville: e.target.value }))} placeholder="Ex : Cotonou" className={IN} style={inStyle} />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                                 <div>
                                     <label className={LABEL} style={labelStyle}><CurrencyEur size={11} /> Prix (EUR) *</label>
-                                    <input type="number" min="0" step="1" value={draft.price_eur ?? ''} onChange={e => setDraft(d => ({ ...d, price_eur: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Ex : 250" className={IN} style={inStyle} />
+                                    <input aria-label="Prix (EUR)" type="number" min="0" step="1" value={draft.price_eur ?? ''} onChange={e => setDraft(d => ({ ...d, price_eur: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Ex : 250" className={IN} style={inStyle} />
                                     <p className="text-[10px] mt-1" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Encaissé en FCFA au taux BCEAO.</p>
                                 </div>
                                 <div>
                                     <label className={LABEL} style={labelStyle}><Clock size={11} /> Durée</label>
-                                    <input value={draft.duration || ''} onChange={e => setDraft(d => ({ ...d, duration: e.target.value }))} placeholder="Ex : 3 semaines, 1 mois…" className={IN} style={inStyle} />
+                                    <input aria-label="Durée" value={draft.duration || ''} onChange={e => setDraft(d => ({ ...d, duration: e.target.value }))} placeholder="Ex : 3 semaines, 1 mois…" className={IN} style={inStyle} />
                                 </div>
                             </div>
 
                             <div className="mb-3">
                                 <label className={LABEL} style={labelStyle}>Description</label>
-                                <textarea value={draft.description || ''} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} rows={3} placeholder="Présentation courte de l'auto-école, ses points forts…" className={IN} style={inStyle} />
+                                <textarea aria-label="Description" value={draft.description || ''} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} rows={3} placeholder="Présentation courte de l'auto-école, ses points forts…" className={IN} style={inStyle} />
                             </div>
 
                             {/* Prestations incluses */}
@@ -259,11 +259,11 @@ export default function AutoEcolesAdmin() {
                                     <button type="button" onClick={() => setDraft(d => ({ ...d, features: [...d.features, ''] }))} className="text-[10px] font-bold px-2.5 py-1 rounded-lg border transition-all hover:border-[#008751]" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: ACCENT }}>+ Ajouter</button>
                                 </div>
                                 <div className="space-y-2">
-                                    {draft.features.length === 0 && <p className="text-[11px] italic px-1" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Ex : « Cours de code », « 20 h de conduite », « Présentation à l'examen »…</p>}
+                                    {draft.features.length === 0 && <p className="text-[11px] italic px-1" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Ex : « Cours de code », « 20 h de conduite », « Présentation à l’examen »…</p>}
                                     {draft.features.map((f, i) => (
                                         <div key={i} className="flex items-center gap-2">
-                                            <input value={f} onChange={e => setDraft(d => { const nf = [...d.features]; nf[i] = e.target.value; return { ...d, features: nf } })} placeholder="Prestation incluse" className={IN} style={inStyle} />
-                                            <button type="button" onClick={() => setDraft(d => ({ ...d, features: d.features.filter((_, k) => k !== i) }))} className="p-2 rounded-lg text-gray-400 hover:text-red-500 shrink-0"><Trash2 size={13} /></button>
+                                            <input aria-label="Prestation incluse" value={f} onChange={e => setDraft(d => { const nf = [...d.features]; nf[i] = e.target.value; return { ...d, features: nf } })} placeholder="Prestation incluse" className={IN} style={inStyle} />
+                                            <button aria-label="Supprimer" type="button" onClick={() => setDraft(d => ({ ...d, features: d.features.filter((_, k) => k !== i) }))} className="p-2 rounded-lg text-gray-400 hover:text-red-500 shrink-0"><Trash2 size={13} /></button>
                                         </div>
                                     ))}
                                 </div>
@@ -272,18 +272,18 @@ export default function AutoEcolesAdmin() {
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                                 <div>
                                     <label className={LABEL} style={labelStyle}><Phone size={11} /> Téléphone (interne)</label>
-                                    <input value={draft.telephone || ''} onChange={e => setDraft(d => ({ ...d, telephone: e.target.value }))} placeholder="Non affiché aux clients" className={IN} style={inStyle} />
+                                    <input aria-label="Téléphone (interne)" value={draft.telephone || ''} onChange={e => setDraft(d => ({ ...d, telephone: e.target.value }))} placeholder="Non affiché aux clients" className={IN} style={inStyle} />
                                 </div>
                                 <div>
                                     <label className={LABEL} style={labelStyle}><Mail size={11} /> Email (interne)</label>
-                                    <input value={draft.email || ''} onChange={e => setDraft(d => ({ ...d, email: e.target.value }))} placeholder="Non affiché aux clients" className={IN} style={inStyle} />
+                                    <input aria-label="Email (interne)" value={draft.email || ''} onChange={e => setDraft(d => ({ ...d, email: e.target.value }))} placeholder="Non affiché aux clients" className={IN} style={inStyle} />
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
                                 <div>
-                                    <label className={LABEL} style={labelStyle}>Ordre d'affichage</label>
-                                    <input type="number" value={draft.order_index} onChange={e => setDraft(d => ({ ...d, order_index: Number(e.target.value) || 0 }))} className={IN} style={inStyle} />
+                                    <label className={LABEL} style={labelStyle}>Ordre d’affichage</label>
+                                    <input aria-label="Ordre d'affichage" type="number" value={draft.order_index} onChange={e => setDraft(d => ({ ...d, order_index: Number(e.target.value) || 0 }))} className={IN} style={inStyle} />
                                 </div>
                                 <label className="flex items-end gap-2 pb-2.5 cursor-pointer select-none">
                                     <input type="checkbox" checked={draft.is_active} onChange={e => setDraft(d => ({ ...d, is_active: e.target.checked }))} className="w-5 h-5 accent-[#008751]" />

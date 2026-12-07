@@ -85,6 +85,14 @@ export async function chargerOffreVente(slug: string): Promise<OffreVente | null
     }
 }
 
+/** Noms des membres de l'équipe (user_profiles), pour « déjà scanné par X ». Échec de lecture : aucun nom. */
+export async function nomsEquipe(ids: string[]): Promise<Map<string, string>> {
+    const uniques = [...new Set(ids.filter(Boolean))]
+    if (!uniques.length) return new Map()
+    const { data } = await db.from('user_profiles').select('id, full_name').in('id', uniques)
+    return new Map(((data ?? []) as { id: string; full_name: string | null }[]).map(p => [String(p.id), p.full_name || '']))
+}
+
 /** Offre complète (coûts compris) et toutes les réservations d'un événement. */
 export async function chargerOffreInterne(
     evenementId: string,

@@ -95,7 +95,7 @@ export default function TestimonialsCreate() {
                     className="w-full md:w-auto bg-white text-black h-16 px-10 rounded-[1.5rem] font-black tracking-widest gap-3 shadow-2xl hover:bg-[#FCD116] transition-all"
                 >
                     {formLoading ? <Loader2 size={24} className="animate-spin" /> : <Plus size={20} />}
-                    PUBLIER L'AVIS
+                    PUBLIER L’AVIS
                 </Button>
             </div>
 
@@ -107,8 +107,8 @@ export default function TestimonialsCreate() {
                         <form className="space-y-10">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Identité de l'auteur</T></label>
-                                    <input
+                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Identité de l’auteur</T></label>
+                                    <input aria-label="Identité de l'auteur"
                                         name="name"
                                         value={formData.name || ''}
                                         onChange={handleChange}
@@ -118,7 +118,7 @@ export default function TestimonialsCreate() {
                                 </div>
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Localisation / Diaspora</T></label>
-                                    <input
+                                    <input aria-label="Localisation / Diaspora"
                                         name="location"
                                         value={formData.location || ''}
                                         onChange={handleChange}
@@ -131,7 +131,7 @@ export default function TestimonialsCreate() {
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Service Concerné</T></label>
-                                    <input
+                                    <input aria-label="Service Concerné"
                                         name="service"
                                         value={formData.service || ''}
                                         onChange={handleChange}
@@ -185,7 +185,7 @@ export default function TestimonialsCreate() {
 
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>URL de la photo (Optionnel)</T></label>
-                                <input
+                                <input aria-label="URL de la photo (Optionnel)"
                                     name="photo"
                                     value={formData.photo || ''}
                                     onChange={handleChange}
@@ -198,7 +198,7 @@ export default function TestimonialsCreate() {
                 </div>
 
                 <div className="lg:col-span-5 space-y-8">
-                    <span className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Aperçu de l'Impact</T></span>
+                    <span className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Aperçu de l’Impact</T></span>
                     <Card className="bg-[#0a0f18] border-white/5 rounded-[2.5rem] p-10 shadow-3xl relative overflow-hidden group border-2 border-white/5">
                         <div className="absolute top-0 right-0 w-32 h-32 bg-[#3b82f6]/10 rounded-full blur-[60px] pointer-events-none" />
 
@@ -219,7 +219,7 @@ export default function TestimonialsCreate() {
                             <div className="relative">
                                 <Quote size={40} className="absolute -top-4 -left-4 text-white/5" />
                                 <p className="text-gray-400 text-sm leading-relaxed font-medium italic relative">
-                                    "{formData.text || 'Entrez un témoignage...'}"
+                                    « {formData.text || 'Entrez un témoignage...'} »
                                 </p>
                             </div>
                             <div className="pt-6 border-t border-white/5 flex justify-between items-center">

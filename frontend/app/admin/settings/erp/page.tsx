@@ -171,7 +171,7 @@ export default function ERPSettingsPage() {
                     
                     <div>
                         <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">En-tête de l&apos;Email</label>
-                        <textarea 
+                        <textarea aria-label="En-tête de l&apos;Email" 
                             title="En-tête de l'email"
                             value={emailHeader} 
                             onChange={(e) => setEmailHeader(e.target.value)}
@@ -182,7 +182,7 @@ export default function ERPSettingsPage() {
                     </div>
                     <div>
                         <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Pied de page de l&apos;Email</label>
-                        <textarea 
+                        <textarea aria-label="Pied de page de l&apos;Email" 
                             title="Pied de page de l'email"
                             value={emailFooter} 
                             onChange={(e) => setEmailFooter(e.target.value)}
@@ -201,7 +201,7 @@ export default function ERPSettingsPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">En-tête (Header PDF)</label>
-                            <textarea 
+                            <textarea aria-label="En-tête (Header PDF)" 
                                 title="En-tête de facture"
                                 value={devisHeader} 
                                 onChange={(e) => setDevisHeader(e.target.value)}
@@ -212,7 +212,7 @@ export default function ERPSettingsPage() {
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Pied de page (Footer PDF)</label>
-                            <textarea 
+                            <textarea aria-label="Pied de page (Footer PDF)" 
                                 title="Pied de page de facture"
                                 value={devisFooter} 
                                 onChange={(e) => setDevisFooter(e.target.value)}
@@ -224,7 +224,7 @@ export default function ERPSettingsPage() {
 
                         <div>
                             <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Nom de Signature (Présidence)</label>
-                            <input 
+                            <input aria-label="Nom de Signature (Présidence)" 
                                 title="Nom de signature"
                                 type="text" 
                                 value={devisPresidentName} 
@@ -234,7 +234,7 @@ export default function ERPSettingsPage() {
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Titre de Signature</label>
-                            <input 
+                            <input aria-label="Titre de Signature" 
                                 title="Titre de signature"
                                 type="text" 
                                 value={devisPresidentTitle} 

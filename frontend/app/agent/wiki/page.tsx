@@ -175,7 +175,7 @@ export default function AgentWikiPage() {
             <div className="flex gap-2">
                 <div className="relative flex-1">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                    <input
+                    <input aria-label="Rechercher un article, un sujet..."
                         type="text"
                         value={search}
                         onChange={e => { setSearch(e.target.value); setAiResponse(null) }}
@@ -188,10 +188,11 @@ export default function AgentWikiPage() {
                 <button
                     onClick={askAI}
                     disabled={!search.trim() || aiLoading}
+                    aria-label="Demander à l’IA"
                     className="flex shrink-0 items-center justify-center gap-2 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-400 border border-emerald-500/30 px-6 py-3 rounded-xl text-sm font-bold hover:from-emerald-500/30 hover:to-teal-500/30 disabled:opacity-50 transition-all font-mono tracking-widest uppercase"
                 >
                     {aiLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-                    <span className="hidden sm:inline">Demander à l'IA</span>
+                    <span className="hidden sm:inline">Demander à l’IA</span>
                 </button>
             </div>
 
@@ -205,7 +206,7 @@ export default function AgentWikiPage() {
                         className="overflow-hidden"
                     >
                         <div className="bg-gradient-to-br from-emerald-500/10 to-transparent border border-emerald-500/20 rounded-2xl p-5 relative">
-                            <button onClick={() => setAiResponse(null)} className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"><X size={14} /></button>
+                            <button aria-label="Fermer" onClick={() => setAiResponse(null)} className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"><X size={14} /></button>
                             <div className="flex items-center gap-2 mb-3">
                                 <Sparkles size={16} className="text-emerald-400" />
                                 <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Assistant IA Retour Gagnant</span>
@@ -307,21 +308,21 @@ export default function AgentWikiPage() {
                             <div className="space-y-4">
                                 <div>
                                     <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">Catégorie</label>
-                                    <select value={formCategory} onChange={e => setFormCategory(e.target.value)} title="Catégorie" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                                    <select aria-label="Catégorie" value={formCategory} onChange={e => setFormCategory(e.target.value)} title="Catégorie" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50">
                                         {availableCategories.map(c => (<option key={c} value={c}>{c}</option>))}
                                     </select>
                                 </div>
                                 <div>
                                     <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">Titre</label>
-                                    <input type="text" value={formTitle} onChange={e => setFormTitle(e.target.value)} placeholder="Titre de l'article" title="Titre" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                    <input aria-label="Titre" type="text" value={formTitle} onChange={e => setFormTitle(e.target.value)} placeholder="Titre de l'article" title="Titre" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
                                 </div>
                                 <div>
                                     <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">Contenu</label>
-                                    <textarea value={formContent} onChange={e => setFormContent(e.target.value)} placeholder="Contenu de l'article..." title="Contenu" rows={10} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 resize-none" />
+                                    <textarea aria-label="Contenu" value={formContent} onChange={e => setFormContent(e.target.value)} placeholder="Contenu de l'article..." title="Contenu" rows={10} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 resize-none" />
                                 </div>
                                 <div>
                                     <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">Tags (séparés par des virgules)</label>
-                                    <input type="text" value={formTags} onChange={e => setFormTags(e.target.value)} placeholder="nationalité, documents, procédure" title="Tags" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                    <input aria-label="Tags (séparés par des virgules)" type="text" value={formTags} onChange={e => setFormTags(e.target.value)} placeholder="nationalité, documents, procédure" title="Tags" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
                                 </div>
                                 <div className="flex gap-3 pt-2">
                                     <button onClick={() => setShowForm(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 text-sm font-bold hover:bg-white/5 transition-all">Annuler</button>

@@ -103,7 +103,7 @@ export default function DisponibilitesPage() {
 
                 <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
                     <div>
-                        <span className="text-[10px] font-black uppercase tracking-[0.3em]" style={{ color: ACCENT }}>Rendez-vous</span>
+                        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#008751]">Rendez-vous</span>
                         <h1 className="text-2xl font-black flex items-center gap-2.5 mt-1" style={{ color: 'var(--panel-text-heading, #fff)' }}>
                             <CalendarDays size={22} style={{ color: ACCENT }} /> Disponibilités
                         </h1>
@@ -232,7 +232,7 @@ export default function DisponibilitesPage() {
                                     onChange={e => setNewExc({ ...newExc, start_time: e.target.value })} />
                                 <input type="time" title="Fin (optionnel)" className={field} style={fieldStyle} value={newExc.end_time}
                                     onChange={e => setNewExc({ ...newExc, end_time: e.target.value })} />
-                                <input type="text" title="Motif" placeholder="Motif" className={field} style={fieldStyle} value={newExc.reason}
+                                <input aria-label="Motif" type="text" title="Motif" placeholder="Motif" className={field} style={fieldStyle} value={newExc.reason}
                                     onChange={e => setNewExc({ ...newExc, reason: e.target.value })} />
                                 <button type="button" disabled={saving || !newExc.date}
                                     onClick={() => post({

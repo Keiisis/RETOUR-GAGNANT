@@ -153,7 +153,7 @@ export default function PatrimonioEdit() {
                                 <label className="text-xs font-black text-[#FCD116] uppercase tracking-[0.3em] ml-1 flex items-center gap-2">
                                     <Sparkles size={14} /> Désignation Officielle
                                 </label>
-                                <input
+                                <input aria-label="Désignation Officielle"
                                     name="title"
                                     value={formData.title || ''}
                                     onChange={handleChange}
@@ -167,7 +167,7 @@ export default function PatrimonioEdit() {
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
                                         <MapPin size={14} className="text-[#008751]" /> Emplacement Stratégique
                                     </label>
-                                    <input
+                                    <input aria-label="Emplacement Stratégique"
                                         name="location"
                                         value={formData.location || ''}
                                         onChange={handleChange}
@@ -179,7 +179,7 @@ export default function PatrimonioEdit() {
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
                                         <ImageIcon size={14} className="text-[#3b82f6]" /> Image de Couverture (URL)
                                     </label>
-                                    <input
+                                    <input aria-label="Image de Couverture (URL)"
                                         name="imagename"
                                         value={formData.imagename || ''}
                                         onChange={handleChange}
@@ -193,7 +193,7 @@ export default function PatrimonioEdit() {
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1">
                                     Récit Historique & Description Immersive
                                 </label>
-                                <textarea
+                                <textarea aria-label="Récit Historique & Description Immersive"
                                     name="description"
                                     value={formData.description || ''}
                                     onChange={handleChange}

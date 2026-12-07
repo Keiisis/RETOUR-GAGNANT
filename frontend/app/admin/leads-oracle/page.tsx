@@ -233,8 +233,8 @@ export default function AdminLeadsOraclePage() {
                                 <stat.icon size={16} style={{ color: stat.color }} />
                             </div>
                             <div>
-                                <p className="text-lg font-black font-mono" style={{ color: stat.color }}>{stat.value}</p>
-                                <p className="text-[9px] uppercase tracking-widest text-gray-500 font-bold leading-tight">{stat.label}</p>
+                                <p className="text-lg font-black font-mono text-white">{stat.value}</p>
+                                <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold leading-tight">{stat.label}</p>
                             </div>
                         </div>
                     ))}

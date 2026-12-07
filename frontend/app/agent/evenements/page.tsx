@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Calendar, Plus, PencilSimple as Edit, Eye, Users, CheckCircle as CheckCircle2, XCircle, Clock, Crown, Ticket, MagnifyingGlass as Search, CaretDown as ChevronDown, ArrowSquareOut as ExternalLink, FloppyDisk as Save, ArrowLeft, TextT as Type, TextAlignLeft as AlignLeft, MapPin, CurrencyDollar as DollarSign, Tag, CircleNotch as Loader2, QrCode, ShieldCheck, Warning as AlertTriangle, X, Camera } from '@phosphor-icons/react';
+import { Calendar, Plus, PencilSimple as Edit, Users, CheckCircle as CheckCircle2, XCircle, Clock, Crown, Ticket, MagnifyingGlass as Search, CaretDown as ChevronDown, ArrowSquareOut as ExternalLink, FloppyDisk as Save, TextT as Type, TextAlignLeft as AlignLeft, MapPin, CurrencyDollar as DollarSign, Tag, CircleNotch as Loader2, QrCode, ShieldCheck, Warning as AlertTriangle, X, Camera } from '@phosphor-icons/react';
 import Link from 'next/link'
 import EventImageUpload from '@/components/events/EventImageUpload'
 import TicketScanner from '@/components/agent/TicketScanner'
@@ -136,12 +136,13 @@ function EventForm({
     }
 
     const Field = ({ label, icon: Icon, children }: { label: string; icon: typeof Calendar; children: React.ReactNode }) => (
-        <div>
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+        // Le libellé englobe le champ : association lue par les lecteurs d'écran.
+        <label className="block">
+            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                 <Icon size={11} />{label}
-            </label>
+            </span>
             {children}
-        </div>
+        </label>
     )
 
     return (
@@ -155,30 +156,30 @@ function EventForm({
                     <Calendar size={16} className="text-[#008751]" />
                     {isEdit ? 'Modifier l\'événement' : 'Créer un événement'}
                 </h2>
-                <button onClick={onCancel} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
+                <button aria-label="Fermer" onClick={onCancel} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
                     <X size={16} />
                 </button>
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-5">
                 <Field label="Titre *" icon={Type}>
-                    <input type="text" value={form.title} onChange={e => set('title', e.target.value)}
+                    <input aria-label="Ex: Gala de la Diaspora 2026" type="text" value={form.title} onChange={e => set('title', e.target.value)}
                         className={inputClass} placeholder="Ex: Gala de la Diaspora 2026" />
                 </Field>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Description courte" icon={AlignLeft}>
-                        <input type="text" value={form.short_description} onChange={e => set('short_description', e.target.value)}
+                        <input aria-label="Résumé en une ligne" type="text" value={form.short_description} onChange={e => set('short_description', e.target.value)}
                             className={inputClass} placeholder="Résumé en une ligne" />
                     </Field>
                     <Field label="Lieu" icon={MapPin}>
-                        <input type="text" value={form.location} onChange={e => set('location', e.target.value)}
+                        <input aria-label="Ex: Cotonou, Bénin" type="text" value={form.location} onChange={e => set('location', e.target.value)}
                             className={inputClass} placeholder="Ex: Cotonou, Bénin" />
                     </Field>
                 </div>
 
                 <Field label="Description complète" icon={AlignLeft}>
-                    <textarea value={form.description} onChange={e => set('description', e.target.value)}
+                    <textarea aria-label="Description détaillée de l'événement..." value={form.description} onChange={e => set('description', e.target.value)}
                         rows={4} className={inputClass} placeholder="Description détaillée de l'événement..." />
                 </Field>
 
@@ -311,11 +312,9 @@ function RegistrationsPanel({ eventId, eventTitle, onClose }: { eventId: string;
         {/* Scanner plein écran : l'agent l'ouvre depuis son téléphone à l'entrée */}
         {scannerOuvert && (
             <TicketScanner
-                eventId={eventId}
-                eventTitle={eventTitle}
-                validatedBy="Agent"
+                cible={{ type: 'evenement', id: eventId, titre: eventTitle, heure: '' }}
                 onClose={() => setScannerOuvert(false)}
-                onValidated={fetchRegs}
+                onChange={fetchRegs}
             />
         )}
         <motion.div
@@ -328,7 +327,7 @@ function RegistrationsPanel({ eventId, eventTitle, onClose }: { eventId: string;
                     <h2 className="text-sm font-black flex items-center gap-2"><Users size={16} className="text-[#008751]" /> Inscrits</h2>
                     <p className="text-[10px] text-gray-600 mt-0.5 truncate max-w-xs">{eventTitle}</p>
                 </div>
-                <button onClick={onClose} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
+                <button aria-label="Fermer" onClick={onClose} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
                     <X size={16} />
                 </button>
             </div>
@@ -367,7 +366,7 @@ function RegistrationsPanel({ eventId, eventTitle, onClose }: { eventId: string;
                         <span className="text-[11px] font-black text-[#FCD116] uppercase tracking-wider">Ou saisir le code</span>
                     </div>
                     <div className="flex gap-2">
-                        <input type="text" value={manualCode} onChange={e => setManualCode(e.target.value.toUpperCase())}
+                        <input aria-label="RGB-XXXX-YYYYYYYY" type="text" value={manualCode} onChange={e => setManualCode(e.target.value.toUpperCase())}
                             placeholder="RGB-XXXX-YYYYYYYY"
                             className="flex-1 px-3 py-2.5 rounded-xl bg-black/50 border border-white/10 text-white font-mono text-sm focus:border-[#FCD116] outline-none" />
                         <button onClick={() => validateTicket(manualCode)} disabled={!manualCode}
@@ -392,7 +391,7 @@ function RegistrationsPanel({ eventId, eventTitle, onClose }: { eventId: string;
                 {/* Search */}
                 <div className="relative">
                     <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)}
+                    <input aria-label="Nom, email, code ticket..." type="text" value={search} onChange={e => setSearch(e.target.value)}
                         placeholder="Nom, email, code ticket..."
                         className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm text-white focus:outline-none focus:border-[#008751]/50" />
                 </div>
@@ -459,8 +458,8 @@ export default function AgentEventsPage() {
        debout à l'entrée — il doit être à un clic, pas à trois. */
     const [scanEvent, setScanEvent] = useState<EventData | null>(null)
 
+    // Le chargement initial part de loading = true ; les rechargements mettent la liste à jour sur place.
     const fetchEvents = useCallback(() => {
-        setLoading(true)
         fetch('/api/events?admin=true')
             .then(async r => {
                 const d = await r.json().catch(() => ({}))
@@ -558,11 +557,12 @@ export default function AgentEventsPage() {
             {/* Scanner plein écran, ouvert directement depuis la liste. */}
             {scanEvent && (
                 <TicketScanner
-                    eventId={scanEvent.id}
-                    eventTitle={scanEvent.title}
-                    validatedBy="Agent"
+                    cible={{
+                        type: 'evenement', id: scanEvent.id, titre: scanEvent.title,
+                        heure: new Date(scanEvent.start_date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Porto-Novo' }),
+                    }}
                     onClose={() => setScanEvent(null)}
-                    onValidated={fetchEvents}
+                    onChange={fetchEvents}
                 />
             )}
 
@@ -581,7 +581,7 @@ export default function AgentEventsPage() {
             {!showForm && !editingEvent && (
                 <div className="relative max-w-sm">
                     <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher..."
+                    <input aria-label="Rechercher..." type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher..."
                         className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm text-white focus:outline-none focus:border-[#008751]/50" />
                 </div>
             )}
@@ -601,8 +601,47 @@ export default function AgentEventsPage() {
                             + Créer le premier événement
                         </button>
                     </div>
-                ) : (
-                    <div className="rounded-2xl border border-white/[0.06] overflow-hidden"
+                ) : (<>
+                    {/* Téléphone : une carte par événement, « Scanner » en grand. Le
+                        tableau gardait l'action du soir au bout d'un défilement horizontal. */}
+                    <ul className="space-y-3 md:hidden" data-cartes-evenements>
+                        {filtered.map(evt => {
+                            const st = STATUS_MAP[evt.status] || STATUS_MAP.draft
+                            return (
+                                <li key={evt.id} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-base font-bold text-white">{evt.title}</p>
+                                            <p className="mt-0.5 text-[15px] text-gray-300">{formatDate(evt.start_date)}{evt.location ? ` · ${evt.location}` : ''}</p>
+                                        </div>
+                                        {/* Texte neutre (contraste dans les deux thèmes), couleur sur la pastille seulement. */}
+                                        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-2.5 py-1 text-[14px] font-semibold text-gray-200">
+                                            <span className="h-2 w-2 rounded-full" style={{ background: st.color }} aria-hidden /> {st.label}
+                                        </span>
+                                    </div>
+                                    <button onClick={() => setScanEvent(evt)}
+                                        className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#008751] text-[16px] font-bold text-white">
+                                        <QrCode size={20} weight="bold" /> Scanner les billets
+                                    </button>
+                                    <div className="mt-2 grid grid-cols-3 gap-2">
+                                        <button onClick={() => { setViewingRegs(evt); setShowForm(false); setEditingEvent(null) }}
+                                            className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] text-[14px] font-semibold text-gray-200">
+                                            <Users size={16} /> Inscrits
+                                        </button>
+                                        <button onClick={() => { setEditingEvent(evt); setShowForm(false); setViewingRegs(null) }}
+                                            className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] text-[14px] font-semibold text-gray-200">
+                                            <Edit size={16} /> Modifier
+                                        </button>
+                                        <Link href={`/evenements/${evt.slug}`} target="_blank"
+                                            className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] text-[14px] font-semibold text-gray-200">
+                                            <ExternalLink size={16} /> Voir
+                                        </Link>
+                                    </div>
+                                </li>
+                            )
+                        })}
+                    </ul>
+                    <div className="hidden md:block rounded-2xl border border-white/[0.06] overflow-hidden"
                         style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm">
@@ -618,7 +657,6 @@ export default function AgentEventsPage() {
                                 <tbody>
                                     {filtered.map(evt => {
                                         const st = STATUS_MAP[evt.status] || STATUS_MAP.draft
-                                        const StIcon = st.icon
                                         return (
                                             <tr key={evt.id} className="border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors">
                                                 <td className="px-5 py-4">
@@ -679,7 +717,7 @@ export default function AgentEventsPage() {
                             </table>
                         </div>
                     </div>
-                )
+                </>)
             )}
         </div>
     )

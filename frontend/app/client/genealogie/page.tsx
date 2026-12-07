@@ -153,7 +153,7 @@ export default function ClientGenealogyPage() {
           {/* Search Box */}
           <div className="relative mr-2 hidden md:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
-            <input
+            <input aria-label="Rechercher un parent..."
               type="text"
               placeholder="Rechercher un parent..."
               value={searchQuery}
@@ -161,7 +161,7 @@ export default function ClientGenealogyPage() {
               className="pl-9 pr-8 py-1.5 w-44 rounded-xl text-xs border bg-[#0c1322] text-white border-white/5 focus:outline-none focus:border-[var(--panel-accent)]/60 focus:w-60 transition-all duration-300"
             />
             {searchQuery && (
-              <button
+              <button aria-label="Fermer"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
               >
@@ -338,7 +338,7 @@ export default function ClientGenealogyPage() {
               <div className="max-w-4xl mx-auto space-y-6">
                 <div>
                   <h2 className="text-lg font-black text-white"> Statistiques familiales</h2>
-                  <p className="text-xs text-gray-500">Vue d'ensemble de vos données de composition de famille</p>
+                  <p className="text-xs text-gray-500">Vue d’ensemble de vos données de composition de famille</p>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -648,7 +648,7 @@ export default function ClientGenealogyPage() {
                     {selectedPerson.first_name || '-'} {selectedPerson.last_name || '-'}
                   </h3>
                 </div>
-                <button
+                <button aria-label="Fermer"
                   onClick={handleCancelDetail}
                   className="p-2 rounded-xl transition-all text-gray-500 hover:text-[var(--panel-accent)]"
                 >

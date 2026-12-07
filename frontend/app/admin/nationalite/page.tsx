@@ -1243,7 +1243,7 @@ export default function AdminNationalitePage() {
                             ))}
                             <div className="sm:col-span-2">
                                 <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Statut du paiement</label>
-                                <select value={String(editForm.payment_status ?? '')} onChange={e => setEditForm(f => ({ ...f, payment_status: e.target.value }))} title="Statut paiement" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/50">
+                                <select aria-label="Statut du paiement" value={String(editForm.payment_status ?? '')} onChange={e => setEditForm(f => ({ ...f, payment_status: e.target.value }))} title="Statut paiement" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/50">
                                     <option value="payé">payé</option>
                                     <option value="gratuit">gratuit</option>
                                     <option value="en_attente">en_attente</option>
@@ -1252,7 +1252,7 @@ export default function AdminNationalitePage() {
                             </div>
                             <div className="sm:col-span-2">
                                 <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Description afro-descendance</label>
-                                <textarea rows={3} value={String(editForm.afro_descendant_description ?? '')} onChange={e => setEditForm(f => ({ ...f, afro_descendant_description: e.target.value }))} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/50 resize-none" />
+                                <textarea aria-label="Description afro-descendance" rows={3} value={String(editForm.afro_descendant_description ?? '')} onChange={e => setEditForm(f => ({ ...f, afro_descendant_description: e.target.value }))} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/50 resize-none" />
                             </div>
                             {/* Gestionnaire de fichiers : voir / supprimer / ajouter (couleurs slate immunisées) */}
                             <div className="sm:col-span-2">
@@ -1308,7 +1308,7 @@ export default function AdminNationalitePage() {
                             <p className="text-xs text-gray-400">Nommez chaque pièce vous-même, puis choisissez le fichier. Formats : PDF, image, Word.</p>
                             {docRows.map((r, i) => (
                                 <div key={r.id} className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center bg-white/[0.03] border border-white/10 rounded-xl p-3">
-                                    <input
+                                    <input aria-label="Nom de la pièce (ex : Acte de naissance)"
                                         type="text" value={r.label}
                                         onChange={e => setDocRows(prev => prev.map(x => x.id === r.id ? { ...x, label: e.target.value } : x))}
                                         placeholder="Nom de la pièce (ex : Acte de naissance)"
@@ -1379,21 +1379,21 @@ export default function AdminNationalitePage() {
                                 <div className="flex-1 overflow-y-auto px-7 py-6 space-y-5">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Statut (badge)</label>
-                                            <select value={ficheData.statutBadge} onChange={e => setF({ statutBadge: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15">
+                                            <select aria-label="Statut (badge)" value={ficheData.statutBadge} onChange={e => setF({ statutBadge: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15">
                                                 <option>NON CONFORME - ACTION REQUISE</option><option>DOSSIER INCOMPLET</option><option>DOSSIER A VERIFIER</option><option>DOSSIER COMPLET</option>
                                             </select></div>
                                         <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Type de tableau</label>
-                                            <select value={ficheData.piecesColMode || 'motif'} onChange={e => setF({ piecesColMode: e.target.value as 'motif' | 'filiation' })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15">
+                                            <select aria-label="Type de tableau" value={ficheData.piecesColMode || 'motif'} onChange={e => setF({ piecesColMode: e.target.value as 'motif' | 'filiation' })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15">
                                                 <option value="motif">Conformité (Document · Statut · Motif)</option><option value="filiation">Généalogie (Pièce · Filiation · Statut)</option>
                                             </select></div>
                                     </div>
                                     <button type="button" onClick={fillGenealogie} className="inline-flex items-center gap-1.5 text-[12px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors"><Wand2 size={13} /> Pré-remplir « Modalités de régularisation » (généalogie, 2 options)</button>
                                     <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Objet</label>
-                                        <input value={ficheData.objet} onChange={e => setF({ objet: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" /></div>
+                                        <input aria-label="Objet" value={ficheData.objet} onChange={e => setF({ objet: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" /></div>
                                     <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Encadré exigence de format <span className="text-slate-400 normal-case font-medium">(vide = masqué)</span></label>
-                                        <textarea rows={2} value={ficheData.formatWarning || ''} onChange={e => setF({ formatWarning: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" placeholder="Ex : Tout document en mode photo n'est pas utilisable : format PDF obligatoire." /></div>
+                                        <textarea aria-label="Encadré exigence de format (vide = masqué)" rows={2} value={ficheData.formatWarning || ''} onChange={e => setF({ formatWarning: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" placeholder="Ex : Tout document en mode photo n'est pas utilisable : format PDF obligatoire." /></div>
                                     <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Diagnostic général</label>
-                                        <textarea rows={3} value={ficheData.diagnostic} onChange={e => setF({ diagnostic: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" /></div>
+                                        <textarea aria-label="Diagnostic général" rows={3} value={ficheData.diagnostic} onChange={e => setF({ diagnostic: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" /></div>
                                     <div>
                                         <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">{(ficheData.piecesColMode === 'filiation') ? 'Pièces manquantes' : 'Pièces à régulariser'}</label>
                                         <div className="space-y-2">
@@ -1401,8 +1401,8 @@ export default function AdminNationalitePage() {
                                                 <div key={i} className="grid grid-cols-12 gap-2 items-center">
                                                     <input value={p.document} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, document: e.target.value } : x) })} placeholder={ficheData.piecesColMode === 'filiation' ? 'Pièce requise' : 'Document'} className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />
                                                     {ficheData.piecesColMode === 'filiation'
-                                                        ? <input value={p.filiation || ''} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, filiation: e.target.value } : x) })} placeholder="Lien de filiation" className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />
-                                                        : <input value={p.motif} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, motif: e.target.value } : x) })} placeholder="Motif / exigence" className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />}
+                                                        ? <input aria-label="Lien de filiation" value={p.filiation || ''} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, filiation: e.target.value } : x) })} placeholder="Lien de filiation" className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />
+                                                        : <input aria-label="Motif / exigence" value={p.motif} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, motif: e.target.value } : x) })} placeholder="Motif / exigence" className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />}
                                                     <select value={p.statut} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, statut: e.target.value } : x) })} className="col-span-3 bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]">
                                                         <option>Manquant</option><option>Manquants</option><option>Absent</option><option>Absents</option><option>Format Photo</option><option>Non conforme</option><option>Illisible</option><option>À vérifier</option>
                                                     </select>
@@ -1413,18 +1413,18 @@ export default function AdminNationalitePage() {
                                         <button onClick={() => setF({ pieces: [...ficheData.pieces, { document: '', statut: 'Manquant', motif: '', filiation: '' }] })} className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#008751] hover:text-[#00643C] transition-colors"><Plus size={15} /> Ajouter une pièce</button>
                                     </div>
                                     <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Intro « prochaines étapes »</label>
-                                        <input value={ficheData.nextStepsIntro || ''} onChange={e => setF({ nextStepsIntro: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" /></div>
+                                        <input aria-label="Intro « prochaines étapes »" value={ficheData.nextStepsIntro || ''} onChange={e => setF({ nextStepsIntro: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" /></div>
                                     <div>
                                         <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Encadrés (options / RDV)</label>
                                         <div className="space-y-2.5">
                                             {(ficheData.nextStepsBoxes || []).map((b, i) => (
                                                 <div key={i} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
                                                     <div className="flex gap-2">
-                                                        <input value={b.title} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, title: e.target.value } : x) })} placeholder="Titre de l'encadré" className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />
+                                                        <input aria-label="Titre de l'encadré" value={b.title} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, title: e.target.value } : x) })} placeholder="Titre de l'encadré" className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />
                                                         <select value={b.tone || 'blue'} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, tone: e.target.value as 'blue' | 'yellow' } : x) })} className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]"><option value="blue">Bleu</option><option value="yellow">Jaune</option></select>
                                                         <button onClick={() => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).filter((_, k) => k !== i) })} title="Retirer" className="p-1.5 rounded-lg text-[#E8112D] hover:bg-[#FDECEA] transition-colors"><Trash2 size={15} /></button>
                                                     </div>
-                                                    <textarea rows={2} value={b.body} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, body: e.target.value } : x) })} placeholder="Contenu (ex : Forfait recherche généalogique 250 €)" className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751] resize-none" />
+                                                    <textarea aria-label="Contenu (ex : Forfait recherche généalogique 250 €)" rows={2} value={b.body} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, body: e.target.value } : x) })} placeholder="Contenu (ex : Forfait recherche généalogique 250 €)" className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751] resize-none" />
                                                 </div>
                                             ))}
                                         </div>
@@ -1433,7 +1433,7 @@ export default function AdminNationalitePage() {
                                         )}
                                     </div>
                                     <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Note finale épinglée <span className="text-slate-400 normal-case font-medium">(vide = masquée)</span></label>
-                                        <textarea rows={2} value={ficheData.finalNote || ''} onChange={e => setF({ finalNote: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" placeholder="Ex : Merci d'informer l'équipe RGB de l'option retenue…" /></div>
+                                        <textarea aria-label="Note finale épinglée (vide = masquée)" rows={2} value={ficheData.finalNote || ''} onChange={e => setF({ finalNote: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" placeholder="Ex : Merci d'informer l'équipe RGB de l'option retenue…" /></div>
                                 </div>
                                 <div className="px-7 py-4 border-t border-slate-100 flex justify-end gap-3">
                                     <button onClick={() => setFicheStep('choose')} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition-colors">Retour</button>
@@ -1456,8 +1456,8 @@ export default function AdminNationalitePage() {
                                     </div>
                                     <div className="p-5 space-y-3">
                                         <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">E-mail au client {ficheApp.email ? <span className="text-slate-400 normal-case font-medium">→ {ficheApp.email}</span> : <span className="text-[#E8112D] normal-case font-semibold">(aucun e-mail !)</span>}</p>
-                                        <input value={ficheEmail.subject} onChange={e => setFicheEmail(v => ({ ...v, subject: e.target.value }))} placeholder="Objet de l'e-mail" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" />
-                                        <textarea rows={15} value={ficheEmail.body} onChange={e => setFicheEmail(v => ({ ...v, body: e.target.value }))} placeholder="Message (rédigé par l'IA, modifiable)" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none leading-relaxed" />
+                                        <input aria-label="Objet de l'e-mail" value={ficheEmail.subject} onChange={e => setFicheEmail(v => ({ ...v, subject: e.target.value }))} placeholder="Objet de l'e-mail" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" />
+                                        <textarea aria-label="Message (rédigé par l'IA, modifiable)" rows={15} value={ficheEmail.body} onChange={e => setFicheEmail(v => ({ ...v, body: e.target.value }))} placeholder="Message (rédigé par l'IA, modifiable)" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none leading-relaxed" />
                                         <p className="inline-flex items-center gap-1.5 text-[12px] text-slate-500"><Wand2 size={13} className="text-indigo-500" /> Message rédigé par l&apos;assistant IA : ajustable avant l&apos;envoi.</p>
                                     </div>
                                 </div>
@@ -1528,7 +1528,7 @@ export default function AdminNationalitePage() {
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <label className="block sm:col-span-2">
                                         <span className="text-[11px] font-bold text-slate-500">Réserver à un email (facultatif)</span>
-                                        <input
+                                        <input aria-label="Le code n’acceptera que cette adresse"
                                             value={nouvelleInvit.email_cible}
                                             onChange={e => setNouvelleInvit(n => ({ ...n, email_cible: e.target.value }))}
                                             placeholder="Le code n’acceptera que cette adresse"
@@ -1546,7 +1546,7 @@ export default function AdminNationalitePage() {
                                     </label>
                                     <label className="block sm:col-span-3">
                                         <span className="text-[11px] font-bold text-slate-500">Motif</span>
-                                        <input
+                                        <input aria-label="Ex. carte refusée par sa banque, réglé par virement le 29/08"
                                             value={nouvelleInvit.note}
                                             onChange={e => setNouvelleInvit(n => ({ ...n, note: e.target.value }))}
                                             placeholder="Ex. carte refusée par sa banque, réglé par virement le 29/08"
@@ -1773,7 +1773,7 @@ export default function AdminNationalitePage() {
                                                     Référence du règlement
                                                     {creationForm.payment_method === 'autre' && <span className="text-red-500"> *</span>}
                                                 </span>
-                                                <input
+                                                <input aria-label="N° de transaction, de virement, ou nature du règlement"
                                                     value={creationForm.payment_ref}
                                                     onChange={e => majCreation('payment_ref', e.target.value)}
                                                     placeholder="N° de transaction, de virement, ou nature du règlement"
@@ -1793,7 +1793,7 @@ export default function AdminNationalitePage() {
                                             </label>
                                             <label className="block">
                                                 <span className="text-[11px] font-bold text-slate-500">Montant</span>
-                                                <input
+                                                <input aria-label="tarif en vigueur"
                                                     type="number" min="0" step="0.01"
                                                     value={creationForm.amount}
                                                     onChange={e => majCreation('amount', e.target.value)}
@@ -1803,7 +1803,7 @@ export default function AdminNationalitePage() {
                                             </label>
                                             <label className="block">
                                                 <span className="text-[11px] font-bold text-slate-500">Devise</span>
-                                                <input
+                                                <input aria-label="EUR"
                                                     value={creationForm.currency}
                                                     onChange={e => majCreation('currency', e.target.value.toUpperCase())}
                                                     placeholder="EUR"
@@ -1853,7 +1853,7 @@ export default function AdminNationalitePage() {
                                     {/* ── Motivation ── */}
                                     <label className="block">
                                         <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Lettre de motivation</span>
-                                        <textarea
+                                        <textarea aria-label="Texte transmis par le client, ou résumé de ses motivations."
                                             rows={3}
                                             value={creationForm.motivation_lettre}
                                             onChange={e => majCreation('motivation_lettre', e.target.value)}
@@ -1927,7 +1927,7 @@ export default function AdminNationalitePage() {
                                     {/* ── Note interne ── */}
                                     <label className="block">
                                         <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Note interne</span>
-                                        <textarea
+                                        <textarea aria-label="Contexte du règlement, interlocuteur, ce qui reste à obtenir…"
                                             rows={2}
                                             value={creationForm.agent_notes}
                                             onChange={e => majCreation('agent_notes', e.target.value)}

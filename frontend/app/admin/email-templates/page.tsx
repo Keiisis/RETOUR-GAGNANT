@@ -237,7 +237,7 @@ export default function AdminEmailTemplatesPage() {
                                     </div>
                                     <p className="text-sm font-black text-white"><T>Nouveau Template</T></p>
                                 </div>
-                                <button type="button" onClick={() => setShowCreate(false)} className="text-gray-500 hover:text-white transition-colors">
+                                <button aria-label="Fermer" type="button" onClick={() => setShowCreate(false)} className="text-gray-500 hover:text-white transition-colors">
                                     <X size={16} />
                                 </button>
                             </div>
@@ -245,7 +245,7 @@ export default function AdminEmailTemplatesPage() {
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Nom *</T></label>
-                                        <input
+                                        <input aria-label="Nom"
                                             type="text"
                                             value={createForm.name}
                                             onChange={e => setCreateForm(p => ({ ...p, name: e.target.value }))}
@@ -256,7 +256,7 @@ export default function AdminEmailTemplatesPage() {
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Slug (identifiant) *</T></label>
-                                        <input
+                                        <input aria-label="Slug (identifiant)"
                                             type="text"
                                             value={createForm.slug}
                                             onChange={e => setCreateForm(p => ({ ...p, slug: e.target.value.toLowerCase().replace(/\s+/g, '_') }))}
@@ -268,7 +268,7 @@ export default function AdminEmailTemplatesPage() {
                                 </div>
                                 <div className="space-y-2">
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Objet de l&apos;email *</T></label>
-                                    <input
+                                    <input aria-label="Objet de l&apos;email"
                                         type="text"
                                         value={createForm.subject}
                                         onChange={e => setCreateForm(p => ({ ...p, subject: e.target.value }))}
@@ -281,7 +281,7 @@ export default function AdminEmailTemplatesPage() {
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
                                         <Code size={11} /> Corps HTML *
                                     </label>
-                                    <textarea
+                                    <textarea aria-label="Corps HTML"
                                         value={createForm.html_body}
                                         onChange={e => setCreateForm(p => ({ ...p, html_body: e.target.value }))}
                                         rows={12}
@@ -294,7 +294,7 @@ export default function AdminEmailTemplatesPage() {
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
                                         <Hash size={11} /> Variables (séparées par des virgules)
                                     </label>
-                                    <input
+                                    <input aria-label="Variables (séparées par des virgules)"
                                         type="text"
                                         value={createForm.variables}
                                         onChange={e => setCreateForm(p => ({ ...p, variables: e.target.value }))}
@@ -464,7 +464,7 @@ export default function AdminEmailTemplatesPage() {
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                             <div className="space-y-2">
                                                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Nom du template</T></label>
-                                                                <input
+                                                                <input aria-label="Nom du template"
                                                                     type="text"
                                                                     value={editForm.name}
                                                                     onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))}
@@ -474,7 +474,7 @@ export default function AdminEmailTemplatesPage() {
                                                             </div>
                                                             <div className="space-y-2">
                                                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Slug</T></label>
-                                                                <input
+                                                                <input aria-label="Slug"
                                                                     type="text"
                                                                     value={editForm.slug}
                                                                     onChange={e => setEditForm(p => ({ ...p, slug: e.target.value }))}
@@ -485,7 +485,7 @@ export default function AdminEmailTemplatesPage() {
                                                         </div>
                                                         <div className="space-y-2">
                                                             <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Objet de l&apos;email</T></label>
-                                                            <input
+                                                            <input aria-label="Objet de l&apos;email"
                                                                 type="text"
                                                                 value={editForm.subject}
                                                                 onChange={e => setEditForm(p => ({ ...p, subject: e.target.value }))}
@@ -497,7 +497,7 @@ export default function AdminEmailTemplatesPage() {
                                                             <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
                                                                 <Code size={11} /> Corps HTML
                                                             </label>
-                                                            <textarea
+                                                            <textarea aria-label="Corps HTML"
                                                                 value={editForm.html_body}
                                                                 onChange={e => setEditForm(p => ({ ...p, html_body: e.target.value }))}
                                                                 rows={20}
@@ -509,7 +509,7 @@ export default function AdminEmailTemplatesPage() {
                                                             <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
                                                                 <Hash size={11} /> Variables disponibles
                                                             </label>
-                                                            <input
+                                                            <input aria-label="Variables disponibles"
                                                                 type="text"
                                                                 value={editForm.variables}
                                                                 onChange={e => setEditForm(p => ({ ...p, variables: e.target.value }))}

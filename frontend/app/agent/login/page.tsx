@@ -147,7 +147,7 @@ export default function AgentLoginPage() {
                             >
                                 <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FDECEA] border border-[#F1B5AE]">
                                     <AlertCircle size={16} className="text-[#B3261E] flex-shrink-0 mt-0.5" />
-                                    <p className="text-[#8C1D18] text-[12px] font-medium leading-relaxed">{error}</p>
+                                    <p role="alert" className="text-[#8C1D18] text-[15px] font-medium leading-relaxed">{error}</p>
                                 </div>
                             </motion.div>
                         )}
@@ -177,14 +177,19 @@ export default function AgentLoginPage() {
                         )}
                     </AnimatePresence>
 
-                    <form onSubmit={handleSubmit} className="space-y-5">
+                    {/* method="post" : si le script n'a pas encore pris la main, l'envoi natif ne met
+                        jamais l'e-mail ni le mot de passe dans l'adresse (historique, journaux). */}
+                    <form onSubmit={handleSubmit} method="post" className="space-y-5">
                         {/* Email */}
                         <div className="space-y-1.5">
-                            <label htmlFor="agent-email" className="text-[10px] font-bold text-[#6B6155] uppercase tracking-[0.15em] ml-0.5">
-                                <T>Email Professionnel</T>
+                            {/* Téléphone (04/12) : champs en 16 px (sinon Safari iOS zoome au
+                                toucher), libellés lisibles, clavier e-mail, gestionnaire de mots
+                                de passe reconnu (username + current-password). */}
+                            <label htmlFor="agent-email" className="block text-[14px] font-semibold text-[#5C5347] ml-0.5">
+                                <T>E-mail professionnel</T>
                             </label>
                             <div className="relative group">
-                                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9A9083] group-focus-within:text-[#008751] transition-colors duration-200" size={16} />
+                                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B6155] group-focus-within:text-[#008751] transition-colors duration-200" size={18} />
                                 <input
                                     id="agent-email"
                                     type="email"
@@ -192,19 +197,24 @@ export default function AgentLoginPage() {
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
                                     placeholder="agent@retourgagnant.bj"
-                                    autoComplete="email"
-                                    className="w-full bg-[#FBF9F4] border border-[#E6DFD1] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl py-3.5 pl-11 pr-4 text-[#1F1B16] placeholder:text-[#A9A093] focus:outline-none text-[13px] transition-all"
+                                    autoComplete="username"
+                                    inputMode="email"
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                    spellCheck={false}
+                                    enterKeyHint="next"
+                                    className="w-full h-14 bg-[#FBF9F4] border border-[#D9D0BF] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl pl-11 pr-4 text-[#1F1B16] placeholder:text-[#8A8073] focus:outline-none text-base transition-all"
                                 />
                             </div>
                         </div>
 
                         {/* Password */}
                         <div className="space-y-1.5">
-                            <label htmlFor="agent-password" className="text-[10px] font-bold text-[#6B6155] uppercase tracking-[0.15em] ml-0.5">
-                                <T>Mot de Passe</T>
+                            <label htmlFor="agent-password" className="block text-[14px] font-semibold text-[#5C5347] ml-0.5">
+                                <T>Mot de passe</T>
                             </label>
                             <div className="relative group">
-                                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9A9083] group-focus-within:text-[#008751] transition-colors duration-200" size={16} />
+                                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B6155] group-focus-within:text-[#008751] transition-colors duration-200" size={18} />
                                 <input
                                     id="agent-password"
                                     type={showPassword ? 'text' : 'password'}
@@ -213,15 +223,17 @@ export default function AgentLoginPage() {
                                     onChange={(e) => setPassword(e.target.value)}
                                     placeholder="••••••••"
                                     autoComplete="current-password"
-                                    className="w-full bg-[#FBF9F4] border border-[#E6DFD1] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl py-3.5 pl-11 pr-11 text-[#1F1B16] placeholder:text-[#A9A093] focus:outline-none text-[13px] transition-all"
+                                    enterKeyHint="go"
+                                    className="w-full h-14 bg-[#FBF9F4] border border-[#D9D0BF] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl pl-11 pr-14 text-[#1F1B16] placeholder:text-[#8A8073] focus:outline-none text-base transition-all"
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9A9083] hover:text-[#008751] transition-colors"
-                                    tabIndex={-1}
+                                    aria-label={showPassword ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}
+                                    aria-pressed={showPassword}
+                                    className="absolute right-1 top-1/2 -translate-y-1/2 grid h-12 w-12 place-items-center rounded-xl text-[#6B6155] hover:text-[#008751] transition-colors"
                                 >
-                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                                 </button>
                             </div>
 
@@ -252,13 +264,13 @@ export default function AgentLoginPage() {
                         <button
                             type="submit"
                             disabled={isLoading || loginSuccess}
-                            className="w-full bg-[#008751] hover:bg-[#00623A] text-white font-bold h-12 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group shadow-[0_10px_26px_-10px_rgba(0,135,81,0.6)] hover:shadow-[0_14px_32px_-10px_rgba(0,135,81,0.7)] hover:-translate-y-px active:translate-y-0 transition-all"
+                            className="w-full bg-[#008751] hover:bg-[#00623A] text-white font-bold h-14 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed group shadow-[0_10px_26px_-10px_rgba(0,135,81,0.6)] hover:shadow-[0_14px_32px_-10px_rgba(0,135,81,0.7)] hover:-translate-y-px active:translate-y-0 transition-all"
                         >
                             {isLoading ? (
                                 <Loader2 className="animate-spin" size={18} />
                             ) : (
                                 <>
-                                    <span className="tracking-[0.08em] text-[12.5px]"><T>Accéder au bureau</T></span>
+                                    <span className="text-[16px]"><T>Accéder au bureau</T></span>
                                     <ArrowRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
                                 </>
                             )}

@@ -8,6 +8,8 @@ import { supabase } from '@/lib/supabase'
 import { SquaresFour as LayoutDashboard, FileText, FolderOpen, ChatText as MessageSquare, CalendarDots as CalendarDays, UserCircle, SignOut as LogOut, List as Menu, X, Bell, CaretRight as ChevronRight, Circle as CircleDot, Shield, Briefcase, FileText as FileSignature, GitFork, Receipt, Download } from '@phosphor-icons/react';
 import { ThemeProvider } from '@/lib/theme/ThemeContext'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
+import { BarreOngletsMobile, titrePage, type ElementNav } from '@/components/panel/NavigationMobile'
+import { CartesTableaux } from '@/components/panel/CartesTableaux'
 
 interface ClientProfile {
     id: string
@@ -128,8 +130,9 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         window.location.href = '/client/login'
     }, [])
 
-    // Close mobile menu on route change
-    useEffect(() => { setMobileOpen(false) }, [pathname])
+    // Changement de page : le tiroir (tablette) se referme, ajusté pendant le rendu (sans effet).
+    const [cheminVu, setCheminVu] = useState(pathname)
+    if (cheminVu !== pathname) { setCheminVu(pathname); setMobileOpen(false) }
 
     if (isAuthPage) return <>{children}</>
 
@@ -154,9 +157,17 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     }
 
     const displayName = [client?.prenom, client?.nom].filter(Boolean).join(' ') || client?.email || 'Client'
+    // Téléphone : 4 onglets + « Plus » (le reste de l'espace).
+    const ongletsMobiles: ElementNav[] = [
+        { titre: 'Accueil', href: '/client/dashboard', icone: LayoutDashboard },
+        { titre: 'Dossier', href: '/client/dossier', icone: FolderOpen },
+        { titre: 'Documents', href: '/client/documents', icone: FileText },
+        { titre: 'Messages', href: '/client/messages', icone: MessageSquare, badge: unreadMessages },
+    ]
+    const titreMobile = titrePage(pathname, [{ titre: '', elements: NAV_ITEMS.map(i => ({ titre: i.title, href: i.href, icone: i.icon })) }], '/client/dashboard', 'Mon espace')
     const initials = displayName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
 
-    const SidebarContent = () => (
+    const contenuBarre = (
         <>
             {/* Header */}
             <div className="p-5 border-b border-white/[0.06]">
@@ -225,11 +236,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
     return (
         <ThemeProvider panel="client" defaultTheme="light">
-        <div className="flex h-screen text-white overflow-hidden" style={{ background: 'var(--panel-bg)', color: 'var(--panel-text)' }}>
+        <div className="flex h-[100dvh] text-white overflow-hidden" style={{ background: 'var(--panel-bg)', color: 'var(--panel-text)' }}>
             {/* Desktop Sidebar */}
             <aside className="hidden lg:flex w-[240px] h-full flex-col border-r relative z-40" style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}>
                 <div className="absolute top-0 left-0 w-full h-[200px] bg-gradient-to-b from-[var(--panel-accent-soft)]/[0.05] to-transparent pointer-events-none" />
-                <SidebarContent />
+                {contenuBarre}
             </aside>
 
             {/* Mobile overlay */}
@@ -244,10 +255,10 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                             className="fixed left-0 top-0 h-full w-[260px] border-r flex flex-col z-[101] lg:hidden"
                             style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}>
-                            <button onClick={() => setMobileOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-white/5 text-gray-500">
+                            <button aria-label="Fermer" onClick={() => setMobileOpen(false)} className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-white/5 text-gray-500">
                                 <X size={17} />
                             </button>
-                            <SidebarContent />
+                            {contenuBarre}
                         </motion.aside>
                     </>
                 )}
@@ -263,8 +274,10 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                         borderColor: 'var(--panel-border)',
                     }}
                 >
-                    <div className="flex items-center gap-3">
-                        <button onClick={() => setMobileOpen(true)} className="p-2 rounded-lg hover:bg-white/5 text-gray-500 lg:hidden">
+                    {/* Téléphone : titre de la page ; le menu est dans l'onglet « Plus ». */}
+                    <p className="md:hidden min-w-0 flex-1 truncate text-[17px] font-semibold" style={{ color: 'var(--panel-text-heading)' }}>{titreMobile}</p>
+                    <div className="hidden md:flex items-center gap-3">
+                        <button onClick={() => setMobileOpen(true)} aria-label="Ouvrir le menu" className="hidden md:grid lg:hidden h-11 w-11 place-items-center rounded-lg hover:bg-white/5 text-gray-500">
                             <Menu size={19} />
                         </button>
                         <div className="hidden md:flex items-center gap-1.5 text-xs">
@@ -277,25 +290,54 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
-                        <ThemeToggle />
-                        <Link href="/client/notifications" title="Notifications" aria-label="Notifications" className="relative p-2 rounded-lg hover:bg-white/5 text-gray-500 hover:text-white transition-all">
-                            <Bell size={16} />
+                        <ThemeToggle className="hidden md:inline-flex" />
+                        <Link href="/client/notifications" title="Notifications" aria-label="Notifications" className="relative grid h-11 w-11 place-items-center rounded-lg hover:bg-white/5 text-gray-500 hover:text-white transition-all">
+                            <Bell size={18} />
                             {unreadMessages > 0 && <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-[var(--panel-accent)] rounded-full" />}
                         </Link>
-                        <div className="w-8 h-8 rounded-full bg-[var(--panel-accent)] flex items-center justify-center text-white font-bold text-[11px]">
+                        <div className="hidden md:flex w-8 h-8 rounded-full bg-[var(--panel-accent)] items-center justify-center text-white font-bold text-[11px]">
                             {initials}
                         </div>
                     </div>
                 </header>
 
                 {/* Content */}
-                <div className="flex-1 overflow-y-auto">
+                <div id="client-content-scroll" data-contenu-client className="flex-1 overflow-y-auto">
                     <div className="p-4 lg:p-6 xl:p-8 max-w-[1400px] mx-auto">
                         <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
                             {children}
                         </motion.div>
                     </div>
                 </div>
+                <CartesTableaux racine="client-content-scroll" />
+
+                {/* Téléphone : onglets en bas (dans le flux : le contenu ne passe jamais dessous) */}
+                <BarreOngletsMobile
+                    onglets={ongletsMobiles}
+                    sections={[{ titre: 'Mon espace', elements: NAV_ITEMS.map(i => ({ titre: i.title, href: i.href, icone: i.icon, badge: i.href === '/client/messages' ? unreadMessages : i.href === '/client/notifications' ? unreadNotifs : undefined })) }]}
+                    racine="/client/dashboard"
+                    entete={
+                        <div className="flex items-center gap-3">
+                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#008751] text-[16px] font-bold text-[#fff]">{initials}</span>
+                            <span className="min-w-0">
+                                <span className="block truncate text-[17px] font-semibold" style={{ color: 'var(--panel-text-heading)' }}>{displayName}</span>
+                                <span className="block truncate text-[14px]" style={{ color: 'var(--panel-text-muted)' }}>{client?.email}</span>
+                            </span>
+                        </div>
+                    }
+                    pied={
+                        <div className="grid gap-2">
+                            <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl bg-[var(--panel-badge-bg)] px-4">
+                                <span className="text-[16px] font-medium" style={{ color: 'var(--panel-text-heading)' }}>Thème clair ou sombre</span>
+                                <ThemeToggle size={20} />
+                            </div>
+                            <button type="button" onClick={handleLogout}
+                                className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-[var(--panel-badge-bg)] px-4 text-[16px] font-semibold text-[#B91C1C] [[data-theme=dark]_&]:text-[#FCA5A5]">
+                                <LogOut size={22} /> Se déconnecter
+                            </button>
+                        </div>
+                    }
+                />
             </main>
         </div>
         </ThemeProvider>

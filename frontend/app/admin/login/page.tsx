@@ -76,27 +76,33 @@ export default function LoginPage() {
                             <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-[#008751] via-[#FCD116] to-[#E8112D]" />
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 <div className="space-y-2">
-                                    <label className="text-xs font-bold text-[#A9B4C7] uppercase tracking-widest ml-1"><T>Email Personnel</T></label>
+                                    <label htmlFor="admin-email" className="block text-[14px] font-semibold text-[#C4CDDB] ml-1"><T>E-mail</T></label>
                                     <div className="relative group">
                                         <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7C879E] group-focus-within:text-[#E8BE2A] transition-colors" size={18} />
                                         <input
+                                            id="admin-email"
                                             type="email"
                                             required
+                                            autoComplete="username"
+                                            inputMode="email"
+                                            autoCapitalize="none"
+                                            autoCorrect="off"
+                                            spellCheck={false}
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
                                             placeholder={t("admin@retourgagnant.bj")}
-                                            className="w-full bg-[#162034] border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-[#EAF0FA] placeholder:text-[#7C879E] focus:outline-none focus:border-[#E8BE2A] focus:ring-2 focus:ring-[#E8BE2A]/15 transition-all text-sm"
+                                            className="w-full bg-[#162034] border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-[#EAF0FA] placeholder:text-[#7C879E] focus:outline-none focus:border-[#E8BE2A] focus:ring-2 focus:ring-[#E8BE2A]/15 transition-all text-base md:text-sm"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="space-y-2">
                                     <div className="flex justify-between items-center ml-1">
-                                        <label className="text-xs font-bold text-[#A9B4C7] uppercase tracking-widest"><T>Mot de Passe</T></label>
+                                        <label htmlFor="admin-password" className="block text-[14px] font-semibold text-[#C4CDDB]"><T>Mot de passe</T></label>
                                         <button
                                             type="button"
                                             onClick={() => { setForgotEmail(email); setView('forgot'); }}
-                                            className="text-[10px] text-[#E8BE2A] hover:text-[#F2CE55] transition-colors uppercase font-bold tracking-tighter"
+                                            className="inline-flex min-h-11 items-center text-[14px] text-[#E8BE2A] hover:text-[#F2CE55] transition-colors font-semibold"
                                         >
                                             Oublié ?
                                         </button>
@@ -104,12 +110,14 @@ export default function LoginPage() {
                                     <div className="relative group">
                                         <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7C879E] group-focus-within:text-[#E8BE2A] transition-colors" size={18} />
                                         <input
+                                            id="admin-password"
                                             type="password"
                                             required
+                                            autoComplete="current-password"
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
                                             placeholder="••••••••"
-                                            className="w-full bg-[#162034] border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-[#EAF0FA] placeholder:text-[#7C879E] focus:outline-none focus:border-[#E8BE2A] focus:ring-2 focus:ring-[#E8BE2A]/15 transition-all text-sm"
+                                            className="w-full bg-[#162034] border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-[#EAF0FA] placeholder:text-[#7C879E] focus:outline-none focus:border-[#E8BE2A] focus:ring-2 focus:ring-[#E8BE2A]/15 transition-all text-base md:text-sm"
                                         />
                                     </div>
                                 </div>

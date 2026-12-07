@@ -508,7 +508,7 @@ export default function TraductionsAdminPage() {
             <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
                     <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--panel-text-heading)]/30" />
-                    <input
+                    <input aria-label="Rechercher dans les textes sources ou traduits..."
                         type="text"
                         placeholder="Rechercher dans les textes sources ou traduits..."
                         value={searchInput}

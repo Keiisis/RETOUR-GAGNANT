@@ -110,7 +110,7 @@ export default function CreateUserPage() {
                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                             Nom complet *
                         </label>
-                        <input
+                        <input aria-label="Nom complet"
                             type="text"
                             value={fullName}
                             onChange={e => setFullName(e.target.value)}
@@ -124,7 +124,7 @@ export default function CreateUserPage() {
                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                             Email *
                         </label>
-                        <input
+                        <input aria-label="Email"
                             type="email"
                             value={email}
                             onChange={e => setEmail(e.target.value)}

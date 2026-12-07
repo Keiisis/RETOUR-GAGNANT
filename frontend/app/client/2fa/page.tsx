@@ -34,7 +34,7 @@ function Challenge() {
                 </div>
                 <h1 className="text-xl font-bold mb-1">Vérification en deux étapes</h1>
                 <p className="text-sm text-gray-400 mb-6">Entrez le code à 6 chiffres de votre application d&apos;authentification.</p>
-                <input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                <input aria-label="123456" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     inputMode="numeric" autoFocus placeholder="123456"
                     className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-center text-lg tracking-[0.4em] outline-none focus:border-[var(--panel-accent)] mb-4" />
                 {error && <p className="mb-4 text-sm text-red-400 flex items-center justify-center gap-2"><AlertCircle className="w-4 h-4" /> {error}</p>}

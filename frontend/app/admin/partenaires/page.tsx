@@ -307,7 +307,7 @@ export default function AdminPartenaires() {
                                             <Inp label="Nom *" value={form.name || ''} onChange={v => setForm(p => ({ ...p, name: v }))} placeholder={t("Nom de la structure")} />
                                             <div className="space-y-1.5">
                                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider"><T>Catégorie</T></label>
-                                                <select title={t("Catégorie")} value={form.category || ''} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}
+                                                <select aria-label="Catégorie" title={t("Catégorie")} value={form.category || ''} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}
                                                     className="w-full rounded-xl bg-white/5 border border-white/10 text-white px-3 py-2.5 text-sm focus:outline-none">
                                                     {CATEGORIES.map(c => <option key={c} value={c} className="bg-[#0a0f18]">{c}</option>)}
                                                 </select>
@@ -337,7 +337,7 @@ export default function AdminPartenaires() {
                                             </div>
                                             <div className="md:col-span-2 space-y-1.5">
                                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider"><T>Description</T></label>
-                                                <textarea title={t("Description")} value={form.description || ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={3}
+                                                <textarea aria-label="Description" title={t("Description")} value={form.description || ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={3}
                                                     placeholder={t("Description du partenaire...")}
                                                     className="w-full rounded-xl bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none" />
                                             </div>
@@ -635,7 +635,7 @@ export default function AdminPartenaires() {
                                                         {/* Notes */}
                                                         <div className="space-y-2">
                                                             <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Notes internes</T></label>
-                                                            <textarea
+                                                            <textarea aria-label="Notes internes"
                                                                 value={appNotes[app.id] ?? app.notes ?? ''}
                                                                 onChange={e => setAppNotes(p => ({ ...p, [app.id]: e.target.value }))}
                                                                 placeholder={t("Ajouter des notes sur cette candidature...")}

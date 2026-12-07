@@ -68,7 +68,7 @@ export default function Admin2FAPage() {
                             <KeyRound className="w-4 h-4 inline mr-1" />
                             Code TOTP
                         </label>
-                        <input
+                        <input aria-label="Code TOTP"
                             ref={inputRef}
                             type="text"
                             inputMode="numeric"

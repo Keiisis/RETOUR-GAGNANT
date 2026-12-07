@@ -120,7 +120,7 @@ export default function ClientSecuritePage() {
                                 </div>
                             </div>
                             <div className="flex gap-2">
-                                <input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                <input aria-label="123456" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                     inputMode="numeric" placeholder="123456"
                                     className="w-40 px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-center tracking-[0.3em] outline-none focus:border-[var(--panel-accent)]" />
                                 <button type="button" onClick={confirmEnroll} disabled={busy}
@@ -135,7 +135,7 @@ export default function ClientSecuritePage() {
                     {enabled && (
                         step === 'disabling' ? (
                             <div className="flex gap-2 items-center flex-wrap">
-                                <input value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                <input aria-label="Code 2FA" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                                     inputMode="numeric" placeholder="Code 2FA"
                                     className="w-40 px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-center tracking-[0.2em] outline-none focus:border-red-500" />
                                 <button type="button" onClick={disable} disabled={busy}

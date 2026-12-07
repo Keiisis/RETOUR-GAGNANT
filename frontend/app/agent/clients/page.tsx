@@ -553,7 +553,7 @@ export default function AgentClientsPage() {
             <div className="flex items-center gap-3">
                 <div className="relative flex-1">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                    <input
+                    <input aria-label="Rechercher un client..."
                         type="text" value={search} onChange={e => setSearch(e.target.value)}
                         placeholder="Rechercher un client..."
                         title="Rechercher"
@@ -685,10 +685,10 @@ export default function AgentClientsPage() {
 
                             {editMode ? (
                                 <div className="space-y-3">
-                                    <input type="text" value={editNom} onChange={e => setEditNom(e.target.value)} placeholder="Nom" title="Nom" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
-                                    <input type="text" value={editPrenom} onChange={e => setEditPrenom(e.target.value)} placeholder="Prénom" title="Prénom" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
-                                    <input type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="Email" title="Email" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
-                                    <input type="text" value={editTelephone} onChange={e => setEditTelephone(e.target.value)} placeholder="Téléphone" title="Téléphone" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                    <input aria-label="Nom" type="text" value={editNom} onChange={e => setEditNom(e.target.value)} placeholder="Nom" title="Nom" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                    <input aria-label="Prénom" type="text" value={editPrenom} onChange={e => setEditPrenom(e.target.value)} placeholder="Prénom" title="Prénom" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                    <input aria-label="Email" type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="Email" title="Email" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                    <input aria-label="Téléphone" type="text" value={editTelephone} onChange={e => setEditTelephone(e.target.value)} placeholder="Téléphone" title="Téléphone" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
                                     {(selectedClient.source === 'dossier' || selectedClient.source === 'nationalite') && (
                                         <select value={editStatus} onChange={e => setEditStatus(e.target.value)} title="Statut" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50">
                                             {selectedClient.source === 'dossier' ? (
@@ -706,7 +706,7 @@ export default function AgentClientsPage() {
                                             )}
                                         </select>
                                     )}
-                                    <textarea value={editNotes} onChange={e => setEditNotes(e.target.value)} placeholder="Notes" title="Notes" rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 resize-none" />
+                                    <textarea aria-label="Notes" value={editNotes} onChange={e => setEditNotes(e.target.value)} placeholder="Notes" title="Notes" rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 resize-none" />
                                     <div className="flex gap-3 pt-2">
                                         <button onClick={() => setEditMode(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 text-sm font-bold">Annuler</button>
                                         <button onClick={handleSaveClient} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-sm font-bold flex items-center justify-center gap-2">
@@ -856,7 +856,7 @@ export default function AgentClientsPage() {
                             <div className="space-y-4 flex-1 overflow-y-auto pr-2 scrollbar-premium">
                                 <div>
                                     <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Sujet de l&apos;email</label>
-                                    <input 
+                                    <input aria-label="Sujet de l&apos;email" 
                                         type="text" 
                                         value={emailSubject} 
                                         onChange={e => setEmailSubject(e.target.value)} 
@@ -866,8 +866,8 @@ export default function AgentClientsPage() {
                                     />
                                 </div>
                                 <div className="flex-1 flex flex-col">
-                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Message (sera inséré dans le template KAGE)</label>
-                                    <textarea 
+                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Message (inséré dans le modèle d’e-mail)</label>
+                                    <textarea aria-label="Message (inséré dans le modèle d’e-mail)" 
                                         value={emailMessage} 
                                         onChange={e => setEmailMessage(e.target.value)} 
                                         title="Message de l'email"

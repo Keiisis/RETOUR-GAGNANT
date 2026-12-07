@@ -420,7 +420,8 @@ export default function AgentRedigerMailsPage() {
 
     return (
         /* ══════════ CONTENEUR PRINCIPAL : fond clair ivoire ══════════ */
-        <div className="min-h-screen -m-6 lg:-m-8" style={{ background: 'linear-gradient(180deg, #F7F4EE 0%, #FEFCF9 50%, #F5F0E8 100%)' }}>
+        /* Marges négatives = marges de la coquille (p-4 lg:p-6 xl:p-8) : -m-6 débordait de 8 px sur téléphone. */
+        <div className="min-h-screen -m-4 lg:-m-6 xl:-m-8" style={{ background: 'linear-gradient(180deg, #F7F4EE 0%, #FEFCF9 50%, #F5F0E8 100%)' }}>
             {/* ── Bandeau tricolore supérieur ── */}
             <div className="h-1 bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
 
@@ -642,7 +643,7 @@ export default function AgentRedigerMailsPage() {
                             {/* ── Objet ── */}
                             <div className="px-6 py-3 flex items-center gap-3">
                                 <label className="text-xs font-semibold text-[#6B7280] w-10 flex-shrink-0">Objet :</label>
-                                <input
+                                <input aria-label="Objet"
                                     type="text"
                                     value={subject}
                                     onChange={e => setSubject(e.target.value)}
@@ -737,7 +738,7 @@ export default function AgentRedigerMailsPage() {
                                     {enhancing ? 'Amélioration...' : 'Améliorer avec IA'}
                                 </button>
                                 <div className="flex-1" />
-                                <span className="text-[10px] text-[#6B7280]/60 font-mono pr-1">
+                                <span className="text-[10px] text-[#5F6673] font-mono pr-1">
                                     {(editorRef.current?.innerText || '').length} car.
                                 </span>
                             </div>
@@ -894,7 +895,7 @@ export default function AgentRedigerMailsPage() {
                                         <Paperclip size={11} />
                                         {attachments.length} pièce{attachments.length > 1 ? 's' : ''} jointe{attachments.length > 1 ? 's' : ''}
                                     </p>
-                                    <p className="text-[10px] text-[#6B7280]/60 font-mono">
+                                    <p className="text-[10px] text-[#5F6673] font-mono">
                                         {formatFileSize(attachments.reduce((acc, a) => acc + a.size, 0))} / {formatFileSize(MAX_ATTACHMENT_TOTAL_BYTES)}
                                     </p>
                                 </div>
@@ -972,7 +973,7 @@ export default function AgentRedigerMailsPage() {
                                     <Send size={24} className="text-[#1B2A4A]/20" />
                                 </div>
                                 <p className="text-sm text-[#1B2A4A]/60 font-semibold">Aucun email envoyé</p>
-                                <p className="text-xs text-[#6B7280]/60 mt-1">Vos emails envoyés apparaîtront ici.</p>
+                                <p className="text-xs text-[#5F6673] mt-1">Vos emails envoyés apparaîtront ici.</p>
                             </div>
                         ) : (
                             <div className="divide-y divide-[#1B2A4A]/5">
@@ -998,7 +999,7 @@ export default function AgentRedigerMailsPage() {
                                                         }`}>
                                                             {email.status === 'sent' ? 'Envoyé' : 'Erreur'}
                                                         </span>
-                                                        <span className="text-[10px] text-[#6B7280]/60 flex items-center gap-1">
+                                                        <span className="text-[10px] text-[#5F6673] flex items-center gap-1">
                                                             <Clock size={10} />
                                                             {email.created_at && !isNaN(new Date(email.created_at).getTime()) ? new Date(email.created_at).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}
                                                         </span>

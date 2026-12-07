@@ -576,10 +576,11 @@
   --panel-text: #E9E4DA;
   --panel-text-heading: #FFFDF7;
   --panel-text-muted: #A69E90;
-  --panel-text-faint: #7C7466;
+  --panel-text-faint: #958D7F;  /* #7C7466 : 3,8:1 (axe, 04/12) */
   --panel-border: rgba(255,253,247,0.09);
   --panel-border-strong: rgba(255,253,247,0.18);
   --panel-accent: #E8BE2A;
+  --panel-on-accent: #0D1524;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
   --panel-accent-soft: rgba(232,190,42,0.12);
   --panel-gold: #E8BE2A;
   --panel-icon-muted: #A69E90;
@@ -596,13 +597,14 @@
   --panel-surface-active: rgba(0,0,0,0.06);
   --panel-text: #1B2A4A;
   --panel-text-heading: #0F172A;
-  --panel-text-muted: #6B7280;
-  --panel-text-faint: #9CA3AF;
+  --panel-text-muted: #5F6673;  /* #6B7280 : < 4,5:1 sur surfaces teintées (axe, 04/12) */
+  --panel-text-faint: #646B77;  /* #9CA3AF : 2,3:1 (axe, 04/12) */
   --panel-border: rgba(27,42,74,0.10);
   --panel-border-strong: rgba(27,42,74,0.20);
-  --panel-accent: #B08A18;
+  --panel-accent: #876800;  /* or #B08A18 : 3,2:1 en texte sur blanc (axe, 04/12) */
+  --panel-on-accent: #FFFFFF;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
   --panel-accent-soft: rgba(176,138,24,0.12);
-  --panel-gold: #B08A18;
+  --panel-gold: #876800;
   --panel-icon-muted: #6B7280;
   --panel-badge-bg: rgba(0,0,0,0.04);
   --panel-divider: rgba(0,0,0,0.06);
@@ -619,14 +621,15 @@
   --panel-surface-active: rgba(0,0,0,0.06);
   --panel-text: #1B2A4A;
   --panel-text-heading: #0F172A;
-  --panel-text-muted: #6B7280;
-  --panel-text-faint: #9CA3AF;
+  --panel-text-muted: #525866;  /* #6B7280 : 4,4:1 sur fonds teintés (axe, 04/12) */
+  --panel-text-faint: #646B77;  /* #9CA3AF : 2,3:1 (axe, 04/12) */
   --panel-border: rgba(27,42,74,0.08);
   --panel-border-strong: rgba(27,42,74,0.18);
-  --panel-accent: #008751;
+  --panel-accent: #00703F;  /* #008751 : 4,0:1 en petit texte (axe, 04/12) */
+  --panel-on-accent: #FFFFFF;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
   --panel-accent-soft: rgba(0,135,81,0.10);
   --panel-gold: #B08A18;
-  --panel-icon-muted: #6B7280;
+  --panel-icon-muted: #5F6673;
   --panel-badge-bg: rgba(0,0,0,0.04);
   --panel-divider: rgba(0,0,0,0.06);
   --panel-glow-opacity: 0.4;
@@ -645,6 +648,7 @@
   --panel-border: rgba(255,255,255,0.10);
   --panel-border-strong: rgba(255,255,255,0.20);
   --panel-accent: #10B981;
+  --panel-on-accent: #04130C;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
   --panel-accent-soft: rgba(16,185,129,0.14);
   --panel-gold: #E0B44C;
   --panel-icon-muted: #9CA3AF;
@@ -669,10 +673,11 @@
   --panel-text: #3A332B;
   --panel-text-heading: #1F1B16;  /* brun-noir chaud, jamais #000 */
   --panel-text-muted: #6B6155;
-  --panel-text-faint: #9A9083;
+  --panel-text-faint: #6F6559;  /* #9A9083 : 3,1:1 (axe, 04/12) */
   --panel-border: rgba(31,27,22,0.10);
   --panel-border-strong: rgba(31,27,22,0.20);
-  --panel-accent: #008751;        /* vert Bénin — actions */
+  --panel-accent: #00703F;        /* vert Bénin foncé — actions (#008751 : 4,2:1 en petit texte, axe, 04/12) */
+  --panel-on-accent: #FFFFFF;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
   --panel-accent-soft: rgba(0,135,81,0.10);
   --panel-gold: #B08A18;          /* or lisible sur clair */
   --panel-icon-muted: #6B6155;
@@ -694,6 +699,7 @@
   --panel-border: rgba(245,241,234,0.11);
   --panel-border-strong: rgba(245,241,234,0.22);
   --panel-accent: #2FAA77;        /* vert relevé pour rester lisible sur sombre */
+  --panel-on-accent: #04130C;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
   --panel-accent-soft: rgba(47,170,119,0.14);
   --panel-gold: #E0B44C;
   --panel-icon-muted: #AFA495;
@@ -721,18 +727,19 @@
    du vert de marque (#008751, #006e42), ni dans leurs enfants : le bloc
    « PRESERVE » plus bas ne l'emportait pas (spécificité plus faible), d'où
    un texte foncé sur bouton vert, contraste 2,81 (critique du 03/12). */
-[data-theme="light"] .text-white:not(.bg-slate-900):not(.bg-slate-800):not(.bg-slate-950):not(.bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#008751\] *, .bg-\[\#006e42\] *) {
+/* Fonds PLEINS (couleur saturée ou îlot sombre gardé en thème clair, y compris les fonds posés
+   en style en ligne SUR l’élément lui-même : une teinte en ligne sur une carte, ex. `${couleur}10`,
+   ne protège pas ses enfants) : leur texte blanc reste blanc. UNE seule liste, reprise par chaque règle
+   qui assombrit text-white ; avant, chaque règle avait sa propre liste incomplète et la plus
+   spécifique gagnait (bouton vert dans une carte : texte foncé, 3,9:1, axe 07/12). */
+[data-theme="light"] .text-white:not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
   color: var(--panel-text-heading) !important;
 }
 /* Variantes OPACIFIÉES de text-white : elles échappaient à la règle ci-dessus
    (ce sont des classes distinctes). Résultat : une icône `text-white/80` posée
    dans une pastille dont le fond sombre passait au blanc devenait blanche sur
    blanc, donc invisible. */
-[data-theme="light"] .text-white\/90,
-[data-theme="light"] .text-white\/80,
-[data-theme="light"] .text-white\/70,
-[data-theme="light"] .text-white\/60,
-[data-theme="light"] .text-white\/50 {
+[data-theme="light"] :is(.text-white\/90, .text-white\/80, .text-white\/70, .text-white\/60, .text-white\/50):not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
   color: var(--panel-text) !important;
 }
 [data-theme="light"] .bg-slate-900 .text-white,
@@ -1094,17 +1101,13 @@
 }
 
 /* --- CARD COMPONENT LIGHT (shadcn) --- */
-[data-theme="light"] [class*="bg-\[#0a0f"] .text-white,
-[data-theme="light"] [class*="bg-\[#05080"] .text-white,
-[data-theme="light"] [class*="bg-\[#060d"] .text-white,
-[data-theme="light"] [class*="bg-\[#0f18"] .text-white,
-[data-theme="light"] [class*="bg-\[#1118"] .text-white {
+[data-theme="light"] :is([class*="bg-\[#0a0f"], [class*="bg-\[#05080"], [class*="bg-\[#060d"], [class*="bg-\[#0f18"], [class*="bg-\[#1118"]) .text-white:not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
   color: var(--panel-text-heading) !important;
 }
 
 /* --- ACCENT COLOR OVERRIDES (yellow too bright on light) --- */
 [data-panel="admin"][data-theme="light"] .text-\[\#FCD116\] {
-  color: #B8960A !important;
+  color: #7A5F00 !important; /* #B8960A : 2,7:1 (axe, 04/12) */
 }
 [data-panel="admin"][data-theme="light"] .bg-\[\#FCD116\]\/10,
 [data-panel="admin"][data-theme="light"] .bg-\[\#FCD116\]\/15 {
@@ -1119,16 +1122,16 @@
   background-color: rgba(184,150,10,0.15) !important;
 }
 [data-panel="admin"][data-theme="light"] .group-hover\:text-\[\#FCD116\]:is(:where(.group):hover *) {
-  color: #B8960A !important;
+  color: #7A5F00 !important; /* #B8960A : 2,7:1 (axe, 04/12) */
 }
 [data-panel="admin"][data-theme="light"] .group-hover\:text-\[\#FCD116\]\/70:is(:where(.group):hover *) {
   color: rgba(184,150,10,0.8) !important;
 }
 [data-panel="admin"][data-theme="light"] .hover\:text-\[\#FCD116\]:hover {
-  color: #B8960A !important;
+  color: #7A5F00 !important; /* #B8960A : 2,7:1 (axe, 04/12) */
 }
 [data-panel="admin"][data-theme="light"] .group-hover\/item\:text-\[\#FCD116\]:is(:where(.group\/item):hover *) {
-  color: #B8960A !important;
+  color: #7A5F00 !important; /* #B8960A : 2,7:1 (axe, 04/12) */
 }
 [data-panel="admin"][data-theme="light"] .group-hover\/item\:border-\[\#FCD116\]\/30:is(:where(.group\/item):hover *) {
   border-color: rgba(184,150,10,0.3) !important;
@@ -1309,3 +1312,198 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 .lenis.lenis-stopped { overflow: hidden; }
 .lenis.lenis-smooth iframe { pointer-events: none; }
+
+/* ═══ Scanner terrain (components/agent/TicketScanner) ═══
+   Décompte du retour automatique au scan, sous le verdict (2 s). */
+@keyframes rgb-decompte {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* ═══ Panneaux sur téléphone (04/12) ═══
+   Champs en 16 px au moins : en dessous, Safari iOS zoome la page au toucher
+   d'un champ. Une règle ici plutôt que dans chacun des formulaires des trois
+   panneaux (text-sm, text-[13px] codés en dur). Ordinateur inchangé. */
+@media (max-width: 767px) {
+  [data-panel] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea):not([class*="text-lg"]):not([class*="text-xl"]):not([class*="text-2xl"]):not([class*="text-3xl"]):not([class*="text-4xl"]) {
+    font-size: 16px;
+  }
+}
+
+/* Tableaux → cartes sous 768 px (étiquettes posées par components/panel/CartesTableaux). */
+@media (max-width: 767px) {
+  [data-panel] table[data-cartes] { display: block; width: 100% !important; min-width: 0 !important; }
+  [data-panel] table[data-cartes] > thead { display: none; }
+  [data-panel] table[data-cartes] > tbody { display: grid; gap: 0.75rem; }
+  [data-panel] table[data-cartes] > tbody > tr {
+    display: block; padding: 0.75rem 1rem; border: 1px solid var(--panel-border);
+    border-radius: 1rem; background: var(--panel-surface);
+  }
+  [data-panel] table[data-cartes] > tbody > tr > :is(td, th) {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+    width: auto !important; min-width: 0 !important; max-width: none !important;
+    padding: 0.375rem 0 !important; border: 0 !important;
+    text-align: right !important; white-space: normal !important; overflow-wrap: anywhere; font-size: 15px;
+  }
+  [data-panel] table[data-cartes] > tbody > tr > :is(td, th)::before {
+    content: attr(data-label); flex: 0 0 auto; max-width: 45%; text-align: left;
+    font-size: 13px; font-weight: 600; color: var(--panel-text-muted);
+  }
+  [data-panel] table[data-cartes] > tbody > tr > :is(td, th):is([data-label=""], :not([data-label]))::before { content: none; }
+  [data-panel] table[data-cartes] > tbody > tr > :is(td, th):is([data-label=""], :not([data-label])) { justify-content: flex-start; text-align: left !important; }
+
+  /* Fenêtres → feuilles basses : voile plein écran centré qui porte un panneau à largeur maximale. */
+  [data-panel] .fixed.inset-0.flex.items-center.justify-center:has(> [class*="max-w-"]) {
+    align-items: flex-end !important; padding: 0 !important;
+  }
+  [data-panel] .fixed.inset-0.flex.items-center.justify-center > [class*="max-w-"] {
+    width: 100%; max-width: none !important; max-height: 92dvh; overflow-y: auto; margin: 0 !important;
+    border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important;
+  }
+}
+
+/* Contraste en thème SOMBRE des panneaux (04/12, axe) : le gris « 500/600 » de
+   Tailwind (#6b7280) sur les fonds sombres des panneaux tombait à 3,1-3,9:1
+   (texte de 10 à 14 px : 4,5 exigé). Même règle que les remplacements du thème
+   clair plus haut : une seule correction pour toutes les pages. */
+[data-panel][data-theme="dark"] :is(.text-gray-500, .text-gray-600, .text-gray-700, .text-gray-600\/50):not(.bg-white, .bg-background, .bg-white *, :is([class*="bg-[#F"], [class*="bg-[#f"]):not([class*="bg-[#FCD116]"]) *) { color: #9CA3AF; }
+[data-panel][data-theme="dark"] .text-purple-400 { color: #D8B4FE; }
+[data-panel][data-theme="dark"] .text-\[\#E8112D\] { color: #F2545F; }
+/* Vert de marque en TEXTE sur fond sombre (3,3:1) : version claire du même vert. */
+[data-panel][data-theme="dark"] .text-\[\#008751\] { color: #34D399; }
+/* Pastilles pleines émeraude avec texte blanc (2,5:1) : émeraude foncé. */
+[data-panel] .bg-emerald-500 { background-color: #047857; }
+
+/* Lecture sur téléphone (04/12) : les panneaux sont écrits en 9 à 14 px pour un
+   écran d'ordinateur. Sous 768 px, une seule règle relève ces tailles codées en
+   dur : texte courant (14 px, 13 px) à 15 px, petits libellés à 12-13 px. */
+@media (max-width: 767px) {
+  [data-panel] :is(.text-sm, .text-\[13px\], .text-\[13\.5px\], .text-\[14px\]) { font-size: 15px; }
+  [data-panel] :is(.text-xs, .text-\[12px\], .text-\[12\.5px\], .text-\[11px\]) { font-size: 13px; }
+  [data-panel] :is(.text-\[9px\], .text-\[10px\], .text-\[10\.5px\], .text-\[8px\]) { font-size: 12px; }
+}
+
+/* Formulaires sur téléphone (04/12) : la rangée d'actions finale (le dernier bloc
+   du formulaire qui porte directement le bouton d'envoi) reste collée en bas de
+   l'écran pendant la saisie, au-dessus des onglets. */
+@media (max-width: 767px) {
+  [data-panel] form > :last-child:not(:only-child):has(> button[type="submit"]) {
+    position: sticky; bottom: 0; z-index: 5;
+    padding-top: 0.75rem; padding-bottom: 0.75rem;
+    background: var(--panel-bg); border-top: 1px solid var(--panel-border);
+  }
+}
+
+/* Cibles tactiles sur téléphone (04/12) : 44 px au moins pour les boutons, listes
+   déroulantes, champs et liens-blocs des panneaux (beaucoup d'icônes faisaient
+   28 à 36 px). Les liens dans le texte (en ligne) ne sont pas touchés. */
+@media (max-width: 767px) {
+  [data-panel] :is(button:not(.rounded-full:is([class*="h-5"], [class*="h-6"], [class*="h-7"])), select, [role="button"], input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]), a[class*="flex"], a[class*="grid"], a[class*="block"]) {
+    min-height: 44px;
+  }
+  /* Interrupteurs (pastille de 20 à 28 px de haut) : même dessin, zone de toucher élargie à 44 px. */
+  [data-panel] button.relative.rounded-full:is([class*="h-5"], [class*="h-6"], [class*="h-7"])::after {
+    content: ""; position: absolute; inset: -10px -4px;
+  }
+  [data-panel] :is(button, [role="button"], a[class*="flex"], a[class*="grid"]) { min-width: 44px; }
+  /* Liens-icônes (retour, ouvrir) et curseurs : zone de toucher de 44 px. */
+  [data-panel] a:has(> svg:only-child) { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  [data-panel] input[type="range"] { min-height: 44px; }
+  [data-panel] input[type="color"] { min-width: 44px; min-height: 44px; flex-shrink: 0; }
+}
+
+/* Rangées de boutons (filtres, onglets, actions) sur téléphone (04/12) : elles
+   passent à la ligne au lieu d'élargir la page (commandes, logements,
+   comptabilité, réglages…). Les rangées qui défilent exprès (overflow-x-auto)
+   ne sont pas touchées. */
+@media (max-width: 767px) {
+  [data-panel] :is(.flex.items-center, .flex.items-end, .flex.items-start, .flex.justify-end, .flex.gap-1, .flex.gap-2, .flex.gap-3):not(.overflow-x-auto):not(.flex-nowrap):has(> button, > a) {
+    flex-wrap: wrap;
+  }
+  /* Rangées qui défilent exprès : jamais plus larges que leur parent (sinon c'est la page qui déborde). */
+  [data-panel] :is(.overflow-x-auto, .overflow-x-scroll) { max-width: 100%; }
+}
+
+/* Gris « nexus » des panneaux (hsl(160 3% 38%), 3:1 sur fond sombre) : valeur
+   lisible dans les panneaux, même règle que les gris Tailwind ci-dessus. */
+[data-panel][data-theme="dark"] { --nexus-text-muted: #9CA3AF; }
+[data-panel][data-theme="light"] { --nexus-text-muted: var(--panel-text-muted); }
+
+/* Boutons pleins émeraude / cyan avec texte blanc (3,7:1) : teinte foncée, 5,4:1. */
+[data-panel] .bg-emerald-600 { background-color: #047857; }
+[data-panel] .bg-cyan-600 { background-color: #0E7490; }
+[data-panel][data-theme="dark"] { --nexus-text-secondary: #B4BCC2; }
+
+/* Champs dans une rangée flex (04/12) : sans min-width: 0, un champ « flex-1 »
+   garde sa largeur naturelle (~20 caractères) et pousse la rangée hors de
+   l'écran sur téléphone (éditeurs de contenu, formulaires de prix…). */
+[data-panel] .flex > :is(input:not([type="color"]), select, textarea) { min-width: 0; }
+
+/* Écrans tactiles (pas de survol) : les actions qui n'apparaissaient qu'au
+   survol (supprimer, monter, modifier…) restent visibles, sinon elles sont
+   introuvables au doigt. Une règle pour tous les panneaux (une vingtaine de pages). */
+@media (hover: none) {
+  [data-panel] .opacity-0:is([class*="group-hover:opacity-"], [class*="group-hover/"]) { opacity: 1; }
+}
+
+/* Textes de couleur en THÈME CLAIR des panneaux (04/12, axe) : les teintes
+   300/400 de Tailwind, pensées pour le fond sombre, tombaient à 1,3-2,5:1 sur
+   fond clair. Teinte foncée de la même couleur ; les îlots sombres volontaires
+   (slate-900/950, #0d1424) gardent la teinte claire. */
+[data-panel][data-theme="light"] :is(.text-emerald-300, .text-emerald-400, .text-emerald-500, .text-\[\#34D399\], .text-\[\#10B981\], .text-\[\#10b981\]):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #047857; }
+[data-panel][data-theme="light"] :is(.text-green-300, .text-teal-400, .text-teal-300):not(.bg-slate-900 *, .bg-slate-950 *) { color: #0F766E; }
+[data-panel][data-theme="light"] :is(.text-blue-300, .text-blue-400, .text-sky-400, .text-sky-300):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #1D4ED8; }
+[data-panel][data-theme="light"] :is(.text-cyan-300, .text-cyan-400):not(.bg-slate-900 *, .bg-slate-950 *) { color: #0E7490; }
+[data-panel][data-theme="light"] :is(.text-indigo-300, .text-indigo-400, .text-violet-400, .text-purple-300, .text-purple-400):not(.bg-slate-900 *, .bg-slate-950 *) { color: #6D28D9; }
+[data-panel][data-theme="light"] :is(.text-pink-400, .text-rose-400, .text-fuchsia-400):not(.bg-slate-900 *, .bg-slate-950 *) { color: #BE185D; }
+[data-panel][data-theme="light"] :is(.text-red-400, .text-red-500):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #B91C1C; }
+[data-panel][data-theme="light"] :is(.text-amber-300, .text-amber-400, .text-amber-500, .text-yellow-300, .text-yellow-400, .text-orange-400):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #92400E; }
+[data-panel][data-theme="light"] :is(.text-\[\#FCD116\], .text-\[\#E8BE2A\], .text-\[\#C9A84C\], .text-\[\#E0B44C\]):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #7A5F00; }
+[data-panel][data-theme="light"] :is(.text-gray-600\/50, .text-gray-500\/50) { color: var(--panel-text-muted); }
+/* Fond « nexus » sombre codé en dur : surface du panneau en thème clair. */
+[data-panel][data-theme="light"] .bg-nexus-deep { background-color: var(--panel-surface) !important; }
+/* Texte noir sur l'émeraude foncé (3,8:1) : blanc. */
+[data-panel] .bg-emerald-500.text-black { color: #fff; }
+/* Client, thème sombre : boutons pleins sur le vert clair d'accent (#2faa77) : texte
+   blanc 2,9:1 → texte vert très foncé, 6,4:1. */
+[data-panel="client"][data-theme="dark"] .bg-\[var\(--panel-accent\)\],
+[data-panel="client"][data-theme="dark"] .bg-\[var\(--panel-accent\)\] :is(.text-white, span, svg) { color: #04130C; }
+/* Cartes « slate » translucides passées en surface claire : leur texte gris clair suit. */
+[data-theme="light"] :is(.bg-slate-900\/80, .bg-slate-900\/60) :is(.text-slate-400, .text-slate-500, .text-gray-400) { color: var(--panel-text-muted) !important; }
+/* Boutons pleins violet / bleu avec texte blanc (3,7-3,9:1) : teinte foncée. */
+[data-panel] .bg-purple-500 { background-color: #7E22CE; }
+[data-panel] .bg-\[\#3b82f6\] { background-color: #1D4ED8; }
+/* « text-gray-900 dark:text-white » : la variante dark: de Tailwind ne suit pas le thème des
+   panneaux ; en thème sombre ce titre restait presque noir sur noir (1,05:1). */
+[data-panel][data-theme="dark"] .text-gray-900:not(.bg-white, .bg-white *) { color: var(--panel-text-heading); }
+/* Thème clair (04/12, axe, suite) : couleurs de marque en TEXTE sur fond clair. */
+[data-panel][data-theme="light"] :is(.text-\[\#008751\], .text-\[\#00c870\], .text-\[\#00C870\], .text-green-400, .text-green-500):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #00703F !important; }
+[data-panel][data-theme="light"] .text-\[\#E8112D\]:not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #B00D22; }
+[data-panel][data-theme="light"] :is(.text-slate-400, .text-slate-500):not(.bg-slate-900 *, .bg-slate-950 *, .bg-slate-800 *) { color: var(--panel-text-muted); }
+[data-panel][data-theme="light"] :is(.text-gray-700, .text-\[\#6B7280\]\/60) { color: var(--panel-text-muted) !important; }
+[data-panel][data-theme="light"] :is(.bg-gray-800\/50, .bg-\[\#0f141e\]\/80, .bg-black\/40) { background-color: var(--panel-surface-alt) !important; }
+/* Pastilles teintées (vert/violet à 15-20 %) : texte un cran plus foncé. */
+[data-panel][data-theme="light"] :is(.bg-emerald-500\/15, .bg-emerald-500\/20, .bg-green-500\/10, .bg-\[\#008751\]\/10, .bg-\[\#008751\]\/15) :is(.text-emerald-400, .text-green-400, .text-\[\#008751\], .text-\[\#00c870\]),
+[data-panel][data-theme="light"] :is(.bg-emerald-500\/15, .bg-emerald-500\/20, .bg-green-500\/10, .bg-\[\#008751\]\/10, .bg-\[\#008751\]\/15):is(.text-emerald-400, .text-green-400, .text-\[\#008751\], .text-\[\#00c870\]) { color: #035C42 !important; }
+[data-panel][data-theme="light"] .bg-purple-500\/20.text-purple-400 { color: #5B21B6; }
+[data-panel][data-theme="light"] :is(.bg-\[\#E8112D\]\/10.text-\[\#E8112D\]) { color: #8F0A1C; }
+[data-panel][data-theme="light"] :is(.bg-\[\#FCD116\]\/10.text-\[\#FCD116\]) { color: #5E4900 !important; }
+[data-panel][data-theme="light"] .text-blue-500 { color: #1D4ED8; }
+/* Client clair : texte blanc gardé dans les liens-boutons sur l'accent. */
+[data-panel="client"][data-theme="light"] .bg-\[var\(--panel-accent\)\] :is(.text-white, span) { color: #fff !important; }
+[data-panel][data-theme="light"] .text-\[\#3b82f6\] { color: #1D4ED8; }
+/* En-têtes de page (titre h1 + boutons sur une ligne) : sur téléphone, les boutons
+   passent sous le titre au lieu de sortir de l'écran. */
+@media (max-width: 767px) {
+  [data-panel] .flex.justify-between:has(> div h1, > h1) { flex-wrap: wrap; row-gap: 0.75rem; }
+}
+/* Pages dessinées pour le thème clair (logements, prospects…) : en thème sombre, leurs
+   textes « slate » foncés passent en clair hors des cartes blanches. */
+[data-panel][data-theme="dark"] :is(.text-slate-900, .text-slate-800, .text-slate-700):not(.bg-white *, [class*="bg-white "] *, .bg-slate-50 *, [class*="bg-[#E"] *, [class*="bg-[#F"] *, [class*="bg-[#f"] *) { color: var(--panel-text-heading); }
+[data-panel][data-theme="dark"] :is(.text-slate-600, .text-slate-500):not(.bg-white *, [class*="bg-white "] *, .bg-slate-50 *, [class*="bg-[#E"] *, [class*="bg-[#F"] *, [class*="bg-[#f"] *) { color: #9CA3AF; }
+
+/* Texte posé sur l’ACCENT du panneau (bouton plein en classe ou en style en ligne) : couleur
+   dédiée --panel-on-accent. Le blanc sur l’accent clair des thèmes sombres tombait à 2,5-2,9:1
+   (axe 07/12 : client « Voir mes services », « Planifier un rendez-vous »). */
+[data-panel] :is(.bg-\[var\(--panel-accent\)\], [style*="background:var(--panel-accent)"], [style*="background: var(--panel-accent)"], [style*="background-color:var(--panel-accent)"], [style*="background-color: var(--panel-accent)"]):is(.text-white),
+[data-panel] :is(.bg-\[var\(--panel-accent\)\], [style*="background:var(--panel-accent)"], [style*="background: var(--panel-accent)"], [style*="background-color:var(--panel-accent)"], [style*="background-color: var(--panel-accent)"]) :is(.text-white, svg:not([class*="text-"])) { color: var(--panel-on-accent) !important; }

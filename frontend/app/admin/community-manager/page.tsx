@@ -250,6 +250,8 @@ export default function CommunityManagerPage() {
                             key={tab.id}
                             type="button"
                             onClick={() => setActiveTab(tab.id)}
+                            aria-label={tab.label}
+                            aria-pressed={isActive}
                             className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                                 isActive
                                     ? 'bg-purple-500/20 text-purple-300 [[data-theme=light]_&]:text-purple-700 border border-purple-500/20'
@@ -448,7 +450,7 @@ function VeilleTab({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
-                        <select
+                        <select aria-label="Plateforme"
                             value={form.platform}
                             onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50"
@@ -460,7 +462,7 @@ function VeilleTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Nom d&apos;utilisateur</label>
-                        <input
+                        <input aria-label="Nom d&apos;utilisateur"
                             type="text"
                             placeholder="ex: retourgagnantbenin"
                             value={form.username}
@@ -470,7 +472,7 @@ function VeilleTab({
                     </div>
                     <div className="md:col-span-2">
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">URL du profil</label>
-                        <input
+                        <input aria-label="URL du profil"
                             type="url"
                             placeholder={PLATFORM_CONFIG[form.platform]?.placeholder || 'https://...'}
                             value={form.profile_url}
@@ -480,7 +482,7 @@ function VeilleTab({
                     </div>
                     <div className="md:col-span-2">
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Notes (optionnel)</label>
-                        <input
+                        <input aria-label="Notes (optionnel)"
                             type="text"
                             placeholder="Concurrent local en trading, Bénin"
                             value={form.notes}
@@ -915,7 +917,7 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
-                        <select
+                        <select aria-label="Plateforme"
                             value={platform}
                             onChange={e => setPlatform(e.target.value)}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50"
@@ -927,7 +929,7 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">URL du profil (optionnel)</label>
-                        <input
+                        <input aria-label="URL du profil (optionnel)"
                             type="url"
                             placeholder="https://www.facebook.com/..."
                             value={profileUrl}
@@ -938,7 +940,7 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                 </div>
                 <div>
                     <label className="text-xs text-gray-500 font-bold mb-1.5 block">Publications à analyser (copiez-collez 5 à 10 posts)</label>
-                    <textarea
+                    <textarea aria-label="Publications à analyser (copiez-collez 5 à 10 posts)"
                         value={samples}
                         onChange={e => setSamples(e.target.value)}
                         rows={8}
@@ -1354,7 +1356,7 @@ function CalendarTab({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
-                        <select value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
+                        <select aria-label="Plateforme" value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50">
                             {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
                                 <option key={key} value={key}>{cfg.icon} {cfg.label}</option>
@@ -1363,7 +1365,7 @@ function CalendarTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Fréquence</label>
-                        <select value={form.frequency} onChange={e => setForm(f => ({ ...f, frequency: e.target.value }))}
+                        <select aria-label="Fréquence" value={form.frequency} onChange={e => setForm(f => ({ ...f, frequency: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50">
                             <option value="daily"> Quotidien (30 posts)</option>
                             <option value="3x_semaine"> 3x/semaine (~13 posts)</option>
@@ -1372,13 +1374,13 @@ function CalendarTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Date de début</label>
-                        <input type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
+                        <input aria-label="Date de début" type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50"
                         />
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Ton général</label>
-                        <select value={form.tone} onChange={e => setForm(f => ({ ...f, tone: e.target.value }))}
+                        <select aria-label="Ton général" value={form.tone} onChange={e => setForm(f => ({ ...f, tone: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50">
                             <option value="varié"> Varié (recommandé)</option>
                             <option value="inspirant"> Inspirant</option>
@@ -1388,7 +1390,7 @@ function CalendarTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Langue</label>
-                        <select value={form.language} onChange={e => setForm(f => ({ ...f, language: e.target.value }))}
+                        <select aria-label="Langue" value={form.language} onChange={e => setForm(f => ({ ...f, language: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50">
                             <option value="fr">🇫🇷 Français</option>
                             <option value="fon">🇧🇯 Fon</option>
@@ -1397,7 +1399,7 @@ function CalendarTab({
                     </div>
                     <div className="md:col-span-1">
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Sujets prioritaires (optionnel, un par ligne)</label>
-                        <textarea placeholder={'trading Bénin\nliberté financière\ntémoignages clients'}
+                        <textarea aria-label="Sujets prioritaires (optionnel, un par ligne)" placeholder={'trading Bénin\nliberté financière\ntémoignages clients'}
                             value={form.topics} onChange={e => setForm(f => ({ ...f, topics: e.target.value }))}
                             rows={3} className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50 placeholder:text-gray-600 resize-none"
                         />
@@ -1692,7 +1694,7 @@ function ViralTab({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
-                        <select
+                        <select aria-label="Plateforme"
                             value={platform}
                             onChange={e => setPlatform(e.target.value)}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50"
@@ -1705,7 +1707,7 @@ function ViralTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Profil surveillé (optionnel)</label>
-                        <select
+                        <select aria-label="Profil surveillé (optionnel)"
                             value={profileUrl}
                             onChange={e => setProfileUrl(e.target.value)}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50"
@@ -1718,7 +1720,7 @@ function ViralTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Mots-clés</label>
-                        <input
+                        <input aria-label="Mots-clés"
                             type="text"
                             placeholder="trading Bénin investissement..."
                             value={keywords}
@@ -1945,7 +1947,7 @@ function GenerationTab({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="md:col-span-2">
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Sujet / Topic *</label>
-                        <input
+                        <input aria-label="Sujet / Topic"
                             type="text"
                             placeholder="ex: Comment multiplier son capital en 6 mois avec le trading"
                             value={form.topic}
@@ -1955,7 +1957,7 @@ function GenerationTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
-                        <select value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
+                        <select aria-label="Plateforme" value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50">
                             {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
                                 <option key={key} value={key}>{cfg.icon} {cfg.label}</option>
@@ -1964,7 +1966,7 @@ function GenerationTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Ton</label>
-                        <select value={form.tone} onChange={e => setForm(f => ({ ...f, tone: e.target.value }))}
+                        <select aria-label="Ton" value={form.tone} onChange={e => setForm(f => ({ ...f, tone: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50">
                             <option value="inspirant"> Inspirant</option>
                             <option value="informatif"> Informatif</option>
@@ -1976,7 +1978,7 @@ function GenerationTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Langue</label>
-                        <select value={form.language} onChange={e => setForm(f => ({ ...f, language: e.target.value }))}
+                        <select aria-label="Langue" value={form.language} onChange={e => setForm(f => ({ ...f, language: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50">
                             <option value="fr">🇫🇷 Français</option>
                             <option value="fon">🇧🇯 Fon (béninois)</option>
@@ -1985,7 +1987,7 @@ function GenerationTab({
                     </div>
                     <div>
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Audience cible</label>
-                        <input type="text" placeholder="ex: entrepreneurs béninois 25-40 ans"
+                        <input aria-label="Audience cible" type="text" placeholder="ex: entrepreneurs béninois 25-40 ans"
                             value={form.target_audience}
                             onChange={e => setForm(f => ({ ...f, target_audience: e.target.value }))}
                             className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50 placeholder:text-gray-600"
@@ -1993,7 +1995,7 @@ function GenerationTab({
                     </div>
                     <div className="md:col-span-2">
                         <label className="text-xs text-gray-500 font-bold mb-1.5 block">Inspiration de style (optionnel : ou depuis l&apos;onglet Analyse)</label>
-                        <textarea
+                        <textarea aria-label="Inspiration de style (optionnel : ou depuis l&apos;onglet Analyse)"
                             placeholder="ex: Ton autoritaire avec des chiffres concrets, emojis rares, CTA fort en fin de post..."
                             value={form.style_inspiration}
                             onChange={e => setForm(f => ({ ...f, style_inspiration: e.target.value }))}
@@ -2030,7 +2032,7 @@ function GenerationTab({
                             />
                         )}
                         {!useDossier && (
-                            <p className="text-gray-600 text-[10px]">Activez pour utiliser le dossier d'un concurrent comme contexte : l'IA créera du contenu qui surpasse ce concurrent.</p>
+                            <p className="text-gray-600 text-[10px]">Activez pour utiliser le dossier d’un concurrent comme contexte : l’IA créera du contenu qui surpasse ce concurrent.</p>
                         )}
                     </div>
                 </div>

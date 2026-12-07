@@ -115,10 +115,10 @@ export default function AgentVocauxPage() {
                     {erreur && <p className="text-red-400 text-sm font-semibold mt-1">{erreur}</p>}
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                     <div className="relative">
                         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                        <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une transcription..." className="bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 text-sm w-56" />
+                        <input aria-label="Rechercher une transcription..." type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher une transcription..." className="bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-purple-500/50 text-sm w-full sm:w-56" />
                     </div>
                     <div className="flex gap-1 bg-white/5 rounded-xl p-1">
                         {[{ key: 'all', label: 'Toutes' }, { key: 'unread', label: 'Non traitées' }].map((f) => (
@@ -187,7 +187,7 @@ export default function AgentVocauxPage() {
                                                 <User size={10} /> Transcription IA
                                             </div>
                                             <p className="text-[13px] leading-relaxed text-gray-300">
-                                                "{v.transcript}"
+                                                « {v.transcript} »
                                             </p>
                                         </div>
                                     </div>

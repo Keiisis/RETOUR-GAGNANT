@@ -124,7 +124,7 @@ export default function ResetPasswordPage() {
                                     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em]">Nouveau mot de passe</label>
                                     <div className="relative">
                                         <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" size={15} />
-                                        <input type={showPassword ? 'text' : 'password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)}
+                                        <input aria-label="Min. 8 caractères" type={showPassword ? 'text' : 'password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)}
                                             placeholder="Min. 8 caractères"
                                             className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/50 rounded-xl py-3 pl-11 pr-10 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors" />
                                         <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-[var(--panel-accent)] transition-colors" tabIndex={-1}>
@@ -134,7 +134,7 @@ export default function ResetPasswordPage() {
                                 </div>
                                 <div className="space-y-1.5">
                                     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em]">Confirmer</label>
-                                    <input type={showPassword ? 'text' : 'password'} required value={confirm} onChange={e => setConfirm(e.target.value)}
+                                    <input aria-label="Confirmer" type={showPassword ? 'text' : 'password'} required value={confirm} onChange={e => setConfirm(e.target.value)}
                                         placeholder="Répéter le mot de passe"
                                         className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/50 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors" />
                                 </div>
@@ -159,7 +159,7 @@ export default function ResetPasswordPage() {
                             </div>
                             <h2 className="text-xl font-black text-white mb-2">Email envoyé !</h2>
                             <p className="text-gray-400 text-sm mb-2">Vérifiez votre boîte mail.</p>
-                            <p className="text-gray-500 text-xs mb-5">Cliquez sur le lien dans l'email pour définir votre nouveau mot de passe. Vérifiez aussi vos spams.</p>
+                            <p className="text-gray-500 text-xs mb-5">Cliquez sur le lien dans l’email pour définir votre nouveau mot de passe. Vérifiez aussi vos spams.</p>
                             <Link href="/client/login" className="inline-flex items-center gap-1.5 text-[var(--panel-accent)] text-sm font-bold hover:text-[var(--panel-accent)] transition-colors">
                                 <ArrowRight size={14} /> Retour à la connexion
                             </Link>
@@ -184,7 +184,7 @@ export default function ResetPasswordPage() {
                                     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em]">Email</label>
                                     <div className="relative">
                                         <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" size={15} />
-                                        <input type="email" required value={email} onChange={e => setEmail(e.target.value)}
+                                        <input aria-label="votre@email.com" type="email" required value={email} onChange={e => setEmail(e.target.value)}
                                             placeholder="votre@email.com" autoComplete="email"
                                             className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/50 rounded-xl py-3 pl-11 pr-4 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors" />
                                     </div>
@@ -201,7 +201,7 @@ export default function ResetPasswordPage() {
                                 </motion.button>
                             </form>
                             <div className="mt-5 pt-5 border-t border-white/[0.06] text-center">
-                                <Link href="/client/login" className="text-[12px] text-gray-500 hover:text-[var(--panel-accent)] transition-colors">
+                                <Link href="/client/login" className="inline-flex min-h-11 items-center text-[14px] text-gray-500 hover:text-[var(--panel-accent)] transition-colors">
                                     ← Retour à la connexion
                                 </Link>
                             </div>

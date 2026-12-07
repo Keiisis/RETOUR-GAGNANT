@@ -113,7 +113,7 @@ export default function GalleryEdit() {
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
                                     <CloudUpload size={14} className="text-[#3b82f6]" /> URL de l&apos;Image
                                 </label>
-                                <input
+                                <input aria-label="URL de l&apos;Image"
                                     name="url"
                                     value={formData.url || ''}
                                     onChange={handleChange}
@@ -126,7 +126,7 @@ export default function GalleryEdit() {
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
                                     <Type size={14} /> Titre de l&apos;image
                                 </label>
-                                <input
+                                <input aria-label="Titre de l&apos;image"
                                     name="title"
                                     value={formData.title || ''}
                                     onChange={handleChange}
@@ -139,7 +139,7 @@ export default function GalleryEdit() {
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
                                     <Tag size={14} /> Catégorie Nexus
                                 </label>
-                                <select
+                                <select aria-label="Catégorie Nexus"
                                     name="category"
                                     title="Sélectionner une catégorie"
                                     value={formData.category}

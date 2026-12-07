@@ -118,7 +118,7 @@ export default function RollUpPage() {
         <div className="space-y-8 pb-20">
             {/* ── Navigation sous-sections ── */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <Link href="/admin/design"
+                <Link href="/admin/design" aria-label="Retour aux supports imprimés"
                     className="group relative overflow-hidden rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-[#C9A84C]/30 hover:bg-[#C9A84C]/5 p-5 flex items-center gap-4 transition-all">
                     <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:bg-[#C9A84C]/15 group-hover:border-[#C9A84C]/25 flex items-center justify-center flex-shrink-0 transition-all">
                         <CreditCard size={20} className="text-gray-500 group-hover:text-[#C9A84C] transition-colors" />
@@ -185,27 +185,27 @@ export default function RollUpPage() {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1">
                                 <label className="text-xs text-gray-400 ml-1">Téléphone 1</label>
-                                <input value={data.phone1} onChange={set('phone1')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                <input aria-label="Téléphone 1" value={data.phone1} onChange={set('phone1')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                             </div>
                             <div className="space-y-1">
                                 <label className="text-xs text-gray-400 ml-1">Téléphone 2</label>
-                                <input value={data.phone2} onChange={set('phone2')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                <input aria-label="Téléphone 2" value={data.phone2} onChange={set('phone2')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                             </div>
                         </div>
 
                         <div className="space-y-1">
                             <label className="text-xs text-gray-400 ml-1">Email</label>
-                            <input value={data.email} onChange={set('email')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                            <input aria-label="Email" value={data.email} onChange={set('email')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                         </div>
 
                         <div className="space-y-1">
                             <label className="text-xs text-gray-400 ml-1">Site Web (Aussi généré en QR Code)</label>
-                            <input value={data.website} onChange={set('website')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                            <input aria-label="Site Web (Aussi généré en QR Code)" value={data.website} onChange={set('website')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                         </div>
 
                         <div className="space-y-1">
                             <label className="text-xs text-gray-400 ml-1">Adresse Complète</label>
-                            <input value={data.address} onChange={set('address')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                            <input aria-label="Adresse Complète" value={data.address} onChange={set('address')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                         </div>
                     </div>
 
@@ -213,7 +213,7 @@ export default function RollUpPage() {
                         <h2 className="text-sm font-bold text-[#C9A84C] uppercase tracking-wider mb-2">Exportation Haute Qualité</h2>
                         
                         <div className="p-4 bg-[#C9A84C]/10 border border-[#C9A84C]/20 rounded-xl text-sm text-gray-300">
-                            <strong>Note :</strong> La zone imprimable en bas tient compte des 3 à 5 cm d'enroulement dans le mécanisme du Roll-Up.
+                            <strong>Note :</strong> La zone imprimable en bas tient compte des 3 à 5 cm d’enroulement dans le mécanisme du Roll-Up.
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">

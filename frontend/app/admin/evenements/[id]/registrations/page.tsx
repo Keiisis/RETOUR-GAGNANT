@@ -1,8 +1,8 @@
 'use client'
 
 import { useTranslation, T } from '@/lib/translation';
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useState, useEffect, useCallback } from 'react'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Users, QrCode, CheckCircle as CheckCircle2, Ticket, MagnifyingGlass as Search, Download, ArrowLeft, Envelope as Mail, Phone, Crown, Warning as AlertTriangle, ShieldCheck } from '@phosphor-icons/react';
 
 // Le scanner de l'agent, reutilise tel quel : meme caméra, meme anti-fraude.
@@ -39,12 +39,15 @@ export default function EventRegistrationsPage() {
     const eventId = params?.id as string
 
     const [regs, setRegs] = useState<RegistrationData[]>([])
-    const [loading, setLoading] = useState(true)
+    const [, setLoading] = useState(true)
     const [search, setSearch] = useState('')
-    const [scanMode, setScanMode] = useState(false)
-    const [scanResult, setScanResult] = useState<{ status: 'success' | 'error' | 'loading', message: string, data?: any } | null>(null)
+    // `?scan=1` : la caméra s'ouvre d'emblée (lien « Scanner » de la liste des événements).
+    const parametres = useSearchParams()
+    const scanDemande = parametres?.get('scan') === '1'
+    const [scanMode, setScanMode] = useState(scanDemande)
+    const [scanResult, setScanResult] = useState<{ status: 'success' | 'error' | 'loading', message: string, data?: { ticket_code: string; used_at: string } } | null>(null)
     const [manualCode, setManualCode] = useState('')
-    const [scannerOuvert, setScannerOuvert] = useState(false)
+    const [scannerOuvert, setScannerOuvert] = useState(scanDemande)
 
     const fetchRegs = useCallback(() => {
         fetch(`/api/events/${eventId}/register?admin=true`)
@@ -60,14 +63,8 @@ export default function EventRegistrationsPage() {
 
     /* `?scan=1` ouvre la caméra d'emblée : c'est le lien « Scanner » de la
        liste des événements. À l'entrée, on ne veut pas traverser un écran
-       d'inscriptions avant de pouvoir contrôler un billet. */
-    useEffect(() => {
-        if (typeof window === 'undefined') return
-        if (new URLSearchParams(window.location.search).get('scan') === '1') {
-            setScanMode(true)
-            setScannerOuvert(true)
-        }
-    }, [])
+       d'inscriptions avant de pouvoir contrôler un billet. (État initial lu
+       dans l'adresse ci-dessus, identique au serveur et au navigateur.) */
 
     const validateTicket = async (code: string) => {
         setScanResult({ status: 'loading', message: 'Validation en cours...' })
@@ -84,7 +81,7 @@ export default function EventRegistrationsPage() {
             } else {
                 setScanResult({ status: 'error', message: data.error })
             }
-        } catch (e) {
+        } catch {
             setScanResult({ status: 'error', message: 'Erreur réseau lors de la validation' })
         }
     }
@@ -109,7 +106,7 @@ export default function EventRegistrationsPage() {
         <div className="space-y-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => router.push('/admin/evenements')} className="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-white transition-colors">
+                    <button onClick={() => router.push('/admin/evenements')} aria-label="Retour aux événements" className="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-white transition-colors">
                         <ArrowLeft size={16} />
                     </button>
                     <div>
@@ -149,11 +146,9 @@ export default function EventRegistrationsPage() {
             {/* Scanner plein écran : le MÊME que celui de l'agent à l'entrée. */}
             {scannerOuvert && (
                 <TicketScanner
-                    eventId={eventId}
-                    eventTitle="Événement"
-                    validatedBy="Administrateur"
+                    cible={{ type: 'evenement', id: eventId, titre: 'Événement', heure: '' }}
                     onClose={() => setScannerOuvert(false)}
-                    onValidated={fetchRegs}
+                    onChange={fetchRegs}
                 />
             )}
 
@@ -293,7 +288,7 @@ export default function EventRegistrationsPage() {
                                         </td>
                                         <td className="px-5 py-4">
                                             {ticket ? (
-                                                <div className="font-mono text-[11px] font-bold px-2 py-1 rounded bg-black/50 border border-white/10 inline-block text-gray-300">
+                                                <div className="font-mono text-[11px] font-bold px-2 py-1 rounded bg-white/5 border border-white/10 inline-block text-gray-300">
                                                     {ticket.ticket_code}
                                                 </div>
                                             ) : (

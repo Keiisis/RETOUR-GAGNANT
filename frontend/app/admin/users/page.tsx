@@ -49,7 +49,7 @@ function ToastContainer({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: nu
                     >
                         {t.type === 'success' ? <CheckCircle2 size={16} /> : t.type === 'error' ? <XCircle size={16} /> : <UserCog size={16} />}
                         {t.message}
-                        <button type="button" onClick={() => dismiss(t.id)} className="ml-2 opacity-50 hover:opacity-100">
+                        <button aria-label="Fermer" type="button" onClick={() => dismiss(t.id)} className="ml-2 opacity-50 hover:opacity-100">
                             <X size={13} />
                         </button>
                     </motion.div>
@@ -190,7 +190,7 @@ function UserDrawer({ mode, user, onClose, onSaved, toast }: {
                             {mode === 'create' ? 'Créer un utilisateur' : user?.full_name}
                         </h2>
                     </div>
-                    <button type="button" onClick={onClose}
+                    <button aria-label="Fermer" type="button" onClick={onClose}
                         className="p-2 rounded-xl bg-white/5 text-gray-400 hover:text-white transition-colors">
                         <X size={18} />
                     </button>
@@ -217,7 +217,7 @@ function UserDrawer({ mode, user, onClose, onSaved, toast }: {
                     {/* Nom */}
                     <div>
                         <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Nom complet *</T></label>
-                        <input type="text" value={fullName} onChange={e => setFullName(e.target.value)}
+                        <input aria-label="Nom complet" type="text" value={fullName} onChange={e => setFullName(e.target.value)}
                             placeholder={t("Prénom et Nom")}
                             className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors" />
                     </div>

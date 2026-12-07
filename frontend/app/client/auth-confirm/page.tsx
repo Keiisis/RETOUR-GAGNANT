@@ -76,7 +76,7 @@ export default function AuthConfirmPage() {
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
                             <Loader2 size={40} className="text-[var(--panel-accent)] animate-spin mx-auto" />
                             <p className="text-white font-bold text-lg">Vérification en cours...</p>
-                            <p className="text-gray-500 text-sm">Votre compte est en train d'être confirmé.</p>
+                            <p className="text-gray-500 text-sm">Votre compte est en train d’être confirmé.</p>
                         </motion.div>
                     )}
 

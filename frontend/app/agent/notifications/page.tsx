@@ -170,7 +170,7 @@ export default function AgentNotificationsPage() {
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
                     <div className="relative w-full sm:w-64">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-nexus-text-muted" size={14} />
-                        <input
+                        <input aria-label="Rechercher une notification..."
                             type="text"
                             placeholder="Rechercher une notification..."
                             value={search}
@@ -208,7 +208,7 @@ export default function AgentNotificationsPage() {
                             <p className="text-xs text-nexus-text-muted uppercase tracking-widest font-bold"><T>Chargement des notifications</T>...</p>
                         </div>
                     ) : filteredNotifications.length === 0 ? (
-                        <div className="h-full flex flex-col items-center justify-center p-20 opacity-50">
+                        <div className="h-full flex flex-col items-center justify-center p-8 md:p-20">
                             <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4">
                                 <Archive size={24} className="text-nexus-text-muted" />
                             </div>

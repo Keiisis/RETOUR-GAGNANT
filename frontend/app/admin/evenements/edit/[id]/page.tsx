@@ -158,12 +158,12 @@ export default function EditEventPage() {
     }
 
     const Field = ({ label, icon: Icon, children }: { label: string; icon: typeof Calendar; children: React.ReactNode }) => (
-        <div>
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+        <label className="block">
+            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                 <Icon size={11} />{label}
-            </label>
+            </span>
             {children}
-        </div>
+        </label>
     )
 
     if (loading) return (
@@ -176,12 +176,12 @@ export default function EditEventPage() {
         <div className="max-w-3xl mx-auto space-y-6">
             {/* Header */}
             <div className="flex items-center gap-4">
-                <button onClick={() => router.push('/admin/evenements')}
+                <button onClick={() => router.push('/admin/evenements')} aria-label="Retour aux événements"
                     className="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-white cursor-pointer transition-colors">
                     <ArrowLeft size={16} />
                 </button>
                 <div>
-                    <h1 className="text-xl font-black"><T>Modifier l'événement</T></h1>
+                    <h1 className="text-xl font-black"><T>Modifier l’événement</T></h1>
                     <p className="text-[11px] text-gray-500 mt-0.5 font-mono truncate max-w-xs">{form.title}</p>
                 </div>
             </div>
@@ -238,7 +238,7 @@ export default function EditEventPage() {
                                 className={inputClass} placeholder={t("Ex: Cotonou, Bénin")} />
                         </Field>
                         <Field label="Lien Google Maps" icon={Globe}>
-                            <input type="url" value={form.location_map_url} onChange={e => set('location_map_url', e.target.value)}
+                            <input aria-label="https://maps.google.com/..." type="url" value={form.location_map_url} onChange={e => set('location_map_url', e.target.value)}
                                 className={inputClass} placeholder="https://maps.google.com/..." />
                         </Field>
                     </div>
@@ -311,7 +311,7 @@ export default function EditEventPage() {
                                 <div key={img.id} className="relative group rounded-xl overflow-hidden border border-white/[0.06] aspect-video">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img src={img.url} alt={img.alt_text || ''} className="w-full h-full object-cover" />
-                                    <button onClick={() => handleDeleteImage(img.id)}
+                                    <button aria-label="Supprimer" onClick={() => handleDeleteImage(img.id)}
                                         className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
                                         <Trash2 size={12} />
                                     </button>

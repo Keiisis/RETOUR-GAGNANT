@@ -1,0 +1,37 @@
+{
+  "name": "Retour Gagnant Bénin · Agent",
+  "short_name": "RGB Agent",
+  "description": "Espace agent de terrain : scanner les billets et les justificatifs, séjours, messages.",
+  "id": "/agent",
+  "start_url": "/agent",
+  "scope": "/agent",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0F1A30",
+  "theme_color": "#0F1A30",
+  "lang": "fr",
+  "dir": "ltr",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "/images/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/images/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Scanner",
+      "short_name": "Scanner",
+      "description": "Billets, montées en navette, arrivées au logement",
+      "url": "/agent/scanner",
+      "icons": [{ "src": "/images/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Séjours",
+      "short_name": "Séjours",
+      "url": "/agent/sejours",
+      "icons": [{ "src": "/images/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "categories": ["business", "productivity"]
+}
