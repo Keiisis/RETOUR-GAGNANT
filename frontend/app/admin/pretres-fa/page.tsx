@@ -377,7 +377,7 @@ export default function PretresFaPage() {
                 {/* ── En-tête ── */}
                 <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
                     <div>
-                        <span className="text-[10px] font-black uppercase tracking-[0.3em]" style={{ color: ACCENT }}>Annuaire spirituel</span>
+                        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-purple-400">Annuaire spirituel</span>
                         <h1 className="text-2xl font-black flex items-center gap-2.5 mt-1" style={{ color: 'var(--panel-text-heading, #fff)' }}>
                             <Sparkles size={22} style={{ color: ACCENT }} /> Prêtres Fa
                         </h1>
@@ -419,7 +419,7 @@ export default function PretresFaPage() {
                 {/* ── Recherche ── */}
                 <div className="relative mb-5">
                     <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 opacity-40" />
-                    <input value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un prêtre, une ville…" title="Rechercher"
+                    <input aria-label="Rechercher un prêtre, une ville…" value={q} onChange={e => setQ(e.target.value)} placeholder="Rechercher un prêtre, une ville…" title="Rechercher"
                         className="w-full border rounded-2xl pl-10 pr-4 py-3 text-sm outline-none focus:border-[#7C5CCA] transition-colors"
                         style={{ ...card, color: 'var(--panel-text, #E5E7EB)' }} />
                 </div>
@@ -562,29 +562,29 @@ export default function PretresFaPage() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label className={lbl} style={lblStyle}>Prénom</label>
-                                        <input className={field} style={fieldStyle} value={editing.prenom} title="Prénom" placeholder="Kossi"
+                                        <input aria-label="Prénom" className={field} style={fieldStyle} value={editing.prenom} title="Prénom" placeholder="Kossi"
                                             onChange={e => setEditing({ ...editing, prenom: e.target.value })} />
                                     </div>
                                     <div>
                                         <label className={lbl} style={lblStyle}>Nom *</label>
-                                        <input className={field} style={fieldStyle} value={editing.nom} title="Nom" placeholder="ADJOVI"
+                                        <input aria-label="Nom" className={field} style={fieldStyle} value={editing.nom} title="Nom" placeholder="ADJOVI"
                                             onChange={e => setEditing({ ...editing, nom: e.target.value })} />
                                     </div>
                                     <div>
                                         <label className={lbl} style={lblStyle}>Titre</label>
-                                        <input className={field} style={fieldStyle} value={editing.titre || ''} title="Titre" placeholder="Bokonon, Maître du Fa…"
+                                        <input aria-label="Titre" className={field} style={fieldStyle} value={editing.titre || ''} title="Titre" placeholder="Bokonon, Maître du Fa…"
                                             onChange={e => setEditing({ ...editing, titre: e.target.value })} />
                                     </div>
                                     <div>
                                         <label className={lbl} style={lblStyle}>Localisation</label>
-                                        <input className={field} style={fieldStyle} value={editing.localisation || ''} title="Localisation" placeholder="Ouidah, Bénin"
+                                        <input aria-label="Localisation" className={field} style={fieldStyle} value={editing.localisation || ''} title="Localisation" placeholder="Ouidah, Bénin"
                                             onChange={e => setEditing({ ...editing, localisation: e.target.value })} />
                                     </div>
                                 </div>
 
                                 <div>
                                     <label className={lbl} style={lblStyle}>Présentation</label>
-                                    <textarea rows={3} className={field} style={fieldStyle} value={editing.bio || ''} title="Présentation"
+                                    <textarea aria-label="Présentation" rows={3} className={field} style={fieldStyle} value={editing.bio || ''} title="Présentation"
                                         placeholder="Parcours, lignée, approche de la consultation…"
                                         onChange={e => setEditing({ ...editing, bio: e.target.value })} />
                                 </div>
@@ -602,7 +602,7 @@ export default function PretresFaPage() {
                                     </div>
                                     <div>
                                         <label className={lbl} style={lblStyle}>Années d&apos;expérience</label>
-                                        <input type="number" min={0} className={field} style={fieldStyle} title="Expérience"
+                                        <input aria-label="Années d&apos;expérience" type="number" min={0} className={field} style={fieldStyle} title="Expérience"
                                             value={editing.experience_ans ?? ''} placeholder="15"
                                             onChange={e => setEditing({ ...editing, experience_ans: e.target.value === '' ? null : Number(e.target.value) })} />
                                     </div>
@@ -648,12 +648,12 @@ export default function PretresFaPage() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label className={lbl} style={lblStyle}><Phone size={11} className="inline mr-1" />Téléphone (interne)</label>
-                                        <input className={field} style={fieldStyle} value={editing.telephone || ''} title="Téléphone" placeholder="+229 …"
+                                        <input aria-label="Téléphone (interne)" className={field} style={fieldStyle} value={editing.telephone || ''} title="Téléphone" placeholder="+229 …"
                                             onChange={e => setEditing({ ...editing, telephone: e.target.value })} />
                                     </div>
                                     <div>
                                         <label className={lbl} style={lblStyle}><Mail size={11} className="inline mr-1" />Email (interne)</label>
-                                        <input className={field} style={fieldStyle} value={editing.email || ''} title="Email" placeholder="…@…"
+                                        <input aria-label="Email (interne)" className={field} style={fieldStyle} value={editing.email || ''} title="Email" placeholder="…@…"
                                             onChange={e => setEditing({ ...editing, email: e.target.value })} />
                                     </div>
                                 </div>
@@ -673,7 +673,7 @@ export default function PretresFaPage() {
                                     <div className="flex items-center gap-3">
                                         <div>
                                             <label className="block text-[9px] font-black uppercase tracking-widest mb-1" style={lblStyle}>Ordre</label>
-                                            <input type="number" title="Ordre d'affichage" value={editing.order_index}
+                                            <input aria-label="Ordre" type="number" title="Ordre d'affichage" value={editing.order_index}
                                                 onChange={e => setEditing({ ...editing, order_index: Number(e.target.value) || 0 })}
                                                 className="w-16 bg-transparent border rounded-lg px-2 py-1 text-[12px] text-center outline-none focus:border-[#7C5CCA]"
                                                 style={fieldStyle} />
@@ -728,13 +728,13 @@ export default function PretresFaPage() {
                             {/* Ajout manuel */}
                             <div className="p-5 border-b space-y-3" style={{ borderColor: 'var(--panel-border, rgba(255,255,255,0.06))' }}>
                                 <p className="text-[10px] font-black uppercase tracking-widest" style={lblStyle}>Ajouter un avis</p>
-                                <input className={field} style={fieldStyle} placeholder="Nom du client" title="Nom du client"
+                                <input aria-label="Nom du client" className={field} style={fieldStyle} placeholder="Nom du client" title="Nom du client"
                                     value={newReview.author_name} onChange={e => setNewReview({ ...newReview, author_name: e.target.value })} />
                                 <div className="flex items-center gap-3">
                                     <Stars value={newReview.rating} size={20} onChange={v => setNewReview({ ...newReview, rating: v })} />
                                     <span className="text-[12px] font-bold" style={{ color: 'var(--panel-text, #E5E7EB)' }}>{newReview.rating}/5</span>
                                 </div>
-                                <textarea rows={2} className={field} style={fieldStyle} placeholder="Commentaire (optionnel)" title="Commentaire"
+                                <textarea aria-label="Commentaire (optionnel)" rows={2} className={field} style={fieldStyle} placeholder="Commentaire (optionnel)" title="Commentaire"
                                     value={newReview.comment} onChange={e => setNewReview({ ...newReview, comment: e.target.value })} />
                                 <button type="button" onClick={addReview} disabled={!newReview.author_name.trim()}
                                     className="w-full py-2.5 rounded-xl text-[13px] font-black text-white disabled:opacity-40 transition-all"

@@ -826,7 +826,7 @@ export default function AdminDossiersPage() {
                                                                     </div>
                                                                     {/* Zone de saisie */}
                                                                     <div className="p-3 border-t border-blue-500/10 bg-[#060d14] flex gap-2">
-                                                                        <textarea
+                                                                        <textarea aria-label="Répondre au client (instantané) · Entrée pour envoyer"
                                                                             value={input}
                                                                             onChange={e => setChatInput(prev => ({ ...prev, [threadId]: e.target.value }))}
                                                                             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatReply(dossier) } }}
@@ -848,7 +848,7 @@ export default function AdminDossiersPage() {
                                                                 <div className="p-4 space-y-3">
                                                                     <p className="text-xs text-gray-500">Ce dossier n&apos;a pas de fil de messagerie. Envoyez un email directement :</p>
                                                                     <div className="flex gap-2">
-                                                                        <textarea
+                                                                        <textarea aria-label="Message à envoyer par email..."
                                                                             value={chatInput[dossier.id as string] || ''}
                                                                             onChange={e => setChatInput(prev => ({ ...prev, [dossier.id as string]: e.target.value }))}
                                                                             placeholder="Message à envoyer par email..."
@@ -942,7 +942,7 @@ export default function AdminDossiersPage() {
                             <div className="space-y-4">
                                 <div>
                                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1 block"><T>N° Dossier</T></label>
-                                    <input
+                                    <input aria-label="N° Dossier"
                                         type="text"
                                         value={newDossier.num_dossier}
                                         onChange={e => setNewDossier({ ...newDossier, num_dossier: e.target.value })}
@@ -953,7 +953,7 @@ export default function AdminDossiersPage() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
                                         <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1 block"><T>Nom</T></label>
-                                        <input
+                                        <input aria-label="Nom"
                                             type="text"
                                             value={newDossier.client_nom}
                                             onChange={e => setNewDossier({ ...newDossier, client_nom: e.target.value })}
@@ -963,7 +963,7 @@ export default function AdminDossiersPage() {
                                     </div>
                                     <div>
                                         <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1 block"><T>Prénom</T></label>
-                                        <input
+                                        <input aria-label="Prénom"
                                             type="text"
                                             value={newDossier.client_prenom}
                                             onChange={e => setNewDossier({ ...newDossier, client_prenom: e.target.value })}
@@ -974,7 +974,7 @@ export default function AdminDossiersPage() {
                                 </div>
                                 <div>
                                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1 block"><T>Email</T></label>
-                                    <input
+                                    <input aria-label="Email"
                                         type="email"
                                         value={newDossier.client_email}
                                         onChange={e => setNewDossier({ ...newDossier, client_email: e.target.value })}
@@ -984,7 +984,7 @@ export default function AdminDossiersPage() {
                                 </div>
                                 <div>
                                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1 block"><T>WhatsApp</T></label>
-                                    <input
+                                    <input aria-label="WhatsApp"
                                         type="tel"
                                         value={newDossier.client_whatsapp}
                                         onChange={e => setNewDossier({ ...newDossier, client_whatsapp: e.target.value })}
@@ -994,7 +994,7 @@ export default function AdminDossiersPage() {
                                 </div>
                                 <div>
                                     <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1 block"><T>Service</T></label>
-                                    <input
+                                    <input aria-label="Service"
                                         type="text"
                                         value={newDossier.service_type}
                                         onChange={e => setNewDossier({ ...newDossier, service_type: e.target.value })}

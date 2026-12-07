@@ -943,8 +943,9 @@ export default function ReservationSejours() {
                                 const e = parDeparts ? (parDeparts.etat === 'complet' ? 'complet' : 'libre') : etatJourNavette(reste, capacite)
                                 const pasAssez = parDeparts ? parDeparts.etat === 'pas_assez' : reste < s.voyageurs
                                 const departsDuJour = parDeparts?.horaires ?? 0
+                                // À 0 horaire, le statut suffit : « Complet » (on lisait « 0 horaires possibles, Complet »).
                                 const places = parDeparts
-                                    ? accord(t, departsDuJour, '1 horaire possible', '{n} horaires possibles')
+                                    ? (departsDuJour ? accord(t, departsDuJour, '1 horaire possible', '{n} horaires possibles') : '')
                                     : capacite ? t('{n} places sur {total}', { n: reste, total: capacite }) : accord(t, reste, '1 place', '{n} places')
                                 // Circuit à départs : « 4 horaires », « 1 horaire » ; à 0, le statut dit « Complet » (ou « Pas assez pour 5 »).
                                 const compte = parDeparts

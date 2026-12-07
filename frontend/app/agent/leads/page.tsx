@@ -180,7 +180,7 @@ export default function AgentLeadsPage() {
                         </button>
                         <div className="relative">
                             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                            <input
+                            <input aria-label="Rechercher un lead..."
                                 type="text"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}

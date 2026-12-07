@@ -216,6 +216,7 @@ function wafBlock(reason: string, status = 403): NextResponse {
 // ══════════════════════════════════════════════════════════════
 export async function middleware(request: NextRequest) {
     const response = NextResponse.next({ request: { headers: request.headers } })
+    const pathname  = request.nextUrl.pathname
 
     // ─── Security Headers (toujours appliqués) ───────────────
     const secHeaders: Record<string, string> = {
@@ -224,11 +225,14 @@ export async function middleware(request: NextRequest) {
         // /api/contracts/print). Le doubler ici en SAMEORIGIN donnait deux valeurs (audit M10).
         'X-XSS-Protection':          '1; mode=block',
         'Referrer-Policy':           'strict-origin-when-cross-origin',
-        'Permissions-Policy':        'camera=(), microphone=(self), geolocation=()',
+        // Caméra (même origine) dans les espaces de l'équipe seulement : scanner des
+        // billets et des justificatifs. Ailleurs, aucune caméra (même règle que next.config.ts).
+        'Permissions-Policy':        /^\/(agent|admin)(\/|$)/.test(pathname)
+            ? 'camera=(self), microphone=(self), geolocation=()'
+            : 'camera=(), microphone=(self), geolocation=()',
     }
     Object.entries(secHeaders).forEach(([k, v]) => response.headers.set(k, v))
 
-    const pathname  = request.nextUrl.pathname
     const ip        = extractIp(request.headers)
     const userAgent = request.headers.get('user-agent') || ''
     const method    = request.method
@@ -1288,6 +1292,6 @@ export const config = {
          * Même raison pour le fichier de vérification Google Search Console
          * (public/google<code>.html) : à garder en ligne, même après validation.
          */
-        '/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|robots\\.txt|sitemap\\.xml|manifest\\.json|google[0-9a-f]+\\.html$|\\.well-known/|icons/|images/|fonts/|models/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|eot|mp4|webm|mp3|pdf|glb|gltf|bin)$).*)',
+        '/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|robots\\.txt|sitemap\\.xml|manifest(?:-agent)?\\.json|google[0-9a-f]+\\.html$|\\.well-known/|icons/|images/|fonts/|models/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|eot|mp4|webm|mp3|pdf|glb|gltf|bin)$).*)',
     ],
 }

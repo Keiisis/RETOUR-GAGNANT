@@ -162,40 +162,40 @@ export default function PermisTypesAdmin() {
                             className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6" style={{ background: 'var(--panel-surface, #fff)' }}>
                             <div className="flex items-center justify-between mb-5">
                                 <h2 className="text-lg font-black" style={{ color: 'var(--panel-text, #1a2332)' }}>{editing === 'new' ? 'Nouvelle catégorie' : 'Éditer la catégorie'}</h2>
-                                <button onClick={close} className="p-2 rounded-lg hover:bg-gray-100"><X size={18} style={{ color: 'var(--panel-text-muted, #6B7280)' }} /></button>
+                                <button aria-label="Fermer" onClick={close} className="p-2 rounded-lg hover:bg-gray-100"><X size={18} style={{ color: 'var(--panel-text-muted, #6B7280)' }} /></button>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                                 <div>
                                     <label className={LABEL} style={labelStyle}>Code *</label>
-                                    <input value={draft.category} onChange={e => setDraft(d => ({ ...d, category: e.target.value }))} placeholder="Ex : B" className={IN} style={inStyle} />
+                                    <input aria-label="Code" value={draft.category} onChange={e => setDraft(d => ({ ...d, category: e.target.value }))} placeholder="Ex : B" className={IN} style={inStyle} />
                                 </div>
                                 <div className="sm:col-span-2">
                                     <label className={LABEL} style={labelStyle}>Intitulé *</label>
-                                    <input value={draft.label} onChange={e => setDraft(d => ({ ...d, label: e.target.value }))} placeholder="Ex : Voiture (B)" className={IN} style={inStyle} />
+                                    <input aria-label="Intitulé" value={draft.label} onChange={e => setDraft(d => ({ ...d, label: e.target.value }))} placeholder="Ex : Voiture (B)" className={IN} style={inStyle} />
                                 </div>
                             </div>
                             <div className="mb-3">
                                 <label className={LABEL} style={labelStyle}>Description</label>
-                                <textarea value={draft.description || ''} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} rows={2} placeholder="Ce que la catégorie autorise à conduire" className={IN} style={inStyle} />
+                                <textarea aria-label="Description" value={draft.description || ''} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} rows={2} placeholder="Ce que la catégorie autorise à conduire" className={IN} style={inStyle} />
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                                 <div>
                                     <label className={LABEL} style={labelStyle}><CurrencyEur size={11} /> Prix (EUR)</label>
-                                    <input type="number" min="0" step="1" value={draft.price_eur ?? ''} onChange={e => setDraft(d => ({ ...d, price_eur: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Ex : 250" className={IN} style={inStyle} />
+                                    <input aria-label="Prix (EUR)" type="number" min="0" step="1" value={draft.price_eur ?? ''} onChange={e => setDraft(d => ({ ...d, price_eur: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Ex : 250" className={IN} style={inStyle} />
                                 </div>
                                 <div>
                                     <label className={LABEL} style={labelStyle}><Clock size={11} /> Durée</label>
-                                    <input value={draft.duration || ''} onChange={e => setDraft(d => ({ ...d, duration: e.target.value }))} placeholder="Ex : 1 mois" className={IN} style={inStyle} />
+                                    <input aria-label="Durée" value={draft.duration || ''} onChange={e => setDraft(d => ({ ...d, duration: e.target.value }))} placeholder="Ex : 1 mois" className={IN} style={inStyle} />
                                 </div>
                                 <div>
                                     <label className={LABEL} style={labelStyle}>Âge min.</label>
-                                    <input type="number" min="0" value={draft.age_min ?? ''} onChange={e => setDraft(d => ({ ...d, age_min: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Ex : 18" className={IN} style={inStyle} />
+                                    <input aria-label="Âge min." type="number" min="0" value={draft.age_min ?? ''} onChange={e => setDraft(d => ({ ...d, age_min: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Ex : 18" className={IN} style={inStyle} />
                                 </div>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
                                 <div>
                                     <label className={LABEL} style={labelStyle}>Ordre d’affichage</label>
-                                    <input type="number" value={draft.order_index} onChange={e => setDraft(d => ({ ...d, order_index: Number(e.target.value) || 0 }))} className={IN} style={inStyle} />
+                                    <input aria-label="Ordre d’affichage" type="number" value={draft.order_index} onChange={e => setDraft(d => ({ ...d, order_index: Number(e.target.value) || 0 }))} className={IN} style={inStyle} />
                                 </div>
                                 <label className="flex items-end gap-2 pb-2.5 cursor-pointer select-none">
                                     <input type="checkbox" checked={draft.is_active} onChange={e => setDraft(d => ({ ...d, is_active: e.target.checked }))} className="w-5 h-5 accent-[#008751]" />

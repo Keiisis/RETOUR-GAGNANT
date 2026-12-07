@@ -57,7 +57,7 @@ export function EmptyState({
                 <Link
                     href={action.href}
                     className="inline-flex items-center justify-center mt-5 px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all hover:-translate-y-px active:translate-y-0"
-                    style={{ background: 'var(--panel-accent)', color: '#FFFFFF' }}
+                    style={{ background: 'var(--panel-accent)', color: 'var(--panel-on-accent, #FFFFFF)' }}
                 >
                     {action.label}
                 </Link>

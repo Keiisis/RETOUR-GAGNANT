@@ -93,7 +93,7 @@ export default function CurrencySettingsPage() {
             {/* Action Bar */}
             <div className="flex items-center justify-between bg-[var(--panel-surface)] p-4 rounded-2xl border border-[var(--panel-border)] sticky top-4 z-40 backdrop-blur-xl shadow-xl">
                 <div className="flex items-center gap-4">
-                    <Link href="/admin/settings" className="w-10 h-10 bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl flex items-center justify-center text-[var(--panel-text-muted)] hover:text-[var(--panel-text-heading)] hover:bg-[var(--panel-surface-alt)] transition-all">
+                    <Link aria-label="Retour" href="/admin/settings" className="w-10 h-10 bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl flex items-center justify-center text-[var(--panel-text-muted)] hover:text-[var(--panel-text-heading)] hover:bg-[var(--panel-surface-alt)] transition-all">
                         <ArrowLeft size={18} />
                     </Link>
                     <div>
@@ -141,7 +141,7 @@ export default function CurrencySettingsPage() {
                     <Info size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
                     <div className="text-sm text-blue-200 [[data-theme=light]_&]:text-blue-700">
                         <p className="font-bold mb-1">Comment fonctionnent les devises ?</p>
-                        <p className="opacity-80 leading-relaxed">
+                        <p className="leading-relaxed">
                             Le <strong>Franc CFA (XOF)</strong> est la devise de référence (base = 1.0).
                             Modifiez un taux ici pour l&apos;appliquer instantanément à tous les paiements.
                             La sauvegarde recharge le cache de conversion automatiquement.
@@ -157,7 +157,7 @@ export default function CurrencySettingsPage() {
                     <div className="h-40 flex flex-col items-center justify-center gap-3 text-[var(--panel-text-muted)]">
                         <AlertTriangle size={28} />
                         <p className="text-sm">Aucune devise trouvée en base de données.</p>
-                        <p className="text-xs opacity-70">Vérifiez que la table <code className="font-mono bg-[var(--panel-surface-alt)] px-1 rounded">currencies</code> existe dans Supabase.</p>
+                        <p className="text-xs">Vérifiez que la table <code className="font-mono bg-[var(--panel-surface-alt)] px-1 rounded">currencies</code> existe dans Supabase.</p>
                     </div>
                 ) : (
                     <div className="space-y-4">

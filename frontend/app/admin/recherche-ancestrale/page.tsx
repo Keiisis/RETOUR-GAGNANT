@@ -131,7 +131,7 @@ export default function RechercheAncestraleAdminPage() {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                    <Link
+                    <Link aria-label="Retour"
                         href="/admin/services"
                         className="p-2 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-all"
                     >
@@ -150,7 +150,7 @@ export default function RechercheAncestraleAdminPage() {
                         href="/services/recherche-ancestrale"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-gray-500 hover:text-white transition-colors underline underline-offset-4"
+                        className="inline-flex items-center min-h-11 text-xs text-gray-400 hover:text-white transition-colors underline underline-offset-4"
                     >
                         Voir la page →
                     </a>
@@ -171,18 +171,18 @@ export default function RechercheAncestraleAdminPage() {
                 <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Héro</p>
                 <div>
                     <label className={LC}>Titre principal</label>
-                    <input type="text" className={IC} value={content.hero_title} onChange={e => update('hero_title', e.target.value)} />
+                    <input aria-label="Titre principal" type="text" className={IC} value={content.hero_title} onChange={e => update('hero_title', e.target.value)} />
                 </div>
                 <div>
                     <label className={LC}>Sous-titre</label>
-                    <textarea rows={2} className={TA} value={content.hero_subtitle} onChange={e => update('hero_subtitle', e.target.value)} />
+                    <textarea aria-label="Sous-titre" rows={2} className={TA} value={content.hero_subtitle} onChange={e => update('hero_subtitle', e.target.value)} />
                 </div>
             </div>
 
             {/* Description */}
             <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6">
                 <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-4">Description</p>
-                <textarea rows={6} className={TA} value={content.description} onChange={e => update('description', e.target.value)} />
+                <textarea aria-label="Description" rows={6} className={TA} value={content.description} onChange={e => update('description', e.target.value)} />
             </div>
 
             {/* Documents */}
@@ -193,11 +193,12 @@ export default function RechercheAncestraleAdminPage() {
                         <div key={i} className="flex gap-2">
                             <input
                                 type="text"
+                                aria-label={`Document requis ${i + 1}`}
                                 className={IC}
                                 value={doc}
                                 onChange={e => updateDoc(i, e.target.value)}
                             />
-                            <button
+                            <button aria-label="Supprimer"
                                 type="button"
                                 onClick={() => removeDoc(i)}
                                 className="shrink-0 p-2.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/10 hover:bg-red-500/20 transition-colors"
@@ -208,7 +209,7 @@ export default function RechercheAncestraleAdminPage() {
                     ))}
                 </div>
                 <div className="flex gap-2">
-                    <input
+                    <input aria-label="Ajouter un document..."
                         type="text"
                         className={IC}
                         placeholder="Ajouter un document..."
@@ -216,7 +217,7 @@ export default function RechercheAncestraleAdminPage() {
                         onChange={e => setNewDoc(e.target.value)}
                         onKeyDown={e => e.key === 'Enter' && addDoc()}
                     />
-                    <button
+                    <button aria-label="Ajouter"
                         type="button"
                         onClick={addDoc}
                         className="shrink-0 px-4 py-2 rounded-xl bg-[#008751]/20 text-[#008751] border border-[#008751]/20 hover:bg-[#008751]/30 transition-colors"
@@ -225,8 +226,8 @@ export default function RechercheAncestraleAdminPage() {
                     </button>
                 </div>
                 <div>
-                    <label className={LC}>Note sur l'envoi des pièces</label>
-                    <textarea rows={2} className={TA} value={content.documents_note} onChange={e => update('documents_note', e.target.value)} />
+                    <label className={LC}>Note sur l’envoi des pièces</label>
+                    <textarea aria-label="Note sur l'envoi des pièces" rows={2} className={TA} value={content.documents_note} onChange={e => update('documents_note', e.target.value)} />
                 </div>
             </div>
 
@@ -236,11 +237,11 @@ export default function RechercheAncestraleAdminPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label className={LC}>Montant affiché</label>
-                        <input type="text" className={IC} value={content.pricing_amount} placeholder="ex: 250 €" onChange={e => update('pricing_amount', e.target.value)} />
+                        <input aria-label="Montant affiché" type="text" className={IC} value={content.pricing_amount} placeholder="ex: 250 €" onChange={e => update('pricing_amount', e.target.value)} />
                     </div>
                     <div>
                         <label className={LC}>Description du tarif</label>
-                        <input type="text" className={IC} value={content.pricing_label} onChange={e => update('pricing_label', e.target.value)} />
+                        <input aria-label="Description du tarif" type="text" className={IC} value={content.pricing_label} onChange={e => update('pricing_label', e.target.value)} />
                     </div>
                 </div>
             </div>
@@ -249,19 +250,19 @@ export default function RechercheAncestraleAdminPage() {
             <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
                 <div className="flex items-center gap-2">
                     <FileText size={14} className="text-[#FCD116]" />
-                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Appel à l'action</p>
+                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Appel à l’action</p>
                 </div>
                 <div>
                     <label className={LC}>Titre</label>
-                    <input type="text" className={IC} value={content.cta_title} onChange={e => update('cta_title', e.target.value)} />
+                    <input aria-label="Titre" type="text" className={IC} value={content.cta_title} onChange={e => update('cta_title', e.target.value)} />
                 </div>
                 <div>
                     <label className={LC}>Description</label>
-                    <textarea rows={2} className={TA} value={content.cta_description} onChange={e => update('cta_description', e.target.value)} />
+                    <textarea aria-label="Description" rows={2} className={TA} value={content.cta_description} onChange={e => update('cta_description', e.target.value)} />
                 </div>
                 <div>
                     <label className={LC}>Texte du bouton</label>
-                    <input type="text" className={IC} value={content.cta_button_text} onChange={e => update('cta_button_text', e.target.value)} />
+                    <input aria-label="Texte du bouton" type="text" className={IC} value={content.cta_button_text} onChange={e => update('cta_button_text', e.target.value)} />
                 </div>
             </div>
         </div>

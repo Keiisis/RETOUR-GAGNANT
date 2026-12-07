@@ -214,7 +214,7 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
 
                         <div>
                             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Titre *</T></label>
-                            <input
+                            <input aria-label="Titre"
                                 type="text"
                                 value={title}
                                 onChange={e => setTitle(e.target.value)}
@@ -241,7 +241,7 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
 
                         <div>
                             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Sous-titre</T></label>
-                            <input
+                            <input aria-label="Sous-titre"
                                 type="text"
                                 value={subtitle}
                                 onChange={e => setSubtitle(e.target.value)}
@@ -334,7 +334,7 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                                 Prix affiché (ex: À partir de 50.000 FCFA)
                             </label>
-                            <input
+                            <input aria-label="Prix affiché (ex: À partir de 50.000 FCFA)"
                                 type="text"
                                 value={priceDisplay}
                                 onChange={e => setPriceDisplay(e.target.value)}
@@ -352,14 +352,16 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                                         value={opt.label}
                                         onChange={e => updatePricingOption(i, 'label', e.target.value)}
                                         placeholder={t("Nom du pack...")}
-                                        className="flex-1 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
+                                        aria-label={t("Nom du pack")}
+                                        className="min-w-0 flex-1 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
                                     />
                                     <input
                                         type="text"
                                         value={opt.price}
                                         onChange={e => updatePricingOption(i, 'price', e.target.value)}
                                         placeholder={t("Prix (ex: 85.000 FCFA)")}
-                                        className="w-40 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
+                                        aria-label={t("Prix du pack")}
+                                        className="w-32 sm:w-40 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
                                     />
                                     {pricingOptions.length > 1 && (
                                         <button
@@ -414,7 +416,7 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
 
                         <div>
                             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Type d&apos;icône</T></label>
-                            <select
+                            <select aria-label="Type d&apos;icône"
                                 value={iconType}
                                 onChange={e => setIconType(e.target.value)}
                                 title={t("Type d'icône")}
@@ -448,7 +450,7 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
                                 Ordre d&apos;affichage
                             </label>
-                            <input
+                            <input aria-label="Ordre d&apos;affichage"
                                 type="number"
                                 value={orderIndex}
                                 onChange={e => setOrderIndex(Number(e.target.value))}

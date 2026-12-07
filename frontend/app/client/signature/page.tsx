@@ -205,7 +205,7 @@ export default function ClientSignaturePage() {
                     { key: 'settings',  label: 'Préférences', icon: Settings2 },
                     { key: 'history',   label: 'Historique',  icon: History },
                 ] as const).map(t => (
-                    <button key={t.key} type="button" onClick={() => setTab(t.key)}
+                    <button key={t.key} type="button" onClick={() => setTab(t.key)} aria-label={t.label} aria-pressed={tab === t.key}
                         className={cn(
                             'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-[12px] font-bold transition-all',
                             tab === t.key
@@ -213,7 +213,7 @@ export default function ClientSignaturePage() {
                                 : 'text-gray-500 hover:text-gray-300'
                         )}>
                         <t.icon size={13} />
-                        <span className="hidden sm:inline">{t.label}</span>
+                        <span>{t.label}</span>
                     </button>
                 ))}
             </div>

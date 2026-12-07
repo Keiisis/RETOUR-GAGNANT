@@ -19,7 +19,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     try {
         const { id: eventId } = await params
         const supabase = getSupabase()
-        const { ticket_code, qr_data, validated_by } = await req.json()
+        const { ticket_code, qr_data } = await req.json()
+        // « Par qui » vient de la session, jamais du navigateur : le champ
+        // `validated_by` envoyé par l'écran valait « Agent » pour tout le monde.
+        const { data: profil } = await supabase.from('user_profiles').select('full_name').eq('id', auth.userId!).maybeSingle()
+        const validated_by = (profil as { full_name?: string | null } | null)?.full_name || 'Équipe'
 
         if (!ticket_code) {
             return NextResponse.json({ error: 'Code ticket requis' }, { status: 400 })
@@ -52,7 +56,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             .update({
                 is_used: true,
                 used_at: new Date().toISOString(),
-                used_by: validated_by || 'admin',
+                used_by: validated_by,
             })
             .eq('ticket_code', ticket_code)
             .eq('event_id', eventId)
@@ -69,10 +73,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
                 .single()
 
             if (existing?.is_used) {
+                // Heure du Bénin : le serveur tourne en UTC.
+                const le = new Date(existing.used_at).toLocaleString('fr-FR', {
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Porto-Novo',
+                })
                 return NextResponse.json({
                     valid: false,
-                    error: `Ticket déjà utilisé le ${new Date(existing.used_at).toLocaleString('fr-FR')} par ${existing.used_by}`,
+                    error: `Ticket déjà utilisé le ${le} par ${existing.used_by}`,
                     already_used: true,
+                    premier: { le: existing.used_at, par: existing.used_by },
                 }, { status: 409 })
             }
 

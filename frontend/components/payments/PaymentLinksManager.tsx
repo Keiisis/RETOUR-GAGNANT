@@ -124,7 +124,7 @@ export default function PaymentLinksManager({ role }: { role: 'admin' | 'agent' 
             <div className="max-w-4xl mx-auto">
                 <div className="flex items-center justify-between mb-2 flex-wrap gap-4">
                     <div>
-                        <span className="text-[10px] font-bold uppercase tracking-[0.3em]" style={{ color: '#10B981' }}><T>Encaissement</T></span>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-emerald-400"><T>Encaissement</T></span>
                         <h1 className="text-2xl font-black flex items-center gap-2" style={{ color: 'var(--panel-text-heading, #fff)' }}>
                             <Link2 size={22} style={{ color: '#10B981' }} /> <T>Générer lien de paiement</T>
                         </h1>

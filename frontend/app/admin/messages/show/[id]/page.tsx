@@ -335,7 +335,7 @@ export default function MessageShow() {
                             {/* Chat Input */}
                             <div className="p-6 bg-[#0a0f18] border-t border-white/5 z-10 space-y-3">
                                 <form onSubmit={sendAdminMessage} className="flex gap-3">
-                                    <input
+                                    <input aria-label="Rédigez votre réponse en direct pour ce client..."
                                         type="text"
                                         value={chatInput}
                                         onChange={(e) => setChatInput(e.target.value)}
@@ -379,7 +379,7 @@ export default function MessageShow() {
                                     <div className="space-y-2">
                                         <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">Sujet de la Liaison</span>
                                         <h2 className="text-3xl font-black text-white font-heading leading-tight italic">
-                                            "{record.sujet || (record.type === 'rdv' ? 'Demande de Rendez-vous Stratégique' : 'Interaction Générale')}"
+                                            « {record.sujet || (record.type === 'rdv' ? 'Demande de Rendez-vous Stratégique' : 'Interaction Générale')} »
                                         </h2>
                                     </div>
 
@@ -432,7 +432,7 @@ export default function MessageShow() {
                                                     </div>
                                                     <div>
                                                         <h4 className="text-white font-black font-heading text-lg">Générer une réponse stratégique ?</h4>
-                                                        <p className="text-sm text-gray-500 font-medium">L&apos;IA KAGE peut rédiger un brouillon adapté au ton du client.</p>
+                                                        <p className="text-sm text-gray-500 font-medium">L&apos;assistant peut rédiger un brouillon adapté au ton du client.</p>
                                                     </div>
                                                 </div>
                                                 <Button

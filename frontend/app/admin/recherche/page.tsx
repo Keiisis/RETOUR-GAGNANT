@@ -64,14 +64,14 @@ export default function AdminRecherchePage() {
                 </div>
                 <div>
                     <h1 className="text-2xl font-black text-gray-900 dark:text-white">Recherche globale</h1>
-                    <p className="text-sm text-gray-500">Dossiers, factures, messages et clients, d'un seul champ</p>
+                    <p className="text-sm text-gray-500">Dossiers, factures, messages et clients, d’un seul champ</p>
                 </div>
             </div>
 
             <div className="relative mb-6">
                 <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                 {loading && <Loader2 size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 animate-spin" />}
-                <input
+                <input aria-label="Nom, e-mail, téléphone, n° dossier, n° facture…"
                     autoFocus
                     value={q}
                     onChange={e => setQ(e.target.value)}

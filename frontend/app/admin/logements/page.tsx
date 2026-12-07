@@ -194,24 +194,24 @@ export default function AdminLogementsPage() {
             {/* Header */}
             <div className="flex items-center justify-between gap-4 mb-8">
                 <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#E6F3ED] flex items-center justify-center text-[#008751]"><Home size={20} /></div>
+                    <div className="w-11 h-11 rounded-2xl bg-[#008751]/15 flex items-center justify-center text-[#008751]"><Home size={20} /></div>
                     <div>
-                        <h1 className="text-2xl font-black text-slate-900">Catalogue Logements</h1>
-                        <p className="text-sm text-slate-500">Programme national · Résidences : 100 % éditable</p>
+                        <h1 className="text-2xl font-black text-[var(--panel-text-heading)]">Catalogue Logements</h1>
+                        <p className="text-sm text-[var(--panel-text-muted)]">Programme national · Résidences : 100 % éditable</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <button onClick={() => setContentOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors"><Megaphone size={16} /> Contenu marketing</button>
+                    <button onClick={() => setContentOpen(true)} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-hover)] text-[var(--panel-text)] font-bold transition-colors"><Megaphone size={16} /> Contenu marketing</button>
                     <button onClick={() => setEditing(blank())} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#008751] hover:bg-[#00643C] text-white font-bold transition-colors shadow-[0_10px_24px_-10px_rgba(0,135,81,0.6)]"><Plus size={17} /> Nouveau logement</button>
                 </div>
             </div>
 
             {/* ── Frais de constitution de dossier : la rémunération de RGB ── */}
-            <div className="mb-8 rounded-2xl border border-[#008751]/20 bg-[#E6F3ED]/60 p-5">
+            <div className="mb-8 rounded-2xl border border-[#008751]/20 bg-[#008751]/10 p-5">
                 <div className="flex flex-wrap items-end gap-4">
                     <div>
-                        <h2 className="text-sm font-black text-slate-900 uppercase tracking-wide">Frais de constitution de dossier</h2>
-                        <p className="text-xs text-slate-600 mt-1 max-w-xl">
+                        <h2 className="text-sm font-black text-[var(--panel-text-heading)] uppercase tracking-wide">Frais de constitution de dossier</h2>
+                        <p className="text-xs text-[var(--panel-text)] mt-1 max-w-xl">
                             Ce que le client paie à Retour Gagnant pour que nous montions son dossier et le
                             transmettions à SIMAU. RGB ne vend pas le bien : les prix des logements ci-dessous
                             sont ceux du partenaire, affichés à titre d&apos;information. Ce montant s&apos;applique
@@ -220,20 +220,20 @@ export default function AdminLogementsPage() {
                     </div>
                     <div className="flex items-end gap-2 ml-auto">
                         <label className="block">
-                            <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Montant</span>
+                            <span className="block text-[10px] font-black uppercase tracking-wider text-[var(--panel-text-muted)] mb-1">Montant</span>
                             <input
                                 type="number" min={0} step="1"
                                 value={feeAmount}
                                 onChange={e => setFeeAmount(parseFloat(e.target.value) || 0)}
-                                className="w-28 rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold text-slate-900 outline-none focus:border-[#008751]"
+                                className="w-28 rounded-xl border border-[var(--panel-border)] bg-[var(--panel-surface)] px-3 py-2 font-bold text-[var(--panel-text-heading)] outline-none focus:border-[#008751]"
                             />
                         </label>
                         <label className="block">
-                            <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Devise</span>
+                            <span className="block text-[10px] font-black uppercase tracking-wider text-[var(--panel-text-muted)] mb-1">Devise</span>
                             <select
                                 value={feeCurrency}
                                 onChange={e => setFeeCurrency(e.target.value)}
-                                className="rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold text-slate-900 outline-none focus:border-[#008751]"
+                                className="rounded-xl border border-[var(--panel-border)] bg-[var(--panel-surface)] px-3 py-2 font-bold text-[var(--panel-text-heading)] outline-none focus:border-[#008751]"
                             >
                                 <option value="EUR">EUR (€)</option>
                                 <option value="XOF">XOF (FCFA)</option>
@@ -256,34 +256,34 @@ export default function AdminLogementsPage() {
             {loading ? (
                 <div className="flex justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-[#008751]" /></div>
             ) : items.length === 0 ? (
-                <div className="text-center py-24 text-slate-400">
+                <div className="text-center py-24 text-[var(--panel-text-muted)]">
                     <Building2 size={40} className="mx-auto mb-3 opacity-40" />
-                    <p className="font-semibold text-slate-500">Aucun logement. Ajoutez-en un pour démarrer le catalogue.</p>
+                    <p className="font-semibold text-[var(--panel-text-muted)]">Aucun logement. Ajoutez-en un pour démarrer le catalogue.</p>
                 </div>
             ) : (
                 <Reorder.Group axis="y" values={items} onReorder={persistOrder} className="space-y-3">
                     {items.map(l => (
                         <Reorder.Item key={l.id} value={l} className="list-none">
-                            <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-2xl p-3 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.3)]">
-                                <GripVertical className="w-4 h-4 text-slate-300 cursor-grab shrink-0" />
-                                <div className="w-16 h-16 rounded-xl bg-slate-100 overflow-hidden shrink-0 flex items-center justify-center">
+                            <div className="flex items-center gap-3 bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-3 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.3)]">
+                                <GripVertical className="w-4 h-4 text-[var(--panel-text-faint)] cursor-grab shrink-0" />
+                                <div className="w-16 h-16 rounded-xl bg-[var(--panel-surface-alt)] overflow-hidden shrink-0 flex items-center justify-center">
                                     {l.images?.[0]
                                         // eslint-disable-next-line @next/next/no-img-element
                                         ? <img src={l.images[0]} alt="" className="w-full h-full object-cover" />
-                                        : <ImageIcon size={20} className="text-slate-300" />}
+                                        : <ImageIcon size={20} className="text-[var(--panel-text-faint)]" />}
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <p className="font-extrabold text-slate-900 truncate">{l.nom || '(sans nom)'}</p>
-                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{l.type}</span>
+                                        <p className="font-extrabold text-[var(--panel-text-heading)] truncate">{l.nom || '(sans nom)'}</p>
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--panel-surface-alt)] text-[var(--panel-text)]">{l.type}</span>
                                         {!l.is_active && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Masqué</span>}
                                     </div>
-                                    <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5"><MapPin size={12} /> {[l.ville, l.site].filter(Boolean).join(' · ') || '-'} · {l.surface_m2} m²</p>
+                                    <p className="text-xs text-[var(--panel-text-muted)] flex items-center gap-1 mt-0.5"><MapPin size={12} /> {[l.ville, l.site].filter(Boolean).join(' · ') || '-'} · {l.surface_m2} m²</p>
                                     <p className="text-xs text-[#008751] font-bold mt-0.5">{fmt(l.prix_comptant, l.devise)}{l.mensualite ? ` · ${fmt(l.mensualite, l.devise)}/mois` : ''}</p>
                                 </div>
-                                <button onClick={() => toggleActive(l)} disabled={busyId === l.id} title={l.is_active ? 'Masquer' : 'Afficher'} className="p-2 rounded-lg text-slate-500 hover:bg-slate-100">{l.is_active ? <Eye size={16} /> : <EyeOff size={16} />}</button>
-                                <button onClick={() => setEditing(l)} className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Éditer</button>
-                                <button onClick={() => remove(l)} disabled={busyId === l.id} title="Supprimer" className="p-2 rounded-lg text-[#E8112D] hover:bg-[#FDECEA]">{busyId === l.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}</button>
+                                <button onClick={() => toggleActive(l)} disabled={busyId === l.id} title={l.is_active ? 'Masquer' : 'Afficher'} className="p-2 rounded-lg text-[var(--panel-text-muted)] hover:bg-[var(--panel-surface-hover)]">{l.is_active ? <Eye size={16} /> : <EyeOff size={16} />}</button>
+                                <button onClick={() => setEditing(l)} className="px-3 py-1.5 rounded-lg bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-hover)] text-[var(--panel-text)] text-sm font-bold">Éditer</button>
+                                <button onClick={() => remove(l)} disabled={busyId === l.id} title="Supprimer" className="p-2 rounded-lg text-[#E8112D] hover:bg-[#E8112D]/10">{busyId === l.id ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}</button>
                             </div>
                         </Reorder.Item>
                     ))}
@@ -294,11 +294,11 @@ export default function AdminLogementsPage() {
             {editing && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md" onClick={() => !saving && setEditing(null)}>
                     <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                        className="w-full max-w-3xl max-h-[93vh] overflow-hidden flex flex-col bg-white rounded-3xl border border-slate-200 shadow-2xl" onClick={e => e.stopPropagation()}>
+                        className="w-full max-w-3xl max-h-[93vh] overflow-hidden flex flex-col bg-[var(--panel-surface)] rounded-3xl border border-[var(--panel-border)] shadow-2xl" onClick={e => e.stopPropagation()}>
                         <div className="h-1 flex"><span className="flex-[46] bg-[#008751]" /><span className="flex-[27] bg-[#FCD116]" /><span className="flex-[27] bg-[#E8112D]" /></div>
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-                            <h3 className="text-lg font-black text-slate-900">{editing.id ? 'Modifier le logement' : 'Nouveau logement'}</h3>
-                            <button onClick={() => !saving && setEditing(null)} className="p-2 rounded-xl hover:bg-slate-100 text-slate-400"><X size={18} /></button>
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--panel-border)]">
+                            <h3 className="text-lg font-black text-[var(--panel-text-heading)]">{editing.id ? 'Modifier le logement' : 'Nouveau logement'}</h3>
+                            <button aria-label="Fermer" onClick={() => !saving && setEditing(null)} className="p-2 rounded-xl hover:bg-[var(--panel-surface-hover)] text-[var(--panel-text-muted)]"><X size={18} /></button>
                         </div>
 
                         <div className="flex-1 overflow-y-auto p-6 space-y-4">
@@ -306,9 +306,9 @@ export default function AdminLogementsPage() {
                                 <Field label="Programme"><select value={editing.programme} onChange={e => set({ programme: e.target.value })} className={inp}>{PROGRAMMES.map(p => <option key={p.v} value={p.v}>{p.l}</option>)}</select></Field>
                                 <Field label="Type"><select value={editing.type} onChange={e => set({ type: e.target.value })} className={inp}>{TYPES.map(t => <option key={t}>{t}</option>)}</select></Field>
                             </div>
-                            <Field label="Nom du logement"><input value={editing.nom} onChange={e => set({ nom: e.target.value })} className={inp} placeholder="Ex : Appartement B : Ouèdo" /></Field>
+                            <Field label="Nom du logement"><input aria-label="Ex : Appartement B : Ouèdo" value={editing.nom} onChange={e => set({ nom: e.target.value })} className={inp} placeholder="Ex : Appartement B : Ouèdo" /></Field>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="Ville"><input value={editing.ville} onChange={e => set({ ville: e.target.value })} className={inp} placeholder="Ouèdo, Cotonou…" /></Field>
+                                <Field label="Ville"><input aria-label="Ouèdo, Cotonou…" value={editing.ville} onChange={e => set({ ville: e.target.value })} className={inp} placeholder="Ouèdo, Cotonou…" /></Field>
                                 <Field label="Site / quartier"><input value={editing.site} onChange={e => set({ site: e.target.value })} className={inp} /></Field>
                             </div>
                             <div className="grid grid-cols-3 gap-3">
@@ -326,24 +326,24 @@ export default function AdminLogementsPage() {
                                     {FORMULES.map(f => {
                                         const on = (editing.formules || []).includes(f.v)
                                         return <button key={f.v} type="button" onClick={() => set({ formules: on ? (editing.formules || []).filter(x => x !== f.v) : [...(editing.formules || []), f.v] })}
-                                            className={`px-3 py-1.5 rounded-lg text-sm font-bold border transition-colors ${on ? 'bg-[#008751] text-white border-[#008751]' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}>{on && <Check size={13} className="inline mr-1" />}{f.l}</button>
+                                            className={`px-3 py-1.5 rounded-lg text-sm font-bold border transition-colors ${on ? 'bg-[#008751] text-white border-[#008751]' : 'bg-[var(--panel-surface)] text-[var(--panel-text)] border-[var(--panel-border)] hover:border-[var(--panel-border-strong)]'}`}>{on && <Check size={13} className="inline mr-1" />}{f.l}</button>
                                     })}
                                 </div>
                             </Field>
                             <Field label="Description"><textarea rows={3} value={editing.description} onChange={e => set({ description: e.target.value })} className={inp + ' resize-none'} /></Field>
-                            <Field label="Atouts (séparés par des virgules)"><input value={(editing.atouts || []).join(', ')} onChange={e => set({ atouts: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} className={inp} placeholder="Piscine, Sécurité 24/7, Proche école…" /></Field>
+                            <Field label="Atouts (séparés par des virgules)"><input aria-label="Piscine, Sécurité 24/7, Proche école…" value={(editing.atouts || []).join(', ')} onChange={e => set({ atouts: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })} className={inp} placeholder="Piscine, Sécurité 24/7, Proche école…" /></Field>
 
                             {/* Images */}
                             <Field label={`Photos (${(editing.images || []).length})`}>
                                 <div className="flex gap-2 flex-wrap">
                                     {(editing.images || []).map((url, i) => (
-                                        <div key={i} className="relative w-20 h-20 rounded-lg overflow-hidden border border-slate-200 group">
+                                        <div key={i} className="relative w-20 h-20 rounded-lg overflow-hidden border border-[var(--panel-border)] group">
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img src={url} alt="" className="w-full h-full object-cover" />
-                                            <button onClick={() => set({ images: (editing.images || []).filter((_, k) => k !== i) })} className="absolute top-0.5 right-0.5 p-1 rounded-md bg-[#E8112D] text-white opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={11} /></button>
+                                            <button aria-label="Supprimer" onClick={() => set({ images: (editing.images || []).filter((_, k) => k !== i) })} className="absolute top-0.5 right-0.5 p-1 rounded-md bg-[#E8112D] text-white opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 size={11} /></button>
                                         </div>
                                     ))}
-                                    <label className={`w-20 h-20 rounded-lg border-2 border-dashed border-slate-300 flex flex-col items-center justify-center gap-1 text-slate-400 hover:border-[#008751] hover:text-[#008751] transition-colors ${uploading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
+                                    <label className={`w-20 h-20 rounded-lg border-2 border-dashed border-[var(--panel-border)] flex flex-col items-center justify-center gap-1 text-[var(--panel-text-muted)] hover:border-[#008751] hover:text-[#008751] transition-colors ${uploading ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
                                         {uploading ? <Loader2 size={18} className="animate-spin" /> : <UploadCloud size={18} />}
                                         <span className="text-[9px] font-bold">Ajouter</span>
                                         <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) uploadImage(f); e.currentTarget.value = '' }} />
@@ -351,21 +351,21 @@ export default function AdminLogementsPage() {
                                 </div>
                             </Field>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <Field label="URL du plan (optionnel)"><input value={editing.plan_url || ''} onChange={e => set({ plan_url: e.target.value })} className={inp} placeholder="https://…" /></Field>
-                                <Field label="Visite virtuelle / vidéo (URL)"><input value={editing.visite_url || ''} onChange={e => set({ visite_url: e.target.value })} className={inp} placeholder="https://…" /></Field>
+                                <Field label="URL du plan (optionnel)"><input aria-label="https://…" value={editing.plan_url || ''} onChange={e => set({ plan_url: e.target.value })} className={inp} placeholder="https://…" /></Field>
+                                <Field label="Visite virtuelle / vidéo (URL)"><input aria-label="https://…" value={editing.visite_url || ''} onChange={e => set({ visite_url: e.target.value })} className={inp} placeholder="https://…" /></Field>
                             </div>
                             <div className="grid grid-cols-3 gap-3">
                                 <Field label="Latitude"><input type="number" step="any" value={editing.lat ?? ''} onChange={e => set({ lat: e.target.value === '' ? null : parseFloat(e.target.value) })} className={inp} /></Field>
                                 <Field label="Longitude"><input type="number" step="any" value={editing.lng ?? ''} onChange={e => set({ lng: e.target.value === '' ? null : parseFloat(e.target.value) })} className={inp} /></Field>
                                 <Field label="Disponibilité"><select value={editing.disponibilite} onChange={e => set({ disponibilite: e.target.value })} className={inp}>{DISPOS.map(d => <option key={d.v} value={d.v}>{d.l}</option>)}</select></Field>
                             </div>
-                            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+                            <label className="flex items-center gap-2 text-sm font-semibold text-[var(--panel-text)] cursor-pointer">
                                 <input type="checkbox" checked={!!editing.is_active} onChange={e => set({ is_active: e.target.checked })} className="w-4 h-4 accent-[#008751]" /> Visible sur le site public
                             </label>
                         </div>
 
-                        <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
-                            <button onClick={() => setEditing(null)} disabled={saving} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50">Annuler</button>
+                        <div className="px-6 py-4 border-t border-[var(--panel-border)] flex justify-end gap-3">
+                            <button onClick={() => setEditing(null)} disabled={saving} className="px-4 py-2.5 rounded-xl border border-[var(--panel-border)] text-[var(--panel-text)] text-sm font-bold hover:bg-[var(--panel-surface-hover)]">Annuler</button>
                             <button onClick={save} disabled={saving} className="px-5 py-2.5 rounded-xl bg-[#008751] hover:bg-[#00643C] text-white text-sm font-black flex items-center gap-2 disabled:opacity-60">
                                 {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Enregistrer
                             </button>
@@ -377,17 +377,17 @@ export default function AdminLogementsPage() {
             {/* ═══ CONTENU MARKETING (preuve / témoignages / FAQ / rareté) ═══ */}
             {contentOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md" onClick={() => !savingContent && setContentOpen(false)}>
-                    <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full max-w-3xl max-h-[93vh] overflow-hidden flex flex-col bg-white rounded-3xl border border-slate-200 shadow-2xl" onClick={e => e.stopPropagation()}>
+                    <motion.div initial={{ scale: 0.97, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="w-full max-w-3xl max-h-[93vh] overflow-hidden flex flex-col bg-[var(--panel-surface)] rounded-3xl border border-[var(--panel-border)] shadow-2xl" onClick={e => e.stopPropagation()}>
                         <div className="h-1 flex"><span className="flex-[46] bg-[#008751]" /><span className="flex-[27] bg-[#FCD116]" /><span className="flex-[27] bg-[#E8112D]" /></div>
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-                            <h3 className="text-lg font-black text-slate-900 flex items-center gap-2"><Megaphone size={18} className="text-[#008751]" /> Contenu marketing de la page</h3>
-                            <button onClick={() => !savingContent && setContentOpen(false)} className="p-2 rounded-xl hover:bg-slate-100 text-slate-400"><X size={18} /></button>
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--panel-border)]">
+                            <h3 className="text-lg font-black text-[var(--panel-text-heading)] flex items-center gap-2"><Megaphone size={18} className="text-[#008751]" /> Contenu marketing de la page</h3>
+                            <button aria-label="Fermer" onClick={() => !savingContent && setContentOpen(false)} className="p-2 rounded-xl hover:bg-[var(--panel-surface-hover)] text-[var(--panel-text-muted)]"><X size={18} /></button>
                         </div>
                         <div className="flex-1 overflow-y-auto p-6 space-y-6">
                             {/* Rareté */}
                             <div>
-                                <label className="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2"><input type="checkbox" checked={content.rarete_active} onChange={e => setC({ rarete_active: e.target.checked })} className="w-4 h-4 accent-[#008751]" /> Bandeau de rareté / urgence</label>
-                                <input value={content.rarete_texte} onChange={e => setC({ rarete_texte: e.target.value })} className={inp} placeholder="Ex : Commercialisation en cours : les meilleurs lots partent vite." />
+                                <label className="flex items-center gap-2 text-sm font-bold text-[var(--panel-text-heading)] mb-2"><input type="checkbox" checked={content.rarete_active} onChange={e => setC({ rarete_active: e.target.checked })} className="w-4 h-4 accent-[#008751]" /> Bandeau de rareté / urgence</label>
+                                <input aria-label="Ex : Commercialisation en cours : les meilleurs lots partent vite." value={content.rarete_texte} onChange={e => setC({ rarete_texte: e.target.value })} className={inp} placeholder="Ex : Commercialisation en cours : les meilleurs lots partent vite." />
                             </div>
                             {/* Stats de preuve */}
                             <ListEditor<Stat>
@@ -395,9 +395,9 @@ export default function AdminLogementsPage() {
                                 onChange={v => setC({ stats: v })} empty={{ value: '', suffix: '', label: '' }}
                                 render={(it, up) => (
                                     <div className="grid grid-cols-12 gap-2">
-                                        <input value={it.value} onChange={e => up({ value: e.target.value })} placeholder="Valeur" className={inp + ' col-span-3'} />
-                                        <input value={it.suffix} onChange={e => up({ suffix: e.target.value })} placeholder="Suffixe (%, +…)" className={inp + ' col-span-3'} />
-                                        <input value={it.label} onChange={e => up({ label: e.target.value })} placeholder="Libellé (ex : dossiers montés)" className={inp + ' col-span-6'} />
+                                        <input aria-label="Valeur" value={it.value} onChange={e => up({ value: e.target.value })} placeholder="Valeur" className={inp + ' col-span-3'} />
+                                        <input aria-label="Suffixe (%, +…)" value={it.suffix} onChange={e => up({ suffix: e.target.value })} placeholder="Suffixe (%, +…)" className={inp + ' col-span-3'} />
+                                        <input aria-label="Libellé (ex : dossiers montés)" value={it.label} onChange={e => up({ label: e.target.value })} placeholder="Libellé (ex : dossiers montés)" className={inp + ' col-span-6'} />
                                     </div>
                                 )}
                             />
@@ -408,10 +408,10 @@ export default function AdminLogementsPage() {
                                 render={(it, up) => (
                                     <div className="space-y-2">
                                         <div className="grid grid-cols-2 gap-2">
-                                            <input value={it.nom} onChange={e => up({ nom: e.target.value })} placeholder="Prénom / initiale" className={inp} />
-                                            <input value={it.ville} onChange={e => up({ ville: e.target.value })} placeholder="Ville / pays" className={inp} />
+                                            <input aria-label="Prénom / initiale" value={it.nom} onChange={e => up({ nom: e.target.value })} placeholder="Prénom / initiale" className={inp} />
+                                            <input aria-label="Ville / pays" value={it.ville} onChange={e => up({ ville: e.target.value })} placeholder="Ville / pays" className={inp} />
                                         </div>
-                                        <textarea rows={2} value={it.texte} onChange={e => up({ texte: e.target.value })} placeholder="Verbatim du client" className={inp + ' resize-none'} />
+                                        <textarea aria-label="Verbatim du client" rows={2} value={it.texte} onChange={e => up({ texte: e.target.value })} placeholder="Verbatim du client" className={inp + ' resize-none'} />
                                     </div>
                                 )}
                             />
@@ -421,14 +421,14 @@ export default function AdminLogementsPage() {
                                 onChange={v => setC({ faq: v })} empty={{ q: '', r: '' }}
                                 render={(it, up) => (
                                     <div className="space-y-2">
-                                        <input value={it.q} onChange={e => up({ q: e.target.value })} placeholder="Question" className={inp + ' font-semibold'} />
-                                        <textarea rows={2} value={it.r} onChange={e => up({ r: e.target.value })} placeholder="Réponse" className={inp + ' resize-none'} />
+                                        <input aria-label="Question" value={it.q} onChange={e => up({ q: e.target.value })} placeholder="Question" className={inp + ' font-semibold'} />
+                                        <textarea aria-label="Réponse" rows={2} value={it.r} onChange={e => up({ r: e.target.value })} placeholder="Réponse" className={inp + ' resize-none'} />
                                     </div>
                                 )}
                             />
                         </div>
-                        <div className="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
-                            <button onClick={() => setContentOpen(false)} disabled={savingContent} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50">Annuler</button>
+                        <div className="px-6 py-4 border-t border-[var(--panel-border)] flex justify-end gap-3">
+                            <button onClick={() => setContentOpen(false)} disabled={savingContent} className="px-4 py-2.5 rounded-xl border border-[var(--panel-border)] text-[var(--panel-text)] text-sm font-bold hover:bg-[var(--panel-surface-hover)]">Annuler</button>
                             <button onClick={saveContent} disabled={savingContent} className="px-5 py-2.5 rounded-xl bg-[#008751] hover:bg-[#00643C] text-white text-sm font-black flex items-center gap-2 disabled:opacity-60">{savingContent ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Enregistrer</button>
                         </div>
                     </motion.div>
@@ -444,12 +444,12 @@ function ListEditor<T>({ title, items, onChange, empty, render }: {
 }) {
     return (
         <div>
-            <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">{title}</p>
+            <p className="text-[11px] font-bold text-[var(--panel-text-muted)] uppercase tracking-wider mb-2">{title}</p>
             <div className="space-y-2">
                 {items.map((it, i) => (
-                    <div key={i} className="flex gap-2 items-start bg-slate-50/70 border border-slate-200 rounded-xl p-3">
+                    <div key={i} className="flex gap-2 items-start bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl p-3">
                         <div className="flex-1">{render(it, patch => onChange(items.map((x, k) => k === i ? { ...x, ...patch } : x)))}</div>
-                        <button onClick={() => onChange(items.filter((_, k) => k !== i))} title="Retirer" className="p-1.5 rounded-lg text-[#E8112D] hover:bg-[#FDECEA]"><Trash2 size={15} /></button>
+                        <button onClick={() => onChange(items.filter((_, k) => k !== i))} title="Retirer" className="p-1.5 rounded-lg text-[#E8112D] hover:bg-[#E8112D]/10"><Trash2 size={15} /></button>
                     </div>
                 ))}
             </div>
@@ -458,7 +458,7 @@ function ListEditor<T>({ title, items, onChange, empty, render }: {
     )
 }
 
-const inp = 'w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15'
+const inp = 'w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--panel-text-heading)] focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15'
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-    return <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">{label}</label>{children}</div>
+    return <div><label className="block text-[11px] font-bold text-[var(--panel-text-muted)] uppercase tracking-wider mb-1.5">{label}</label>{children}</div>
 }

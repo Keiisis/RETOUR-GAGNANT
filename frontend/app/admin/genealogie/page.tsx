@@ -307,7 +307,7 @@ export default function AdminGenealogyPage() {
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4 admin-card border p-4 rounded-3xl backdrop-blur-md">
             <div className="relative w-full sm:w-80">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" />
-              <input
+              <input aria-label="Rechercher un client..."
                 type="text"
                 placeholder="Rechercher un client..."
                 value={searchQuery}
@@ -338,7 +338,7 @@ export default function AdminGenealogyPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-[10px] text-gray-500 uppercase tracking-wider block mb-1">Prénom Client</label>
-                  <input
+                  <input aria-label="Prénom Client"
                     type="text"
                     required
                     value={newClient.first_name}
@@ -349,7 +349,7 @@ export default function AdminGenealogyPage() {
                 </div>
                 <div>
                   <label className="text-[10px] text-gray-500 uppercase tracking-wider block mb-1">Nom Client</label>
-                  <input
+                  <input aria-label="Nom Client"
                     type="text"
                     required
                     value={newClient.last_name}
@@ -363,7 +363,7 @@ export default function AdminGenealogyPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="text-[10px] text-gray-500 uppercase tracking-wider block mb-1">Email de contact</label>
-                  <input
+                  <input aria-label="Email de contact"
                     type="email"
                     value={newClient.email}
                     onChange={e => setNewClient({ ...newClient, email: e.target.value })}
@@ -373,7 +373,7 @@ export default function AdminGenealogyPage() {
                 </div>
                 <div>
                   <label className="text-[10px] text-gray-500 uppercase tracking-wider block mb-1">{"Nom de l'arbre (Optionnel)"}</label>
-                  <input
+                  <input aria-label="ex: Arbre de la Famille Martin"
                     type="text"
                     value={newClient.tree_name}
                     onChange={e => setNewClient({ ...newClient, tree_name: e.target.value })}

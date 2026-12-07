@@ -291,13 +291,13 @@ export default function ClientMessagesPage() {
                     <form onSubmit={handleSend} className="space-y-4">
                         <div>
                             <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] block mb-1.5">Sujet</label>
-                            <input type="text" required value={form.sujet} onChange={e => setForm(f => ({ ...f, sujet: e.target.value }))}
+                            <input aria-label="Sujet" type="text" required value={form.sujet} onChange={e => setForm(f => ({ ...f, sujet: e.target.value }))}
                                 placeholder="Ex: Question sur mon dossier"
                                 className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-emerald-500/40 rounded-xl py-2.5 px-3 text-white placeholder:text-gray-600 focus:outline-none text-sm transition-colors" />
                         </div>
                         <div>
                             <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] block mb-1.5">Message</label>
-                            <textarea required rows={5} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
+                            <textarea aria-label="Message" required rows={5} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
                                 placeholder="Décrivez votre demande ou question..."
                                 className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-emerald-500/40 rounded-xl py-2.5 px-3 text-white placeholder:text-gray-600 focus:outline-none text-sm resize-none transition-colors" />
                         </div>
@@ -397,7 +397,7 @@ export default function ClientMessagesPage() {
                             {/* Zone de réponse instantanée */}
                             <div className="border-t border-white/[0.06] p-3 flex-shrink-0 bg-[#060e1a]/50">
                                 <form onSubmit={handleReply} className="flex items-end gap-2">
-                                    <textarea
+                                    <textarea aria-label="Répondre à votre agent…"
                                         ref={textareaRef}
                                         value={replyText}
                                         onChange={e => setReplyText(e.target.value)}

@@ -88,7 +88,7 @@ export default function ProcessStepEdit() {
                         <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]"><T>Icône</T></label>
                         <div className="flex gap-3 flex-wrap">
                             {ICON_TYPES.map((type) => (
-                                <button key={type} type="button" onClick={() => setFormData((p) => ({ ...p, icon_type: type }))} className={`p-4 rounded-2xl border-2 transition-all ${formData.icon_type === type ? 'border-[#FCD116] bg-[#FCD116]/10' : 'border-white/5 bg-white/5'}`}>
+                                <button key={type} type="button" onClick={() => setFormData((p) => ({ ...p, icon_type: type }))} aria-label={`Icône ${type}`} aria-pressed={formData.icon_type === type} className={`p-4 rounded-2xl border-2 transition-all ${formData.icon_type === type ? 'border-[#FCD116] bg-[#FCD116]/10' : 'border-white/5 bg-white/5'}`}>
                                     {/* @ts-expect-error: GoldenIcon type is historically flexible */}
                                     <GoldenIcon type={type} size={24} />
                                 </button>

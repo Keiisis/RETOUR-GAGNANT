@@ -162,7 +162,7 @@ export default function CreateDocumentPage() {
         <div className="space-y-6 max-w-5xl mx-auto pb-20">
             {/* Header */}
             <div className="flex items-center gap-4">
-                <Link href="/admin/facturation" className="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-gray-500 hover:text-white transition-colors">
+                <Link href="/admin/facturation" aria-label="Retour à la facturation" className="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-gray-500 hover:text-white transition-colors">
                     <ArrowLeft size={18} />
                 </Link>
                 <div>
@@ -187,8 +187,8 @@ export default function CreateDocumentPage() {
                     </div>
                     <div>
                         <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Devise du client</label>
-                        <select title="Devise du client" value={currency} onChange={e => setCurrency(e.target.value as 'XOF' | 'EUR' | 'USD')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 appearance-none font-mono">
-                            <option value="XOF">XOF : Francs CFA (Afrique de l'Ouest)</option>
+                        <select aria-label="Devise du client" title="Devise du client" value={currency} onChange={e => setCurrency(e.target.value as 'XOF' | 'EUR' | 'USD')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 appearance-none font-mono">
+                            <option value="XOF">XOF : Francs CFA (Afrique de l’Ouest)</option>
                             <option value="EUR">EUR : Euro (€)</option>
                             <option value="USD">USD : Dollar Am&eacute;ricain ($)</option>
                         </select>
@@ -202,12 +202,12 @@ export default function CreateDocumentPage() {
                         <h2 className="text-sm font-bold text-white uppercase tracking-widest">Informations Client</h2>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input type="text" placeholder="Nom du client *" value={clientNom} onChange={e => setClientNom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm font-bold" />
-                        <input type="text" placeholder="Prénom" value={clientPrenom} onChange={e => setClientPrenom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
-                        <input type="email" placeholder="Adresse Email" value={clientEmail} onChange={e => setClientEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
-                        <input type="tel" placeholder="Numéro de téléphone (avec code pays)" value={clientPhone} onChange={e => setClientPhone(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                        <input aria-label="Nom du client *" type="text" placeholder="Nom du client *" value={clientNom} onChange={e => setClientNom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm font-bold" />
+                        <input aria-label="Prénom" type="text" placeholder="Prénom" value={clientPrenom} onChange={e => setClientPrenom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                        <input aria-label="Adresse Email" type="email" placeholder="Adresse Email" value={clientEmail} onChange={e => setClientEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                        <input aria-label="Numéro de téléphone (avec code pays)" type="tel" placeholder="Numéro de téléphone (avec code pays)" value={clientPhone} onChange={e => setClientPhone(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
                         <div className="md:col-span-2">
-                            <input type="text" placeholder="Adresse complète, Ville, Pays" value={clientAdresse} onChange={e => setClientAdresse(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                            <input aria-label="Adresse complète, Ville, Pays" type="text" placeholder="Adresse complète, Ville, Pays" value={clientAdresse} onChange={e => setClientAdresse(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
                         </div>
                     </div>
                 </div>
@@ -240,15 +240,15 @@ export default function CreateDocumentPage() {
                                 <div className="flex gap-3 w-full sm:w-auto">
                                     <div className="w-20">
                                         <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">Qté</label>
-                                        <input title="Quantité" placeholder="1" type="number" min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-center" />
+                                        <input aria-label="Qté" title="Quantité" placeholder="1" type="number" min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-center" />
                                     </div>
                                     <div className="w-32">
                                         <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">PU (HT)</label>
-                                        <input title="Prix Unitaire HT" placeholder="0" type="number" min="0" value={item.unit_price} onChange={e => updateItem(i, 'unit_price', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-right" />
+                                        <input aria-label="PU (HT)" title="Prix Unitaire HT" placeholder="0" type="number" min="0" value={item.unit_price} onChange={e => updateItem(i, 'unit_price', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-right" />
                                     </div>
                                     <div className="w-20">
                                         <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">TVA %</label>
-                                        <select title="Taux TVA" value={item.tva} onChange={e => updateItem(i, 'tva', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm appearance-none text-center">
+                                        <select aria-label="TVA %" title="Taux TVA" value={item.tva} onChange={e => updateItem(i, 'tva', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm appearance-none text-center">
                                             <option value={18}>18%</option>
                                             <option value={0}>0%</option>
                                         </select>
@@ -270,21 +270,21 @@ export default function CreateDocumentPage() {
                     <div className="space-y-4">
                          <div>
                             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Notes client <span className="text-gray-600 lowercase">(ex: RIB, recommandations...)</span></label>
-                            <textarea title="Notes client" placeholder="Notes (Optionnel)" value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-amber-500/50 text-sm resize-none" />
+                            <textarea aria-label="Notes client (ex: RIB, recommandations...)" title="Notes client" placeholder="Notes (Optionnel)" value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-amber-500/50 text-sm resize-none" />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Validité / Délai</label>
-                                <input title="Validité" placeholder="ex: 15 jours" type="text" value={validite} onChange={e => setValidite(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-white outline-none text-sm" />
+                                <input aria-label="Validité / Délai" title="Validité" placeholder="ex: 15 jours" type="text" value={validite} onChange={e => setValidite(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-white outline-none text-sm" />
                             </div>
                             <div>
                                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Remise globale</label>
-                                <input title="Remise" type="number" min="0" value={remise || ''} onChange={e => setRemise(Number(e.target.value))} className="w-full bg-white/5 border border-emerald-500/30 rounded-xl px-4 py-2 text-white outline-none text-sm font-mono text-right focus:border-emerald-500 focus:bg-emerald-500/5 transition-all" placeholder="0" />
+                                <input aria-label="Remise globale" title="Remise" type="number" min="0" value={remise || ''} onChange={e => setRemise(Number(e.target.value))} className="w-full bg-white/5 border border-emerald-500/30 rounded-xl px-4 py-2 text-white outline-none text-sm font-mono text-right focus:border-emerald-500 focus:bg-emerald-500/5 transition-all" placeholder="0" />
                             </div>
                         </div>
                         <div>
                             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Conditions générales</label>
-                            <textarea value={conditions} onChange={e => setConditions(e.target.value)} rows={4} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm resize-none" />
+                            <textarea aria-label="Conditions générales" value={conditions} onChange={e => setConditions(e.target.value)} rows={4} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm resize-none" />
                         </div>
                     </div>
 

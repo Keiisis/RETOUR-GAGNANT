@@ -165,7 +165,7 @@ export default function AdminEventsPage() {
                                                         value={evt.status}
                                                         onChange={e => handleStatusChange(evt.id, e.target.value)}
                                                         className="appearance-none px-3 py-1.5 pr-7 rounded-full text-[10px] font-bold border cursor-pointer"
-                                                        style={{ background: `${st.color}15`, borderColor: `${st.color}30`, color: st.color }}
+                                                        style={{ background: `${st.color}15`, borderColor: `${st.color}30`, color: `color-mix(in srgb, ${st.color} 60%, var(--panel-text-heading))` }}
                                                         aria-label="Changer le statut"
                                                     >
                                                         <option value="draft"><T>Brouillon</T></option>

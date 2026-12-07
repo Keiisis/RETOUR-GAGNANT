@@ -403,7 +403,7 @@ export default function InventoryPage() {
                 <div className="p-4 border-b border-[var(--panel-border)] flex flex-col sm:flex-row gap-4 items-center justify-between bg-black/20">
                     <div className="relative w-full sm:w-80">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-muted)]" size={16} />
-                        <input
+                        <input aria-label="Chercher par nom ou SKU..."
                             type="text"
                             placeholder="Chercher par nom ou SKU..."
                             value={searchTerm}

@@ -118,6 +118,14 @@ const nextConfig: NextConfig = {
       source: '/(.*)',
       headers: securityHeaders,
     },
+    /* Caméra autorisée (même origine) dans les espaces de l'équipe seulement :
+       le scanner des billets et des justificatifs (04/12). `camera=()` partout
+       faisait refuser la caméra par le navigateur avant même la demande
+       d'autorisation. Le site public garde `camera=()`. */
+    ...['/agent', '/agent/:chemin*', '/admin', '/admin/:chemin*'].map(source => ({
+      source,
+      headers: [{ key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=()' }],
+    })),
     /* Document A4 du contrat, affiché DANS la page /contrat/[token] (iframe).
        `frame-ancestors 'none'` + `X-Frame-Options: DENY` le rendaient vide pour
        le client (audit 29/09/2026). Cadrage autorisé par le site lui-même

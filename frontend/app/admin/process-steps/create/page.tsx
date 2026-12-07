@@ -83,6 +83,8 @@ export default function ProcessStepCreate() {
                                     key={type}
                                     type="button"
                                     onClick={() => setFormData((p) => ({ ...p, icon_type: type }))}
+                                    aria-label={`Icône ${type}`}
+                                    aria-pressed={formData.icon_type === type}
                                     className={`p-4 rounded-2xl border-2 transition-all ${formData.icon_type === type ? 'border-[#FCD116] bg-[#FCD116]/10' : 'border-white/5 bg-white/5'}`}
                                 >
                                     {/* @ts-expect-error type is string from map but GoldenIcon expects specific union */}

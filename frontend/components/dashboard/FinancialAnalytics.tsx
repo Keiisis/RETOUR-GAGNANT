@@ -244,6 +244,7 @@ export const FinancialAnalytics = () => {
                 {/* Export PDF */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <select
+                        aria-label="Mois du rapport"
                         value={selectedReportMonth}
                         onChange={e => setSelectedReportMonth(e.target.value)}
                         style={{

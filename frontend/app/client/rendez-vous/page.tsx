@@ -243,7 +243,7 @@ export default function ClientRendezVousPage() {
                                 <h2 className="font-black text-white text-base flex items-center gap-2">
                                     <Calendar size={16} className="text-[var(--panel-accent)]" /> Demander un rendez-vous
                                 </h2>
-                                <button onClick={() => setShowForm(false)} className="text-gray-600 hover:text-white transition-colors">
+                                <button aria-label="Fermer" onClick={() => setShowForm(false)} className="text-gray-600 hover:text-white transition-colors">
                                     <X size={18} />
                                 </button>
                             </div>
@@ -263,13 +263,13 @@ export default function ClientRendezVousPage() {
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] block mb-1.5">Date *</label>
-                                        <input type="date" required value={form.date} min={new Date().toISOString().split('T')[0]}
+                                        <input aria-label="Date" type="date" required value={form.date} min={new Date().toISOString().split('T')[0]}
                                             onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
                                             className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/40 rounded-xl py-2.5 px-3 text-white focus:outline-none text-sm transition-colors" />
                                     </div>
                                     <div>
                                         <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] block mb-1.5">Heure *</label>
-                                        <input type="time" required value={form.heure}
+                                        <input aria-label="Heure" type="time" required value={form.heure}
                                             onChange={e => setForm(f => ({ ...f, heure: e.target.value }))}
                                             className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/40 rounded-xl py-2.5 px-3 text-white focus:outline-none text-sm transition-colors" />
                                     </div>
@@ -294,7 +294,7 @@ export default function ClientRendezVousPage() {
 
                                 <div>
                                     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] block mb-1.5">Motif *</label>
-                                    <select required value={form.motif} onChange={e => setForm(f => ({ ...f, motif: e.target.value }))}
+                                    <select aria-label="Motif" required value={form.motif} onChange={e => setForm(f => ({ ...f, motif: e.target.value }))}
                                         className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/40 rounded-xl py-2.5 px-3 text-white focus:outline-none text-sm transition-colors">
                                         <option value="">Sélectionner...</option>
                                         {MOTIFS.map(m => <option key={m} value={m}>{m}</option>)}
@@ -304,7 +304,7 @@ export default function ClientRendezVousPage() {
                                 {form.motif === 'Autre' && (
                                     <div>
                                         <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] block mb-1.5">Précisez *</label>
-                                        <input type="text" required value={form.motifCustom}
+                                        <input aria-label="Précisez" type="text" required value={form.motifCustom}
                                             onChange={e => setForm(f => ({ ...f, motifCustom: e.target.value }))}
                                             placeholder="Décrivez votre motif..."
                                             className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/40 rounded-xl py-2.5 px-3 text-white placeholder:text-gray-600 focus:outline-none text-sm transition-colors" />
@@ -313,7 +313,7 @@ export default function ClientRendezVousPage() {
 
                                 <div>
                                     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] block mb-1.5">Notes (optionnel)</label>
-                                    <textarea rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+                                    <textarea aria-label="Notes (optionnel)" rows={2} value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
                                         placeholder="Informations complémentaires..."
                                         className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/40 rounded-xl py-2.5 px-3 text-white placeholder:text-gray-600 focus:outline-none text-sm resize-none transition-colors" />
                                 </div>

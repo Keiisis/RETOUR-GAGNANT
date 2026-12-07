@@ -139,7 +139,7 @@ export default function EmailSettingsPage() {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 bg-[#0a0f18]/40 p-6 rounded-[2.5rem] border border-white/5 backdrop-blur-xl">
                 <div className="flex items-center gap-6">
-                    <Link href="/admin/settings" className="p-4 bg-white/5 border border-white/5 rounded-2xl text-gray-500 hover:text-[#3b82f6] transition-all">
+                    <Link aria-label="Retour" href="/admin/settings" className="p-4 bg-white/5 border border-white/5 rounded-2xl text-gray-500 hover:text-[#3b82f6] transition-all">
                         <ArrowLeft size={24} />
                     </Link>
                     <div>
@@ -173,7 +173,7 @@ export default function EmailSettingsPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1"><T>Serveur Sortant (Hôte)</T></label>
-                                <input
+                                <input aria-label="Serveur Sortant (Hôte)"
                                     name="smtp_host"
                                     value={form.smtp_host}
                                     onChange={handleChange}
@@ -183,7 +183,7 @@ export default function EmailSettingsPage() {
                             </div>
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1"><T>Port</T></label>
-                                <input
+                                <input aria-label="Port"
                                     name="smtp_port"
                                     value={form.smtp_port}
                                     onChange={handleChange}
@@ -196,7 +196,7 @@ export default function EmailSettingsPage() {
                                 <label className="text-[10px] font-black text-[#3b82f6] uppercase tracking-widest ml-1 flex items-center gap-2">
                                     <Fingerprint size={12} /> Email (Utilisateur)
                                 </label>
-                                <input
+                                <input aria-label="Email (Utilisateur)"
                                     name="smtp_user"
                                     type="email"
                                     value={form.smtp_user}
@@ -209,7 +209,7 @@ export default function EmailSettingsPage() {
                                 <label className="text-[10px] font-black text-[#3b82f6] uppercase tracking-widest ml-1 flex items-center gap-2">
                                     <Fingerprint size={12} /> Mot de Passe {isGmail && "(Mot de passe d'Application)"}
                                 </label>
-                                <input
+                                <input aria-label="••••••••••••••••"
                                     name="smtp_pass"
                                     type="password"
                                     value={form.smtp_pass}
@@ -228,7 +228,7 @@ export default function EmailSettingsPage() {
                         <div className="pt-8 mt-8 border-t border-white/5 grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1"><T>Nom visible par les clients</T></label>
-                                <input
+                                <input aria-label="Nom visible par les clients"
                                     name="smtp_from_name"
                                     value={form.smtp_from_name}
                                     onChange={handleChange}
@@ -238,7 +238,7 @@ export default function EmailSettingsPage() {
                             </div>
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1"><T>Adresse affichée (Reply-To)</T></label>
-                                <input
+                                <input aria-label="Adresse affichée (Reply-To)"
                                     name="smtp_from_email"
                                     value={form.smtp_from_email}
                                     onChange={handleChange}

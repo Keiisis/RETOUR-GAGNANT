@@ -316,7 +316,7 @@ export default function AdminProposalsPage() {
             <div className="flex flex-col md:flex-row gap-4">
                 <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
-                    <input
+                    <input aria-label="Rechercher un client, une destination..."
                         type="text"
                         placeholder="Rechercher un client, une destination..."
                         value={searchTerm}
@@ -484,40 +484,40 @@ export default function AdminProposalsPage() {
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Nom du Client *</label>
-                                                <input required type="text" value={formData.client_name} onChange={e => setFormData({ ...formData, client_name: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="Ex: Jean Dupont" />
+                                                <input aria-label="Nom du Client" required type="text" value={formData.client_name} onChange={e => setFormData({ ...formData, client_name: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="Ex: Jean Dupont" />
                                             </div>
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Email</label>
-                                                <input type="email" value={formData.client_email} onChange={e => setFormData({ ...formData, client_email: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="jean@email.com" />
+                                                <input aria-label="Email" type="email" value={formData.client_email} onChange={e => setFormData({ ...formData, client_email: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="jean@email.com" />
                                             </div>
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Téléphone</label>
-                                                <input type="tel" value={formData.client_phone} onChange={e => setFormData({ ...formData, client_phone: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="+229 XX XX XX" />
+                                                <input aria-label="Téléphone" type="tel" value={formData.client_phone} onChange={e => setFormData({ ...formData, client_phone: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="+229 XX XX XX" />
                                             </div>
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Destination *</label>
                                                 <div className="relative">
                                                     <Globe className="absolute left-3 top-3.5 w-4 h-4 text-slate-500" />
-                                                    <input required type="text" value={formData.destination} onChange={e => setFormData({ ...formData, destination: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="Ouidah, Ganvié..." />
+                                                    <input aria-label="Ouidah, Ganvié..." required type="text" value={formData.destination} onChange={e => setFormData({ ...formData, destination: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="Ouidah, Ganvié..." />
                                                 </div>
                                             </div>
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date début</label>
-                                                <input type="date" value={formData.start_date} onChange={e => setFormData({ ...formData, start_date: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" />
+                                                <input aria-label="Date début" type="date" value={formData.start_date} onChange={e => setFormData({ ...formData, start_date: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" />
                                             </div>
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Date fin</label>
-                                                <input type="date" value={formData.end_date} onChange={e => setFormData({ ...formData, end_date: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" />
+                                                <input aria-label="Date fin" type="date" value={formData.end_date} onChange={e => setFormData({ ...formData, end_date: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" />
                                             </div>
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Voyageurs</label>
-                                                <input type="number" min={1} max={60} value={formData.nb_voyageurs} onChange={e => setFormData({ ...formData, nb_voyageurs: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" />
+                                                <input aria-label="Voyageurs" type="number" min={1} max={60} value={formData.nb_voyageurs} onChange={e => setFormData({ ...formData, nb_voyageurs: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" />
                                                 <p className="text-[11px] text-slate-500">Affiché au client dans l&apos;application.</p>
                                             </div>
                                             <div className="space-y-1.5">
@@ -529,11 +529,11 @@ export default function AdminProposalsPage() {
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Budget indicatif</label>
-                                                <input type="text" value={formData.budget} onChange={e => setFormData({ ...formData, budget: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="VIP, Confortable, Économique..." />
+                                                <input aria-label="Budget indicatif" type="text" value={formData.budget} onChange={e => setFormData({ ...formData, budget: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="VIP, Confortable, Économique..." />
                                             </div>
                                             <div className="space-y-1.5">
                                                 <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Devise</label>
-                                                <select title="Devise de facturation" value={formData.currency} onChange={e => setFormData({ ...formData, currency: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors">
+                                                <select aria-label="Devise" title="Devise de facturation" value={formData.currency} onChange={e => setFormData({ ...formData, currency: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors">
                                                     <option value="XOF">FCFA (XOF)</option>
                                                     <option value="EUR">Euro (EUR)</option>
                                                     <option value="USD">Dollar (USD)</option>
@@ -543,7 +543,7 @@ export default function AdminProposalsPage() {
                                         </div>
                                         <div className="space-y-1.5">
                                             <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">Activités / Préférences</label>
-                                            <textarea rows={2} value={formData.activities} onChange={e => setFormData({ ...formData, activities: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="Histoire, plage, gastronomie..." />
+                                            <textarea aria-label="Activités / Préférences" rows={2} value={formData.activities} onChange={e => setFormData({ ...formData, activities: e.target.value })} className="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-[#FCD116] transition-colors" placeholder="Histoire, plage, gastronomie..." />
                                         </div>
                                         <button type="submit" className="w-full bg-gradient-to-r from-[#008751] to-[#FCD116] hover:opacity-90 text-slate-900 py-4 rounded-2xl font-black text-base transition-all flex items-center justify-center gap-2 shadow-lg">
                                             <Search className="w-5 h-5" /> Rechercher sur Google Maps

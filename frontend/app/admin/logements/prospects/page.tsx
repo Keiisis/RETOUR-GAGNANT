@@ -40,7 +40,7 @@ interface Lead {
 const STATUTS: Array<{ v: string; l: string; cls: string }> = [
     { v: 'nouveau', l: 'Nouveau', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
     { v: 'transmis', l: 'Transmis à SIMAU', cls: 'bg-amber-100 text-amber-700 border-amber-200' },
-    { v: 'traite', l: 'Traité', cls: 'bg-[#E6F3ED] text-[#00643C] border-[#008751]/30' },
+    { v: 'traite', l: 'Traité', cls: 'bg-[#008751]/15 text-[#00643C] border-[#008751]/30' },
 ]
 
 const dateFr = (iso: string) =>
@@ -107,22 +107,22 @@ export default function LogementProspects() {
             {/* En-tête */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
                 <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#E6F3ED] flex items-center justify-center text-[#008751]"><Users size={20} /></div>
+                    <div className="w-11 h-11 rounded-2xl bg-[#008751]/15 flex items-center justify-center text-[#008751]"><Users size={20} /></div>
                     <div>
-                        <h1 className="text-2xl font-black text-slate-900">Prospects Logement</h1>
-                        <p className="text-sm text-slate-500">
+                        <h1 className="text-2xl font-black text-[var(--panel-text-heading)]">Prospects Logement</h1>
+                        <p className="text-sm text-[var(--panel-text-muted)]">
                             {leads.length} demande{leads.length > 1 ? 's' : ''} · {compte('nouveau')} à traiter
                         </p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
                     <div className="relative">
-                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
+                        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-muted)]" />
+                        <input aria-label="Nom, email, ville…"
                             value={recherche}
                             onChange={e => setRecherche(e.target.value)}
                             placeholder="Nom, email, ville…"
-                            className="rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-[#008751] w-56"
+                            className="rounded-xl border border-[var(--panel-border)] bg-[var(--panel-surface)] py-2 pl-9 pr-3 text-sm text-[var(--panel-text-heading)] outline-none focus:border-[#008751] w-56"
                         />
                     </div>
                     {[{ v: 'all', l: 'Tous' }, ...STATUTS].map(f => (
@@ -131,7 +131,7 @@ export default function LogementProspects() {
                             onClick={() => setFiltre(f.v)}
                             className={`rounded-xl px-3 py-2 text-xs font-bold transition-colors ${filtre === f.v
                                 ? 'bg-[#008751] text-white'
-                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                : 'bg-[var(--panel-surface-alt)] text-[var(--panel-text)] hover:bg-[var(--panel-surface-hover)]'}`}
                         >
                             {f.l}{f.v !== 'all' ? ` (${compte(f.v)})` : ''}
                         </button>
@@ -147,9 +147,9 @@ export default function LogementProspects() {
                     <button onClick={charger} className="mt-3 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white">Réessayer</button>
                 </div>
             ) : visibles.length === 0 ? (
-                <div className="py-24 text-center text-slate-400">
+                <div className="py-24 text-center text-[var(--panel-text-muted)]">
                     <Home size={40} className="mx-auto mb-3 opacity-40" />
-                    <p className="font-semibold text-slate-500">
+                    <p className="font-semibold text-[var(--panel-text-muted)]">
                         {leads.length === 0
                             ? 'Aucun prospect pour le moment.'
                             : 'Aucun prospect ne correspond à ce filtre.'}
@@ -165,24 +165,24 @@ export default function LogementProspects() {
                                 initial={{ opacity: 0, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: Math.min(i * 0.03, 0.3) }}
-                                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.3)]"
+                                className="rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-surface)] p-5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.3)]"
                             >
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <h2 className="font-black text-slate-900">
+                                            <h2 className="font-black text-[var(--panel-text-heading)]">
                                                 {[l.prenom, l.nom].filter(Boolean).join(' ') || 'Sans nom'}
                                             </h2>
                                             <span className={`rounded-full border px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${st.cls}`}>
                                                 {st.l}
                                             </span>
                                             {l.diaspora && (
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--panel-border)] bg-[var(--panel-surface-alt)] px-2 py-0.5 text-[10px] font-bold text-[var(--panel-text)]">
                                                     <Globe size={10} /> Diaspora
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="mt-1 text-xs text-slate-500">{dateFr(l.created_at)}</p>
+                                        <p className="mt-1 text-xs text-[var(--panel-text-muted)]">{dateFr(l.created_at)}</p>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         {STATUTS.map(s => (
@@ -192,7 +192,7 @@ export default function LogementProspects() {
                                                 disabled={busyId === l.id || l.statut === s.v}
                                                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${l.statut === s.v
                                                     ? 'bg-[#008751] text-white'
-                                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 disabled:opacity-50'}`}
+                                                    : 'bg-[var(--panel-surface-alt)] text-[var(--panel-text)] hover:bg-[var(--panel-surface-hover)] disabled:opacity-50'}`}
                                             >
                                                 {s.v === 'transmis' ? <Send size={12} className="inline" /> : s.v === 'traite' ? <CheckCircle2 size={12} className="inline" /> : null} {s.l}
                                             </button>
@@ -202,37 +202,37 @@ export default function LogementProspects() {
 
                                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                                     {l.logement_nom && (
-                                        <p className="flex items-center gap-2 text-sm text-slate-700">
+                                        <p className="flex items-center gap-2 text-sm text-[var(--panel-text)]">
                                             <Home size={14} className="text-[#008751]" />
                                             <span className="font-semibold">{l.logement_nom}</span>
-                                            {l.programme && <span className="text-xs text-slate-400">({l.programme})</span>}
+                                            {l.programme && <span className="text-xs text-[var(--panel-text-muted)]">({l.programme})</span>}
                                         </p>
                                     )}
                                     {l.formule_souhaitee && (
-                                        <p className="text-sm text-slate-700">
-                                            <span className="text-xs font-bold uppercase tracking-wide text-slate-400">Formule : </span>
+                                        <p className="text-sm text-[var(--panel-text)]">
+                                            <span className="text-xs font-bold uppercase tracking-wide text-[var(--panel-text-muted)]">Formule : </span>
                                             {l.formule_souhaitee}
                                         </p>
                                     )}
                                     {l.email && (
-                                        <a href={`mailto:${l.email}`} className="flex items-center gap-2 text-sm text-slate-700 hover:text-[#008751]">
-                                            <Mail size={14} className="text-slate-400" /> {l.email}
+                                        <a href={`mailto:${l.email}`} className="flex items-center gap-2 text-sm text-[var(--panel-text)] hover:text-[#008751]">
+                                            <Mail size={14} className="text-[var(--panel-text-muted)]" /> {l.email}
                                         </a>
                                     )}
                                     {l.telephone && (
-                                        <a href={`tel:${l.telephone}`} className="flex items-center gap-2 text-sm text-slate-700 hover:text-[#008751]">
-                                            <Phone size={14} className="text-slate-400" /> {l.telephone}
+                                        <a href={`tel:${l.telephone}`} className="flex items-center gap-2 text-sm text-[var(--panel-text)] hover:text-[#008751]">
+                                            <Phone size={14} className="text-[var(--panel-text-muted)]" /> {l.telephone}
                                         </a>
                                     )}
                                     {l.pays_residence && (
-                                        <p className="flex items-center gap-2 text-sm text-slate-700">
-                                            <MapPin size={14} className="text-slate-400" /> {l.pays_residence}
+                                        <p className="flex items-center gap-2 text-sm text-[var(--panel-text)]">
+                                            <MapPin size={14} className="text-[var(--panel-text-muted)]" /> {l.pays_residence}
                                         </p>
                                     )}
                                 </div>
 
                                 {l.message && (
-                                    <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600 whitespace-pre-wrap">{l.message}</p>
+                                    <p className="mt-3 rounded-xl bg-[var(--panel-surface-alt)] p-3 text-sm text-[var(--panel-text)] whitespace-pre-wrap">{l.message}</p>
                                 )}
                             </motion.div>
                         )

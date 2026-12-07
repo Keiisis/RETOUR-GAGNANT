@@ -50,10 +50,10 @@ export default function CreateEventPage() {
     }
 
     const Field = ({ label, icon: Icon, children }: { label: string; icon: typeof Calendar; children: React.ReactNode }) => (
-        <div>
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><Icon size={11} />{label}</label>
+        <label className="block">
+            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><Icon size={11} />{label}</span>
             {children}
-        </div>
+        </label>
     )
 
     const inputClass = 'w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-[#008751]/50 transition-all'
@@ -62,7 +62,7 @@ export default function CreateEventPage() {
     return (
         <div className="max-w-3xl mx-auto space-y-6">
             <div className="flex items-center gap-4">
-                <button onClick={() => router.push('/admin/evenements')} className="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
+                <button onClick={() => router.push('/admin/evenements')} aria-label="Retour aux événements" className="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
                     <ArrowLeft size={16} />
                 </button>
                 <h1 className="text-xl font-black"><T>Créer un événement</T></h1>
@@ -113,7 +113,7 @@ export default function CreateEventPage() {
                             <input type="text" value={form.location} onChange={e => set('location', e.target.value)} className={inputClass} placeholder={t("Ex: Cotonou, Bénin")} />
                         </Field>
                         <Field label="Lien Google Maps" icon={Globe}>
-                            <input type="url" value={form.location_map_url} onChange={e => set('location_map_url', e.target.value)} className={inputClass} placeholder="https://maps.google.com/..." />
+                            <input aria-label="https://maps.google.com/..." type="url" value={form.location_map_url} onChange={e => set('location_map_url', e.target.value)} className={inputClass} placeholder="https://maps.google.com/..." />
                         </Field>
                     </div>
                 </div>

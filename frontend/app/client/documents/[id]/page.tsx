@@ -452,7 +452,7 @@ export default function ClientDocumentDetailPage() {
                                 <Clock size={20} className="text-[var(--panel-accent)] flex-shrink-0" />
                                 <div>
                                     <p className="text-sm font-bold text-white">En attente de signature</p>
-                                    <p className="text-xs text-gray-500">Cliquez sur "Signer ce devis" pour procéder.</p>
+                                    <p className="text-xs text-gray-500">Cliquez sur « Signer ce devis » pour procéder.</p>
                                 </div>
                             </>
                         )}

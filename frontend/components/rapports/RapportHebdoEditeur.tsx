@@ -188,29 +188,29 @@ export default function RapportHebdoEditeur() {
                 style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface)' }}>
                 <div>
                     <label className={lab} style={sl}>Semaine du (lundi)</label>
-                    <input type="date" value={semaine} onChange={e => setSemaine(lundiDe(new Date(e.target.value + 'T00:00:00')))}
+                    <input aria-label="Semaine du (lundi)" type="date" value={semaine} onChange={e => setSemaine(lundiDe(new Date(e.target.value + 'T00:00:00')))}
                         className={champ} style={sc} title="Semaine du rapport" />
                     <p className="mt-1 text-[11px]" style={sl}>au {dateFr(dimancheDe(semaine))}</p>
                 </div>
                 <div>
                     <label className={lab} style={sl}>Votre fonction</label>
-                    <input value={role} onChange={e => setRole(e.target.value)} className={champ} style={sc} placeholder="Agent terrain" />
+                    <input aria-label="Votre fonction" value={role} onChange={e => setRole(e.target.value)} className={champ} style={sc} placeholder="Agent terrain" />
                 </div>
                 <div className="sm:col-span-2">
                     <label className={lab} style={sl}>Destinataire</label>
-                    <input value={destinataire} onChange={e => setDestinataire(e.target.value)} className={champ} style={sc} />
+                    <input aria-label="Destinataire" value={destinataire} onChange={e => setDestinataire(e.target.value)} className={champ} style={sc} />
                 </div>
             </div>
 
             {/* ── Note de cadrage ── */}
             <div className="rounded-2xl border p-5" style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface)' }}>
                 <label className={lab} style={sl}>Note de cadrage pour la direction</label>
-                <textarea rows={3} value={contenu.note_cadrage} onChange={e => maj('note_cadrage', e.target.value)}
+                <textarea aria-label="Note de cadrage pour la direction" rows={3} value={contenu.note_cadrage} onChange={e => maj('note_cadrage', e.target.value)}
                     className={champ + ' resize-y leading-relaxed'} style={sc}
                     placeholder="En deux ou trois phrases : ce qu’il faut retenir de la semaine." />
                 <div className="mt-3">
                     <label className={lab} style={sl}>Statut des opérations</label>
-                    <input value={contenu.statut_operations} onChange={e => maj('statut_operations', e.target.value)} className={champ} style={sc} />
+                    <input aria-label="Statut des opérations" value={contenu.statut_operations} onChange={e => maj('statut_operations', e.target.value)} className={champ} style={sc} />
                 </div>
             </div>
 
@@ -219,7 +219,7 @@ export default function RapportHebdoEditeur() {
                 <>
                     <div>
                         <label className={lab} style={sl}>Titre de la section</label>
-                        <input value={contenu.section1_titre} onChange={e => maj('section1_titre', e.target.value)} className={champ} style={sc} />
+                        <input aria-label="Titre de la section" value={contenu.section1_titre} onChange={e => maj('section1_titre', e.target.value)} className={champ} style={sc} />
                     </div>
 
                     {contenu.realisations.map((r, i) => (
@@ -231,7 +231,7 @@ export default function RapportHebdoEditeur() {
                                     style={{ background: ACCENTS.find(a => a.v === r.accent)?.c, color: r.accent === 'jaune' ? '#3C3C3C' : '#fff' }}>
                                     {i + 1}
                                 </span>
-                                <input value={r.titre} placeholder="Intitulé de la réalisation"
+                                <input aria-label="Intitulé de la réalisation" value={r.titre} placeholder="Intitulé de la réalisation"
                                     onChange={e => maj('realisations', contenu.realisations.map((x, j) => j === i ? { ...x, titre: e.target.value } : x))}
                                     className={champ} style={sc} />
                                 <button type="button" title="Retirer"
@@ -241,14 +241,14 @@ export default function RapportHebdoEditeur() {
                                     <Trash size={14} />
                                 </button>
                             </div>
-                            <textarea rows={2} value={r.description} placeholder="Ce que cela change concrètement, en langage clair."
+                            <textarea aria-label="Ce que cela change concrètement, en langage clair." rows={2} value={r.description} placeholder="Ce que cela change concrètement, en langage clair."
                                 onChange={e => maj('realisations', contenu.realisations.map((x, j) => j === i ? { ...x, description: e.target.value } : x))}
                                 className={champ + ' resize-y'} style={sc} />
                             <div className="grid sm:grid-cols-2 gap-3">
-                                <input value={r.tag} placeholder="Étiquette : COMPTABILITÉ, SÉCURITÉ…"
+                                <input aria-label="Étiquette : COMPTABILITÉ, SÉCURITÉ…" value={r.tag} placeholder="Étiquette : COMPTABILITÉ, SÉCURITÉ…"
                                     onChange={e => maj('realisations', contenu.realisations.map((x, j) => j === i ? { ...x, tag: e.target.value.toUpperCase() } : x))}
                                     className={champ} style={sc} />
-                                <select value={r.accent} title="Couleur d’accent"
+                                <select aria-label="Couleur d’accent" value={r.accent} title="Couleur d’accent"
                                     onChange={e => maj('realisations', contenu.realisations.map((x, j) => j === i ? { ...x, accent: e.target.value as Accent } : x))}
                                     className={champ} style={sc}>
                                     {ACCENTS.map(a => <option key={a.v} value={a.v}>{a.l}</option>)}
@@ -266,14 +266,14 @@ export default function RapportHebdoEditeur() {
                     <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface-alt)' }}>
                         <div className="flex items-center gap-2">
                             <Notepad size={14} className="text-emerald-500" />
-                            <input value={contenu.encadre?.titre || ''} placeholder="Encadré complémentaire (facultatif) — son titre"
+                            <input aria-label="Encadré complémentaire (facultatif) — son titre" value={contenu.encadre?.titre || ''} placeholder="Encadré complémentaire (facultatif) — son titre"
                                 onChange={e => maj('encadre', { titre: e.target.value, lignes: contenu.encadre?.lignes || [] })}
                                 className={champ} style={sc} />
                         </div>
                         {(contenu.encadre?.lignes || []).map((l, i) => (
                             <div key={i} className="flex items-center gap-2">
                                 <span style={sl} className="text-xs">•</span>
-                                <input value={l} placeholder="Une ligne = une puce"
+                                <input aria-label="Une ligne = une puce" value={l} placeholder="Une ligne = une puce"
                                     onChange={e => maj('encadre', {
                                         titre: contenu.encadre?.titre || '',
                                         lignes: (contenu.encadre?.lignes || []).map((x, j) => j === i ? e.target.value : x),
@@ -302,11 +302,11 @@ export default function RapportHebdoEditeur() {
                 <>
                     <div>
                         <label className={lab} style={sl}>Titre de la section</label>
-                        <input value={contenu.section2_titre} onChange={e => maj('section2_titre', e.target.value)} className={champ} style={sc} />
+                        <input aria-label="Titre de la section" value={contenu.section2_titre} onChange={e => maj('section2_titre', e.target.value)} className={champ} style={sc} />
                     </div>
                     <div>
                         <label className={lab} style={sl}>Règle mise en avant (encadré rouge)</label>
-                        <input value={contenu.regle_titre} onChange={e => maj('regle_titre', e.target.value)} className={champ + ' mb-2'} style={sc} />
+                        <input aria-label="Règle mise en avant (encadré rouge)" value={contenu.regle_titre} onChange={e => maj('regle_titre', e.target.value)} className={champ + ' mb-2'} style={sc} />
                         <textarea rows={2} value={contenu.regle_texte} onChange={e => maj('regle_texte', e.target.value)}
                             className={champ + ' resize-y'} style={sc}
                             placeholder="La consigne que la direction doit voir en premier. Laissez vide pour ne pas l’afficher." />
@@ -318,7 +318,7 @@ export default function RapportHebdoEditeur() {
                             style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface-alt)' }}>
                             <div className="flex items-center gap-3">
                                 <User size={15} className="text-emerald-500 shrink-0" />
-                                <input value={d.client} placeholder="Nom du client"
+                                <input aria-label="Nom du client" value={d.client} placeholder="Nom du client"
                                     onChange={e => maj('dossiers', contenu.dossiers.map((x, j) => j === i ? { ...x, client: e.target.value } : x))}
                                     className={champ} style={sc} />
                                 <button type="button" title="Retirer la fiche"
@@ -329,12 +329,12 @@ export default function RapportHebdoEditeur() {
                                 </button>
                             </div>
                             <div className="grid sm:grid-cols-2 gap-3">
-                                <select value={d.etat} title="État du dossier"
+                                <select aria-label="État du dossier" value={d.etat} title="État du dossier"
                                     onChange={e => maj('dossiers', contenu.dossiers.map((x, j) => j === i ? { ...x, etat: e.target.value } : x))}
                                     className={champ} style={sc}>
                                     {ETATS.map(s => <option key={s} value={s}>{s}</option>)}
                                 </select>
-                                <select value={d.accent} title="Couleur d’accent"
+                                <select aria-label="Couleur d’accent" value={d.accent} title="Couleur d’accent"
                                     onChange={e => maj('dossiers', contenu.dossiers.map((x, j) => j === i ? { ...x, accent: e.target.value as Accent } : x))}
                                     className={champ} style={sc}>
                                     {ACCENTS.map(a => <option key={a.v} value={a.v}>{a.l}</option>)}
@@ -343,11 +343,11 @@ export default function RapportHebdoEditeur() {
 
                             {d.champs.map((c, k) => (
                                 <div key={k} className="grid sm:grid-cols-[minmax(0,13rem)_1fr_auto] gap-2 items-start">
-                                    <input value={c.label} placeholder="Libellé"
+                                    <input aria-label="Libellé" value={c.label} placeholder="Libellé"
                                         onChange={e => maj('dossiers', contenu.dossiers.map((x, j) => j === i
                                             ? { ...x, champs: x.champs.map((y, m) => m === k ? { ...y, label: e.target.value } : y) } : x))}
                                         className={champ} style={sc} />
-                                    <textarea rows={2} value={c.valeur} placeholder="Contenu"
+                                    <textarea aria-label="Contenu" rows={2} value={c.valeur} placeholder="Contenu"
                                         onChange={e => maj('dossiers', contenu.dossiers.map((x, j) => j === i
                                             ? { ...x, champs: x.champs.map((y, m) => m === k ? { ...y, valeur: e.target.value } : y) } : x))}
                                         className={champ + ' resize-y'} style={sc} />
@@ -389,22 +389,22 @@ export default function RapportHebdoEditeur() {
                     <div className="grid sm:grid-cols-2 gap-3">
                         <div>
                             <label className={lab} style={sl}>Titre de la section</label>
-                            <input value={contenu.section3_titre} onChange={e => maj('section3_titre', e.target.value)} className={champ} style={sc} />
+                            <input aria-label="Titre de la section" value={contenu.section3_titre} onChange={e => maj('section3_titre', e.target.value)} className={champ} style={sc} />
                         </div>
                         <div>
                             <label className={lab} style={sl}>Intitulé du bloc</label>
-                            <input value={contenu.synthese_titre} onChange={e => maj('synthese_titre', e.target.value)} className={champ} style={sc} />
+                            <input aria-label="Intitulé du bloc" value={contenu.synthese_titre} onChange={e => maj('synthese_titre', e.target.value)} className={champ} style={sc} />
                         </div>
                     </div>
                     <div>
                         <label className={lab} style={sl}>Points majeurs pour la direction</label>
-                        <textarea rows={5} value={contenu.synthese_texte} onChange={e => maj('synthese_texte', e.target.value)}
+                        <textarea aria-label="Points majeurs pour la direction" rows={5} value={contenu.synthese_texte} onChange={e => maj('synthese_texte', e.target.value)}
                             className={champ + ' resize-y leading-relaxed'} style={sc}
                             placeholder="Ce que la direction doit retenir, et ce sur quoi vous vous engagez pour la semaine suivante." />
                     </div>
                     <div>
                         <label className={lab} style={sl}>Mention finale</label>
-                        <input value={contenu.mention_finale} onChange={e => maj('mention_finale', e.target.value)} className={champ + ' max-w-xs'} style={sc} />
+                        <input aria-label="Mention finale" value={contenu.mention_finale} onChange={e => maj('mention_finale', e.target.value)} className={champ + ' max-w-xs'} style={sc} />
                     </div>
                 </>
             } />

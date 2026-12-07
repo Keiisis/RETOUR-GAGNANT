@@ -320,7 +320,7 @@ export default function AdminFacturationPage() {
             <div className="flex flex-col sm:flex-row items-center gap-3">
                 <div className="relative flex-1 w-full">
                     <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                    <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher par Numéro ou Client..." className="w-full bg-[var(--panel-surface-alt)] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                    <input aria-label="Rechercher par Numéro ou Client..." type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher par Numéro ou Client..." className="w-full bg-[var(--panel-surface-alt)] border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
                 </div>
                 <div className="flex gap-1 bg-[var(--panel-surface-alt)] rounded-xl p-1 w-full sm:w-auto">
                     {[{ k: 'all', l: 'Tous' }, { k: 'devis', l: 'Devis' }, { k: 'facture', l: 'Factures' }, { k: 'avoir', l: 'Avoirs' }].map(f => (
@@ -429,7 +429,7 @@ export default function AdminFacturationPage() {
                                     <ShieldCheck className="text-emerald-500" size={22} />
                                     <h3 className="text-base font-black" style={{ color: 'var(--panel-text-heading, #fff)' }}>Certification e-MCF (DGI)</h3>
                                 </div>
-                                <button onClick={() => setMecefTarget(null)} className="opacity-60 hover:opacity-100" style={{ color: 'var(--panel-text, #fff)' }}><X size={18} /></button>
+                                <button aria-label="Fermer" onClick={() => setMecefTarget(null)} className="opacity-60 hover:opacity-100" style={{ color: 'var(--panel-text, #fff)' }}><X size={18} /></button>
                             </div>
                             <p className="text-xs leading-relaxed mb-4" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>
                                 Reportez ici les données de certification de la facture normalisée délivrées par le système <strong>e-MCF/MECeF</strong> de la DGI (code de contrôle, NIM, compteurs, QR). Elles s&apos;affichent alors sur le PDF de la facture.
@@ -467,7 +467,7 @@ export default function AdminFacturationPage() {
                             ))}
                             <div className="mb-4">
                                 <label className="text-[11px] font-bold mb-1 block" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Date/heure de certification</label>
-                                <input type="datetime-local" value={mecefForm.mecef_datetime} onChange={e => setMecefForm(s => ({ ...s, mecef_datetime: e.target.value }))}
+                                <input aria-label="Date/heure de certification" type="datetime-local" value={mecefForm.mecef_datetime} onChange={e => setMecefForm(s => ({ ...s, mecef_datetime: e.target.value }))}
                                     className="w-full border rounded-xl py-2 px-3 text-sm focus:outline-none"
                                     style={{ backgroundColor: 'var(--panel-surface-alt, rgba(255,255,255,0.05))', borderColor: 'var(--panel-border, rgba(255,255,255,0.1))', color: 'var(--panel-text, #fff)' }} />
                             </div>
@@ -500,7 +500,7 @@ export default function AdminFacturationPage() {
                                     <Undo2 className="text-orange-500" size={22} />
                                     <h3 className="text-base font-black" style={{ color: 'var(--panel-text-heading, #fff)' }}>Émettre un avoir</h3>
                                 </div>
-                                <button onClick={() => { setAvoirTarget(null); setAvoirMotif(''); setAvoirMontant(''); setAvoirRestant(null); setAvoirError('') }} className="opacity-60 hover:opacity-100" style={{ color: 'var(--panel-text, #fff)' }}><X size={18} /></button>
+                                <button aria-label="Fermer" onClick={() => { setAvoirTarget(null); setAvoirMotif(''); setAvoirMontant(''); setAvoirRestant(null); setAvoirError('') }} className="opacity-60 hover:opacity-100" style={{ color: 'var(--panel-text, #fff)' }}><X size={18} /></button>
                             </div>
                             <p className="text-xs leading-relaxed mb-4" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>
                                 En comptabilité normée, une facture émise ne se supprime pas : on émet un <strong>avoir</strong> (note de crédit) qui la crédite. L&apos;avoir porte sur la facture <span className="font-mono font-bold">{avoirTarget.numero}</span>, reprend sa devise et son taux de change figés, et entre en contre-passation (CA et TVA) dans la comptabilité.
@@ -525,7 +525,7 @@ export default function AdminFacturationPage() {
                                 {' '}La TVA est créditée au prorata.
                             </p>
                             <label className="text-xs font-bold mb-1 block" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Motif de l&apos;avoir *</label>
-                            <textarea
+                            <textarea aria-label="Motif de l&apos;avoir"
                                 rows={3}
                                 value={avoirMotif}
                                 onChange={e => setAvoirMotif(e.target.value)}

@@ -232,7 +232,7 @@ export default function NationaliteSettingsPage() {
                                 Montant des frais de dossier <span className="text-red-400">*</span>
                             </label>
                             <div className="relative">
-                                <input
+                                <input aria-label="250"
                                     type="number"
                                     value={amount}
                                     onChange={e => setAmount(Number(e.target.value))}
@@ -252,7 +252,7 @@ export default function NationaliteSettingsPage() {
                             <label className={LC}>
                                 Devise <span className="text-red-400">*</span>
                             </label>
-                            <select
+                            <select aria-label="Devise"
                                 title={t("Devise")}
                                 value={currency}
                                 onChange={e => setCurrency(e.target.value)}
@@ -272,7 +272,7 @@ export default function NationaliteSettingsPage() {
                                 Forfait recherche ancestrale <span className="text-red-400">*</span>
                             </label>
                             <div className="relative">
-                                <input
+                                <input aria-label="250"
                                     type="number"
                                     value={rechercheAmount}
                                     onChange={e => setRechercheAmount(Number(e.target.value))}
@@ -291,7 +291,7 @@ export default function NationaliteSettingsPage() {
                             <label className={LC}>
                                 Devise <span className="text-red-400">*</span>
                             </label>
-                            <select
+                            <select aria-label="Devise"
                                 title={t("Devise recherche ancestrale")}
                                 value={rechercheCurrency}
                                 onChange={e => setRechercheCurrency(e.target.value)}
@@ -306,7 +306,7 @@ export default function NationaliteSettingsPage() {
 
                     <div>
                         <label className={LC}><T>Description du paiement</T></label>
-                        <input
+                        <input aria-label="Description du paiement"
                             type="text"
                             value={paymentDescription}
                             onChange={e => setPaymentDescription(e.target.value)}
@@ -390,7 +390,7 @@ export default function NationaliteSettingsPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div>
                                 <label className={LC}><T>Nom du document</T></label>
-                                <input
+                                <input aria-label="Nom du document"
                                     type="text"
                                     value={newDocLabel}
                                     onChange={e => setNewDocLabel(e.target.value)}
@@ -401,7 +401,7 @@ export default function NationaliteSettingsPage() {
                             </div>
                             <div>
                                 <label className={LC}><T>Indice / aide (optionnel)</T></label>
-                                <input
+                                <input aria-label="Indice / aide (optionnel)"
                                     type="text"
                                     value={newDocHint}
                                     onChange={e => setNewDocHint(e.target.value)}
@@ -441,7 +441,7 @@ export default function NationaliteSettingsPage() {
                         <p><T>Les documents listés ci-dessus sont obligatoires : le demandeur ne pourra pas passer à l&apos;étape suivante sans les avoir tous fournis.</T></p>
                         <p className="flex items-center gap-2 mt-2">
                             <CreditCard size={12} className="text-amber-400" />
-                            <Link href="/admin/settings/payment" className="text-amber-400 hover:underline font-bold">
+                            <Link href="/admin/settings/payment" className="inline-flex items-center min-h-11 text-amber-400 hover:underline font-bold">
                                 Configurer les passerelles de paiement →
                             </Link>
                         </p>

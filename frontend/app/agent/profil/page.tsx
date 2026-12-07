@@ -206,7 +206,7 @@ export default function AgentProfilePage() {
                         <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">
                             Nom Complet
                         </label>
-                        <input
+                        <input aria-label="Nom Complet"
                             type="text"
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
@@ -258,7 +258,7 @@ export default function AgentProfilePage() {
                         <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">
                             Nouvel Email
                         </label>
-                        <input
+                        <input aria-label="Nouvel Email"
                             type="email"
                             value={newEmail}
                             onChange={(e) => setNewEmail(e.target.value)}
@@ -295,7 +295,7 @@ export default function AgentProfilePage() {
                             Mot de passe actuel
                         </label>
                         <div className="relative">
-                            <input
+                            <input aria-label="Votre mot de passe actuel"
                                 type={showCurrentPass ? 'text' : 'password'}
                                 value={currentPassword}
                                 onChange={(e) => setCurrentPassword(e.target.value)}
@@ -319,7 +319,7 @@ export default function AgentProfilePage() {
                             Nouveau mot de passe
                         </label>
                         <div className="relative">
-                            <input
+                            <input aria-label="Minimum 8 caractères"
                                 type={showNewPass ? 'text' : 'password'}
                                 value={newPassword}
                                 onChange={(e) => setNewPassword(e.target.value)}
@@ -343,7 +343,7 @@ export default function AgentProfilePage() {
                             Confirmer le nouveau mot de passe
                         </label>
                         <div className="relative">
-                            <input
+                            <input aria-label="Retapez le nouveau mot de passe"
                                 type={showConfirmPass ? 'text' : 'password'}
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}

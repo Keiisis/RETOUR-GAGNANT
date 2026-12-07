@@ -103,10 +103,11 @@ const TABS: { key: TabKey; label: string; icon: LucideIcon }[] = [
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
     return (
-        <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{label}</label>
+        // Le libellé englobe le champ : association lue par les lecteurs d'écran.
+        <label className="block space-y-1.5">
+            <span className="block text-xs font-semibold text-gray-400 uppercase tracking-wider">{label}</span>
             {children}
-        </div>
+        </label>
     )
 }
 
@@ -157,7 +158,7 @@ function SaveButton({ saving, saved, error, onClick }: { saving: boolean; saved:
             disabled={saving}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${saved ? 'bg-green-600/20 border border-green-500/30 text-green-400' :
                     error ? 'bg-red-600/20 border border-red-500/30 text-red-400' :
-                        'bg-[#008751]/20 border border-[#008751]/30 text-[#008751] hover:bg-[#008751]/30'
+                        'bg-[#008751] border border-[#008751] text-white hover:bg-[#006e42]'
                 }`}
         >
             {saving ? <Loader2 size={16} className="animate-spin" /> :
@@ -330,7 +331,7 @@ function ConfianceForm({ data, onChange }: { data: typeof DEFAULTS.confiance; on
                 <ImageField label="Grande photo d'engagement" value={data.engagement_image} onChange={set('engagement_image')} />
             </div>
             <div className="border-t border-white/5 pt-4 space-y-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Carrousel d'images ({data.carousel.length} images)</p>
+                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Carrousel d’images ({data.carousel.length} images)</p>
                 {data.carousel.map((src, i) => (
                     <div key={i} className="flex gap-2 items-start">
                         <div className="flex-1 space-y-1.5">

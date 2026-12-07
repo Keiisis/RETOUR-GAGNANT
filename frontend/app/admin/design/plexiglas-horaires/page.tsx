@@ -143,7 +143,7 @@ export default function PlexiglasHorairesPage() {
         <div className="space-y-6">
             {/* Header */}
             <div className="flex items-center gap-4 flex-wrap">
-                <Link href="/admin/design"
+                <Link href="/admin/design" aria-label="Retour aux supports imprimés"
                     className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#C9A84C]/10 hover:border-[#C9A84C]/30 transition-all">
                     <ArrowLeft size={18} className="text-gray-400" />
                 </Link>

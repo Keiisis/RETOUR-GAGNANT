@@ -100,18 +100,18 @@ export default function AdminFaqPage() {
                             ) : (
                                 <div className="p-5 flex items-start gap-3">
                                     <div className="flex flex-col gap-0.5 shrink-0">
-                                        <button onClick={() => moveUp(idx)} className="p-1 rounded hover:bg-white/10 text-gray-600 hover:text-white"><ChevronUp size={14} /></button>
+                                        <button aria-label="Monter" onClick={() => moveUp(idx)} className="p-1 rounded hover:bg-white/10 text-gray-600 hover:text-white"><ChevronUp size={14} /></button>
                                         <span className="text-[10px] font-black text-gray-600 text-center">{idx + 1}</span>
-                                        <button onClick={() => moveDown(idx)} className="p-1 rounded hover:bg-white/10 text-gray-600 hover:text-white"><ChevronDown size={14} /></button>
+                                        <button aria-label="Descendre" onClick={() => moveDown(idx)} className="p-1 rounded hover:bg-white/10 text-gray-600 hover:text-white"><ChevronDown size={14} /></button>
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-bold text-white mb-1 truncate">{faq.question_fr}</p>
                                         <p className="text-xs text-gray-500 line-clamp-2">{faq.answer_fr}</p>
                                     </div>
                                     <div className="flex gap-1.5 shrink-0">
-                                        <button onClick={() => { setEditing(faq.id); setEditQ(faq.question_fr); setEditA(faq.answer_fr) }} className="p-1.5 rounded-lg bg-white/5 text-gray-400 hover:text-white hover:bg-white/10"><Edit3 size={14} /></button>
-                                        <button onClick={() => toggle(faq.id, faq.is_active)} className={`p-1.5 rounded-lg text-[10px] font-bold ${faq.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>{faq.is_active ? 'ON' : 'OFF'}</button>
-                                        <button onClick={() => remove(faq.id)} className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20"><Trash2 size={14} /></button>
+                                        <button aria-label="Modifier la question" onClick={() => { setEditing(faq.id); setEditQ(faq.question_fr); setEditA(faq.answer_fr) }} className="p-1.5 rounded-lg bg-white/5 text-gray-400 hover:text-white hover:bg-white/10"><Edit3 size={14} /></button>
+                                        <button onClick={() => toggle(faq.id, faq.is_active)} aria-label={faq.is_active ? 'Question publiée : la masquer' : 'Question masquée : la publier'} className={`p-1.5 rounded-lg text-[10px] font-bold ${faq.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>{faq.is_active ? 'ON' : 'OFF'}</button>
+                                        <button aria-label="Supprimer" onClick={() => remove(faq.id)} className="p-1.5 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20"><Trash2 size={14} /></button>
                                     </div>
                                 </div>
                             )}

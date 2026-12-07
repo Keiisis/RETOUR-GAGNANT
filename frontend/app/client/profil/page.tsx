@@ -209,7 +209,7 @@ export default function ClientProfilPage() {
                             <input id="clientEmail" type="email" value={profile?.email || ''} disabled
                                 className="w-full bg-white/[0.02] border border-white/[0.04] rounded-xl py-2.5 pl-9 pr-3 text-gray-500 text-sm cursor-not-allowed" />
                         </div>
-                        <p className="text-[10px] text-gray-700 mt-1">L'email ne peut pas être modifié.</p>
+                        <p className="text-[10px] text-gray-700 mt-1">L’email ne peut pas être modifié.</p>
                     </div>
 
                     <div>

@@ -141,7 +141,7 @@ export default function FrontendSettingsPage() {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 bg-[#0a0f18]/40 p-6 rounded-[2.5rem] border border-white/5 backdrop-blur-xl">
                 <div className="flex items-center gap-6">
-                    <Link href="/admin/settings" className="p-4 bg-white/5 border border-white/5 rounded-2xl text-gray-500 hover:text-purple-500 transition-all">
+                    <Link aria-label="Retour" href="/admin/settings" className="p-4 bg-white/5 border border-white/5 rounded-2xl text-gray-500 hover:text-purple-500 transition-all">
                         <ArrowLeft size={24} />
                     </Link>
                     <div>
@@ -176,7 +176,7 @@ export default function FrontendSettingsPage() {
                         <div className="space-y-6">
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1"><T>Grand Titre (Hero)</T></label>
-                                <input
+                                <input aria-label="Grand Titre (Hero)"
                                     name="frontend_hero_title"
                                     value={form.frontend_hero_title}
                                     onChange={handleChange}
@@ -187,7 +187,7 @@ export default function FrontendSettingsPage() {
 
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest ml-1"><T>Sous-Titre Descriptif</T></label>
-                                <textarea
+                                <textarea aria-label="Sous-Titre Descriptif"
                                     name="frontend_hero_subtitle"
                                     value={form.frontend_hero_subtitle}
                                     onChange={handleChange}
@@ -204,6 +204,7 @@ export default function FrontendSettingsPage() {
                                 <div className="flex gap-4 items-center">
                                     <input
                                         type="color"
+                                        aria-label="Couleur (sélecteur)"
                                         name="frontend_colors_primary"
                                         value={form.frontend_colors_primary}
                                         onChange={handleChange}
@@ -211,6 +212,7 @@ export default function FrontendSettingsPage() {
                                     />
                                     <input
                                         name="frontend_colors_primary"
+                                        aria-label="Couleur primaire (code)"
                                         value={form.frontend_colors_primary}
                                         onChange={handleChange}
                                         className="bg-white/5 border border-white/10 rounded-2xl py-4 px-6 text-white focus:outline-none font-mono text-sm w-full"
@@ -237,7 +239,7 @@ export default function FrontendSettingsPage() {
                         <div className="space-y-6">
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-blue-500 uppercase tracking-widest ml-1"><T>URL Vidéo d&apos;Arrière-plan (MP4 ou lien web)</T></label>
-                                <input
+                                <input aria-label="URL Vidéo d&apos;Arrière-plan (MP4 ou lien web)"
                                     name="frontend_hero_video"
                                     value={form.frontend_hero_video}
                                     onChange={handleChange}
@@ -249,7 +251,7 @@ export default function FrontendSettingsPage() {
 
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-blue-500 uppercase tracking-widest ml-1"><T>URL Musique d&apos;Ambiance (MP3)</T></label>
-                                <input
+                                <input aria-label="URL Musique d&apos;Ambiance (MP3)"
                                     name="frontend_hero_audio"
                                     value={form.frontend_hero_audio}
                                     onChange={handleChange}
@@ -288,7 +290,7 @@ export default function FrontendSettingsPage() {
                             <div className="space-y-6">
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black text-amber-500 uppercase tracking-widest ml-1"><T>Titre de la section</T></label>
-                                    <input
+                                    <input aria-label="Titre de la section"
                                         name="about_us_title"
                                         value={form.about_us_title}
                                         onChange={handleChange}
@@ -299,7 +301,7 @@ export default function FrontendSettingsPage() {
 
                                 <div className="space-y-3">
                                     <label className="text-[10px] font-black text-amber-500 uppercase tracking-widest ml-1"><T>URL Vidéo Centrale (Ex: Logo Animé MP4)</T></label>
-                                    <input
+                                    <input aria-label="URL Vidéo Centrale (Ex: Logo Animé MP4)"
                                         name="about_us_video"
                                         value={form.about_us_video}
                                         onChange={handleChange}
@@ -312,7 +314,7 @@ export default function FrontendSettingsPage() {
 
                             <div className="space-y-3">
                                 <label className="text-[10px] font-black text-amber-500 uppercase tracking-widest ml-1"><T>Copywriting Expert (L&apos;histoire)</T></label>
-                                <textarea
+                                <textarea aria-label="Copywriting Expert (L&apos;histoire)"
                                     name="about_us_text"
                                     value={form.about_us_text}
                                     onChange={handleChange}
@@ -379,7 +381,7 @@ export default function FrontendSettingsPage() {
                                 <label className="text-[10px] font-black text-green-500 uppercase tracking-widest ml-1">
                                     <T>Services complémentaires (JSON)</T>
                                 </label>
-                                <textarea
+                                <textarea aria-label="Services complémentaires (JSON)"
                                     name="autres_services_json"
                                     value={form.autres_services_json}
                                     onChange={handleChange}
@@ -432,6 +434,7 @@ export default function FrontendSettingsPage() {
                                                     value={link.label}
                                                     onChange={(e) => handleLinkChange(index, 'label', e.target.value)}
                                                     placeholder={t("Titre du lien (ex: Accueil)")}
+                                                    aria-label={t("Titre du lien")}
                                                     className="w-full bg-transparent border-b border-white/10 py-2 px-1 text-white focus:outline-none focus:border-pink-500 transition-all font-bold text-sm"
                                                 />
                                             </div>
@@ -440,11 +443,12 @@ export default function FrontendSettingsPage() {
                                                     value={link.href}
                                                     onChange={(e) => handleLinkChange(index, 'href', e.target.value)}
                                                     placeholder={t("Destination (ex: /boutique)")}
+                                                    aria-label={t("Destination du lien")}
                                                     className="w-full bg-transparent border-b border-white/10 py-2 px-1 text-gray-400 focus:outline-none focus:border-pink-500 transition-all font-mono text-sm"
                                                 />
                                             </div>
                                         </div>
-                                        <button
+                                        <button aria-label="Supprimer"
                                             onClick={() => removeLink(index)}
                                             className="p-3 text-gray-500 hover:text-red-500 hover:bg-red-500/10 rounded-xl transition-all"
                                         >

@@ -84,40 +84,40 @@ export default function AdminNewsletterPage() {
                     <Megaphone className="w-6 h-6 text-emerald-700" />
                 </div>
                 <div>
-                    <h1 className="text-xl font-black text-[#1a2332]">Newsletter</h1>
+                    <h1 className="text-xl font-black text-[var(--panel-text-heading)]">Newsletter</h1>
                     <p className="text-xs text-gray-500">Diffusez vos actualités aux abonnés du site.</p>
                 </div>
             </div>
 
             {/* Stats */}
             <div className="grid grid-cols-3 gap-4">
-                <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
-                    <div className="flex items-center gap-2 text-emerald-700"><Users size={15} /><span className="text-[10px] font-black uppercase tracking-wider">Abonnés actifs</span></div>
-                    <p className="text-2xl font-black text-[#1a2332] mt-1">{loading ? '…' : activeSubscribers}</p>
+                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-4 shadow-sm">
+                    <div className="flex items-center gap-2 text-[#008751]"><Users size={15} /><span className="text-[10px] font-black uppercase tracking-wider">Abonnés actifs</span></div>
+                    <p className="text-2xl font-black text-[var(--panel-text-heading)] mt-1">{loading ? '…' : activeSubscribers}</p>
                 </div>
-                <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
+                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-4 shadow-sm">
                     <div className="flex items-center gap-2 text-gray-500"><Mail size={15} /><span className="text-[10px] font-black uppercase tracking-wider">Total inscrits</span></div>
-                    <p className="text-2xl font-black text-[#1a2332] mt-1">{loading ? '…' : totalSubscribers}</p>
+                    <p className="text-2xl font-black text-[var(--panel-text-heading)] mt-1">{loading ? '…' : totalSubscribers}</p>
                 </div>
-                <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
+                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-4 shadow-sm">
                     <div className="flex items-center gap-2 text-[#A68B3C]"><Send size={15} /><span className="text-[10px] font-black uppercase tracking-wider">Campagnes</span></div>
-                    <p className="text-2xl font-black text-[#1a2332] mt-1">{loading ? '…' : campaigns.length}</p>
+                    <p className="text-2xl font-black text-[var(--panel-text-heading)] mt-1">{loading ? '…' : campaigns.length}</p>
                 </div>
             </div>
 
             {/* Composer */}
-            <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4">
-                <h2 className="text-sm font-black text-[#1a2332]">Composer une campagne</h2>
+            <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-5 shadow-sm space-y-4">
+                <h2 className="text-sm font-black text-[var(--panel-text-heading)]">Composer une campagne</h2>
                 <div>
                     <label className="block text-[10px] font-black uppercase tracking-wider text-gray-500 mb-1.5">Sujet</label>
-                    <input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Ex : Nos nouveautés de juin"
-                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-[#1a2332] focus:outline-none focus:border-emerald-500" />
+                    <input aria-label="Sujet" value={subject} onChange={e => setSubject(e.target.value)} placeholder="Ex : Nos nouveautés de juin"
+                        className="w-full border border-[var(--panel-border)] rounded-xl px-4 py-2.5 text-sm text-[var(--panel-text-heading)] focus:outline-none focus:border-emerald-500" />
                 </div>
                 <div>
                     <label className="block text-[10px] font-black uppercase tracking-wider text-gray-500 mb-1.5">Contenu (HTML autorisé)</label>
-                    <textarea value={bodyHtml} onChange={e => setBodyHtml(e.target.value)} rows={10}
+                    <textarea aria-label="Contenu (HTML autorisé)" value={bodyHtml} onChange={e => setBodyHtml(e.target.value)} rows={10}
                         placeholder="<h2>Bonjour </h2><p>Voici nos actualités…</p>"
-                        className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm text-[#1a2332] font-mono focus:outline-none focus:border-emerald-500 resize-y" />
+                        className="w-full border border-[var(--panel-border)] rounded-xl px-4 py-3 text-sm text-[var(--panel-text-heading)] font-mono focus:outline-none focus:border-emerald-500 resize-y" />
                     <p className="text-[10px] text-gray-400 mt-1">L&apos;email est automatiquement habillé (logo, bandeau tricolore, lien de désinscription).</p>
                 </div>
                 {result && (
@@ -135,14 +135,14 @@ export default function AdminNewsletterPage() {
             </div>
 
             {/* Historique */}
-            <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
-                <div className="p-4 border-b border-gray-100"><h2 className="text-sm font-black text-[#1a2332]">Historique des campagnes</h2></div>
+            <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl shadow-sm overflow-hidden">
+                <div className="p-4 border-b border-[var(--panel-border)]"><h2 className="text-sm font-black text-[var(--panel-text-heading)]">Historique des campagnes</h2></div>
                 {campaigns.length === 0 ? (
                     <p className="text-xs text-gray-400 italic p-5 text-center">Aucune campagne envoyée pour le moment.</p>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs">
-                            <thead><tr className="text-gray-400 border-b border-gray-100">
+                            <thead><tr className="text-gray-400 border-b border-[var(--panel-border)]">
                                 <th className="text-left font-bold px-4 py-2.5">Sujet</th>
                                 <th className="text-center font-bold px-3 py-2.5">Statut</th>
                                 <th className="text-right font-bold px-3 py-2.5">Reçus</th>
@@ -152,8 +152,8 @@ export default function AdminNewsletterPage() {
                             </tr></thead>
                             <tbody>
                                 {campaigns.map(c => (
-                                    <tr key={c.id} className="border-b border-gray-50 hover:bg-gray-50/50">
-                                        <td className="px-4 py-2.5 text-[#1a2332] font-semibold truncate max-w-[260px]">{c.subject}</td>
+                                    <tr key={c.id} className="border-b border-[var(--panel-border)] hover:bg-[var(--panel-surface-hover)]">
+                                        <td className="px-4 py-2.5 text-[var(--panel-text-heading)] font-semibold truncate max-w-[260px]">{c.subject}</td>
                                         <td className="px-3 py-2.5 text-center"><span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusBadge(c.status)}`}>{c.status}</span></td>
                                         <td className="px-3 py-2.5 text-right font-mono text-emerald-700">{c.sent_count}/{c.recipient_count}</td>
                                         <td className="px-3 py-2.5 text-right font-mono text-red-500">{c.failed_count || '-'}</td>
@@ -168,11 +168,11 @@ export default function AdminNewsletterPage() {
             </div>
 
             {/* ═══ LISTE NOMINATIVE DES ABONNÉS ═══ */}
-            <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
-                <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl shadow-sm overflow-hidden">
+                <div className="px-5 py-4 border-b border-[var(--panel-border)] flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <Users size={16} className="text-emerald-700" />
-                        <h2 className="text-sm font-black text-[#1a2332]">Abonnés</h2>
+                        <h2 className="text-sm font-black text-[var(--panel-text-heading)]">Abonnés</h2>
                         <span className="text-[11px] text-gray-400 font-medium">{subscribers.length} inscrit(s) : {activeSubscribers} actif(s)</span>
                     </div>
                 </div>
@@ -186,7 +186,7 @@ export default function AdminNewsletterPage() {
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs">
-                            <thead><tr className="border-b border-gray-100 text-gray-400">
+                            <thead><tr className="border-b border-[var(--panel-border)] text-gray-400">
                                 <th className="text-left font-bold px-4 py-2.5">Email</th>
                                 <th className="text-center font-bold px-3 py-2.5">Statut</th>
                                 <th className="text-left font-bold px-3 py-2.5">Source</th>
@@ -194,10 +194,10 @@ export default function AdminNewsletterPage() {
                             </tr></thead>
                             <tbody>
                                 {subscribers.map(s => (
-                                    <tr key={s.id} className="border-b border-gray-50 hover:bg-gray-50/50">
-                                        <td className="px-4 py-2.5 text-[#1a2332] font-semibold">{s.email}</td>
+                                    <tr key={s.id} className="border-b border-[var(--panel-border)] hover:bg-[var(--panel-surface-hover)]">
+                                        <td className="px-4 py-2.5 text-[var(--panel-text-heading)] font-semibold">{s.email}</td>
                                         <td className="px-3 py-2.5 text-center">
-                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${s.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}`}>
+                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${s.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-[var(--panel-surface-alt)] text-gray-500'}`}>
                                                 {s.status === 'active' ? 'Actif' : 'Désabonné'}
                                             </span>
                                         </td>

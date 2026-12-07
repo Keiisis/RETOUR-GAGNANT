@@ -185,7 +185,7 @@ export default function AutresServicesAdminPage() {
                     </div>
                     <div>
                         <label className={LC}>Titre principal <span className="text-red-400">*</span></label>
-                        <input
+                        <input aria-label="Titre principal"
                             type="text"
                             value={content.hero_title}
                             onChange={e => update('hero_title', e.target.value)}
@@ -194,7 +194,7 @@ export default function AutresServicesAdminPage() {
                     </div>
                     <div>
                         <label className={LC}>Sous-titre</label>
-                        <textarea
+                        <textarea aria-label="Sous-titre"
                             rows={3}
                             value={content.hero_subtitle}
                             onChange={e => update('hero_subtitle', e.target.value)}
@@ -235,7 +235,7 @@ export default function AutresServicesAdminPage() {
                                     <span className="text-[10px] font-mono bg-white/5 px-2 py-0.5 rounded text-gray-400 shrink-0">{svc.icon}</span>
                                     <span className="text-sm font-bold text-white flex-1 truncate">{svc.title || '-'}</span>
                                     <div className="flex items-center gap-2">
-                                        <button
+                                        <button aria-label="Supprimer"
                                             onClick={e => { e.stopPropagation(); removeService(i) }}
                                             className="p-1.5 text-red-500/50 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
                                         >
@@ -251,7 +251,7 @@ export default function AutresServicesAdminPage() {
                                     <div className="px-4 pb-4 pt-2 space-y-3 bg-white/[0.01] border-t border-white/5">
                                         <div>
                                             <label className={LC}>Icône</label>
-                                            <select
+                                            <select aria-label="Icône"
                                                 title="Icône"
                                                 value={svc.icon}
                                                 onChange={e => updateService(i, 'icon', e.target.value)}
@@ -264,7 +264,7 @@ export default function AutresServicesAdminPage() {
                                         </div>
                                         <div>
                                             <label className={LC}>Titre</label>
-                                            <input
+                                            <input aria-label="Titre"
                                                 type="text"
                                                 value={svc.title}
                                                 onChange={e => updateService(i, 'title', e.target.value)}
@@ -273,7 +273,7 @@ export default function AutresServicesAdminPage() {
                                         </div>
                                         <div>
                                             <label className={LC}>Description</label>
-                                            <textarea
+                                            <textarea aria-label="Description"
                                                 rows={3}
                                                 value={svc.description}
                                                 onChange={e => updateService(i, 'description', e.target.value)}
@@ -294,7 +294,7 @@ export default function AutresServicesAdminPage() {
                             </p>
                             <div>
                                 <label className={LC}>Icône</label>
-                                <select
+                                <select aria-label="Icône"
                                     title="Icône"
                                     value={newService.icon}
                                     onChange={e => setNewService(s => ({ ...s, icon: e.target.value }))}
@@ -307,7 +307,7 @@ export default function AutresServicesAdminPage() {
                             </div>
                             <div>
                                 <label className={LC}>Titre <span className="text-red-400">*</span></label>
-                                <input
+                                <input aria-label="Titre"
                                     type="text"
                                     value={newService.title}
                                     onChange={e => setNewService(s => ({ ...s, title: e.target.value }))}
@@ -317,7 +317,7 @@ export default function AutresServicesAdminPage() {
                             </div>
                             <div>
                                 <label className={LC}>Description</label>
-                                <textarea
+                                <textarea aria-label="Description"
                                     rows={2}
                                     value={newService.description}
                                     onChange={e => setNewService(s => ({ ...s, description: e.target.value }))}
@@ -358,7 +358,7 @@ export default function AutresServicesAdminPage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label className={LC}>Titre</label>
-                            <input
+                            <input aria-label="Titre"
                                 type="text"
                                 value={content.cta_title}
                                 onChange={e => update('cta_title', e.target.value)}
@@ -367,7 +367,7 @@ export default function AutresServicesAdminPage() {
                         </div>
                         <div>
                             <label className={LC}>Texte du bouton</label>
-                            <input
+                            <input aria-label="Texte du bouton"
                                 type="text"
                                 value={content.cta_button_text}
                                 onChange={e => update('cta_button_text', e.target.value)}
@@ -377,7 +377,7 @@ export default function AutresServicesAdminPage() {
                     </div>
                     <div>
                         <label className={LC}>Description</label>
-                        <textarea
+                        <textarea aria-label="Description"
                             rows={3}
                             value={content.cta_description}
                             onChange={e => update('cta_description', e.target.value)}

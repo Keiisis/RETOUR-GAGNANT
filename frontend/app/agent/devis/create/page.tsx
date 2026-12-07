@@ -172,7 +172,7 @@ export default function AgentCreateDocumentPage() {
         <div className="space-y-6 max-w-5xl mx-auto pb-20">
             {/* Header */}
             <div className="flex items-center gap-4">
-                <Link href="/agent/devis" className="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-gray-500 hover:text-white transition-colors">
+                <Link href="/agent/devis" aria-label="Retour aux devis" className="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-gray-500 hover:text-white transition-colors">
                     <ArrowLeft size={18} />
                 </Link>
                 <div>
@@ -196,9 +196,9 @@ export default function AgentCreateDocumentPage() {
                         </div>
                     </div>
                     <div>
-                        <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Devise de l'Offre</label>
-                        <select title="Devise" value={currency} onChange={e => setCurrency(e.target.value as any)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 appearance-none font-mono">
-                            <option value="XOF">XOF : Francs CFA (Afrique de l'Ouest)</option>
+                        <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Devise de l’Offre</label>
+                        <select aria-label="Devise de l'Offre" title="Devise" value={currency} onChange={e => setCurrency(e.target.value as 'XOF' | 'EUR' | 'USD')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 appearance-none font-mono">
+                            <option value="XOF">XOF : Francs CFA (Afrique de l’Ouest)</option>
                             <option value="EUR">EUR : Euro (€)</option>
                             <option value="USD">USD : Dollar Américain ($)</option>
                         </select>
@@ -212,12 +212,12 @@ export default function AgentCreateDocumentPage() {
                         <h2 className="text-sm font-bold text-white uppercase tracking-widest">Client</h2>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input title="Nom" placeholder="Nom du client *" value={clientNom} onChange={e => setClientNom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm font-bold" />
-                        <input title="Prénom" placeholder="Prénom" value={clientPrenom} onChange={e => setClientPrenom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
-                        <input title="Email" type="email" placeholder="Adresse Email" value={clientEmail} onChange={e => setClientEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
-                        <input title="Téléphone" type="tel" placeholder="Numéro Whatsapp (+229...)" value={clientPhone} onChange={e => setClientPhone(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                        <input aria-label="Nom du client *" title="Nom" placeholder="Nom du client *" value={clientNom} onChange={e => setClientNom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm font-bold" />
+                        <input aria-label="Prénom" title="Prénom" placeholder="Prénom" value={clientPrenom} onChange={e => setClientPrenom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                        <input aria-label="Adresse Email" title="Email" type="email" placeholder="Adresse Email" value={clientEmail} onChange={e => setClientEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                        <input aria-label="Numéro Whatsapp (+229...)" title="Téléphone" type="tel" placeholder="Numéro Whatsapp (+229...)" value={clientPhone} onChange={e => setClientPhone(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
                         <div className="md:col-span-2">
-                            <input title="Adresse" type="text" placeholder="Adresse, Ville, Pays" value={clientAdresse} onChange={e => setClientAdresse(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                            <input aria-label="Adresse, Ville, Pays" title="Adresse" type="text" placeholder="Adresse, Ville, Pays" value={clientAdresse} onChange={e => setClientAdresse(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
                         </div>
                     </div>
                 </div>
@@ -251,15 +251,15 @@ export default function AgentCreateDocumentPage() {
                                 <div className="flex gap-3 w-full sm:w-auto">
                                     <div className="w-20">
                                         <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">Qté</label>
-                                        <input title="Quantité" type="number" min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-center" />
+                                        <input aria-label="Qté" title="Quantité" type="number" min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-center" />
                                     </div>
                                     <div className="w-32">
                                         <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">PU (HT)</label>
-                                        <input title="Prix Unitaire" type="number" min="0" value={item.unit_price} onChange={e => updateItem(i, 'unit_price', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-right" />
+                                        <input aria-label="PU (HT)" title="Prix Unitaire" type="number" min="0" value={item.unit_price} onChange={e => updateItem(i, 'unit_price', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-right" />
                                     </div>
                                     <div className="w-20">
                                         <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">TVA %</label>
-                                        <select title="TVA" value={item.tva} onChange={e => updateItem(i, 'tva', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm appearance-none text-center">
+                                        <select aria-label="TVA %" title="TVA" value={item.tva} onChange={e => updateItem(i, 'tva', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm appearance-none text-center">
                                             <option value={18}>18%</option>
                                             <option value={0}>0%</option>
                                         </select>
@@ -281,21 +281,21 @@ export default function AgentCreateDocumentPage() {
                     <div className="space-y-4">
                          <div>
                             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Notes internes <span className="text-gray-600 lowercase">(ex: RIB, recommandations...)</span></label>
-                            <textarea title="Notes" value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-amber-500/50 text-sm resize-none" />
+                            <textarea aria-label="Notes internes (ex: RIB, recommandations...)" title="Notes" value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-amber-500/50 text-sm resize-none" />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Validité / Délai</label>
-                                <input title="Validité" type="text" value={validite} onChange={e => setValidite(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-white outline-none text-sm" />
+                                <input aria-label="Validité / Délai" title="Validité" type="text" value={validite} onChange={e => setValidite(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-white outline-none text-sm" />
                             </div>
                             <div>
                                 <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Remise globale</label>
-                                <input title="Remise" type="number" min="0" value={remise || ''} onChange={e => setRemise(Number(e.target.value))} className="w-full bg-white/5 border border-emerald-500/30 rounded-xl px-4 py-2 text-white outline-none text-sm font-mono text-right focus:border-emerald-500 focus:bg-emerald-500/5 transition-all" placeholder="0" />
+                                <input aria-label="Remise globale" title="Remise" type="number" min="0" value={remise || ''} onChange={e => setRemise(Number(e.target.value))} className="w-full bg-white/5 border border-emerald-500/30 rounded-xl px-4 py-2 text-white outline-none text-sm font-mono text-right focus:border-emerald-500 focus:bg-emerald-500/5 transition-all" placeholder="0" />
                             </div>
                         </div>
                         <div>
                             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Conditions générales</label>
-                            <textarea title="Conditions" value={conditions} onChange={e => setConditions(e.target.value)} rows={4} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm resize-none" />
+                            <textarea aria-label="Conditions générales" title="Conditions" value={conditions} onChange={e => setConditions(e.target.value)} rows={4} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm resize-none" />
                         </div>
                     </div>
 

@@ -158,7 +158,7 @@ export default function ComptaLockPanel({
                                 Rouverte{cloture.reopened_at ? ` le ${new Date(cloture.reopened_at).toLocaleString('fr-FR')}` : ''}
                                 {cloture.reopened_par_nom ? ` par ${cloture.reopened_par_nom}` : ''}
                                 {cloture.reopen_count ? ` · ${cloture.reopen_count} réouverture${cloture.reopen_count > 1 ? 's' : ''}` : ''}
-                                {' · '}Reclôturez après vérification (l\'écart de hash sera tracé).
+                                {' · '}Reclôturez après vérification (l’écart d’empreinte sera tracé).
                             </p>
                         </div>
                     </div>
@@ -167,11 +167,11 @@ export default function ComptaLockPanel({
 
             {/* Bouton clôturer / reclôturer (période non verrouillée) */}
             {canClose && (
-                <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-4 flex items-center gap-4">
+                <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-4 flex flex-wrap items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-[#FCD116]/15 flex items-center justify-center shrink-0">
                         <Lock className="w-5 h-5 text-[#FCD116]" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-[14rem]">
                         <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">{isReopened ? 'Reclôture mensuelle' : 'Clôture mensuelle'}</p>
                         <p className="text-white text-sm mt-0.5">
                             {isReopened ? 'Refermer' : 'Verrouiller'} <strong>{periodLabel}</strong> après {isReopened ? 'vérification des corrections' : 'exportation du rapport comptable'}.

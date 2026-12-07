@@ -204,19 +204,19 @@ export default function ClientLoginPage() {
 
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div className="space-y-1.5">
-                            <label htmlFor="client-email" className="text-[10px] font-bold text-[#6B6155] uppercase tracking-[0.15em]">Email</label>
+                            <label htmlFor="client-email" className="block text-[14px] font-semibold text-[#5C5347]">E-mail</label>
                             <div className="relative">
                                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9A9083]" size={15} />
                                 <input id="client-email" type="email" required value={email} onChange={e => setEmail(e.target.value)}
-                                    placeholder="votre@email.com" autoComplete="email"
-                                    className="w-full bg-[#FBF9F4] border border-[#E6DFD1] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl py-3.5 pl-11 pr-4 text-[#1F1B16] placeholder:text-[#A9A093] focus:outline-none text-[13px] transition-all" />
+                                    placeholder="votre@email.com" autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                                    className="w-full h-14 bg-[#FBF9F4] border border-[#D9D0BF] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl pl-11 pr-4 text-[#1F1B16] placeholder:text-[#8A8073] focus:outline-none text-base transition-all" />
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <label htmlFor="client-password" className="text-[10px] font-bold text-[#6B6155] uppercase tracking-[0.15em]">Mot de passe</label>
-                                <Link href="/client/reset-password" className="text-[10px] text-[#008751] hover:text-[#00623A] transition-colors font-bold">
+                                <label htmlFor="client-password" className="block text-[14px] font-semibold text-[#5C5347]">Mot de passe</label>
+                                <Link href="/client/reset-password" className="inline-flex min-h-11 items-center text-[14px] text-[#00703F] hover:text-[#00623A] transition-colors font-semibold">
                                     Mot de passe oublié ?
                                 </Link>
                             </div>
@@ -224,20 +224,20 @@ export default function ClientLoginPage() {
                                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9A9083]" size={15} />
                                 <input id="client-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)}
                                     placeholder="••••••••" autoComplete="current-password"
-                                    className="w-full bg-[#FBF9F4] border border-[#E6DFD1] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl py-3.5 pl-11 pr-11 text-[#1F1B16] placeholder:text-[#A9A093] focus:outline-none text-[13px] transition-all" />
+                                    className="w-full h-14 bg-[#FBF9F4] border border-[#D9D0BF] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl pl-11 pr-14 text-[#1F1B16] placeholder:text-[#8A8073] focus:outline-none text-base transition-all" />
                                 <button type="button" onClick={() => setShowPassword(!showPassword)}
                                     aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9A9083] hover:text-[#008751] transition-colors" tabIndex={-1}>
-                                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                                    className="absolute right-1 top-1/2 -translate-y-1/2 grid h-12 w-12 place-items-center rounded-xl text-[#6B6155] hover:text-[#008751] transition-colors" tabIndex={-1}>
+                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                                 </button>
                             </div>
                         </div>
 
                         <button type="submit" disabled={isLoading || success}
-                            className="w-full bg-[#008751] hover:bg-[#00623A] text-white font-bold h-12 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 group shadow-[0_10px_26px_-10px_rgba(0,135,81,0.6)] hover:shadow-[0_14px_32px_-10px_rgba(0,135,81,0.7)] hover:-translate-y-px active:translate-y-0 transition-all">
+                            className="w-full bg-[#008751] hover:bg-[#00623A] text-white font-bold h-14 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 group shadow-[0_10px_26px_-10px_rgba(0,135,81,0.6)] hover:shadow-[0_14px_32px_-10px_rgba(0,135,81,0.7)] hover:-translate-y-px active:translate-y-0 transition-all">
                             {isLoading ? <Loader2 className="animate-spin" size={18} /> : (
                                 <>
-                                    <span className="tracking-[0.08em] text-[12.5px]">Se connecter</span>
+                                    <span className="text-[16px]">Se connecter</span>
                                     <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
                                 </>
                             )}
@@ -247,7 +247,7 @@ export default function ClientLoginPage() {
                     <div className="mt-6 pt-5 border-t border-[#EDE6D8] text-center">
                         <p className="text-[12px] text-[#6B6155]">
                             Pas encore de compte ?{' '}
-                            <Link href={`/client/register${typeof window !== 'undefined' ? window.location.search : ''}`} className="text-[#008751] font-bold hover:text-[#00623A] transition-colors">
+                            <Link href={`/client/register${typeof window !== 'undefined' ? window.location.search : ''}`} className="inline-flex min-h-11 items-center text-[#00703F] font-bold hover:text-[#00623A] transition-colors">
                                 Créer mon compte
                             </Link>
                         </p>

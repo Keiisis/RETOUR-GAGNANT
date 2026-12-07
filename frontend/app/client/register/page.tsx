@@ -62,7 +62,7 @@ export default function ClientRegisterPage() {
     const [error, setError] = useState('')
     const [success, setSuccess] = useState(false)
     const [linkedDocs, setLinkedDocs] = useState(0)
-    const [needsEmailConfirm, setNeedsEmailConfirm] = useState(false)
+    const [, setNeedsEmailConfirm] = useState(false)
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -161,10 +161,10 @@ export default function ClientRegisterPage() {
                             <div className="bg-amber-500/8 border border-amber-500/20 rounded-xl p-4 mb-4">
                                 <p className="text-amber-300 text-[12px] font-bold mb-1">Action requise</p>
                                 <p className="text-gray-400 text-[11px] leading-relaxed">
-                                    Cliquez sur le lien dans l'email pour <strong className="text-white">activer votre compte</strong>. Le lien est valable 24h.
+                                    Cliquez sur le lien dans l’e-mail pour <strong className="text-white">activer votre compte</strong>. Le lien est valable 24h.
                                 </p>
                             </div>
-                            <p className="text-gray-600 text-[10px]">Vérifiez vos spams si vous ne voyez pas l'email.</p>
+                            <p className="text-gray-600 text-[10px]">Vérifiez vos spams si vous ne voyez pas l’e-mail.</p>
                         </motion.div>
                     ) : (
                         <motion.div key="form" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}
@@ -183,47 +183,47 @@ export default function ClientRegisterPage() {
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1.5">
-                                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em]">Nom</label>
-                                        <input type="text" required value={form.nom} onChange={e => update('nom', e.target.value)}
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.1em]">Nom</label>
+                                        <input aria-label="Nom" type="text" required value={form.nom} onChange={e => update('nom', e.target.value)}
                                             placeholder="Dupont" className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/50 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors" />
                                     </div>
                                     <div className="space-y-1.5">
-                                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em]">Prénom</label>
-                                        <input type="text" value={form.prenom} onChange={e => update('prenom', e.target.value)}
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.1em]">Prénom</label>
+                                        <input aria-label="Prénom" type="text" value={form.prenom} onChange={e => update('prenom', e.target.value)}
                                             placeholder="Marie" className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/50 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors" />
                                     </div>
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em]">Email</label>
+                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.1em]">Email</label>
                                     <div className="relative">
                                         <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" size={15} />
-                                        <input type="email" required value={form.email} onChange={e => update('email', e.target.value)}
+                                        <input aria-label="votre@email.com" type="email" required value={form.email} onChange={e => update('email', e.target.value)}
                                             placeholder="votre@email.com" autoComplete="email"
                                             className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/50 rounded-xl py-3 pl-11 pr-4 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors" />
                                     </div>
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em]">Téléphone (optionnel)</label>
+                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.1em]">Téléphone (optionnel)</label>
                                     <div className="relative">
                                         <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" size={15} />
-                                        <input type="tel" value={form.phone} onChange={e => update('phone', e.target.value)}
+                                        <input aria-label="+33 6 12 34 56 78" type="tel" value={form.phone} onChange={e => update('phone', e.target.value)}
                                             placeholder="+33 6 12 34 56 78"
                                             className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/50 rounded-xl py-3 pl-11 pr-4 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors" />
                                     </div>
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em] flex items-center gap-1.5">
+                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.1em] flex items-center gap-1.5">
                                         <ShieldCheck size={10} />Mot de passe
                                     </label>
                                     <div className="relative">
                                         <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" size={15} />
-                                        <input type={showPassword ? 'text' : 'password'} required minLength={12} value={form.password} onChange={e => update('password', e.target.value)}
+                                        <input aria-label="Min. 12 car., maj., chiffres, spécial" type={showPassword ? 'text' : 'password'} required minLength={12} value={form.password} onChange={e => update('password', e.target.value)}
                                             placeholder="Min. 12 car., maj., chiffres, spécial"
                                             className="w-full bg-white/[0.04] border border-white/[0.08] focus:border-[var(--panel-accent)]/50 rounded-xl py-3 pl-11 pr-10 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors" />
-                                        <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 hover:text-[var(--panel-accent)] transition-colors" tabIndex={-1}>
+                                        <button type="button" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} className="absolute right-1 top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center text-gray-600 hover:text-[var(--panel-accent)] transition-colors" tabIndex={-1}>
                                             {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                                         </button>
                                     </div>
@@ -231,10 +231,10 @@ export default function ClientRegisterPage() {
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.1em]">Confirmer le mot de passe</label>
+                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.1em]">Confirmer le mot de passe</label>
                                     <div className="relative">
                                         <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-600" size={15} />
-                                        <input type={showPassword ? 'text' : 'password'} required value={form.confirm} onChange={e => update('confirm', e.target.value)}
+                                        <input aria-label="Répéter le mot de passe" type={showPassword ? 'text' : 'password'} required value={form.confirm} onChange={e => update('confirm', e.target.value)}
                                             placeholder="Répéter le mot de passe"
                                             className={`w-full bg-white/[0.04] border rounded-xl py-3 pl-11 pr-4 text-white placeholder:text-gray-600 focus:outline-none text-[13px] transition-colors ${
                                                 form.confirm && form.confirm !== form.password
@@ -269,7 +269,7 @@ export default function ClientRegisterPage() {
                             <div className="mt-5 pt-5 border-t border-white/[0.06] text-center">
                                 <p className="text-[12px] text-gray-500">
                                     Déjà un compte ?{' '}
-                                    <Link href="/client/login" className="text-[var(--panel-accent)] font-bold hover:text-[var(--panel-accent)] transition-colors">Se connecter</Link>
+                                    <Link href="/client/login" className="inline-flex min-h-11 items-center text-[var(--panel-accent)] font-bold hover:text-[var(--panel-accent)] transition-colors">Se connecter</Link>
                                 </p>
                             </div>
                         </motion.div>

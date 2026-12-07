@@ -1312,7 +1312,7 @@ export default function DedicatedTreePage() {
           {/* Search Box */}
           <div className="relative mr-2 hidden md:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-faint)]" size={14} />
-            <input
+            <input aria-label="Rechercher un parent..."
               type="text"
               placeholder="Rechercher un parent..."
               value={searchQuery}
@@ -1532,10 +1532,10 @@ export default function DedicatedTreePage() {
                 {/* Title */}
                 <div>
                   <h2 className="text-lg font-black" style={{ color: 'var(--panel-text-heading)' }}>
-                     Statistiques de l'arbre
+                     Statistiques de l’arbre
                   </h2>
                   <p className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
-                    Vue d'ensemble de la famille de {tree?.client_first_name || 'l\'arbre'}
+                    Vue d’ensemble de la famille de {tree?.client_first_name || 'l\'arbre'}
                   </p>
                 </div>
 
@@ -1648,7 +1648,7 @@ export default function DedicatedTreePage() {
                     </h3>
                     {selfSiblings.fullSiblings.length > 0 && (
                       <div className="mb-3">
-                        <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: '#10B981' }}>
+                        <p className="text-[10px] font-bold uppercase tracking-wider mb-2 text-emerald-400">
                           Frères/Sœurs (mêmes parents)
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -1717,7 +1717,7 @@ export default function DedicatedTreePage() {
                       className="rounded-2xl p-5 border"
                       style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}
                     >
-                      <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: '#10B981' }}>
+                      <p className="text-[10px] font-bold uppercase tracking-wider mb-1 text-emerald-400">
                          Membre le plus jeune
                       </p>
                       <p className="text-sm font-bold" style={{ color: 'var(--panel-text-heading)' }}>
@@ -1835,7 +1835,7 @@ export default function DedicatedTreePage() {
                  Éphéméride & Anniversaires
               </h2>
               <p className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
-                Prochains événements commémoratifs à venir dans l'année
+                Prochains événements commémoratifs à venir dans l’année
               </p>
             </div>
 

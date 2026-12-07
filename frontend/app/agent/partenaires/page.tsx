@@ -345,7 +345,7 @@ export default function AgentPartenairesPage() {
                                         <Inp label="Nom *" value={form.name || ''} onChange={v => setForm(p => ({ ...p, name: v }))} placeholder="Nom de la structure"/>
                                         <div className="space-y-1.5">
                                             <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Catégorie</label>
-                                            <select title="Catégorie" value={form.category || ''} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}
+                                            <select aria-label="Catégorie" title="Catégorie" value={form.category || ''} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}
                                                 className="w-full rounded-xl bg-white/5 border border-white/10 text-white px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500/40 transition-colors">
                                                 {CATEGORIES.map(c => <option key={c} value={c} className="bg-[#0a0f18]">{c}</option>)}
                                             </select>
@@ -381,7 +381,7 @@ export default function AgentPartenairesPage() {
                                         {/* Description */}
                                         <div className="md:col-span-2 space-y-1.5">
                                             <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Description</label>
-                                            <textarea title="Description" value={form.description || ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={3}
+                                            <textarea aria-label="Description" title="Description" value={form.description || ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={3}
                                                 placeholder="Description du partenaire..."
                                                 className="w-full rounded-xl bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-emerald-500/40 resize-none placeholder-gray-700 transition-colors"/>
                                         </div>
@@ -676,7 +676,7 @@ export default function AgentPartenairesPage() {
                                                         )}
 
                                                         {/* Notes */}
-                                                        <textarea
+                                                        <textarea aria-label="Ajouter une note interne..."
                                                             value={appNotes[app.id] ?? app.notes ?? ''}
                                                             onChange={e => setAppNotes(p => ({ ...p, [app.id]: e.target.value }))}
                                                             placeholder="Ajouter une note interne..."

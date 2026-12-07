@@ -246,6 +246,8 @@ export default function AiRadarView() {
                     <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
+                        aria-label={tab.label}
+                        aria-pressed={activeTab === tab.id}
                         className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex-1 justify-center ${
                             activeTab === tab.id
                                 ? 'bg-[var(--panel-surface)] text-[var(--panel-text-heading)] shadow-sm'
@@ -434,7 +436,7 @@ export default function AiRadarView() {
                                     )}
 
                                     {/* Favori */}
-                                    <button onClick={() => toggleFavorite(lead)}
+                                    <button onClick={() => toggleFavorite(lead)} aria-label={lead.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} aria-pressed={!!lead.is_favorite}
                                         className="absolute top-3 left-3 z-20 w-8 h-8 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-sm hover:scale-110 transition-transform">
                                         <Heart className={`w-4 h-4 ${lead.is_favorite ? 'text-red-500 fill-current' : 'text-[#6B7280]'}`} />
                                     </button>
@@ -504,14 +506,14 @@ export default function AiRadarView() {
 
                                             {/* WhatsApp template copy */}
                                             {lead.whatsapp_template && (
-                                                <button onClick={() => copyWhatsApp(lead)}
+                                                <button onClick={() => copyWhatsApp(lead)} aria-label="Copier le message WhatsApp"
                                                     className="flex items-center gap-1 px-3 py-2 rounded-xl bg-[#FCD116]/10 hover:bg-[#FCD116]/20 transition-colors border border-[#FCD116]/20">
                                                     {copiedId === lead.id ? <Check className="w-3.5 h-3.5 text-[#008751]" /> : <Copy className="w-3.5 h-3.5 text-[#FCD116]" />}
                                                 </button>
                                             )}
 
                                             {/* Détails */}
-                                            <button onClick={() => { setSelectedLead(lead); setNoteText(lead.notes || '') }}
+                                            <button onClick={() => { setSelectedLead(lead); setNoteText(lead.notes || '') }} aria-label="Ouvrir la fiche et les notes"
                                                 className="flex items-center gap-1 px-3 py-2 rounded-xl bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)] transition-colors">
                                                 <MessageSquare className="w-3.5 h-3.5 text-[var(--panel-text-muted)]" />
                                             </button>
@@ -536,7 +538,7 @@ export default function AiRadarView() {
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-lg font-black text-[var(--panel-text-heading)]">Historique des recherches</h2>
-                        <button onClick={loadHistory} className="p-2 rounded-xl bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)] transition-colors">
+                        <button onClick={loadHistory} aria-label="Actualiser l’historique" className="p-2 rounded-xl bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)] transition-colors">
                             <RefreshCw className="w-4 h-4 text-[var(--panel-text-muted)]" />
                         </button>
                     </div>
@@ -580,7 +582,7 @@ export default function AiRadarView() {
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-lg font-black text-[var(--panel-text-heading)]">Tableau de bord</h2>
-                        <button onClick={loadStats} className="p-2 rounded-xl bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)] transition-colors">
+                        <button onClick={loadStats} aria-label="Actualiser les statistiques" className="p-2 rounded-xl bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)] transition-colors">
                             <RefreshCw className="w-4 h-4 text-[var(--panel-text-muted)]" />
                         </button>
                     </div>
@@ -662,7 +664,7 @@ export default function AiRadarView() {
                             <div className="p-6">
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="text-lg font-black text-[var(--panel-text-heading)]">{selectedLead.title}</h3>
-                                    <button onClick={() => setSelectedLead(null)} className="p-2 rounded-xl bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)]">
+                                    <button onClick={() => setSelectedLead(null)} aria-label="Fermer" className="p-2 rounded-xl bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)]">
                                         <X className="w-4 h-4" />
                                     </button>
                                 </div>

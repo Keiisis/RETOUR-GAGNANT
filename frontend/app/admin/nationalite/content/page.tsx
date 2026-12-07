@@ -22,14 +22,14 @@ function StrList({ items, onChange, placeholder = 'Ajouter…', accent = 'emeral
             {items.map((it, i) => (
                 <div key={i} className="flex items-center gap-2 bg-white/[0.02] border border-white/5 rounded-xl px-3 py-2 group">
                     <span className={`text-[10px] font-black text-${accent}-400 w-5 shrink-0`}>{i + 1}</span>
-                    <input value={it} onChange={e => onChange(items.map((x, j) => j === i ? e.target.value : x))} className="flex-1 bg-transparent text-white text-sm focus:outline-none border-b border-transparent focus:border-emerald-500/30 pb-0.5" />
-                    <button onClick={() => move(i, -1)} className="p-1 text-gray-600 hover:text-white opacity-0 group-hover:opacity-100" title="Monter"><ArrowsDownUp size={12} /></button>
-                    <button onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-red-500/50 hover:text-red-400 hover:bg-red-500/10 rounded-lg opacity-0 group-hover:opacity-100 transition-all"><Trash2 size={13} /></button>
+                    <input aria-label={`Élément ${i + 1}`} value={it} onChange={e => onChange(items.map((x, j) => j === i ? e.target.value : x))} className="min-w-0 flex-1 bg-transparent text-white text-sm focus:outline-none border-b border-transparent focus:border-emerald-500/30 pb-0.5" />
+                    <button onClick={() => move(i, -1)} className="p-1 text-gray-600 hover:text-white md:opacity-0 md:group-hover:opacity-100" title="Monter" aria-label="Monter"><ArrowsDownUp size={12} /></button>
+                    <button aria-label="Supprimer" onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-red-500/50 hover:text-red-400 hover:bg-red-500/10 rounded-lg md:opacity-0 md:group-hover:opacity-100 transition-all"><Trash2 size={13} /></button>
                 </div>
             ))}
             <div className="flex gap-2">
-                <input value={nv} onChange={e => setNv(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && nv.trim()) { onChange([...items, nv.trim()]); setNv('') } }} placeholder={placeholder} className={`${IC} flex-1`} />
-                <button onClick={() => { if (nv.trim()) { onChange([...items, nv.trim()]); setNv('') } }} disabled={!nv.trim()} className="bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 font-bold text-xs px-4 rounded-xl flex items-center gap-1.5 disabled:opacity-30 transition-all shrink-0"><Plus size={14} /></button>
+                <input value={nv} onChange={e => setNv(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && nv.trim()) { onChange([...items, nv.trim()]); setNv('') } }} placeholder={placeholder} aria-label={placeholder} className={`${IC} min-w-0 flex-1`} />
+                <button aria-label="Ajouter" onClick={() => { if (nv.trim()) { onChange([...items, nv.trim()]); setNv('') } }} disabled={!nv.trim()} className="bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 font-bold text-xs px-4 rounded-xl flex items-center gap-1.5 disabled:opacity-30 transition-all shrink-0"><Plus size={14} /></button>
             </div>
         </div>
     )
@@ -46,14 +46,14 @@ function ObjList<T extends Record<string, string>>({ items, fields, onChange, bl
                     <div className="flex items-center justify-between mb-2">
                         <span className="text-[10px] font-black text-emerald-400">#{i + 1}</span>
                         <div className="flex items-center gap-1">
-                            <button onClick={() => move(i, -1)} className="p-1 text-gray-600 hover:text-white" title="Monter"><ArrowsDownUp size={12} /></button>
-                            <button onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-red-500/50 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"><Trash2 size={13} /></button>
+                            <button onClick={() => move(i, -1)} className="p-1 text-gray-600 hover:text-white" title="Monter" aria-label="Monter"><ArrowsDownUp size={12} /></button>
+                            <button aria-label="Supprimer" onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-red-500/50 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"><Trash2 size={13} /></button>
                         </div>
                     </div>
                     <div className="grid gap-2" style={{ gridTemplateColumns: fields.some(f => f.w) ? undefined : '1fr' }}>
                         {fields.map(f => f.ta
-                            ? <textarea key={f.key} rows={2} value={it[f.key]} onChange={e => onChange(items.map((x, j) => j === i ? { ...x, [f.key]: e.target.value } : x))} placeholder={f.ph} className={TA} />
-                            : <input key={f.key} value={it[f.key]} onChange={e => onChange(items.map((x, j) => j === i ? { ...x, [f.key]: e.target.value } : x))} placeholder={f.ph} className={IC} />
+                            ? <textarea key={f.key} rows={2} value={it[f.key]} onChange={e => onChange(items.map((x, j) => j === i ? { ...x, [f.key]: e.target.value } : x))} placeholder={f.ph} aria-label={f.ph} className={TA} />
+                            : <input key={f.key} value={it[f.key]} onChange={e => onChange(items.map((x, j) => j === i ? { ...x, [f.key]: e.target.value } : x))} placeholder={f.ph} aria-label={f.ph} className={IC} />
                         )}
                     </div>
                 </div>
@@ -136,9 +136,9 @@ export default function NationaliteVipContentPage() {
 
                 {/* HERO */}
                 <Section icon={<Crown size={18} />} color="#FCD116" title="Bannière Hero" sub="Badge, titre, sous-titre, puces de confiance">
-                    <div><label className={LC}>Badge (au-dessus du titre)</label><input value={c.hero_badge} onChange={e => up('hero_badge', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Titre principal <span className="text-red-400">*</span></label><input value={c.hero_title} onChange={e => up('hero_title', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Sous-titre</label><textarea rows={2} value={c.hero_subtitle} onChange={e => up('hero_subtitle', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Badge (au-dessus du titre)</label><input aria-label="Badge (au-dessus du titre)" value={c.hero_badge} onChange={e => up('hero_badge', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Titre principal <span className="text-red-400">*</span></label><input aria-label="Titre principal" value={c.hero_title} onChange={e => up('hero_title', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Sous-titre</label><textarea aria-label="Sous-titre" rows={2} value={c.hero_subtitle} onChange={e => up('hero_subtitle', e.target.value)} className={TA} /></div>
                     <div><label className={LC}>Puces de confiance (4 conseillées)</label><StrList items={c.hero_chips} onChange={v => up('hero_chips', v)} placeholder="Ex : Réponse 48 h" /></div>
                 </Section>
 
@@ -149,9 +149,9 @@ export default function NationaliteVipContentPage() {
 
                 {/* ACCOMPAGNEMENT + ÉTAPES */}
                 <Section icon={<FileText size={18} />} color="#10b981" title="Notre accompagnement" sub="Texte principal + étapes">
-                    <div><label className={LC}>Sur-titre (eyebrow)</label><input value={c.accompagnement_eyebrow} onChange={e => up('accompagnement_eyebrow', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Titre de section</label><input value={c.accompagnement_title} onChange={e => up('accompagnement_title', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Texte descriptif</label><textarea rows={5} value={c.accompagnement_text} onChange={e => up('accompagnement_text', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Sur-titre (eyebrow)</label><input aria-label="Sur-titre (eyebrow)" value={c.accompagnement_eyebrow} onChange={e => up('accompagnement_eyebrow', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Titre de section</label><input aria-label="Titre de section" value={c.accompagnement_title} onChange={e => up('accompagnement_title', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Texte descriptif</label><textarea aria-label="Texte descriptif" rows={5} value={c.accompagnement_text} onChange={e => up('accompagnement_text', e.target.value)} className={TA} /></div>
                     <div><label className={LC}>Étapes (numéro / titre / description)</label>
                         <ObjList items={c.etapes} onChange={v => up('etapes', v)} blank={{ num: '', title: '', desc: '' }} fields={[{ key: 'num', ph: 'N° (ex : 01)' }, { key: 'title', ph: 'Titre de l\'étape' }, { key: 'desc', ph: 'Description', ta: true }]} />
                     </div>
@@ -160,29 +160,29 @@ export default function NationaliteVipContentPage() {
                 {/* CONTRASTE */}
                 <Section icon={<ListChecks size={18} />} color="#E8112D" title="Comparatif : En solo vs Avec RGB" sub="Aversion à la perte + effet de contraste">
                     <div className="grid md:grid-cols-2 gap-3">
-                        <div><label className={LC}>Titre</label><input value={c.contrast_title} onChange={e => up('contrast_title', e.target.value)} className={IC} /></div>
-                        <div><label className={LC}>Titre (partie verte)</label><input value={c.contrast_title_accent} onChange={e => up('contrast_title_accent', e.target.value)} className={IC} /></div>
+                        <div><label className={LC}>Titre</label><input aria-label="Titre" value={c.contrast_title} onChange={e => up('contrast_title', e.target.value)} className={IC} /></div>
+                        <div><label className={LC}>Titre (partie verte)</label><input aria-label="Titre (partie verte)" value={c.contrast_title_accent} onChange={e => up('contrast_title_accent', e.target.value)} className={IC} /></div>
                     </div>
-                    <div><label className={LC}>Intro</label><textarea rows={2} value={c.contrast_intro} onChange={e => up('contrast_intro', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Intro</label><textarea aria-label="Intro" rows={2} value={c.contrast_intro} onChange={e => up('contrast_intro', e.target.value)} className={TA} /></div>
                     <div><label className={LC}>« En solo » (points négatifs)</label><StrList items={c.solo} onChange={v => up('solo', v)} placeholder="Un problème rencontré seul…" /></div>
                     <div><label className={LC}>« Avec Retour Gagnant » (points positifs)</label><StrList items={c.avec} onChange={v => up('avec', v)} placeholder="Un bénéfice de l'accompagnement…" /></div>
                 </Section>
 
                 {/* PIÈCES */}
                 <Section icon={<FileText size={18} />} color="#3b82f6" title="Pièces à fournir" sub={`${c.documents.length} document(s)`}>
-                    <div><label className={LC}>Sur-titre (eyebrow)</label><input value={c.documents_eyebrow} onChange={e => up('documents_eyebrow', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Titre de la section</label><input value={c.documents_title} onChange={e => up('documents_title', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Intro</label><textarea rows={2} value={c.documents_intro} onChange={e => up('documents_intro', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Sur-titre (eyebrow)</label><input aria-label="Sur-titre (eyebrow)" value={c.documents_eyebrow} onChange={e => up('documents_eyebrow', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Titre de la section</label><input aria-label="Titre de la section" value={c.documents_title} onChange={e => up('documents_title', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Intro</label><textarea aria-label="Intro" rows={2} value={c.documents_intro} onChange={e => up('documents_intro', e.target.value)} className={TA} /></div>
                     <div><label className={LC}>Liste des pièces</label><StrList items={c.documents} onChange={v => up('documents', v)} placeholder="Ajouter un document…" /></div>
-                    <div><label className={LC}>Note sous la liste (italique)</label><textarea rows={2} value={c.documents_note} onChange={e => up('documents_note', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Note sous la liste (italique)</label><textarea aria-label="Note sous la liste (italique)" rows={2} value={c.documents_note} onChange={e => up('documents_note', e.target.value)} className={TA} /></div>
                 </Section>
 
                 {/* ÉLIGIBILITÉ */}
                 <Section icon={<ShieldCheck size={18} />} color="#10b981" title="Mini-check éligibilité" sub="2 questions interactives">
-                    <div><label className={LC}>Titre</label><input value={c.elig_title} onChange={e => up('elig_title', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Intro</label><textarea rows={2} value={c.elig_intro} onChange={e => up('elig_intro', e.target.value)} className={TA} /></div>
-                    <div><label className={LC}>Question 1</label><input value={c.elig_q1} onChange={e => up('elig_q1', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Question 2</label><input value={c.elig_q2} onChange={e => up('elig_q2', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Titre</label><input aria-label="Titre" value={c.elig_title} onChange={e => up('elig_title', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Intro</label><textarea aria-label="Intro" rows={2} value={c.elig_intro} onChange={e => up('elig_intro', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Question 1</label><input aria-label="Question 1" value={c.elig_q1} onChange={e => up('elig_q1', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Question 2</label><input aria-label="Question 2" value={c.elig_q2} onChange={e => up('elig_q2', e.target.value)} className={IC} /></div>
                 </Section>
 
                 {/* RÉASSURANCE */}
@@ -198,27 +198,27 @@ export default function NationaliteVipContentPage() {
                 {/* CTA 1 */}
                 <Section icon={<Layout size={18} />} color="#10b981" title="CTA 1 : Commencer ma demande" sub="Renvoie vers /nationalite">
                     <div className="grid md:grid-cols-2 gap-3">
-                        <div><label className={LC}>Titre</label><input value={c.cta1_title} onChange={e => up('cta1_title', e.target.value)} className={IC} /></div>
-                        <div><label className={LC}>Texte du bouton</label><input value={c.cta1_button_text} onChange={e => up('cta1_button_text', e.target.value)} className={IC} /></div>
+                        <div><label className={LC}>Titre</label><input aria-label="Titre" value={c.cta1_title} onChange={e => up('cta1_title', e.target.value)} className={IC} /></div>
+                        <div><label className={LC}>Texte du bouton</label><input aria-label="Texte du bouton" value={c.cta1_button_text} onChange={e => up('cta1_button_text', e.target.value)} className={IC} /></div>
                     </div>
-                    <div><label className={LC}>Description</label><textarea rows={2} value={c.cta1_description} onChange={e => up('cta1_description', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Description</label><textarea aria-label="Description" rows={2} value={c.cta1_description} onChange={e => up('cta1_description', e.target.value)} className={TA} /></div>
                 </Section>
 
                 {/* CTA 2 */}
                 <Section icon={<Layout size={18} />} color="#3b82f6" title="CTA 2 : Rendez-vous" sub="Renvoie vers /rendez-vous">
                     <div className="grid md:grid-cols-2 gap-3">
-                        <div><label className={LC}>Titre</label><input value={c.cta2_title} onChange={e => up('cta2_title', e.target.value)} className={IC} /></div>
-                        <div><label className={LC}>Texte du bouton</label><input value={c.cta2_button_text} onChange={e => up('cta2_button_text', e.target.value)} className={IC} /></div>
+                        <div><label className={LC}>Titre</label><input aria-label="Titre" value={c.cta2_title} onChange={e => up('cta2_title', e.target.value)} className={IC} /></div>
+                        <div><label className={LC}>Texte du bouton</label><input aria-label="Texte du bouton" value={c.cta2_button_text} onChange={e => up('cta2_button_text', e.target.value)} className={IC} /></div>
                     </div>
-                    <div><label className={LC}>Description</label><textarea rows={2} value={c.cta2_description} onChange={e => up('cta2_description', e.target.value)} className={TA} /></div>
-                    <div><label className={LC}>Note sous le bouton</label><input value={c.cta2_note} onChange={e => up('cta2_note', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Description</label><textarea aria-label="Description" rows={2} value={c.cta2_description} onChange={e => up('cta2_description', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Note sous le bouton</label><input aria-label="Note sous le bouton" value={c.cta2_note} onChange={e => up('cta2_note', e.target.value)} className={IC} /></div>
                 </Section>
 
                 {/* CTA FINAL */}
                 <Section icon={<Layout size={18} />} color="#00643C" title="CTA final (bandeau vert)" sub="Dernière conversion : aversion à la perte">
-                    <div><label className={LC}>Titre</label><input value={c.final_title} onChange={e => up('final_title', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Texte</label><textarea rows={3} value={c.final_text} onChange={e => up('final_text', e.target.value)} className={TA} /></div>
-                    <div><label className={LC}>Note sous le bouton</label><input value={c.final_note} onChange={e => up('final_note', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Titre</label><input aria-label="Titre" value={c.final_title} onChange={e => up('final_title', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Texte</label><textarea aria-label="Texte" rows={3} value={c.final_text} onChange={e => up('final_text', e.target.value)} className={TA} /></div>
+                    <div><label className={LC}>Note sous le bouton</label><input aria-label="Note sous le bouton" value={c.final_note} onChange={e => up('final_note', e.target.value)} className={IC} /></div>
                 </Section>
 
                 <div className="bg-blue-500/5 border border-blue-500/10 rounded-2xl p-5 flex items-start gap-4">

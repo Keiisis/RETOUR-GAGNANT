@@ -588,7 +588,7 @@ export default function ClientDossierPage() {
                                         {/* Notes */}
                                         {dossier.notes && (
                                             <div className="mx-5 mb-4 p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl">
-                                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] mb-1.5">Note de l'agent</p>
+                                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] mb-1.5">Note de l’agent</p>
                                                 <p className="text-sm text-gray-300 leading-relaxed">{dossier.notes}</p>
                                             </div>
                                         )}

@@ -175,7 +175,7 @@ export default function AIConfigPage() {
                         className="h-14 px-6 rounded-2xl border-white/5 bg-white/5 text-gray-400 font-bold text-xs uppercase tracking-widest hover:bg-white/10"
                     >
                         {testing ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Zap size={16} className="mr-2" />}
-                        TESTER L'IA
+                        TESTER L’IA
                     </Button>
                     <Button
                         onClick={handleSave}
@@ -265,6 +265,7 @@ export default function AIConfigPage() {
                                 </label>
                                 <div className="relative">
                                     <input
+                                        aria-label="Clé API"
                                         type={showKey ? 'text' : 'password'}
                                         value={form.api_key}
                                         onChange={(e) => setForm((prev) => ({ ...prev, api_key: e.target.value }))}
@@ -274,6 +275,7 @@ export default function AIConfigPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowKey((p) => !p)}
+                                        aria-label={showKey ? 'Masquer la clé' : 'Afficher la clé'}
                                         className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
                                     >
                                         {showKey ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -285,7 +287,7 @@ export default function AIConfigPage() {
                                 <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
                                     Modèle IA
                                 </label>
-                                <select
+                                <select aria-label="Modèle IA"
                                     value={form.model}
                                     onChange={(e) => setForm((prev) => ({ ...prev, model: e.target.value }))}
                                     className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-sm font-bold focus:outline-none appearance-none"
@@ -302,6 +304,7 @@ export default function AIConfigPage() {
                                         Température : {form.temperature}
                                     </label>
                                     <input
+                                        aria-label="Température"
                                         type="range"
                                         min="0"
                                         max="1"
@@ -319,7 +322,7 @@ export default function AIConfigPage() {
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
                                         Max Tokens
                                     </label>
-                                    <input
+                                    <input aria-label="Max Tokens"
                                         type="number"
                                         value={form.max_tokens}
                                         onChange={(e) => setForm((prev) => ({ ...prev, max_tokens: parseInt(e.target.value) || 400 }))}
@@ -337,9 +340,9 @@ export default function AIConfigPage() {
                         </h3>
                         <div className="space-y-3">
                             <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
-                                Instructions pour l'IA (comportement, connaissances, limites)
+                                Instructions pour l’IA (comportement, connaissances, limites)
                             </label>
-                            <textarea
+                            <textarea aria-label="Instructions pour l'IA (comportement, connaissances, limites)"
                                 value={form.system_prompt}
                                 onChange={(e) => setForm((prev) => ({ ...prev, system_prompt: e.target.value }))}
                                 rows={16}
@@ -389,7 +392,7 @@ export default function AIConfigPage() {
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
                                         Traits de Personnalité
                                     </label>
-                                    <input
+                                    <input aria-label="Traits de Personnalité"
                                         value={form.personality}
                                         onChange={(e) => setForm((prev) => ({ ...prev, personality: e.target.value }))}
                                         placeholder={t("Ex: Chaleureux, professionnel...")}
@@ -400,7 +403,7 @@ export default function AIConfigPage() {
                                     <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
                                         Ton de Communication
                                     </label>
-                                    <input
+                                    <input aria-label="Ton de Communication"
                                         value={form.tone}
                                         onChange={(e) => setForm((prev) => ({ ...prev, tone: e.target.value }))}
                                         placeholder={t("Ex: Amical et informatif")}

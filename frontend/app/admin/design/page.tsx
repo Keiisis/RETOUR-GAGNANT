@@ -567,28 +567,28 @@ CREATE POLICY "Admins full access" ON public.business_cards
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Prénom *</label>
-                                    <input value={form.prenom} onChange={set('prenom')} placeholder="Nathalie"
+                                    <input aria-label="Prénom" value={form.prenom} onChange={set('prenom')} placeholder="Nathalie"
                                         className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                                 </div>
                                 <div>
                                     <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Nom *</label>
-                                    <input value={form.nom} onChange={set('nom')} placeholder="Germany"
+                                    <input aria-label="Nom" value={form.nom} onChange={set('nom')} placeholder="Germany"
                                         className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                                 </div>
                             </div>
                             <div>
                                 <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Poste / Fonction *</label>
-                                <input value={form.position} onChange={set('position')} placeholder="Fondatrice & Directrice Générale"
+                                <input aria-label="Poste / Fonction" value={form.position} onChange={set('position')} placeholder="Fondatrice & Directrice Générale"
                                     className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                             </div>
                             <div>
                                 <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Téléphone</label>
-                                <input value={form.phone} onChange={set('phone')} placeholder="+229 01 XX XX XX XX"
+                                <input aria-label="Téléphone" value={form.phone} onChange={set('phone')} placeholder="+229 01 XX XX XX XX"
                                     className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                             </div>
                             <div>
                                 <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Email</label>
-                                <input value={form.email} onChange={set('email')} type="email" placeholder="n.germany@retourgagnantbenin.bj"
+                                <input aria-label="Email" value={form.email} onChange={set('email')} type="email" placeholder="n.germany@retourgagnantbenin.bj"
                                     className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
                             </div>
                         </div>
@@ -608,7 +608,7 @@ CREATE POLICY "Admins full access" ON public.business_cards
 
                         <div className="relative mb-3">
                             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                            <input
+                            <input aria-label="Chercher un agent..."
                                 value={agentSearch}
                                 onChange={e => setAgentSearch(e.target.value)}
                                 placeholder="Chercher un agent..."

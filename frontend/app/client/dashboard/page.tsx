@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
-import { FileText, FolderOpen, ChatText as MessageSquare, CalendarDots as CalendarDays, ArrowRight, CheckCircle as CheckCircle2, Clock, WarningCircle as AlertCircle, CreditCard, Receipt, TrendUp as TrendingUp, Sparkle as Sparkles, ShoppingBag } from '@phosphor-icons/react';
+import { FileText, FolderOpen, ChatText as MessageSquare, CalendarDots as CalendarDays, ArrowRight, CheckCircle as CheckCircle2, Clock, WarningCircle as AlertCircle, CreditCard, Receipt, TrendUp as TrendingUp, ShoppingBag } from '@phosphor-icons/react';
 
 interface Stats {
     devisEnAttente: number
@@ -240,10 +240,6 @@ export default function ClientDashboardPage() {
             {/* Welcome */}
             <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <Sparkles size={14} className="text-[#C9A84C]" />
-                        <span className="text-[10px] font-bold text-[#C9A84C] uppercase tracking-[0.3em]">Mon Espace Client</span>
-                    </div>
                     <h1 className="text-2xl font-black text-white">
                         Bonjour, <span className="text-emerald-400">{clientNom || clientEmail.split('@')[0]}</span>
                     </h1>
@@ -406,7 +402,7 @@ export default function ClientDashboardPage() {
 
                     {/* Quick Actions */}
                     <div className="bg-[#0a1221] border border-white/[0.06] rounded-xl p-4">
-                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-3">Actions rapides</p>
+                        <h2 className="text-[15px] font-semibold text-white mb-3">Actions rapides</h2>
                         <div className="space-y-1.5">
                             {quickActions.map(action => {
                                 const Icon = action.icon
@@ -425,7 +421,7 @@ export default function ClientDashboardPage() {
 
                     {/* Dossier status */}
                     <div className="bg-[#0a1221] border border-white/[0.06] rounded-xl p-4">
-                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-3">Mon dossier</p>
+                        <h2 className="text-[15px] font-semibold text-white mb-3">Mon dossier</h2>
                         <div className="flex items-center gap-3">
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${stats.dossierActif ? 'bg-[var(--panel-accent-soft)]' : 'bg-gray-500/10'}`}>
                                 {stats.dossierActif ? <CheckCircle2 size={20} className="text-[var(--panel-accent)]" /> : <FolderOpen size={20} className="text-gray-500" />}

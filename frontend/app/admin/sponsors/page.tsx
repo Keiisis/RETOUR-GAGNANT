@@ -174,7 +174,7 @@ export default function AdminSponsorsPage() {
                     <Star size={15} className="text-[#FCD116]" />
                     {editingId ? 'Modifier le sponsor' : 'Ajouter un sponsor'}
                 </h2>
-                <button onClick={cancelEdit}
+                <button aria-label="Fermer" onClick={cancelEdit}
                     className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
                     <X size={14} />
                 </button>
@@ -196,7 +196,7 @@ export default function AdminSponsorsPage() {
                     <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                         <Type size={11} /> Nom de la structure *
                     </label>
-                    <input type="text" value={form.name} onChange={e => set('name', e.target.value)}
+                    <input aria-label="Nom de la structure" type="text" value={form.name} onChange={e => set('name', e.target.value)}
                         className={inputClass} placeholder={t("Ex: Gouvernement du Bénin")} />
                 </div>
 
@@ -206,7 +206,7 @@ export default function AdminSponsorsPage() {
                         <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                             <Globe size={11} /> Site web
                         </label>
-                        <input type="url" value={form.website_url} onChange={e => set('website_url', e.target.value)}
+                        <input aria-label="Site web" type="url" value={form.website_url} onChange={e => set('website_url', e.target.value)}
                             className={inputClass} placeholder="https://..." />
                     </div>
 
@@ -215,7 +215,7 @@ export default function AdminSponsorsPage() {
                         <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
                             <ArrowUp size={11} /> Ordre d&apos;affichage
                         </label>
-                        <input type="number" value={form.sort_order} onChange={e => set('sort_order', +e.target.value)}
+                        <input aria-label="Ordre d&apos;affichage" type="number" value={form.sort_order} onChange={e => set('sort_order', +e.target.value)}
                             className={inputClass} min={0} />
                     </div>
                 </div>
