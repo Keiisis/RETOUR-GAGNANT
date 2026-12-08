@@ -107,17 +107,17 @@ export default function Admin2FASettingsPage() {
         <div className="max-w-xl mx-auto p-6 space-y-6">
             {/* Header */}
             <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center">
-                    <Shield className="w-5 h-5 text-amber-400" />
+                <div className="w-10 h-10 rounded-xl bg-panel-badge border border-panel-border-strong flex items-center justify-center">
+                    <Shield className="w-5 h-5 text-panel-muted" />
                 </div>
                 <div>
-                    <h1 className="text-xl font-bold text-white">Authentification à deux facteurs</h1>
-                    <p className="text-gray-400 text-sm">Protégez votre compte avec une couche de sécurité supplémentaire</p>
+                    <h1 className="text-xl font-medium text-panel-heading">Authentification à deux facteurs</h1>
+                    <p className="text-panel-muted text-sm">Protégez votre compte avec une couche de sécurité supplémentaire</p>
                 </div>
             </div>
 
             {/* Status Badge */}
-            <div className={`flex items-center gap-2 px-4 py-3 rounded-xl border ${status === 'enabled' ? 'bg-green-500/10 border-green-500/30 text-green-400' : 'bg-gray-800 border-gray-700 text-gray-400'}`}>
+            <div className={`flex items-center gap-2 px-4 py-3 rounded-xl border ${status === 'enabled' ? 'bg-panel-accent-soft border-panel-border-strong text-panel-accent' : 'bg-panel-alt border-panel-border text-panel-muted'}`}>
                 {status === 'loading' ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                 ) : status === 'enabled' ? (
@@ -134,23 +134,23 @@ export default function Admin2FASettingsPage() {
 
             {/* Message */}
             {msg && (
-                <div className={`px-4 py-3 rounded-xl border text-sm font-medium ${msgType === 'success' ? 'bg-green-500/10 border-green-500/30 text-green-400' : 'bg-red-500/10 border-red-500/30 text-red-400'}`}>
+                <div className={`px-4 py-3 rounded-xl border text-sm font-medium ${msgType === 'success' ? 'bg-panel-accent-soft border-panel-border-strong text-panel-accent' : 'bg-panel-surface border-panel-border text-panel-retard'}`}>
                     {msg}
                 </div>
             )}
 
             {/* État: non configuré */}
             {status === 'idle' && (
-                <div className="bg-gray-800/50 border border-gray-700 rounded-2xl p-6 space-y-4">
-                    <h2 className="text-white font-semibold">Activer la 2FA</h2>
-                    <p className="text-gray-400 text-sm leading-relaxed">
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
+                    <h2 className="text-panel-heading font-semibold">Activer la 2FA</h2>
+                    <p className="text-panel-muted text-sm leading-relaxed">
                         Scannez un QR code avec Google Authenticator, Authy ou toute application TOTP.
                         À chaque connexion, un code à 6 chiffres sera requis en plus de votre mot de passe.
                     </p>
                     <button
                         onClick={startSetup}
                         disabled={busy}
-                        className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-black font-semibold px-5 py-2.5 rounded-xl transition-colors"
+                        className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover disabled:opacity-50 text-panel-on-action font-semibold px-5 py-2.5 rounded-xl transition-colors"
                     >
                         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <QrCode className="w-4 h-4" />}
                         Générer le QR code
@@ -160,8 +160,8 @@ export default function Admin2FASettingsPage() {
 
             {/* État: configuration en cours */}
             {status === 'setup' && (
-                <div className="bg-gray-800/50 border border-gray-700 rounded-2xl p-6 space-y-5">
-                    <h2 className="text-white font-semibold">Étape 1 : Scannez ce QR code</h2>
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-5">
+                    <h2 className="text-panel-heading font-semibold">Étape 1 : Scannez ce QR code</h2>
                     {qrCode && (
                         <div className="flex justify-center">
                             <div className="bg-white p-3 rounded-xl">
@@ -172,19 +172,19 @@ export default function Admin2FASettingsPage() {
 
                     {/* Clé manuelle */}
                     <div>
-                        <p className="text-gray-400 text-sm mb-1">Ou saisissez la clé manuellement :</p>
-                        <div className="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2">
-                            <code className="flex-1 text-amber-400 font-mono text-sm tracking-wider">
+                        <p className="text-panel-muted text-sm mb-1">Ou saisissez la clé manuellement :</p>
+                        <div className="flex items-center gap-2 bg-panel-surface border border-panel-border rounded-lg px-3 py-2">
+                            <code className="flex-1 text-panel-muted font-mono text-sm ">
                                 {showSecret ? secret : '•'.repeat(secret.length)}
                             </code>
-                            <button onClick={() => setShowSecret(v => !v)} className="text-gray-500 hover:text-gray-300">
+                            <button onClick={() => setShowSecret(v => !v)} className="text-panel-muted hover:text-panel-text">
                                 {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
                         </div>
                     </div>
 
-                    <div className="border-t border-gray-700 pt-4">
-                        <h2 className="text-white font-semibold mb-3">Étape 2 : Confirmez avec un code</h2>
+                    <div className="border-t border-panel-border pt-4">
+                        <h2 className="text-panel-heading font-semibold mb-3">Étape 2 : Confirmez avec un code</h2>
                         <input aria-label="123456"
                             type="text"
                             inputMode="numeric"
@@ -192,12 +192,12 @@ export default function Admin2FASettingsPage() {
                             value={code}
                             onChange={e => setCode(e.target.value.replace(/\D/g, ''))}
                             placeholder="123456"
-                            className="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-3 text-white text-center text-xl tracking-[0.4em] font-mono focus:outline-none focus:border-amber-500 transition-colors mb-3"
+                            className="w-full bg-panel-surface border border-panel-border rounded-lg px-4 py-3 text-panel-heading text-center text-xl  font-mono focus:outline-none focus:border-panel-accent transition-colors mb-3"
                         />
                         <button
                             onClick={verifySetup}
                             disabled={busy || code.length !== 6}
-                            className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white font-semibold py-2.5 rounded-xl transition-colors"
+                            className="w-full flex items-center justify-center gap-2 bg-panel-action hover:bg-panel-action-hover disabled:opacity-50 text-panel-on-action font-semibold py-2.5 rounded-xl transition-colors"
                         >
                             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                             Activer la 2FA
@@ -208,12 +208,12 @@ export default function Admin2FASettingsPage() {
 
             {/* État: activée */}
             {status === 'enabled' && (
-                <div className="bg-gray-800/50 border border-gray-700 rounded-2xl p-6 space-y-4">
-                    <h2 className="text-white font-semibold flex items-center gap-2">
-                        <Trash2 className="w-4 h-4 text-red-400" />
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
+                    <h2 className="text-panel-heading font-semibold flex items-center gap-2">
+                        <Trash2 className="w-4 h-4 text-panel-retard" />
                         Désactiver la 2FA
                     </h2>
-                    <p className="text-gray-400 text-sm">
+                    <p className="text-panel-muted text-sm">
                         Entrez un code valide de votre application pour désactiver la 2FA.
                     </p>
                     <input aria-label="123456"
@@ -223,12 +223,12 @@ export default function Admin2FASettingsPage() {
                         value={disableCode}
                         onChange={e => setDisableCode(e.target.value.replace(/\D/g, ''))}
                         placeholder="123456"
-                        className="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-3 text-white text-center text-xl tracking-[0.4em] font-mono focus:outline-none focus:border-red-500 transition-colors"
+                        className="w-full bg-panel-surface border border-panel-border rounded-lg px-4 py-3 text-panel-heading text-center text-xl  font-mono focus:outline-none focus:border-panel-border-strong transition-colors"
                     />
                     <button
                         onClick={disable2FA}
                         disabled={busy || disableCode.length !== 6}
-                        className="flex items-center gap-2 bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white font-semibold px-5 py-2.5 rounded-xl transition-colors"
+                        className="flex items-center gap-2 bg-[var(--panel-danger)] hover:bg-[var(--panel-danger)] disabled:opacity-50 text-panel-on-action font-semibold px-5 py-2.5 rounded-xl transition-colors"
                     >
                         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
                         Désactiver

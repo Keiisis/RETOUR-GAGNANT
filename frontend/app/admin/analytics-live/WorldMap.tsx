@@ -195,7 +195,7 @@ const WorldMap = memo(function WorldMap({ sessions, countryPoints = [] }: {
                                 justify-content: center;
                                 position: relative;
                             ">
-                                <div class="animate-ping" style="
+                                <div class="" style="
                                     position: absolute;
                                     width: 16px;
                                     height: 16px;
@@ -284,31 +284,31 @@ const WorldMap = memo(function WorldMap({ sessions, countryPoints = [] }: {
                     initial={{ opacity: 0, scale: 0.92 }}
                     animate={{ opacity: 1, scale: 1 }}
                     style={{ left: Math.min(tooltip.x + 14, typeof window !== 'undefined' ? window.innerWidth - 200 : 230), top: Math.max(tooltip.y - 56, 8) }}
-                    className="absolute pointer-events-none bg-[#0E1B2E] border border-white/20 rounded-xl px-3.5 py-2.5 text-xs z-30 shadow-2xl min-w-[170px]"
+                    className="absolute pointer-events-none bg-panel-surface border border-panel-border-strong rounded-xl px-3.5 py-2.5 text-xs z-30 shadow-2xl min-w-[170px]"
                 >
-                    <p className="text-white font-bold">{tooltip.title}</p>
-                    <div className="border-t border-white/10 mt-1.5 pt-1.5 space-y-0.5">
+                    <p className="text-panel-heading font-medium">{tooltip.title}</p>
+                    <div className="border-t border-panel-border mt-1.5 pt-1.5 space-y-0.5">
                         {tooltip.lines.map((l, i) => (
-                            <p key={i} className="text-gray-300 text-[10.5px]">{l}</p>
+                            <p key={i} className="text-panel-text text-xs">{l}</p>
                         ))}
                     </div>
                 </motion.div>
             )}
 
             {/* Légende */}
-            <div className="absolute bottom-3 left-4 flex items-center gap-4 text-[10px] text-gray-300 bg-[#0E1B2E]/90 rounded-lg px-3 py-1.5 border border-white/10 z-[1000] pointer-events-none">
+            <div className="absolute bottom-3 left-4 flex items-center gap-4 text-xs text-panel-text bg-panel-surface rounded-lg px-3 py-1.5 border border-panel-border z-[1000] pointer-events-none">
                 <span className="flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-full border border-emerald-300/80 bg-emerald-400/25" />
+                    <span className="w-3 h-3 rounded-full border border-panel-border-strong bg-panel-accent-soft" />
                     Visiteurs 24 h (par pays)
                 </span>
                 <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#E2C97E] shadow-[0_0_6px_rgba(226,201,126,0.9)]" />
+                    <span className="w-2 h-2 rounded-full bg-panel-attente " />
                     En ligne maintenant
                 </span>
             </div>
 
             {/* Info zoom */}
-            <div className="absolute bottom-3 right-12 text-[9px] text-gray-400 font-mono bg-[#0E1B2E]/90 rounded px-2 py-1 z-[1000] pointer-events-none">
+            <div className="absolute bottom-3 right-12 text-xs text-panel-muted font-mono bg-panel-surface rounded px-2 py-1 z-[1000] pointer-events-none">
                 Utilisez le zoom +/- pour explorer
             </div>
         </div>

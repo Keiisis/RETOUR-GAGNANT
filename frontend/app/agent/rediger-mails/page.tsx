@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Envelope as Mail, PaperPlaneTilt as Send, X, MagnifyingGlass as Search, User, Trash as Trash2, Eye, PencilLine as Edit3, Clock, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, TextB as Bold, TextItalic as Italic, TextUnderline as Underline, Link as Link2, List, ListNumbers as ListOrdered, TextAlignLeft as AlignLeft, TextAlignCenter as AlignCenter, Image, Sparkle as Sparkles, FileText, ArrowClockwise as RefreshCw, Tray as Inbox, Star, Paperclip, MagicWand as Wand2 } from '@phosphor-icons/react';
+import { PaperPlaneTilt as Send, X, MagnifyingGlass as Search, User, Trash as Trash2, Eye, PencilLine as Edit3, Clock, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, TextB as Bold, TextItalic as Italic, TextUnderline as Underline, Link as Link2, List, ListNumbers as ListOrdered, TextAlignLeft as AlignLeft, TextAlignCenter as AlignCenter, Image, Sparkle as Sparkles, FileText, ArrowClockwise as RefreshCw, Tray as Inbox, Paperclip, MagicWand as Wand2 } from '@phosphor-icons/react';
+import { pluriel, nombreFr } from '@/lib/utils'
 
 // ═══════════════════════════════════════════
 // Types
@@ -41,8 +42,8 @@ const MAX_ATTACHMENT_TOTAL_BYTES = 20 * 1024 * 1024
 
 function formatFileSize(bytes: number): string {
     if (bytes < 1024) return `${bytes} o`
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`
-    return `${(bytes / (1024 * 1024)).toFixed(2)} Mo`
+    if (bytes < 1024 * 1024) return `${nombreFr(bytes / 1024, 1)}\u202fKo`
+    return `${nombreFr(bytes / (1024 * 1024), 2)}\u202fMo`
 }
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -374,7 +375,7 @@ export default function AgentRedigerMailsPage() {
                 setSendResult({
                     ok: true,
                     msg: attachCount > 0
-                        ? `Email envoyé avec ${attachCount} pièce(s) jointe(s) !`
+                        ? `Email envoyé avec ${attachCount} ${pluriel(attachCount, 'pièce jointe', 'pièces jointes')} !`
                         : 'Email envoyé avec succès !',
                 })
                 setSentEmails(prev => [{
@@ -411,8 +412,8 @@ export default function AgentRedigerMailsPage() {
         return (
             <div className="flex items-center justify-center h-[70vh]">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="w-10 h-10 border-2 border-[#008751]/30 border-t-[#008751] rounded-full animate-spin" />
-                    <p className="text-xs text-[#1B2A4A]/50 font-semibold uppercase tracking-widest">Chargement messagerie...</p>
+                    <div className="w-10 h-10 border-2 border-panel-border-strong border-t-panel-action rounded-full animate-spin" />
+                    <p className="text-xs text-panel-muted font-semibold  ">Chargement messagerie...</p>
                 </div>
             </div>
         )
@@ -421,27 +422,19 @@ export default function AgentRedigerMailsPage() {
     return (
         /* ══════════ CONTENEUR PRINCIPAL : fond clair ivoire ══════════ */
         /* Marges négatives = marges de la coquille (p-4 lg:p-6 xl:p-8) : -m-6 débordait de 8 px sur téléphone. */
-        <div className="min-h-screen -m-4 lg:-m-6 xl:-m-8" style={{ background: 'linear-gradient(180deg, #F7F4EE 0%, #FEFCF9 50%, #F5F0E8 100%)' }}>
-            {/* ── Bandeau tricolore supérieur ── */}
-            <div className="h-1 bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
-
+        <div>
             {/* ── Header institutionnel ── */}
-            <div className="border-b border-[#1B2A4A]/10 bg-white/70 backdrop-blur-sm">
-                <div className="max-w-6xl mx-auto px-6 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <div className="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
-                        <div className="w-11 h-11 rounded-xl bg-[#1B2A4A] flex items-center justify-center shadow-md">
-                            <Mail size={20} className="text-[#C9A84C]" />
-                        </div>
                         <div>
-                            <h1 className="text-xl font-bold text-[#1B2A4A] tracking-tight">Messagerie Email</h1>
-                            <p className="text-xs text-[#6B7280] mt-0.5">
-                                <span className="text-[#008751] font-semibold">Retour Gagnant Bénin</span> : Espace Agent
-                            </p>
+                            <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Messagerie email</h1>
+                            <p className="mt-1 text-sm text-panel-muted">E-mails envoyés au nom de Retour Gagnant Bénin, avec le modèle officiel</p>
                         </div>
                     </div>
 
                     {/* Tabs */}
-                    <div className="flex items-center gap-1 p-1 bg-[#1B2A4A]/5 rounded-xl">
+                    <div role="group" aria-label="Vues" className="flex flex-wrap items-center gap-1 rounded-xl bg-panel-alt p-1">
                         {([
                             { key: 'compose' as Tab, label: 'Nouveau', icon: Edit3 },
                             { key: 'sent' as Tab, label: `Envoyés (${sentEmails.length})`, icon: Send },
@@ -450,10 +443,10 @@ export default function AgentRedigerMailsPage() {
                             <button
                                 key={t.key}
                                 onClick={() => setTab(t.key)}
-                                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-all ${
+                                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                                     tab === t.key
-                                        ? 'bg-white text-[#1B2A4A] shadow-sm border border-[#1B2A4A]/10'
-                                        : 'text-[#6B7280] hover:text-[#1B2A4A] hover:bg-white/50'
+                                        ? 'bg-panel-surface text-panel-heading border border-panel-border'
+                                        : 'text-panel-muted hover:text-panel-heading hover:bg-panel-hover'
                                 }`}
                             >
                                 <t.icon size={14} />
@@ -464,7 +457,7 @@ export default function AgentRedigerMailsPage() {
                 </div>
             </div>
 
-            <div className="max-w-6xl mx-auto px-6 py-6 space-y-5">
+            <div className="space-y-5">
 
                 {/* ── Success / Error banner ── */}
                 <AnimatePresence>
@@ -475,8 +468,8 @@ export default function AgentRedigerMailsPage() {
                             exit={{ opacity: 0, y: -10 }}
                             className={`flex items-center gap-3 px-5 py-4 rounded-xl border ${
                                 sendResult.ok
-                                    ? 'bg-[#008751]/5 border-[#008751]/20 text-[#008751]'
-                                    : 'bg-[#E8112D]/5 border-[#E8112D]/20 text-[#E8112D]'
+                                    ? 'bg-panel-accent-soft border-panel-border-strong text-panel-accent'
+                                    : 'bg-panel-badge border-panel-border text-panel-retard'
                             }`}
                         >
                             {sendResult.ok ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
@@ -492,21 +485,21 @@ export default function AgentRedigerMailsPage() {
                     <motion.div
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-white rounded-2xl border border-[#1B2A4A]/10 shadow-sm overflow-hidden"
+                        className="bg-panel-surface rounded-2xl border border-panel-border shadow-sm overflow-hidden"
                     >
                         {/* ── Toolbar ── */}
-                        <div className="px-6 py-4 border-b border-[#1B2A4A]/8 flex items-center justify-between bg-[#FAFAF7]">
+                        <div className="px-6 py-4 border-b border-panel-border flex items-center justify-between bg-panel-alt">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-2 h-2 rounded-full bg-[#008751]" />
-                                <span className="text-sm font-semibold text-[#1B2A4A]">Nouveau message</span>
+                                <div className="w-2 h-2 rounded-full bg-panel-ok" />
+                                <span className="text-sm font-semibold text-panel-heading">Nouveau message</span>
                             </div>
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={() => setShowTemplates(!showTemplates)}
-                                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all border ${
+                                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors border ${
                                         showTemplates
-                                            ? 'bg-[#C9A84C]/10 border-[#C9A84C]/30 text-[#C9A84C]'
-                                            : 'bg-white border-[#1B2A4A]/10 text-[#6B7280] hover:text-[#1B2A4A] hover:border-[#1B2A4A]/20'
+                                            ? 'bg-panel-badge border-panel-border-strong text-panel-accent'
+                                            : 'bg-panel-surface border-panel-border text-panel-muted hover:text-panel-heading hover:border-panel-border'
                                     }`}
                                 >
                                     <Sparkles size={13} />
@@ -514,10 +507,10 @@ export default function AgentRedigerMailsPage() {
                                 </button>
                                 <button
                                     onClick={() => setShowPreview(!showPreview)}
-                                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all border ${
+                                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors border ${
                                         showPreview
-                                            ? 'bg-[#1B2A4A]/5 border-[#1B2A4A]/20 text-[#1B2A4A]'
-                                            : 'bg-white border-[#1B2A4A]/10 text-[#6B7280] hover:text-[#1B2A4A] hover:border-[#1B2A4A]/20'
+                                            ? 'bg-panel-surface border-panel-border text-panel-heading'
+                                            : 'bg-panel-surface border-panel-border text-panel-muted hover:text-panel-heading hover:border-panel-border'
                                     }`}
                                 >
                                     <Eye size={13} />
@@ -525,7 +518,7 @@ export default function AgentRedigerMailsPage() {
                                 </button>
                                 <button
                                     onClick={handleClear}
-                                    className="p-2 rounded-lg bg-white border border-[#1B2A4A]/10 text-[#6B7280] hover:text-[#E8112D] hover:border-[#E8112D]/20 transition-all"
+                                    className="p-2 rounded-lg bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-retard hover:border-panel-border transition-colors"
                                     title="Tout effacer"
                                 >
                                     <Trash2 size={13} />
@@ -540,20 +533,19 @@ export default function AgentRedigerMailsPage() {
                                     initial={{ height: 0, opacity: 0 }}
                                     animate={{ height: 'auto', opacity: 1 }}
                                     exit={{ height: 0, opacity: 0 }}
-                                    className="overflow-hidden border-b border-[#1B2A4A]/8"
+                                    className="overflow-hidden border-b border-panel-border"
                                 >
-                                    <div className="p-5 bg-[#FEFCF9] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                    <div className="p-5 bg-panel-alt grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                         {EMAIL_TEMPLATES.map(tpl => (
                                             <button
                                                 key={tpl.id}
                                                 onClick={() => applyTemplate(tpl)}
-                                                className="text-left p-4 rounded-xl bg-white border border-[#1B2A4A]/8 hover:border-[#008751]/30 hover:shadow-md transition-all group"
+                                                className="text-left p-4 rounded-xl bg-panel-surface border border-panel-border hover:border-panel-border-strong hover:shadow-md transition-colors group"
                                             >
                                                 <div className="flex items-center gap-2.5 mb-2">
-                                                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: tpl.color }} />
-                                                    <span className="text-xs font-semibold text-[#1B2A4A]">{tpl.name}</span>
+                                                    <span className="text-xs font-semibold text-panel-heading">{tpl.name}</span>
                                                 </div>
-                                                <p className="text-[10px] text-[#6B7280] line-clamp-2 leading-relaxed">{tpl.subject}</p>
+                                                <p className="text-xs text-panel-muted line-clamp-2 leading-relaxed">{tpl.subject}</p>
                                             </button>
                                         ))}
                                     </div>
@@ -561,17 +553,17 @@ export default function AgentRedigerMailsPage() {
                             )}
                         </AnimatePresence>
 
-                        <div className="divide-y divide-[#1B2A4A]/6">
+                        <div className="divide-y divide-panel-border">
                             {/* ── Destinataire ── */}
                             <div className="relative px-6 py-3 flex items-center gap-3" ref={contactPickerRef}>
-                                <label className="text-xs font-semibold text-[#6B7280] w-10 flex-shrink-0">À :</label>
+                                <label className="text-xs font-semibold text-panel-muted w-10 flex-shrink-0">À :</label>
                                 <div className="flex-1 relative">
                                     <div className="flex items-center gap-2">
                                         {toName && (
-                                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#008751]/8 text-[#008751] text-xs font-semibold border border-[#008751]/15">
+                                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-panel-accent-soft text-panel-accent text-xs font-semibold border border-panel-border-strong">
                                                 <User size={11} />
                                                 {toName}
-                                                <button onClick={() => { setToEmail(''); setToName('') }} className="ml-1 hover:text-[#E8112D] transition-colors" aria-label="Retirer le destinataire">
+                                                <button onClick={() => { setToEmail(''); setToName('') }} className="ml-1 hover:text-panel-retard transition-colors" aria-label="Retirer le destinataire">
                                                     <X size={11} />
                                                 </button>
                                             </span>
@@ -587,13 +579,13 @@ export default function AgentRedigerMailsPage() {
                                             }}
                                             onFocus={() => { if (!toName) setShowContactPicker(true) }}
                                             placeholder={toName ? '' : 'Saisir un email ou rechercher un contact...'}
-                                            className="flex-1 bg-transparent text-[#1B2A4A] text-sm focus:outline-none placeholder:text-[#1B2A4A]/25"
+                                            className="flex-1 bg-transparent text-panel-heading text-sm focus:outline-none placeholder:text-panel-faint"
                                         />
                                     </div>
                                 </div>
                                 <button
                                     onClick={() => setShowContactPicker(!showContactPicker)}
-                                    className="p-2 rounded-lg text-[#6B7280] hover:text-[#008751] hover:bg-[#008751]/5 transition-all"
+                                    className="p-2 rounded-lg text-panel-muted hover:text-panel-accent hover:bg-panel-hover transition-colors"
                                     title="Carnet de contacts"
                                 >
                                     <Search size={15} />
@@ -606,30 +598,30 @@ export default function AgentRedigerMailsPage() {
                                             initial={{ opacity: 0, y: -4, scale: 0.98 }}
                                             animate={{ opacity: 1, y: 0, scale: 1 }}
                                             exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                                            className="absolute z-50 top-full left-12 right-12 mt-1 bg-white border border-[#1B2A4A]/12 rounded-xl shadow-xl overflow-hidden max-h-[260px] overflow-y-auto"
+                                            className="absolute z-50 top-full left-12 right-12 mt-1 bg-panel-surface border border-panel-border rounded-xl shadow-xl overflow-hidden max-h-[260px] overflow-y-auto"
                                         >
-                                            <div className="px-4 py-2.5 bg-[#FAFAF7] border-b border-[#1B2A4A]/6">
-                                                <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider">Contacts</p>
+                                            <div className="px-4 py-2.5 bg-panel-alt border-b border-panel-border">
+                                                <p className="text-xs font-semibold text-panel-muted  ">Contacts</p>
                                             </div>
                                             {filteredContacts.map(c => (
                                                 <button
                                                     key={c.id}
                                                     onClick={() => selectContact(c)}
-                                                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#008751]/3 transition-colors text-left border-b border-[#1B2A4A]/4 last:border-b-0"
+                                                    className="w-full flex items-center gap-3 px-4 py-3 hover:bg-panel-hover transition-colors text-left border-b border-panel-border last:border-b-0"
                                                 >
-                                                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: c.type === 'client' ? '#008751' + '12' : c.type === 'lead' ? '#C9A84C' + '15' : '#1B2A4A' + '10' }}>
-                                                        <span className="text-xs font-bold" style={{ color: c.type === 'client' ? '#008751' : c.type === 'lead' ? '#C9A84C' : '#1B2A4A' }}>
+                                                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0" style={{ backgroundColor: 'var(--panel-badge-bg)' }}>
+                                                        <span className="text-xs font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                                                             {(c.prenom[0] || c.nom[0] || '?').toUpperCase()}
                                                         </span>
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-sm font-semibold text-[#1B2A4A] truncate">{c.prenom} {c.nom}</p>
-                                                        <p className="text-[10px] text-[#6B7280] truncate">{c.email}</p>
+                                                        <p className="text-sm font-semibold text-panel-heading truncate">{c.prenom} {c.nom}</p>
+                                                        <p className="text-xs text-panel-muted truncate">{c.email}</p>
                                                     </div>
-                                                    <span className={`text-[8px] font-bold uppercase px-2 py-0.5 rounded-md ${
-                                                        c.type === 'client' ? 'bg-[#008751]/8 text-[#008751]' :
-                                                        c.type === 'lead' ? 'bg-[#C9A84C]/10 text-[#C9A84C]' :
-                                                        'bg-[#1B2A4A]/8 text-[#1B2A4A]'
+                                                    <span className={`text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-md ${
+                                                        c.type === 'client' ? 'bg-panel-accent-soft text-panel-accent' :
+                                                        c.type === 'lead' ? 'bg-panel-badge text-panel-accent' :
+                                                        'bg-panel-surface text-panel-heading'
                                                     }`}>
                                                         {c.type}
                                                     </span>
@@ -642,18 +634,18 @@ export default function AgentRedigerMailsPage() {
 
                             {/* ── Objet ── */}
                             <div className="px-6 py-3 flex items-center gap-3">
-                                <label className="text-xs font-semibold text-[#6B7280] w-10 flex-shrink-0">Objet :</label>
+                                <label className="text-xs font-semibold text-panel-muted w-10 flex-shrink-0">Objet :</label>
                                 <input aria-label="Objet"
                                     type="text"
                                     value={subject}
                                     onChange={e => setSubject(e.target.value)}
                                     placeholder="Objet de votre email..."
-                                    className="flex-1 bg-transparent text-[#1B2A4A] text-sm font-medium focus:outline-none placeholder:text-[#1B2A4A]/25"
+                                    className="flex-1 bg-transparent text-panel-heading text-sm font-medium focus:outline-none placeholder:text-panel-faint"
                                 />
                             </div>
 
                             {/* ── Barre d'outils éditeur ── */}
-                            <div className="px-4 py-2 flex flex-wrap items-center gap-0.5 bg-[#FAFAF7]">
+                            <div className="px-4 py-2 flex flex-wrap items-center gap-0.5 bg-panel-alt">
                                 {[
                                     { icon: Bold, cmd: 'bold', tip: 'Gras' },
                                     { icon: Italic, cmd: 'italic', tip: 'Italique' },
@@ -663,12 +655,12 @@ export default function AgentRedigerMailsPage() {
                                         key={btn.cmd}
                                         onClick={() => execCmd(btn.cmd)}
                                         title={btn.tip}
-                                        className="p-2 rounded-md text-[#6B7280] hover:text-[#1B2A4A] hover:bg-[#1B2A4A]/5 transition-all"
+                                        className="p-2 rounded-md text-panel-muted hover:text-panel-heading hover:bg-panel-surface transition-colors"
                                     >
                                         <btn.icon size={15} />
                                     </button>
                                 ))}
-                                <div className="w-px h-5 bg-[#1B2A4A]/8 mx-1" />
+                                <div className="w-px h-5 bg-panel-surface mx-1" />
                                 {[
                                     { icon: List, cmd: 'insertUnorderedList', tip: 'Liste à puces' },
                                     { icon: ListOrdered, cmd: 'insertOrderedList', tip: 'Liste numérotée' },
@@ -677,35 +669,35 @@ export default function AgentRedigerMailsPage() {
                                         key={btn.cmd}
                                         onClick={() => execCmd(btn.cmd)}
                                         title={btn.tip}
-                                        className="p-2 rounded-md text-[#6B7280] hover:text-[#1B2A4A] hover:bg-[#1B2A4A]/5 transition-all"
+                                        className="p-2 rounded-md text-panel-muted hover:text-panel-heading hover:bg-panel-surface transition-colors"
                                     >
                                         <btn.icon size={15} />
                                     </button>
                                 ))}
-                                <div className="w-px h-5 bg-[#1B2A4A]/8 mx-1" />
-                                <button onClick={() => execCmd('justifyLeft')} title="Aligner à gauche" className="p-2 rounded-md text-[#6B7280] hover:text-[#1B2A4A] hover:bg-[#1B2A4A]/5 transition-all">
+                                <div className="w-px h-5 bg-panel-surface mx-1" />
+                                <button onClick={() => execCmd('justifyLeft')} title="Aligner à gauche" className="p-2 rounded-md text-panel-muted hover:text-panel-heading hover:bg-panel-surface transition-colors">
                                     <AlignLeft size={15} />
                                 </button>
-                                <button onClick={() => execCmd('justifyCenter')} title="Centrer" className="p-2 rounded-md text-[#6B7280] hover:text-[#1B2A4A] hover:bg-[#1B2A4A]/5 transition-all">
+                                <button onClick={() => execCmd('justifyCenter')} title="Centrer" className="p-2 rounded-md text-panel-muted hover:text-panel-heading hover:bg-panel-surface transition-colors">
                                     <AlignCenter size={15} />
                                 </button>
-                                <div className="w-px h-5 bg-[#1B2A4A]/8 mx-1" />
-                                <button onClick={insertLink} title="Insérer un lien" className="p-2 rounded-md text-[#6B7280] hover:text-[#1B2A4A] hover:bg-[#1B2A4A]/5 transition-all">
+                                <div className="w-px h-5 bg-panel-surface mx-1" />
+                                <button onClick={insertLink} title="Insérer un lien" className="p-2 rounded-md text-panel-muted hover:text-panel-heading hover:bg-panel-surface transition-colors">
                                     <Link2 size={15} />
                                 </button>
                                 <button
                                     onClick={() => { const url = prompt('URL de l\'image :'); if (url) execCmd('insertImage', url) }}
                                     title="Insérer une image par URL"
-                                    className="p-2 rounded-md text-[#6B7280] hover:text-[#1B2A4A] hover:bg-[#1B2A4A]/5 transition-all"
+                                    className="p-2 rounded-md text-panel-muted hover:text-panel-heading hover:bg-panel-surface transition-colors"
                                 >
                                     <Image size={15} />
                                 </button>
-                                <div className="w-px h-5 bg-[#1B2A4A]/8 mx-1" />
+                                <div className="w-px h-5 bg-panel-surface mx-1" />
                                 {/* Joindre fichiers (tous types) */}
                                 <button
                                     onClick={() => fileInputRef.current?.click()}
                                     title="Joindre des fichiers (PDF, Word, Excel, ZIP, images, etc.)"
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold text-[#1B2A4A] bg-[#1B2A4A]/5 hover:bg-[#008751]/10 hover:text-[#008751] transition-all"
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-panel-heading bg-panel-surface hover:bg-panel-hover hover:text-panel-accent transition-colors"
                                 >
                                     <Paperclip size={13} />
                                     Joindre fichiers
@@ -723,13 +715,7 @@ export default function AgentRedigerMailsPage() {
                                     onClick={handleEnhanceWithAI}
                                     disabled={enhancing}
                                     title="Améliorer le brouillon avec l'IA (Groq)"
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold text-white transition-all disabled:opacity-50"
-                                    style={{
-                                        background: enhancing
-                                            ? '#6B7280'
-                                            : 'linear-gradient(135deg, #C9A84C, #B08D3A)',
-                                        boxShadow: enhancing ? 'none' : '0 2px 8px rgba(201,168,76,0.30)',
-                                    }}
+                                    className="flex items-center gap-1.5 rounded-md border border-panel-border bg-panel-surface px-3 py-1.5 text-xs font-medium text-panel-heading transition-colors hover:bg-panel-hover disabled:opacity-50"
                                 >
                                     {enhancing
                                         ? <RefreshCw size={13} className="animate-spin" />
@@ -738,7 +724,7 @@ export default function AgentRedigerMailsPage() {
                                     {enhancing ? 'Amélioration...' : 'Améliorer avec IA'}
                                 </button>
                                 <div className="flex-1" />
-                                <span className="text-[10px] text-[#5F6673] font-mono pr-1">
+                                <span className="text-xs text-panel-muted font-mono pr-1">
                                     {(editorRef.current?.innerText || '').length} car.
                                 </span>
                             </div>
@@ -751,29 +737,28 @@ export default function AgentRedigerMailsPage() {
                             onInput={syncEditorContent}
                             onBlur={syncEditorContent}
                             data-placeholder="Rédigez votre message ici..."
-                            className="min-h-[320px] max-h-[520px] overflow-y-auto px-6 py-5 text-[#1B2A4A] text-sm leading-[1.8] focus:outline-none
-                                [&:empty]:before:content-[attr(data-placeholder)] [&:empty]:before:text-[#1B2A4A]/20 [&:empty]:before:pointer-events-none
-                                [&_a]:text-[#008751] [&_a]:underline [&_a]:font-medium
+                            className="min-h-[320px] max-h-[520px] overflow-y-auto px-6 py-5 text-panel-heading text-sm leading-[1.8] focus:outline-none
+                                [&:empty]:before:content-[attr(data-placeholder)] [&:empty]:before:text-panel-faint [&:empty]:before:pointer-events-none
+                                [&_a]:text-panel-accent [&_a]:underline [&_a]:font-medium
                                 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2
                                 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2
                                 [&_li]:my-1
                                 [&_p]:my-2
-                                [&_strong]:font-bold
+                                [&_strong]:font-medium
                                 [&_em]:italic
                                 [&_u]:underline
-                                [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-[#1B2A4A] [&_h2]:my-3
-                                [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-[#1B2A4A] [&_h3]:my-2
+                                [&_h2]:text-lg [&_h2]:font-medium [&_h2]:text-panel-heading [&_h2]:my-3
+                                [&_h3]:text-base [&_h3]:font-medium [&_h3]:text-panel-heading [&_h3]:my-2
                                 [&_img]:max-w-full [&_img]:rounded-lg [&_img]:my-3"
-                            style={{ fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif" }}
                             suppressContentEditableWarning
                         />
 
                         {/* ── Signature automatique ── */}
-                        <div className="px-6 py-3 border-t border-[#1B2A4A]/5 bg-[#FEFCF9]">
+                        <div className="px-6 py-3 border-t border-panel-border bg-panel-alt">
                             <div className="flex items-start gap-3">
-                                <div className="w-px h-10 bg-[#008751]/30 mt-1" />
-                                <div className="text-[11px] text-[#6B7280] leading-relaxed">
-                                    <p className="font-semibold text-[#1B2A4A]">Retour Gagnant Bénin</p>
+                                <div className="w-px h-10 bg-panel-accent-soft mt-1" />
+                                <div className="text-xs text-panel-muted leading-relaxed">
+                                    <p className="font-semibold text-panel-heading">Retour Gagnant Bénin</p>
                                     <p>Haie-Vive Cocotiers, Cotonou, Bénin</p>
                                     <p>+229 01 60 32 21 21 · contact@retourgagnantbenin.bj</p>
                                 </div>
@@ -787,14 +772,14 @@ export default function AgentRedigerMailsPage() {
                                     initial={{ height: 0, opacity: 0 }}
                                     animate={{ height: 'auto', opacity: 1 }}
                                     exit={{ height: 0, opacity: 0 }}
-                                    className="overflow-hidden border-t border-[#1B2A4A]/8"
+                                    className="overflow-hidden border-t border-panel-border"
                                 >
-                                    <div className="px-6 py-3 bg-[#1B2A4A]/[0.03] border-b border-[#1B2A4A]/6 flex items-center gap-2">
-                                        <Eye size={13} className="text-[#1B2A4A]" />
-                                        <span className="text-[10px] font-semibold text-[#1B2A4A] uppercase tracking-wider">Aperçu : Tel que reçu par le destinataire</span>
+                                    <div className="px-6 py-3 bg-panel-alt border-b border-panel-border flex items-center gap-2">
+                                        <Eye size={13} className="text-panel-muted" />
+                                        <span className="text-xs font-medium text-panel-heading">Aperçu : tel que reçu par le destinataire</span>
                                     </div>
-                                    <div className="p-10 flex justify-center bg-white">
-                                        <div className="w-full max-w-[620px] bg-white rounded-[20px] overflow-hidden border border-[#1B2A4A]/6" style={{ boxShadow: '0 20px 60px rgba(27,42,74,0.10), 0 4px 16px rgba(27,42,74,0.05)' }}>
+                                    <div className="flex justify-center bg-panel-alt p-4 md:p-10">
+                                        <div className="w-full max-w-[620px] bg-white rounded-[20px] overflow-hidden border border-panel-border" style={{ boxShadow: '0 20px 60px rgba(27,42,74,0.10), 0 4px 16px rgba(27,42,74,0.05)' }}>
                                             {/* Bande tricolore top */}
                                             <div className="h-[5px]" style={{ background: 'linear-gradient(90deg, #008751 0%, #008751 33%, #FCD116 33%, #FCD116 66%, #E8112D 66%, #E8112D 100%)' }} />
                                             {/* Header blanc : Logo à gauche + RETOUR GAGNANT / BÉNIN à droite */}
@@ -815,7 +800,7 @@ export default function AgentRedigerMailsPage() {
                                                     <div style={{ borderLeft: '1px solid rgba(201,168,76,0.25)', paddingLeft: 26, textAlign: 'left' }}>
                                                         {/* RETOUR GAGNANT : ligne 1 */}
                                                         <h1
-                                                            className="m-0"
+                                                            className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading m-0"
                                                             style={{
                                                                 margin: 0,
                                                                 fontSize: 30, fontWeight: 900, letterSpacing: '2px', lineHeight: 1,
@@ -823,8 +808,8 @@ export default function AgentRedigerMailsPage() {
                                                                 whiteSpace: 'nowrap',
                                                             }}
                                                         >
-                                                            <span style={{ color: '#008751', textShadow: '0 2px 18px rgba(0,135,81,0.22)' }}>RETOUR</span>
-                                                            <span style={{ color: '#E6B800', textShadow: '0 2px 18px rgba(252,209,22,0.32)', marginLeft: 8 }}>GAGNANT</span>
+                                                            <span style={{ color: '#008751', textShadow: '0 2px 18px rgba(0,135,81,0.22)' }}>Retour</span>
+                                                            <span style={{ color: '#E6B800', textShadow: '0 2px 18px rgba(252,209,22,0.32)', marginLeft: 8 }}>Gagnant</span>
                                                         </h1>
                                                         {/* BÉNIN : ligne 2, aligné sous RETOUR */}
                                                         <div style={{ marginTop: 9 }}>
@@ -855,7 +840,7 @@ export default function AgentRedigerMailsPage() {
                                                     [&_a]:text-[#008751] [&_a]:font-semibold [&_a]:underline
                                                     [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2
                                                     [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2
-                                                    [&_strong]:font-bold [&_strong]:text-[#1B2A4A]
+                                                    [&_strong]:font-medium [&_strong]:text-[#1B2A4A]
                                                     [&_p]:my-2"
                                                 style={{ fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif" }}
                                                 dangerouslySetInnerHTML={{ __html: bodyHtml }}
@@ -868,16 +853,16 @@ export default function AgentRedigerMailsPage() {
                                             </div>
                                             {/* Footer blanc */}
                                             <div className="px-11 pt-7 pb-7 text-center bg-white">
-                                                <p className="text-[11.5px] text-[#5A6680] font-semibold">Cet email vous a été envoyé par un conseiller de Retour Gagnant Bénin.</p>
-                                                <p className="text-[11.5px] text-[#5A6680] mt-1.5">
-                                                    Pour répondre : <a href="mailto:contact@retourgagnantbenin.bj" className="text-[#008751] font-bold" style={{ borderBottom: '1px solid rgba(0,135,81,0.3)' }}>contact@retourgagnantbenin.bj</a>
+                                                <p className="text-xs text-[#525252] font-semibold">Cet email vous a été envoyé par un conseiller de Retour Gagnant Bénin.</p>
+                                                <p className="text-xs text-[#525252] mt-1.5">
+                                                    Pour répondre : <a href="mailto:contact@retourgagnantbenin.bj" className="text-[#00703f] font-medium" style={{ borderBottom: '1px solid rgba(0,135,81,0.3)' }}>contact@retourgagnantbenin.bj</a>
                                                 </p>
                                                 <div className="flex justify-center items-center mt-4 mb-3.5">
                                                     <div style={{ width: 28, height: 3, background: '#008751', borderRadius: '2px 0 0 2px' }} />
                                                     <div style={{ width: 28, height: 3, background: '#FCD116' }} />
                                                     <div style={{ width: 28, height: 3, background: '#E8112D', borderRadius: '0 2px 2px 0' }} />
                                                 </div>
-                                                <p className="text-[10.5px] text-[#6B7589] font-semibold tracking-wide">&copy; {new Date().getFullYear()} Retour Gagnant Bénin : Tradition, Modernité, Excellence</p>
+                                                <p className="text-xs text-[#525252] font-semibold ">&copy; {new Date().getFullYear()} Retour Gagnant Bénin : Tradition, Modernité, Excellence</p>
                                             </div>
                                             {/* Bande basse */}
                                             <div className="h-[5px]" style={{ background: 'linear-gradient(90deg, #008751 0%, #008751 33%, #FCD116 33%, #FCD116 66%, #E8112D 66%, #E8112D 100%)' }} />
@@ -889,13 +874,13 @@ export default function AgentRedigerMailsPage() {
 
                         {/* ── Liste des pièces jointes ── */}
                         {attachments.length > 0 && (
-                            <div className="px-6 py-3 border-t border-[#1B2A4A]/6 bg-[#FEFCF9]">
+                            <div className="px-6 py-3 border-t border-panel-border bg-panel-alt">
                                 <div className="flex items-center justify-between mb-2">
-                                    <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-wider flex items-center gap-1.5">
+                                    <p className="text-xs font-semibold text-panel-muted   flex items-center gap-1.5">
                                         <Paperclip size={11} />
                                         {attachments.length} pièce{attachments.length > 1 ? 's' : ''} jointe{attachments.length > 1 ? 's' : ''}
                                     </p>
-                                    <p className="text-[10px] text-[#5F6673] font-mono">
+                                    <p className="text-xs text-panel-muted font-mono">
                                         {formatFileSize(attachments.reduce((acc, a) => acc + a.size, 0))} / {formatFileSize(MAX_ATTACHMENT_TOTAL_BYTES)}
                                     </p>
                                 </div>
@@ -903,21 +888,21 @@ export default function AgentRedigerMailsPage() {
                                     {attachments.map(a => (
                                         <div
                                             key={a.id}
-                                            className="group flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-[#1B2A4A]/10 hover:border-[#008751]/25 transition-all max-w-xs"
+                                            className="group flex items-center gap-2 px-3 py-2 rounded-lg bg-panel-surface border border-panel-border hover:border-panel-border-strong transition-colors max-w-xs"
                                         >
-                                            <div className="w-7 h-7 rounded-md bg-[#008751]/8 flex items-center justify-center flex-shrink-0">
-                                                <FileText size={13} className="text-[#008751]" />
+                                            <div className="w-7 h-7 rounded-md bg-panel-accent-soft flex items-center justify-center flex-shrink-0">
+                                                <FileText size={13} className="text-panel-accent" />
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-[11px] font-semibold text-[#1B2A4A] truncate" title={a.filename}>
+                                                <p className="text-xs font-semibold text-panel-heading truncate" title={a.filename}>
                                                     {a.filename}
                                                 </p>
-                                                <p className="text-[9px] text-[#6B7280]">{formatFileSize(a.size)}</p>
+                                                <p className="text-xs text-panel-muted">{formatFileSize(a.size)}</p>
                                             </div>
                                             <button
                                                 onClick={() => removeAttachment(a.id)}
                                                 title="Retirer"
-                                                className="p-1 rounded hover:bg-[#E8112D]/8 text-[#6B7280] hover:text-[#E8112D] transition-all"
+                                                className="p-1 rounded hover:bg-panel-hover text-panel-muted hover:text-panel-retard transition-colors"
                                             >
                                                 <X size={12} />
                                             </button>
@@ -928,12 +913,12 @@ export default function AgentRedigerMailsPage() {
                         )}
 
                         {/* ── Boutons d'action ── */}
-                        <div className="px-6 py-4 border-t border-[#1B2A4A]/6 bg-[#FAFAF7] flex items-center justify-between">
-                            <p className="text-[10px] text-[#6B7280]/50">L&apos;email sera envoyé avec le template officiel Retour Gagnant Bénin</p>
+                        <div className="px-6 py-4 border-t border-panel-border bg-panel-alt flex items-center justify-between">
+                            <p className="text-xs text-panel-muted">L&apos;email sera envoyé avec le template officiel Retour Gagnant Bénin</p>
                             <div className="flex items-center gap-3">
                                 <button
                                     onClick={handleClear}
-                                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white border border-[#1B2A4A]/10 text-[#6B7280] hover:text-[#E8112D] hover:border-[#E8112D]/20 transition-all text-xs font-semibold"
+                                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-retard hover:border-panel-border transition-colors text-xs font-semibold"
                                 >
                                     <Trash2 size={13} />
                                     Annuler
@@ -941,11 +926,7 @@ export default function AgentRedigerMailsPage() {
                                 <button
                                     onClick={handleSend}
                                     disabled={sending || !toEmail || !subject}
-                                    className="flex items-center gap-2 px-6 py-2.5 rounded-lg text-white font-bold text-sm transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed hover:shadow-lg"
-                                    style={{
-                                        background: sending ? '#6B7280' : 'linear-gradient(135deg, #008751, #006B3F)',
-                                        boxShadow: sending ? 'none' : '0 4px 14px rgba(0,135,81,0.25)',
-                                    }}
+                                    className="flex items-center gap-2 rounded-lg bg-panel-action px-6 py-2.5 text-sm font-medium text-panel-on-action transition-colors hover:bg-panel-action-hover disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     {sending ? <RefreshCw size={15} className="animate-spin" /> : <Send size={15} />}
                                     {sending ? 'Envoi...' : 'Envoyer'}
@@ -959,53 +940,53 @@ export default function AgentRedigerMailsPage() {
                 {/* TAB: SENT EMAILS                   */}
                 {/* ═══════════════════════════════════ */}
                 {tab === 'sent' && (
-                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-2xl border border-[#1B2A4A]/10 shadow-sm overflow-hidden">
-                        <div className="px-6 py-4 border-b border-[#1B2A4A]/8 bg-[#FAFAF7] flex items-center justify-between">
+                    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="bg-panel-surface rounded-2xl border border-panel-border shadow-sm overflow-hidden">
+                        <div className="px-6 py-4 border-b border-panel-border bg-panel-alt flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
-                                <Inbox size={15} className="text-[#1B2A4A]" />
-                                <span className="text-sm font-semibold text-[#1B2A4A]">Emails envoyés</span>
+                                <Inbox size={15} className="text-panel-heading" />
+                                <span className="text-sm font-semibold text-panel-heading">Emails envoyés</span>
                             </div>
-                            <span className="text-[10px] text-[#6B7280] font-semibold bg-[#1B2A4A]/5 px-2.5 py-1 rounded-md">{sentEmails.length}</span>
+                            <span className="text-xs text-panel-muted font-semibold bg-panel-surface px-2.5 py-1 rounded-md">{sentEmails.length}</span>
                         </div>
                         {sentEmails.length === 0 ? (
                             <div className="p-16 text-center">
-                                <div className="w-16 h-16 rounded-2xl bg-[#1B2A4A]/5 flex items-center justify-center mx-auto mb-4">
-                                    <Send size={24} className="text-[#1B2A4A]/20" />
+                                <div className="w-16 h-16 rounded-2xl bg-panel-surface flex items-center justify-center mx-auto mb-4">
+                                    <Send size={24} className="text-panel-faint" />
                                 </div>
-                                <p className="text-sm text-[#1B2A4A]/60 font-semibold">Aucun email envoyé</p>
-                                <p className="text-xs text-[#5F6673] mt-1">Vos emails envoyés apparaîtront ici.</p>
+                                <p className="text-sm text-panel-muted font-semibold">Aucun email envoyé</p>
+                                <p className="text-xs text-panel-muted mt-1">Vos emails envoyés apparaîtront ici.</p>
                             </div>
                         ) : (
-                            <div className="divide-y divide-[#1B2A4A]/5">
+                            <div className="divide-y divide-panel-border">
                                 {sentEmails.map(email => (
-                                    <div key={email.id} className="px-6 py-4 hover:bg-[#008751]/[0.015] transition-colors cursor-default">
+                                    <div key={email.id} className="px-6 py-4 hover:bg-panel-hover transition-colors cursor-default">
                                         <div className="flex items-start gap-4">
                                             <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                                                email.status === 'sent' ? 'bg-[#008751]/8' : 'bg-[#E8112D]/8'
+                                                email.status === 'sent' ? 'bg-panel-accent-soft' : 'bg-panel-badge'
                                             }`}>
                                                 {email.status === 'sent'
-                                                    ? <CheckCircle2 size={15} className="text-[#008751]" />
-                                                    : <AlertCircle size={15} className="text-[#E8112D]" />
+                                                    ? <CheckCircle2 size={15} className="text-panel-accent" />
+                                                    : <AlertCircle size={15} className="text-panel-retard" />
                                                 }
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center justify-between gap-3">
-                                                    <p className="text-sm font-semibold text-[#1B2A4A] truncate">{email.to_email}</p>
+                                                    <p className="text-sm font-semibold text-panel-heading truncate">{email.to_email}</p>
                                                     <div className="flex items-center gap-2 flex-shrink-0">
-                                                        <span className={`text-[8px] font-bold uppercase px-2 py-0.5 rounded ${
+                                                        <span className={`text-xs font-medium px-2 py-0.5 rounded ${
                                                             email.status === 'sent'
-                                                                ? 'bg-[#008751]/8 text-[#008751]'
-                                                                : 'bg-[#E8112D]/8 text-[#E8112D]'
+                                                                ? 'bg-panel-accent-soft text-panel-accent'
+                                                                : 'bg-panel-badge text-panel-retard'
                                                         }`}>
                                                             {email.status === 'sent' ? 'Envoyé' : 'Erreur'}
                                                         </span>
-                                                        <span className="text-[10px] text-[#5F6673] flex items-center gap-1">
+                                                        <span className="text-xs text-panel-muted flex items-center gap-1">
                                                             <Clock size={10} />
                                                             {email.created_at && !isNaN(new Date(email.created_at).getTime()) ? new Date(email.created_at).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-'}
                                                         </span>
                                                     </div>
                                                 </div>
-                                                <p className="text-xs text-[#6B7280] mt-1">{email.subject}</p>
+                                                <p className="text-xs text-panel-muted mt-1">{email.subject}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -1022,23 +1003,18 @@ export default function AgentRedigerMailsPage() {
                     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {EMAIL_TEMPLATES.map(tpl => (
-                                <div key={tpl.id} className="bg-white rounded-2xl border border-[#1B2A4A]/10 shadow-sm overflow-hidden hover:shadow-md transition-all">
-                                    <div className="h-1 w-full" style={{ background: `linear-gradient(90deg, ${tpl.color}, ${tpl.color}60)` }} />
-                                    <div className="p-5 border-b border-[#1B2A4A]/6">
+                                <div key={tpl.id} className="bg-panel-surface rounded-2xl border border-panel-border shadow-sm overflow-hidden hover:shadow-md transition-colors">
+                                    <div className="p-5 border-b border-panel-border">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: tpl.color + '10' }}>
-                                                    <Star size={16} style={{ color: tpl.color }} />
-                                                </div>
                                                 <div>
-                                                    <h3 className="text-sm font-semibold text-[#1B2A4A]">{tpl.name}</h3>
-                                                    <p className="text-[10px] text-[#6B7280] mt-0.5">{tpl.subject}</p>
+                                                    <h3 className="text-sm font-semibold text-panel-heading">{tpl.name}</h3>
+                                                    <p className="text-xs text-panel-muted mt-0.5">{tpl.subject}</p>
                                                 </div>
                                             </div>
                                             <button
                                                 onClick={() => { applyTemplate(tpl); setTab('compose') }}
-                                                className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-[11px] font-semibold transition-all border"
-                                                style={{ color: tpl.color, borderColor: tpl.color + '25', backgroundColor: tpl.color + '08' }}
+                                                className="flex items-center gap-1.5 rounded-lg border border-panel-border bg-panel-surface px-3.5 py-2 text-xs font-medium text-panel-heading transition-colors hover:bg-panel-hover"
                                             >
                                                 <Edit3 size={12} />
                                                 Utiliser
@@ -1046,19 +1022,18 @@ export default function AgentRedigerMailsPage() {
                                         </div>
                                     </div>
                                     <div className="p-5 relative">
-                                        <div className="rounded-lg border border-[#1B2A4A]/5 overflow-hidden">
+                                        <div className="rounded-lg border border-panel-border overflow-hidden">
                                             <div className="h-[3px]" style={{ background: `linear-gradient(90deg, #008751 33%, #FCD116 33%, #FCD116 66%, #E8112D 66%)` }} />
                                             <div
-                                                className="p-4 bg-[#FEFCF9] text-[#1B2A4A] text-[10px] leading-relaxed max-h-[130px] overflow-hidden
+                                                className="p-4 bg-white text-[#171717] text-xs leading-relaxed max-h-[130px] overflow-hidden
                                                     [&_ul]:list-disc [&_ul]:pl-4
                                                     [&_ol]:list-decimal [&_ol]:pl-4
-                                                    [&_strong]:font-bold
+                                                    [&_strong]:font-medium
                                                     [&_p]:my-1"
                                                 dangerouslySetInnerHTML={{ __html: tpl.body }}
                                             />
                                         </div>
                                         {/* Fade overlay */}
-                                        <div className="absolute bottom-5 left-5 right-5 h-10 bg-gradient-to-t from-white to-transparent pointer-events-none rounded-b-lg" />
                                     </div>
                                 </div>
                             ))}
@@ -1067,12 +1042,6 @@ export default function AgentRedigerMailsPage() {
                 )}
             </div>
 
-            {/* ── Footer ── */}
-            <div className="text-center py-6 border-t border-[#1B2A4A]/5 bg-white/50 mt-8">
-                <p className="text-[9px] text-[#6B7280]/50 uppercase tracking-[0.2em] font-semibold">
-                    Retour Gagnant Bénin &middot; Messagerie Agent &middot; {new Date().getFullYear()}
-                </p>
-            </div>
         </div>
     )
 }

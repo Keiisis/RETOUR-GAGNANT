@@ -149,28 +149,23 @@ export function ClientCallButton({ sujet }: { sujet?: string }) {
             {etat === 'idle' ? (
                 <button
                     onClick={appeler}
-                    className="w-full h-12 rounded-xl bg-[#008751] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#00643C] transition-colors"
+                    className="w-full h-12 rounded-xl bg-panel-action text-panel-on-action font-medium text-sm flex items-center justify-center gap-2 hover:bg-panel-action-hover transition-colors"
                 >
                     <Phone size={17} /> <T>Appeler un conseiller</T>
                 </button>
             ) : (
-                <div className="rounded-xl border border-[#008751]/25 bg-white overflow-hidden">
-                    <div className="flex h-1.5">
-                        <div className="flex-[46] bg-[#008751]" />
-                        <div className="flex-[27] bg-[#FCD116]" />
-                        <div className="flex-[27] bg-[#E8112D]" />
-                    </div>
+                <div className="rounded-xl border border-panel-border-strong bg-panel-surface overflow-hidden">
                     <div className="p-4">
-                        <p className="text-[11px] font-bold tracking-widest text-[#8A8A8A] uppercase">
+                        <p className="text-xs font-medium  text-panel-muted ">
                             {etat === 'ringing' ? t('Appel en cours…') : t('En communication')}
                         </p>
-                        <p className="text-[15px] font-bold text-[#3C3C3C] mt-0.5">
+                        <p className="text-[15px] font-medium text-panel-heading mt-0.5">
                             {etat === 'ringing'
                                 ? t('Nous cherchons un conseiller disponible')
                                 : (agentNom || t('Conseiller RGB'))}
                         </p>
                         {etat === 'active' && (
-                            <p className="text-[13px] font-bold text-[#008751] tabular-nums mt-1">
+                            <p className="text-[13px] font-medium text-panel-accent tabular-nums mt-1">
                                 {formatDuree(secondes)}
                             </p>
                         )}
@@ -181,7 +176,7 @@ export function ClientCallButton({ sujet }: { sujet?: string }) {
                                     onClick={basculerMicro}
                                     aria-label={muet ? t('Réactiver le micro') : t('Couper le micro')}
                                     className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
-                                        muet ? 'bg-[#FDECEA] text-[#E8112D]' : 'bg-[#F5F5F5] text-[#3C3C3C]'
+                                        muet ? 'bg-panel-badge text-panel-retard' : 'bg-panel-badge text-panel-heading'
                                     }`}
                                 >
                                     {muet ? <MicOff size={17} /> : <Mic size={17} />}
@@ -189,7 +184,7 @@ export function ClientCallButton({ sujet }: { sujet?: string }) {
                             )}
                             <button
                                 onClick={raccrocher}
-                                className="flex-1 h-11 rounded-full bg-[#E8112D] text-white font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+                                className="flex-1 h-11 rounded-full bg-[var(--panel-danger)] text-panel-on-action font-medium text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
                             >
                                 <PhoneOff size={17} /> <T>Raccrocher</T>
                             </button>
@@ -198,7 +193,7 @@ export function ClientCallButton({ sujet }: { sujet?: string }) {
                 </div>
             )}
 
-            {message && <p className="text-[12px] text-[#8A6D08]">{message}</p>}
+            {message && <p className="text-[12px] text-panel-muted">{message}</p>}
         </div>
     )
 }

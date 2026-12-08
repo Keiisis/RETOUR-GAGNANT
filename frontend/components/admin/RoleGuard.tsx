@@ -1,6 +1,6 @@
 'use client'
 
-import { useTranslation, T } from '@/lib/translation';
+import { T } from '@/lib/translation';
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Shield } from '@phosphor-icons/react';
@@ -46,12 +46,12 @@ export function RoleGuard({ allowedRoles, children, fallback }: RoleGuardProps) 
     if (!userRole || !allowedRoles.includes(userRole as 'superadmin' | 'agent')) {
         return fallback || (
             <div className="flex flex-col items-center justify-center py-32 space-y-6">
-                <div className="w-20 h-20 rounded-full bg-[#E8112D]/10 border-2 border-[#E8112D]/20 flex items-center justify-center">
-                    <Shield size={36} className="text-[#E8112D]" />
+                <div className="w-20 h-20 rounded-full bg-panel-badge border-2 border-panel-border flex items-center justify-center">
+                    <Shield size={36} className="text-panel-retard" />
                 </div>
                 <div className="text-center">
-                    <h3 className="text-2xl font-black text-white font-heading mb-2"><T>Acces Restreint</T></h3>
-                    <p className="text-sm text-gray-500"><T>Vous n'avez pas les permissions necessaires pour acceder a cette section.</T></p>
+                    <h3 className="text-2xl font-medium text-panel-heading font-heading mb-2"><T>Accès restreint</T></h3>
+                    <p className="text-sm text-panel-muted"><T>Vous n’avez pas les droits nécessaires pour accéder à cette section.</T></p>
                 </div>
             </div>
         )

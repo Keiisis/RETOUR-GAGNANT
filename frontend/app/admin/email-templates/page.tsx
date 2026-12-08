@@ -4,7 +4,8 @@ import { useTranslation, T } from '@/lib/translation';
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Envelope as Mail, Pencil as Edit2, Eye, EyeSlash as EyeOff, CircleNotch as Loader2, FloppyDisk as Save, Code, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, Plus, Trash as Trash2, ArrowClockwise as RefreshCw, X, Hash, CaretDown as ChevronDown, CaretUp as ChevronUp } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils'
+import { cn, pluriel } from '@/lib/utils'
+import { confirmer } from '@/components/panel/Retours'
 
 interface EmailTemplate {
     id: number
@@ -119,7 +120,7 @@ export default function AdminEmailTemplatesPage() {
     }
 
     const handleDelete = async (template: EmailTemplate) => {
-        if (!confirm(`Supprimer définitivement le template "${template.name}" ?`)) return
+        if (!await confirmer(`Supprimer définitivement le template "${template.name}" ?`)) return
         try {
             const res = await fetch(`/api/admin/email-templates/${template.id}`, { method: 'DELETE' })
             if (!res.ok) throw new Error('Erreur suppression')
@@ -172,8 +173,8 @@ export default function AdminEmailTemplatesPage() {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
                             className={cn(
-                                'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-bold pointer-events-auto border',
-                                t.type === 'success' ? 'bg-[#0a1a0f] border-[#008751]/30 text-[#00c870]' : 'bg-[#1a0a0a] border-[#E8112D]/30 text-[#ff4d4d]'
+                                'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-medium pointer-events-auto border',
+                                t.type === 'success' ? 'bg-panel-surface border-panel-border-strong text-panel-accent' : 'bg-panel-surface border-panel-border text-panel-muted'
                             )}
                         >
                             {t.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -186,22 +187,18 @@ export default function AdminEmailTemplatesPage() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-[#3b82f6]">
-                        <Mail size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.5em]"><T>Communication</T></span>
-                    </div>
-                    <h1 className="text-4xl font-black text-white font-heading tracking-tighter">
-                        TEMPLATES <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3b82f6] to-[#06b6d4]"><T>EMAIL</T></span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Templates <span className=" text-panel-heading   "><T>email</T></span>
                     </h1>
-                    <p className="text-sm text-gray-500">
-                        {templates.length} template(s) : personnalisables avec variables dynamiques
+                    <p className="text-sm text-panel-muted">
+                        {templates.length} {pluriel(templates.length, 'template', 'templates')} : personnalisables avec variables dynamiques
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
                     <button
                         type="button"
                         onClick={fetchTemplates}
-                        className="p-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors"
+                        className="p-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-heading transition-colors"
                         title={t("Rafraîchir")}
                     >
                         <RefreshCw size={16} />
@@ -209,7 +206,7 @@ export default function AdminEmailTemplatesPage() {
                     <button
                         type="button"
                         onClick={() => setShowCreate(!showCreate)}
-                        className="flex items-center gap-2 bg-[#3b82f6] hover:bg-[#2563eb] text-white font-black text-xs tracking-widest px-5 py-3 rounded-xl transition-all shadow-lg"
+                        className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs  px-5 py-3 rounded-xl transition-colors shadow-lg"
                     >
                         <Plus size={16} /> NOUVEAU TEMPLATE
                     </button>
@@ -217,7 +214,7 @@ export default function AdminEmailTemplatesPage() {
             </div>
 
             {error && (
-                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">{error}</div>
+                <div className="p-4 rounded-xl bg-panel-surface border border-panel-border text-panel-retard text-sm">{error}</div>
             )}
 
             {/* Create Form */}
@@ -229,56 +226,56 @@ export default function AdminEmailTemplatesPage() {
                         exit={{ opacity: 0, height: 0 }}
                         className="overflow-hidden"
                     >
-                        <div className="bg-[#0a0f18] border border-[#3b82f6]/20 rounded-2xl overflow-hidden">
-                            <div className="flex items-center justify-between p-6 border-b border-white/5 bg-[#3b82f6]/5">
+                        <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                            <div className="flex items-center justify-between p-6 border-b border-panel-border bg-panel-badge">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-lg bg-[#3b82f6]/20 flex items-center justify-center">
-                                        <Plus size={14} className="text-[#3b82f6]" />
+                                    <div className="w-8 h-8 rounded-lg bg-panel-badge flex items-center justify-center">
+                                        <Plus size={14} className="text-panel-muted" />
                                     </div>
-                                    <p className="text-sm font-black text-white"><T>Nouveau Template</T></p>
+                                    <p className="text-sm font-medium text-panel-heading"><T>Nouveau template</T></p>
                                 </div>
-                                <button aria-label="Fermer" type="button" onClick={() => setShowCreate(false)} className="text-gray-500 hover:text-white transition-colors">
+                                <button aria-label="Fermer" type="button" onClick={() => setShowCreate(false)} className="text-panel-muted hover:text-panel-heading transition-colors">
                                     <X size={16} />
                                 </button>
                             </div>
                             <div className="p-6 space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Nom *</T></label>
+                                        <label className="text-xs font-medium text-panel-muted  "><T>Nom *</T></label>
                                         <input aria-label="Nom"
                                             type="text"
                                             value={createForm.name}
                                             onChange={e => setCreateForm(p => ({ ...p, name: e.target.value }))}
                                             placeholder={t("Confirmation de commande")}
                                             title={t("Nom du template")}
-                                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-[#3b82f6]/40 transition-colors"
+                                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                                         />
                                     </div>
                                     <div className="space-y-2">
-                                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Slug (identifiant) *</T></label>
+                                        <label className="text-xs font-medium text-panel-muted  "><T>Slug (identifiant) *</T></label>
                                         <input aria-label="Slug (identifiant)"
                                             type="text"
                                             value={createForm.slug}
                                             onChange={e => setCreateForm(p => ({ ...p, slug: e.target.value.toLowerCase().replace(/\s+/g, '_') }))}
                                             placeholder={t("order_confirmation")}
                                             title={t("Slug du template")}
-                                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#3b82f6]/40 transition-colors"
+                                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm font-mono focus:outline-none focus:border-panel-border transition-colors"
                                         />
                                     </div>
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Objet de l&apos;email *</T></label>
+                                    <label className="text-xs font-medium text-panel-muted  "><T>Objet de l&apos;email *</T></label>
                                     <input aria-label="Objet de l&apos;email"
                                         type="text"
                                         value={createForm.subject}
                                         onChange={e => setCreateForm(p => ({ ...p, subject: e.target.value }))}
                                         placeholder={t("Retour Gagnant : {{titre}}")}
                                         title={t("Objet de l'email")}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-[#3b82f6]/40 transition-colors"
+                                        className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                                    <label className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                                         <Code size={11} /> Corps HTML *
                                     </label>
                                     <textarea aria-label="Corps HTML"
@@ -287,11 +284,11 @@ export default function AdminEmailTemplatesPage() {
                                         rows={12}
                                         title={t("Corps HTML")}
                                         placeholder={t("<!DOCTYPE html><html>...</html>")}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-green-400 text-xs font-mono focus:outline-none focus:border-[#3b82f6]/40 resize-none transition-colors leading-relaxed"
+                                        className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-accent text-xs font-mono focus:outline-none focus:border-panel-border resize-none transition-colors leading-relaxed"
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                                    <label className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                                         <Hash size={11} /> Variables (séparées par des virgules)
                                     </label>
                                     <input aria-label="Variables (séparées par des virgules)"
@@ -300,7 +297,7 @@ export default function AdminEmailTemplatesPage() {
                                         onChange={e => setCreateForm(p => ({ ...p, variables: e.target.value }))}
                                         placeholder={t("prenom, nom, ref, montant")}
                                         title={t("Variables du template")}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#3b82f6]/40 transition-colors"
+                                        className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm font-mono focus:outline-none focus:border-panel-border transition-colors"
                                     />
                                 </div>
                                 <div className="flex gap-3 pt-2">
@@ -308,7 +305,7 @@ export default function AdminEmailTemplatesPage() {
                                         type="button"
                                         onClick={handleCreate}
                                         disabled={creating}
-                                        className="flex items-center gap-2 bg-[#3b82f6] hover:bg-[#2563eb] text-white font-black text-xs tracking-widest px-6 py-3 rounded-xl transition-all disabled:opacity-40"
+                                        className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs  px-6 py-3 rounded-xl transition-colors disabled:opacity-40"
                                     >
                                         {creating ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                                         CRÉER LE TEMPLATE
@@ -316,7 +313,7 @@ export default function AdminEmailTemplatesPage() {
                                     <button
                                         type="button"
                                         onClick={() => setShowCreate(false)}
-                                        className="px-6 py-3 rounded-xl border border-white/10 text-gray-400 hover:text-white text-xs font-bold transition-colors"
+                                        className="px-6 py-3 rounded-xl border border-panel-border text-panel-muted hover:text-panel-heading text-xs font-medium transition-colors"
                                     >
                                         Annuler
                                     </button>
@@ -330,30 +327,30 @@ export default function AdminEmailTemplatesPage() {
             {/* Templates list */}
             {loading ? (
                 <div className="flex justify-center py-20">
-                    <Loader2 className="animate-spin text-[#3b82f6]" size={36} />
+                    <Loader2 className="animate-spin text-panel-muted" size={36} />
                 </div>
             ) : (
                 <div className="space-y-4">
                     {templates.map(template => (
-                        <div key={template.id} className="bg-[#0a0f18] border border-white/5 rounded-2xl overflow-hidden">
+                        <div key={template.id} className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
                             {/* Card header */}
-                            <div className="flex items-center justify-between gap-4 p-5 hover:bg-white/[0.015] transition-colors">
+                            <div className="flex items-center justify-between gap-4 p-5 hover:bg-panel-hover transition-colors">
                                 <button
                                     type="button"
                                     onClick={() => setExpandedId(expandedId === template.id ? null : template.id)}
                                     className="flex items-center gap-4 flex-1 min-w-0 text-left"
                                 >
-                                    <div className="w-10 h-10 rounded-xl bg-[#3b82f6]/10 border border-[#3b82f6]/20 flex items-center justify-center shrink-0">
-                                        <Mail size={18} className="text-[#3b82f6]" />
+                                    <div className="w-10 h-10 rounded-xl bg-panel-badge border border-panel-border flex items-center justify-center shrink-0">
+                                        <Mail size={18} className="text-panel-muted" />
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <p className="text-sm font-bold text-white">{template.name}</p>
-                                            <span className="text-[9px] font-mono text-gray-600 bg-white/5 px-2 py-0.5 rounded">{template.slug}</span>
+                                            <p className="text-sm font-medium text-panel-heading">{template.name}</p>
+                                            <span className="text-xs font-mono text-panel-faint bg-panel-badge px-2 py-0.5 rounded">{template.slug}</span>
                                         </div>
-                                        <p className="text-xs text-gray-500 truncate mt-0.5">{template.subject}</p>
+                                        <p className="text-xs text-panel-muted truncate mt-0.5">{template.subject}</p>
                                     </div>
-                                    {expandedId === template.id ? <ChevronUp size={16} className="text-gray-500 shrink-0" /> : <ChevronDown size={16} className="text-gray-500 shrink-0" />}
+                                    {expandedId === template.id ? <ChevronUp size={16} className="text-panel-muted shrink-0" /> : <ChevronDown size={16} className="text-panel-muted shrink-0" />}
                                 </button>
 
                                 <div className="flex items-center gap-2 shrink-0">
@@ -361,12 +358,12 @@ export default function AdminEmailTemplatesPage() {
                                     {(template.variables || []).length > 0 && (
                                         <div className="hidden sm:flex items-center gap-1 flex-wrap max-w-xs">
                                             {(template.variables || []).slice(0, 3).map(v => (
-                                                <span key={v} className="text-[9px] font-mono text-[#FCD116]/70 bg-[#FCD116]/5 border border-[#FCD116]/15 px-2 py-0.5 rounded">
+                                                <span key={v} className="text-xs font-mono text-panel-accent bg-panel-badge border border-panel-border-strong px-2 py-0.5 rounded">
                                                     {`{{${v}}}`}
                                                 </span>
                                             ))}
                                             {(template.variables || []).length > 3 && (
-                                                <span className="text-[9px] text-gray-600">+{(template.variables || []).length - 3}</span>
+                                                <span className="text-xs text-panel-faint">+{(template.variables || []).length - 3}</span>
                                             )}
                                         </div>
                                     )}
@@ -378,10 +375,10 @@ export default function AdminEmailTemplatesPage() {
                                         }}
                                         title={t("Aperçu")}
                                         className={cn(
-                                            'p-2 rounded-xl border transition-all text-xs font-bold',
+                                            'p-2 rounded-xl border transition-colors text-xs font-medium',
                                             previewId === template.id
-                                                ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30'
-                                                : 'bg-white/5 text-gray-400 border-white/5 hover:text-[#3b82f6]'
+                                                ? 'bg-panel-badge text-panel-muted border-panel-border'
+                                                : 'bg-panel-badge text-panel-muted border-panel-border hover:text-panel-muted'
                                         )}
                                     >
                                         {previewId === template.id ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -393,7 +390,7 @@ export default function AdminEmailTemplatesPage() {
                                             setExpandedId(template.id)
                                         }}
                                         title={t("Modifier")}
-                                        className="p-2 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-[#FCD116] hover:bg-[#FCD116]/10 transition-all"
+                                        className="p-2 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-accent hover:bg-panel-hover transition-colors"
                                     >
                                         <Edit2 size={14} />
                                     </button>
@@ -401,7 +398,7 @@ export default function AdminEmailTemplatesPage() {
                                         type="button"
                                         onClick={() => handleDelete(template)}
                                         title={t("Supprimer")}
-                                        className="p-2 rounded-xl bg-red-500/10 border border-red-500/10 text-red-500 hover:bg-red-500 hover:text-white transition-all"
+                                        className="p-2 rounded-xl bg-panel-surface border border-panel-border text-panel-retard hover:bg-[var(--panel-danger)] hover:text-panel-heading transition-colors"
                                     >
                                         <Trash2 size={14} />
                                     </button>
@@ -416,12 +413,12 @@ export default function AdminEmailTemplatesPage() {
                                         animate={{ opacity: 1, height: 'auto' }}
                                         exit={{ opacity: 0, height: 0 }}
                                         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                                        className="overflow-hidden border-t border-white/5"
+                                        className="overflow-hidden border-t border-panel-border"
                                     >
                                         {/* Preview panel */}
                                         {previewId === template.id && (
-                                            <div className="p-6 border-b border-white/5">
-                                                <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                            <div className="p-6 border-b border-panel-border">
+                                                <p className="text-xs font-medium text-panel-muted   mb-3 flex items-center gap-2">
                                                     <Eye size={11} /> Aperçu avec données de démo
                                                 </p>
                                                 <div className="bg-white rounded-2xl overflow-hidden shadow-inner">
@@ -439,7 +436,7 @@ export default function AdminEmailTemplatesPage() {
                                         {editingId === template.id && (
                                             <div className="p-6 space-y-5">
                                                 {/* Tab switcher */}
-                                                <div className="flex gap-1 bg-white/5 rounded-xl p-1 w-fit">
+                                                <div className="flex gap-1 bg-panel-badge rounded-xl p-1 w-fit">
                                                     {[
                                                         { key: 'edit' as const, label: 'Éditer', icon: Edit2 },
                                                         { key: 'preview' as const, label: 'Prévisualiser', icon: Eye },
@@ -449,8 +446,8 @@ export default function AdminEmailTemplatesPage() {
                                                             type="button"
                                                             onClick={() => setActiveTab(tab.key)}
                                                             className={cn(
-                                                                'flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-lg transition-all',
-                                                                activeTab === tab.key ? 'bg-[#3b82f6]/20 text-[#3b82f6]' : 'text-gray-500 hover:text-white'
+                                                                'flex items-center gap-1.5 text-xs font-medium px-4 py-2 rounded-lg transition-colors',
+                                                                activeTab === tab.key ? 'bg-panel-badge text-panel-muted' : 'text-panel-muted hover:text-panel-heading'
                                                             )}
                                                         >
                                                             <tab.icon size={12} />
@@ -463,38 +460,38 @@ export default function AdminEmailTemplatesPage() {
                                                     <>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                             <div className="space-y-2">
-                                                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Nom du template</T></label>
+                                                                <label className="text-xs font-medium text-panel-muted  "><T>Nom du template</T></label>
                                                                 <input aria-label="Nom du template"
                                                                     type="text"
                                                                     value={editForm.name}
                                                                     onChange={e => setEditForm(p => ({ ...p, name: e.target.value }))}
                                                                     title={t("Nom du template")}
-                                                                    className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-[#3b82f6]/40 transition-colors"
+                                                                    className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                                                                 />
                                                             </div>
                                                             <div className="space-y-2">
-                                                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Slug</T></label>
+                                                                <label className="text-xs font-medium text-panel-muted  "><T>Slug</T></label>
                                                                 <input aria-label="Slug"
                                                                     type="text"
                                                                     value={editForm.slug}
                                                                     onChange={e => setEditForm(p => ({ ...p, slug: e.target.value }))}
                                                                     title={t("Slug du template")}
-                                                                    className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#3b82f6]/40 transition-colors"
+                                                                    className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm font-mono focus:outline-none focus:border-panel-border transition-colors"
                                                                 />
                                                             </div>
                                                         </div>
                                                         <div className="space-y-2">
-                                                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider"><T>Objet de l&apos;email</T></label>
+                                                            <label className="text-xs font-medium text-panel-muted  "><T>Objet de l&apos;email</T></label>
                                                             <input aria-label="Objet de l&apos;email"
                                                                 type="text"
                                                                 value={editForm.subject}
                                                                 onChange={e => setEditForm(p => ({ ...p, subject: e.target.value }))}
                                                                 title={t("Objet de l'email")}
-                                                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-[#3b82f6]/40 transition-colors"
+                                                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                                                             />
                                                         </div>
                                                         <div className="space-y-2">
-                                                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                                                            <label className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                                                                 <Code size={11} /> Corps HTML
                                                             </label>
                                                             <textarea aria-label="Corps HTML"
@@ -502,11 +499,11 @@ export default function AdminEmailTemplatesPage() {
                                                                 onChange={e => setEditForm(p => ({ ...p, html_body: e.target.value }))}
                                                                 rows={20}
                                                                 title={t("Corps HTML")}
-                                                                className="w-full bg-[#030509] border border-white/10 rounded-xl py-4 px-5 text-green-400 text-xs font-mono focus:outline-none focus:border-[#3b82f6]/40 resize-y transition-colors leading-relaxed"
+                                                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-4 px-5 text-panel-accent text-xs font-mono focus:outline-none focus:border-panel-border resize-y transition-colors leading-relaxed"
                                                             />
                                                         </div>
                                                         <div className="space-y-2">
-                                                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider flex items-center gap-2">
+                                                            <label className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                                                                 <Hash size={11} /> Variables disponibles
                                                             </label>
                                                             <input aria-label="Variables disponibles"
@@ -515,9 +512,9 @@ export default function AdminEmailTemplatesPage() {
                                                                 onChange={e => setEditForm(p => ({ ...p, variables: e.target.value }))}
                                                                 placeholder={t("prenom, nom, ref, montant")}
                                                                 title={t("Variables du template")}
-                                                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#3b82f6]/40 transition-colors"
+                                                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm font-mono focus:outline-none focus:border-panel-border transition-colors"
                                                             />
-                                                            <p className="text-[10px] text-gray-600">Utilisez {`{{variable}}`} dans le HTML. Séparez les noms par des virgules.</p>
+                                                            <p className="text-xs text-panel-faint">Utilisez {`{{variable}}`} dans le HTML. Séparez les noms par des virgules.</p>
                                                         </div>
                                                     </>
                                                 ) : (
@@ -537,7 +534,7 @@ export default function AdminEmailTemplatesPage() {
                                                         type="button"
                                                         onClick={handleSave}
                                                         disabled={saving}
-                                                        className="flex items-center gap-2 bg-[#008751] hover:bg-[#009960] text-white font-black text-xs tracking-widest px-6 py-3 rounded-xl transition-all disabled:opacity-40 shadow-lg"
+                                                        className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs  px-6 py-3 rounded-xl transition-colors disabled:opacity-40 shadow-lg"
                                                     >
                                                         {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                                                         SAUVEGARDER
@@ -545,7 +542,7 @@ export default function AdminEmailTemplatesPage() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setEditingId(null)}
-                                                        className="px-6 py-3 rounded-xl border border-white/10 text-gray-400 hover:text-white text-xs font-bold transition-colors"
+                                                        className="px-6 py-3 rounded-xl border border-panel-border text-panel-muted hover:text-panel-heading text-xs font-medium transition-colors"
                                                     >
                                                         Annuler
                                                     </button>
@@ -557,15 +554,15 @@ export default function AdminEmailTemplatesPage() {
                                         {editingId !== template.id && previewId !== template.id && (
                                             <div className="p-5 space-y-3">
                                                 <div className="flex items-start gap-3">
-                                                    <span className="text-[10px] font-black text-gray-600 uppercase tracking-wider mt-0.5 shrink-0 w-14"><T>Objet</T></span>
-                                                    <span className="text-xs text-gray-300">{template.subject}</span>
+                                                    <span className="text-xs font-medium text-panel-faint   mt-0.5 shrink-0 w-14"><T>Objet</T></span>
+                                                    <span className="text-xs text-panel-text">{template.subject}</span>
                                                 </div>
                                                 {(template.variables || []).length > 0 && (
                                                     <div className="flex items-start gap-3">
-                                                        <span className="text-[10px] font-black text-gray-600 uppercase tracking-wider mt-0.5 shrink-0 w-14"><T>Vars</T></span>
+                                                        <span className="text-xs font-medium text-panel-faint   mt-0.5 shrink-0 w-14"><T>Vars</T></span>
                                                         <div className="flex flex-wrap gap-1">
                                                             {(template.variables || []).map(v => (
-                                                                <span key={v} className="text-[9px] font-mono text-[#FCD116]/70 bg-[#FCD116]/5 border border-[#FCD116]/15 px-2 py-0.5 rounded">
+                                                                <span key={v} className="text-xs font-mono text-panel-accent bg-panel-badge border border-panel-border-strong px-2 py-0.5 rounded">
                                                                     {`{{${v}}}`}
                                                                 </span>
                                                             ))}
@@ -574,8 +571,8 @@ export default function AdminEmailTemplatesPage() {
                                                 )}
                                                 {template.updated_at && (
                                                     <div className="flex items-center gap-3">
-                                                        <span className="text-[10px] font-black text-gray-600 uppercase tracking-wider shrink-0 w-14"><T>Modifié</T></span>
-                                                        <span className="text-[10px] text-gray-500">
+                                                        <span className="text-xs font-medium text-panel-faint   shrink-0 w-14"><T>Modifié</T></span>
+                                                        <span className="text-xs text-panel-muted">
                                                             {new Date(template.updated_at).toLocaleString('fr-FR')}
                                                         </span>
                                                     </div>
@@ -590,12 +587,12 @@ export default function AdminEmailTemplatesPage() {
 
                     {templates.length === 0 && !loading && (
                         <div className="flex flex-col items-center justify-center py-24 space-y-3">
-                            <Mail size={40} className="text-gray-700" />
-                            <p className="text-gray-500 text-xs font-bold uppercase tracking-widest"><T>Aucun template email</T></p>
+                            <Mail size={40} className="text-panel-muted" />
+                            <p className="text-panel-muted text-xs font-medium  "><T>Aucun template email</T></p>
                             <button
                                 type="button"
                                 onClick={() => setShowCreate(true)}
-                                className="text-[#3b82f6] text-xs font-bold hover:underline"
+                                className="text-panel-muted text-xs font-medium hover:underline"
                             >
                                 + Créer le premier template
                             </button>

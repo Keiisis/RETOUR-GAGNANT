@@ -737,7 +737,7 @@ export default function FamilyTree({
     1: 'Arrière-grands-parents',
     2: 'Grands-parents',
     3: 'Parents',
-    4: 'Sujet & Fratrie',
+    4: 'Sujet & fratrie',
     5: 'Descendants',
   };
 
@@ -1069,7 +1069,7 @@ export default function FamilyTree({
                   {/* Quick action overlay on hover (hidden in compact mode) */}
                   {!compact && (
                   <div
-                    className="absolute -bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 opacity-0 group-hover/card:opacity-100 transition-all duration-300 rounded-full px-2.5 py-1 z-30 shadow-2xl backdrop-blur-md"
+                    className="absolute -bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 opacity-0 group-hover/card:opacity-100 transition-colors duration-300 rounded-full px-2.5 py-1 z-30 shadow-2xl "
                     style={{
                       background: isDark ? 'rgba(8,13,18,0.95)' : 'rgba(255,255,255,0.95)',
                       border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)'}`,
@@ -1081,7 +1081,7 @@ export default function FamilyTree({
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddRelative?.('add_father', node.person!.id); }}
                           title="Ajouter le père"
-                          className="p-1 text-gray-400 hover:text-blue-400 transition-colors"
+                          className="p-1 text-panel-muted hover:text-panel-muted transition-colors"
                         >
                           <UserPlus size={12} />
                         </button>
@@ -1094,7 +1094,7 @@ export default function FamilyTree({
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddRelative?.('add_mother', node.person!.id); }}
                           title="Ajouter la mère"
-                          className="p-1 text-gray-400 hover:text-pink-400 transition-colors"
+                          className="p-1 text-panel-muted hover:text-panel-muted transition-colors"
                         >
                           <UserPlus size={12} />
                         </button>
@@ -1105,7 +1105,7 @@ export default function FamilyTree({
                     <button
                       onClick={(e) => { e.stopPropagation(); onAddRelative?.('add_child', node.person!.id); }}
                       title="Ajouter un enfant"
-                      className="p-1 text-gray-400 hover:text-[#008751] transition-colors"
+                      className="p-1 text-panel-muted hover:text-panel-accent transition-colors"
                     >
                       <Baby size={12} />
                     </button>
@@ -1116,7 +1116,7 @@ export default function FamilyTree({
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddRelative?.('add_sibling', node.person!.id); }}
                           title="Ajouter un frère / sœur"
-                          className="p-1 text-gray-400 hover:text-[#FCD116] transition-colors"
+                          className="p-1 text-panel-muted hover:text-panel-accent transition-colors"
                         >
                           <Users size={12} />
                         </button>
@@ -1129,7 +1129,7 @@ export default function FamilyTree({
                         <button
                           onClick={(e) => { e.stopPropagation(); onAddRelative?.('add_partner', node.person!.id); }}
                           title="Ajouter un mari / une femme"
-                          className="p-1 text-gray-400 hover:text-[#E8112D] transition-colors"
+                          className="p-1 text-panel-muted hover:text-panel-retard transition-colors"
                         >
                           <Plus size={12} />
                         </button>
@@ -1152,19 +1152,19 @@ export default function FamilyTree({
                     }
                   }}
                   className={cn(
-                    'group flex h-full w-full flex-col items-center justify-center rounded-2xl transition-all duration-300 p-4 text-center',
-                    'border-2 border-dashed border-white/[0.07] bg-white/[0.015]',
-                    'hover:border-emerald-500/30 hover:bg-emerald-500/[0.03]',
-                    'hover:shadow-[0_0_30px_-12px_rgba(0,135,81,0.4)]'
+                    'group flex h-full w-full flex-col items-center justify-center rounded-2xl transition-colors duration-300 p-4 text-center',
+                    'border-2 border-dashed border-panel-border bg-panel-badge',
+                    'hover:border-panel-border-strong hover:bg-panel-hover',
+                    ''
                   )}
                 >
-                  <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.04] border border-white/[0.06] transition-all group-hover:scale-110 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/30">
-                    <Plus size={18} className="text-gray-500 transition-colors group-hover:text-[#008751]" />
+                  <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-panel-badge border border-panel-border transition-colors  group-hover:bg-panel-hover group-hover:border-panel-border-strong">
+                    <Plus size={18} className="text-panel-muted transition-colors group-hover:text-panel-accent" />
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-[0.14em] text-gray-500 group-hover:text-white transition-colors leading-tight">
+                  <span className="text-xs font-medium   text-panel-muted group-hover:text-panel-heading transition-colors leading-tight">
                     {node.role.startsWith('father_of_') ? 'Père' : node.role.startsWith('mother_of_') ? 'Mère' : ROLE_LABELS[node.role] || 'Ajouter'}
                   </span>
-                  <span className="mt-0.5 text-[8px] font-semibold text-gray-700 group-hover:text-emerald-500/70 transition-colors uppercase tracking-wider">
+                  <span className="mt-0.5 text-xs font-semibold text-panel-muted group-hover:text-panel-accent transition-colors  ">
                     Cliquer pour ajouter
                   </span>
                 </button>
@@ -1178,11 +1178,11 @@ export default function FamilyTree({
       {persons.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center z-20">
           <div className="text-center max-w-xs">
-            <div className="mx-auto mb-4 h-16 w-16 rounded-2xl bg-gradient-to-br from-[#008751]/20 to-[#FCD116]/10 flex items-center justify-center" style={{ border: `1px solid var(--panel-border)` }}>
-              <Plus size={24} className="text-[#008751]" />
+            <div className="mx-auto mb-4 h-16 w-16 rounded-2xl    flex items-center justify-center" style={{ border: `1px solid var(--panel-border)` }}>
+              <Plus size={24} className="text-panel-heading" />
             </div>
-            <p className="text-sm font-black text-white mb-1">Commencez votre arbre</p>
-            <p className="text-[11px] text-gray-500 leading-relaxed">
+            <p className="text-sm font-medium text-panel-heading mb-1">Commencez votre arbre</p>
+            <p className="text-xs text-panel-muted leading-relaxed">
               Cliquez sur un emplacement pour ajouter votre premier membre de famille
             </p>
           </div>

@@ -51,27 +51,27 @@ export default function CreateEventPage() {
 
     const Field = ({ label, icon: Icon, children }: { label: string; icon: typeof Calendar; children: React.ReactNode }) => (
         <label className="block">
-            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5"><Icon size={11} />{label}</span>
+            <span className="text-xs font-medium text-panel-muted   mb-1.5 flex items-center gap-1.5"><Icon size={11} />{label}</span>
             {children}
         </label>
     )
 
-    const inputClass = 'w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-[#008751]/50 transition-all'
+    const inputClass = 'w-full px-4 py-3 rounded-xl bg-panel-surface border border-panel-border text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors'
     const selectClass = `${inputClass} cursor-pointer appearance-none`
 
     return (
         <div className="max-w-3xl mx-auto space-y-6">
             <div className="flex items-center gap-4">
-                <button onClick={() => router.push('/admin/evenements')} aria-label="Retour aux événements" className="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
+                <button onClick={() => router.push('/admin/evenements')} aria-label="Retour aux événements" className="w-10 h-10 rounded-xl bg-panel-badge flex items-center justify-center text-panel-muted hover:text-panel-heading cursor-pointer">
                     <ArrowLeft size={16} />
                 </button>
-                <h1 className="text-xl font-black"><T>Créer un événement</T></h1>
+                <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Créer un événement</T></h1>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="rounded-2xl border border-white/[0.06] p-6 space-y-5"
-                    style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
-                    <h2 className="text-xs font-black text-gray-500 uppercase tracking-widest"><T>Informations générales</T></h2>
+                <div className="rounded-xl border border-panel-border p-6 space-y-5"
+                    style={{ background: 'var(--panel-surface)' }}>
+                    <h2 className="text-xs font-medium text-panel-muted  "><T>Informations générales</T></h2>
 
                     <Field label="Titre de l'événement *" icon={Type}>
                         <input type="text" value={form.title} onChange={e => set('title', e.target.value)} className={inputClass} placeholder={t("Ex: Gala de la Diaspora 2026")} />
@@ -118,9 +118,9 @@ export default function CreateEventPage() {
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-white/[0.06] p-6 space-y-5"
-                    style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
-                    <h2 className="text-xs font-black text-gray-500 uppercase tracking-widest"><T>Tarification & Capacité</T></h2>
+                <div className="rounded-xl border border-panel-border p-6 space-y-5"
+                    style={{ background: 'var(--panel-surface)' }}>
+                    <h2 className="text-xs font-medium text-panel-muted  "><T>Tarification & capacité</T></h2>
 
                     <div className="grid grid-cols-3 gap-4">
                         <Field label="Prix Standard" icon={DollarSign}>
@@ -148,9 +148,9 @@ export default function CreateEventPage() {
                     </div>
                 </div>
 
-                <div className="rounded-2xl border border-white/[0.06] p-6 space-y-5"
-                    style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
-                    <h2 className="text-xs font-black text-gray-500 uppercase tracking-widest"><T>Image & Options</T></h2>
+                <div className="rounded-xl border border-panel-border p-6 space-y-5"
+                    style={{ background: 'var(--panel-surface)' }}>
+                    <h2 className="text-xs font-medium text-panel-muted  "><T>Image & options</T></h2>
 
                     <EventImageUpload
                         label="Image de couverture"
@@ -163,15 +163,15 @@ export default function CreateEventPage() {
 
                     <label className="flex items-center gap-3 cursor-pointer">
                         <input type="checkbox" checked={form.is_featured} onChange={e => set('is_featured', e.target.checked)} className="w-4 h-4 rounded accent-[#FCD116]" />
-                        <span className="text-xs font-bold text-gray-400"><T>Mettre cet événement à la une</T></span>
+                        <span className="text-xs font-medium text-panel-muted"><T>Mettre cet événement à la une</T></span>
                     </label>
                 </div>
 
-                {error && <p className="text-xs text-red-400 bg-red-500/10 p-3 rounded-xl">{error}</p>}
+                {error && <p className="text-xs text-panel-retard bg-panel-badge p-3 rounded-xl">{error}</p>}
 
                 <button type="submit" disabled={saving}
-                    className="w-full py-4 rounded-2xl text-sm font-black text-white flex items-center justify-center gap-2 disabled:opacity-50 transition-all hover:scale-[1.01] cursor-pointer"
-                    style={{ background: 'linear-gradient(135deg, #008751, #006b40)', boxShadow: '0 8px 24px rgba(0,135,81,0.3)' }}>
+                    className="w-full py-4 rounded-2xl text-sm font-medium text-panel-heading flex items-center justify-center gap-2 disabled:opacity-50 transition-colors  cursor-pointer"
+                    style={{ background: 'var(--panel-action)', color: 'var(--panel-on-action)' }}>
                     <Save size={16} />
                     {saving ? 'Enregistrement...' : 'Créer l\'événement'}
                 </button>

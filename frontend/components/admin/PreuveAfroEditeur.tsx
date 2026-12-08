@@ -8,6 +8,8 @@ import {
     type Ascendant, type DossierSource, type MaillonLignee, type Parent, type PreuveAfro,
 } from '@/lib/preuve-afro'
 import { telechargerPreuvePdf } from '@/lib/preuve-afro-pdf'
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 /* Éditeur de la « Preuve d'afro-descendance » (onglet Demandes de Nationalité).
 
@@ -27,12 +29,12 @@ const lireBrouillon = (cle: string): PreuveAfro | null => {
     } catch { return null }
 }
 
-const CHAMP = 'mt-1.5 w-full min-w-0 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:outline-none focus:border-[#008751] focus-visible:ring-2 focus-visible:ring-[#008751]/25'
+const CHAMP = 'mt-1.5 w-full min-w-0 bg-panel-surface border border-panel-border-strong rounded-lg px-3 py-2 text-sm text-panel-heading placeholder:text-panel-muted transition-colors hover:border-panel-border focus:outline-none focus:border-panel-accent focus-visible:ring-2 focus-visible:ring-panel-accent-soft'
 
 function Champ({ l, v, maj, zone, ph, large }: { l: string; v: string; maj: (v: string) => void; zone?: boolean; ph?: string; large?: boolean }) {
     return (
         <label className={`block min-w-0 ${large ? 'sm:col-span-2' : ''}`}>
-            <span className="text-xs font-semibold text-slate-600">{l}</span>
+            <span className="text-xs font-semibold text-panel-faint">{l}</span>
             {zone
                 ? <textarea value={v} onChange={e => maj(e.target.value)} rows={3} placeholder={ph} className={`${CHAMP} resize-y leading-relaxed`} />
                 : <input value={v} onChange={e => maj(e.target.value)} placeholder={ph} className={CHAMP} />}
@@ -43,7 +45,7 @@ function Champ({ l, v, maj, zone, ph, large }: { l: string; v: string; maj: (v: 
 function Choix<T extends string>({ l, v, maj, options }: { l: string; v: T; maj: (v: T) => void; options: [T, string][] }) {
     return (
         <label className="block min-w-0">
-            <span className="text-xs font-semibold text-slate-600">{l}</span>
+            <span className="text-xs font-semibold text-panel-faint">{l}</span>
             <select value={v} onChange={e => maj(e.target.value as T)} className={CHAMP}>
                 {options.map(([val, lib]) => <option key={val} value={val}>{lib}</option>)}
             </select>
@@ -54,14 +56,14 @@ function Choix<T extends string>({ l, v, maj, options }: { l: string; v: T; maj:
 /** Section repliable : pastille numérotée, titre, résumé de ce qui est rempli. */
 function Bloc({ num, titre, resume, ouvert, children }: { num: string; titre: string; resume?: string; ouvert?: boolean; children: React.ReactNode }) {
     return (
-        <details open={ouvert} className="group rounded-xl border border-slate-200 bg-white open:shadow-sm">
-            <summary className="list-none cursor-pointer select-none flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#008751]">
-                <span className="w-7 h-7 shrink-0 rounded-full bg-[#008751] text-white text-xs font-bold flex items-center justify-center">{num}</span>
+        <details open={ouvert} className="group rounded-xl border border-panel-border bg-panel-surface open:shadow-sm">
+            <summary className="list-none cursor-pointer select-none flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-panel-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#008751]">
+                <span className="w-7 h-7 shrink-0 rounded-full bg-panel-action text-panel-on-action text-xs font-medium flex items-center justify-center">{num}</span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-slate-900">{titre}</span>
-                    {resume && <span className="block text-xs text-slate-500 truncate">{resume}</span>}
+                    <span className="block text-sm font-medium text-panel-heading">{titre}</span>
+                    {resume && <span className="block text-xs text-panel-muted truncate">{resume}</span>}
                 </span>
-                <CaretDown size={16} className="shrink-0 text-slate-400 transition-transform group-open:rotate-180" />
+                <CaretDown size={16} className="shrink-0 text-panel-muted transition-transform group-open:rotate-180" />
             </summary>
             <div className="px-4 pb-4 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3">{children}</div>
         </details>
@@ -128,8 +130,8 @@ export default function PreuveAfroEditeur({ source, onClose }: { source?: Dossie
     const majLignee = (i: number, k: keyof MaillonLignee, v: string) =>
         setD(x => ({ ...x, lignee: x.lignee.map((m, j) => j === i ? { ...m, [k]: v } : m) }))
 
-    const repartir = () => {
-        if (!confirm(source ? 'Repartir des données du dossier ? La saisie en cours sera remplacée.' : 'Vider le document ?')) return
+    const repartir = async () => {
+        if (!await confirmer(source ? 'Repartir des données du dossier ? La saisie en cours sera remplacée.' : 'Vider le document ?')) return
         setD(depart)
     }
 
@@ -141,7 +143,7 @@ export default function PreuveAfroEditeur({ source, onClose }: { source?: Dossie
         try {
             await telechargerPreuvePdf(doc, doc.title || 'PREUVE_AFRO_DESCENDANCE', d.ref)
         } catch (err) {
-            alert(`PDF non généré : ${err instanceof Error ? err.message : 'erreur inconnue'}`)
+            annoncer(`PDF non généré : ${err instanceof Error ? err.message : 'erreur inconnue'}`)
         } finally { setGenere(false) }
     }
 
@@ -156,42 +158,42 @@ export default function PreuveAfroEditeur({ source, onClose }: { source?: Dossie
         </Bloc>
     )
 
-    const sousCarte = 'sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50 p-3 grid grid-cols-1 sm:grid-cols-2 gap-3'
+    const sousCarte = 'sm:col-span-2 rounded-lg border border-panel-border bg-panel-alt p-3 grid grid-cols-1 sm:grid-cols-2 gap-3'
     const boutonRetirer = (retirer: () => void) => (
-        <button onClick={retirer} className="sm:col-span-2 justify-self-end text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2 py-1 rounded-md flex items-center gap-1"><Trash size={13} /> Retirer</button>
+        <button onClick={retirer} className="sm:col-span-2 justify-self-end text-xs font-semibold text-panel-retard hover:text-panel-retard hover:bg-[var(--panel-danger)] px-2 py-1 rounded-md flex items-center gap-1"><Trash size={13} /> Retirer</button>
     )
     const boutonAjouter = (l: string, ajouter: () => void) => (
-        <button onClick={ajouter} className="sm:col-span-2 justify-self-start text-xs font-bold text-[#008751] hover:bg-[#008751]/10 px-2.5 py-1.5 rounded-md flex items-center gap-1"><Plus size={13} /> {l}</button>
+        <button onClick={ajouter} className="sm:col-span-2 justify-self-start text-xs font-medium text-panel-accent hover:bg-panel-hover px-2.5 py-1.5 rounded-md flex items-center gap-1"><Plus size={13} /> {l}</button>
     )
 
     // Ouvert seulement par un clic : toujours rendu côté navigateur.
     if (typeof document === 'undefined') return null
     return createPortal(
-        <div className="fixed inset-0 z-[2147483000] bg-slate-100 flex flex-col text-slate-900" role="dialog" aria-modal="true" aria-label="Preuve d'afro-descendance">
+        <div className="fixed inset-0 z-[2147483000] bg-panel-badge flex flex-col text-panel-heading" role="dialog" aria-modal="true" aria-label="Preuve d'afro-descendance">
             {/* Barre d'actions : toujours visible */}
-            <header className="shrink-0 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <header className="shrink-0 bg-panel-surface border-b border-panel-border px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em]">
-                        <span className="text-[#008751]">Retour</span> <span className="text-[#C99400]">Gagnant</span> <span className="text-[#D21034]">Bénin</span>
+                    <p className="text-xs font-medium  ">
+                        <span className="text-panel-accent">Retour</span> <span className="text-panel-muted">Gagnant</span> <span className="text-panel-muted">Bénin</span>
                     </p>
-                    <h2 className="text-base sm:text-lg font-bold truncate">
-                        Preuve d&apos;afro-descendance <span className="font-normal text-slate-500">· {source ? nomDe(source.prenom || '', source.nom || '') : 'client hors plateforme'}</span>
+                    <h2 className="text-base sm:text-lg font-medium truncate">
+                        Preuve d&apos;afro-descendance <span className="font-normal text-panel-muted">· {source ? nomDe(source.prenom || '', source.nom || '') : 'client hors plateforme'}</span>
                     </h2>
                 </div>
-                <button onClick={onClose} title="Fermer (Échap)" aria-label="Fermer" className="sm:order-last h-9 w-9 shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 flex items-center justify-center"><X size={18} /></button>
+                <button onClick={onClose} title="Fermer (Échap)" aria-label="Fermer" className="sm:order-last h-9 w-9 shrink-0 rounded-lg text-panel-muted hover:bg-panel-hover hover:text-panel-heading flex items-center justify-center"><X size={18} /></button>
                 <div className="w-full sm:w-auto flex items-center gap-2">
-                    <button onClick={repartir} className="flex-1 sm:flex-none h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                    <button onClick={repartir} className="flex-1 sm:flex-none h-9 px-3 rounded-lg border border-panel-border-strong bg-panel-surface text-sm font-semibold text-panel-text hover:bg-panel-hover flex items-center justify-center gap-1.5 whitespace-nowrap">
                         <RotateCcw size={15} /> {source ? 'Repartir du dossier' : 'Vider'}
                     </button>
-                    <button onClick={telecharger} disabled={genere} aria-busy={genere} className="flex-1 sm:flex-none h-9 px-4 rounded-lg bg-[#008751] hover:bg-[#00703F] active:translate-y-px disabled:opacity-70 disabled:cursor-wait text-white text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008751]">
+                    <button onClick={telecharger} disabled={genere} aria-busy={genere} className="flex-1 sm:flex-none h-9 px-4 rounded-lg bg-panel-action hover:bg-panel-action-hover  disabled:opacity-70 disabled:cursor-wait text-panel-on-action text-sm font-medium flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008751]">
                         {genere ? <><CircleNotch size={16} className="animate-spin" /> Génération…</> : <><FilePdf size={16} /> Télécharger le PDF</>}
                     </button>
                 </div>
                 {/* Bascule Saisie / Aperçu sous 1024 px */}
-                <div className="w-full lg:hidden grid grid-cols-2 p-1 bg-slate-100 rounded-lg text-sm font-semibold">
+                <div className="w-full lg:hidden grid grid-cols-2 p-1 bg-panel-badge rounded-lg text-sm font-semibold">
                     {(['saisie', 'apercu'] as const).map(v => (
                         <button key={v} onClick={() => setVue(v)} aria-pressed={vue === v}
-                            className={`h-8 rounded-md flex items-center justify-center gap-1.5 ${vue === v ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500'}`}>
+                            className={`h-8 rounded-md flex items-center justify-center gap-1.5 ${vue === v ? 'bg-panel-surface shadow-sm text-panel-heading' : 'text-panel-muted'}`}>
                             {v === 'saisie' ? <><PencilSimpleLine size={15} /> Saisie</> : <><Eye size={15} /> Aperçu</>}
                         </button>
                     ))}
@@ -200,7 +202,7 @@ export default function PreuveAfroEditeur({ source, onClose }: { source?: Dossie
 
             <div className="flex-1 min-h-0 lg:grid lg:grid-cols-[minmax(400px,480px)_minmax(0,1fr)]">
                 {/* Saisie */}
-                <div className={`h-full overflow-y-auto overscroll-contain border-r border-slate-200 bg-slate-50 ${vue === 'saisie' ? 'block' : 'hidden'} lg:block`}>
+                <div className={`h-full overflow-y-auto overscroll-contain border-r border-panel-border bg-panel-alt ${vue === 'saisie' ? 'block' : 'hidden'} lg:block`}>
                     <div className="p-4 sm:p-5 space-y-3 max-w-2xl mx-auto">
                         <Bloc num="0" titre="En-tête du document" resume={`${d.ref} · ${d.date}`} ouvert>
                             <Champ l="Réf. dossier" v={d.ref} maj={v => maj('ref', v)} />
@@ -229,7 +231,7 @@ export default function PreuveAfroEditeur({ source, onClose }: { source?: Dossie
                         {parent('pere', '3', 'Père')}
                         {parent('mere', '3', 'Mère')}
 
-                        <Bloc num="4" titre="Grands-parents" resume={`${d.grandsParents.length} renseigné(s)`}>
+                        <Bloc num="4" titre="Grands-parents" resume={`${d.grandsParents.length} ${pluriel(d.grandsParents.length, 'renseigné', 'renseignés')}`}>
                             {d.grandsParents.map((g, i) => (
                                 <div key={i} className={sousCarte}>
                                     <Choix l="Branche" v={g.branche} maj={v => majGp(i, 'branche', v)} options={[['Maternelle', 'Maternelle'], ['Paternelle', 'Paternelle']]} />
@@ -246,7 +248,7 @@ export default function PreuveAfroEditeur({ source, onClose }: { source?: Dossie
                             {boutonAjouter('Ajouter un grand-parent', () => maj('grandsParents', [...d.grandsParents, ascendantVide()]))}
                         </Bloc>
 
-                        <Bloc num="5" titre="Lignée d'afro-descendance" resume={`Branche ${d.brancheLignee.toLowerCase()} · ${d.lignee.length} ascendant(s)`}>
+                        <Bloc num="5" titre="Lignée d'afro-descendance" resume={`Branche ${d.brancheLignee.toLowerCase()} · ${d.lignee.length} ${pluriel(d.lignee.length, 'ascendant', 'ascendants')}`}>
                             <Choix l="Branche portant l'ascendance" v={d.brancheLignee} maj={v => maj('brancheLignee', v)} options={[['Maternelle', 'Maternelle'], ['Paternelle', 'Paternelle'], ['Les deux', 'Les deux']]} />
                             <div className="hidden sm:block" />
                             {d.lignee.map((m, i) => (
@@ -266,11 +268,11 @@ export default function PreuveAfroEditeur({ source, onClose }: { source?: Dossie
                             <Champ l="Note d'instruction" v={d.noteInstruction} maj={v => maj('noteInstruction', v)} ph="Vide : texte par défaut" zone large />
                             <Champ l="Cadre légal" v={d.cadreLegal} maj={v => maj('cadreLegal', v)} zone large />
                             <Champ l="Signataire" v={d.signataire} maj={v => maj('signataire', v)} large />
-                            <label className="sm:col-span-2 flex items-center gap-2 text-sm text-slate-700">
+                            <label className="sm:col-span-2 flex items-center gap-2 text-sm text-panel-text">
                                 <input type="checkbox" checked={d.cachet} onChange={e => maj('cachet', e.target.checked)} className="w-4 h-4 accent-[#008751]" /> Apposer le cachet de Retour Gagnant Bénin
                             </label>
                         </Bloc>
-                        <p className="text-xs text-slate-500 px-1 pb-2">Brouillon enregistré automatiquement dans ce navigateur.</p>
+                        <p className="text-xs text-panel-muted px-1 pb-2">Brouillon enregistré automatiquement dans ce navigateur.</p>
                     </div>
                 </div>
 

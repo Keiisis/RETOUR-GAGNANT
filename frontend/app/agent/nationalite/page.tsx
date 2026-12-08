@@ -14,6 +14,10 @@ import {
     NATIONALITE_STATUTS_EDITABLES, NATIONALITE_HORS_LISTE,
     statutNationalite, nationalitePayee,
 } from '@/lib/constants/statuts'
+import { Point } from '@/components/panel/ui'
+import { ThTri, PiedTableau, classesTableau, usePagination, useTri } from '@/components/panel/Tableau'
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface NationalityApplication {
     id: string
@@ -90,7 +94,7 @@ export default function AgentNationalitePage() {
     }, [])
 
     if (gestionnaire === null) {
-        return <div className="flex justify-center py-24"><div className="w-8 h-8 border-2 border-[#008751]/25 border-t-[#008751] rounded-full animate-spin" /></div>
+        return <div className="flex justify-center py-24"><div className="w-8 h-8 border-2 border-panel-border-strong border-t-[#008751] rounded-full animate-spin" /></div>
     }
     return gestionnaire ? <AdminNationalitePage /> : <VueAgentNationalite />
 }
@@ -124,11 +128,11 @@ function VueAgentNationalite() {
                 setRelanceState(prev => ({ ...prev, [stateKey]: 'sent' }))
             } else {
                 setRelanceState(prev => ({ ...prev, [stateKey]: 'error' }))
-                alert(data.error || 'Échec de l\'envoi de la relance.')
+                annoncer(data.error || 'Échec de l\'envoi de la relance.')
             }
         } catch {
             setRelanceState(prev => ({ ...prev, [stateKey]: 'error' }))
-            alert('Erreur réseau lors de l\'envoi de la relance.')
+            annoncer('Erreur réseau lors de l\'envoi de la relance.')
         }
     }
 
@@ -172,7 +176,7 @@ function VueAgentNationalite() {
             setApps(prev => prev.map(a => a.id === id ? { ...a, status: newStatus } : a))
             if (showDetail?.id === id) setShowDetail(prev => ({ ...prev!, status: newStatus }))
         } else {
-            alert(`Changement de statut non enregistré : ${error.message}`)
+            annoncer(`Changement de statut non enregistré : ${error.message}`)
         }
         setIsUpdating(false)
     }
@@ -200,21 +204,24 @@ function VueAgentNationalite() {
 
     // Couleurs : référence unique (revue_myafro, brouillon compris)
     const getStatusStyle = (status: string) => statutNationalite(status).badge
+    // Tri par colonne et pagination (50 lignes).
+    const { triees, tri, trier } = useTri(filtered, {
+        ref: a => a.application_ref, date: a => a.submitted_at || '', nom: a => `${a.nom} ${a.prenom}`,
+        paiement: a => (nationalitePayee(a.payment_status) ? 1 : 0), statut: a => statutNationalite(a.status).label,
+    }, { cle: 'date', sens: 'desc' })
+    const { visibles, page, pages, setPage } = usePagination(triees)
 
     return (
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-3">
-                        <Globe className="text-emerald-400" />
-                        Demandes de Nationalité
-                    </h1>
-                    <p className="text-gray-500 text-xs mt-1">Gérez et examinez les demandes de reconnaissance de nationalité.</p>
-                    {erreur && <p className="text-red-400 text-sm font-semibold mt-1">{erreur}</p>}
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Demandes de nationalité</h1>
+                    <p className="text-panel-muted text-sm mt-1">{apps.length} {pluriel(apps.length, 'demande reçue', 'demandes reçues')}, de la soumission à la décision</p>
+                    {erreur && <p className="text-panel-retard text-sm font-semibold mt-1">{erreur}</p>}
                 </div>
                 <button
                     onClick={() => setPreuve({ source: null })}
-                    className="self-start md:self-auto text-xs font-bold text-[#0F2350] bg-[#E2AE22] hover:bg-[#d29f17] px-4 py-2 rounded-xl flex items-center gap-2 whitespace-nowrap"
+                    className="self-start md:self-auto text-xs font-medium text-panel-on-action bg-panel-action hover:bg-panel-action-hover px-4 py-2 rounded-xl flex items-center gap-2 whitespace-nowrap"
                 >
                     <Certificate size={14} /> Preuve d&apos;afro-descendance
                 </button>
@@ -223,29 +230,29 @@ function VueAgentNationalite() {
             {/* Filters Bar */}
             <div className="flex flex-col md:flex-row gap-4">
                 <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" size={16} />
                     <input aria-label="Rechercher par nom, réf..."
                         type="text"
                         placeholder="Rechercher par nom, réf..."
                         title="Rechercher"
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        className="w-full bg-white/5 border border-white/10 rounded-xl py-2 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-emerald-500/50 transition-all"
+                        className="w-full bg-panel-surface border border-panel-border rounded-xl py-2 pl-10 pr-4 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                     />
                 </div>
                 <div className="flex items-center gap-2">
-                    <Filter size={16} className="text-gray-500" />
+                    <Filter size={16} className="text-panel-muted" />
                     <select
                         value={filterStatus}
                         onChange={e => setFilterStatus(e.target.value)}
                         title="Filtrer par statut"
-                        className="bg-white/5 border border-white/10 rounded-xl py-2 px-4 text-sm text-white focus:outline-none focus:border-emerald-500/50"
+                        className="bg-panel-surface border border-panel-border rounded-xl py-2 px-4 text-sm text-panel-heading focus:outline-none focus:border-panel-accent"
                     >
                         <option value="all">Tous les statuts</option>
                         {STATUTS_DOSSIER.map(x => <option key={x.v} value={x.v}>{x.l}</option>)}
                     </select>
                 </div>
-                <Button onClick={fetchApps} variant="outline" className="bg-transparent border-white/10 text-gray-400">
+                <Button onClick={fetchApps} variant="outline" className="bg-transparent border-panel-border text-panel-muted">
                     <Clock size={16} className="mr-2" /> Actualiser
                 </Button>
             </div>
@@ -253,34 +260,34 @@ function VueAgentNationalite() {
                 aTransmettre={apps.filter(aTransmettreMyafro).length} transmis={apps.filter(a => !!myafro.parDossier[a.id]).length} />
 
             {/* Table */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl overflow-hidden">
+            <div className="bg-panel-surface border border-panel-border rounded-xl overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse text-sm">
                         <thead>
-                            <tr className="border-b border-white/5 bg-white/[0.02]">
-                                <th className="p-4 text-[10px] font-black uppercase tracking-widest text-gray-500">Réf / Date</th>
-                                <th className="p-4 text-[10px] font-black uppercase tracking-widest text-gray-500">Demandeur</th>
-                                <th className="p-4 text-[10px] font-black uppercase tracking-widest text-gray-500">Paiement</th>
-                                <th className="p-4 text-[10px] font-black uppercase tracking-widest text-gray-500">Statut</th>
-                                <th className="p-4 text-[10px] font-black uppercase tracking-widest text-gray-500 text-right">Actions</th>
+                            <tr>
+                                <ThTri cle="date" tri={tri} trier={trier} className="pl-4">Référence et date</ThTri>
+                                <ThTri cle="nom" tri={tri} trier={trier}>Demandeur</ThTri>
+                                <ThTri cle="paiement" tri={tri} trier={trier}>Paiement</ThTri>
+                                <ThTri cle="statut" tri={tri} trier={trier}>Statut</ThTri>
+                                <th scope="col" className={`${classesTableau.th} pr-4 text-right`}>Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5 text-sm">
+                        <tbody className="divide-y divide-panel-border text-sm">
                             {loading ? (
                                 Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i} className="animate-pulse">
-                                        <td colSpan={5} className="p-4"><div className="h-12 bg-white/5 rounded-lg" /></td>
+                                    <tr key={i} className="">
+                                        <td colSpan={5} className="p-4"><div className="h-12 bg-panel-badge rounded-lg" /></td>
                                     </tr>
                                 ))
                             ) : filtered.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="p-12 text-center text-gray-500 italic">Aucune demande trouvée</td>
+                                    <td colSpan={5} className="p-12 text-center text-panel-muted italic">Aucune demande trouvée</td>
                                 </tr>
-                            ) : filtered.map(app => (
-                                <tr key={app.id} className="hover:bg-white/[0.02] transition-colors group">
+                            ) : visibles.map(app => (
+                                <tr key={app.id} className="hover:bg-panel-hover transition-colors group">
                                     <td className="p-4">
-                                        <p className="font-mono text-emerald-400 font-bold">{app.application_ref}</p>
-                                        <p className="text-[10px] text-gray-500">
+                                        <p className="font-mono text-[13px] text-panel-heading">{app.application_ref}</p>
+                                        <p className="text-xs text-panel-muted">
                                             {app.submitted_at && !isNaN(new Date(app.submitted_at).getTime())
                                                 ? new Date(app.submitted_at).toLocaleDateString('fr-FR')
                                                 : '-'}
@@ -288,56 +295,56 @@ function VueAgentNationalite() {
                                     </td>
                                     <td className="p-4">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 font-black text-xs">
+                                            <div className="w-8 h-8 rounded-lg bg-panel-accent-soft flex items-center justify-center text-panel-accent font-medium text-xs">
                                                 {app.nom[0]}{app.prenom[0]}
                                             </div>
                                             <div>
-                                                <p className="font-bold text-white">{app.prenom} {app.nom}</p>
-                                                <p className="text-[10px] text-gray-500">{app.email}</p>
+                                                <p className="font-medium text-panel-heading">{app.prenom} {app.nom}</p>
+                                                <p className="text-xs text-panel-muted">{app.email}</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="p-4">
                                         <div className="flex items-center gap-1.5">
-                                            <span className={`w-2 h-2 rounded-full ${nationalitePayee(app.payment_status) ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-red-500 opacity-50'}`} />
-                                            <span className="text-xs font-bold uppercase tracking-widest text-white/80">{app.payment_status === 'gratuit' ? 'Gratuit' : `${app.amount} ${app.currency}`}</span>
+                                            <Point etat={nationalitePayee(app.payment_status) ? 'ok' : 'attente'} titre={nationalitePayee(app.payment_status) ? 'Réglé ou gratuit' : 'Paiement en attente'} />
+                                            <span className="text-[13px] text-panel-muted">{app.payment_status === 'gratuit' ? 'Gratuit' : `${app.amount} ${app.currency}`}</span>
                                         </div>
                                     </td>
                                     <td className="p-4">
                                         <div className="flex flex-col items-start gap-1">
-                                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase border ${getStatusStyle(app.status)}`}>
+                                            <span className={getStatusStyle(app.status)}>
                                                 {statutNationalite(app.status).label}
                                             </span>
                                             <BadgeMyafro e={myafro.parDossier[app.id]} />
-                                            {myafro.charge && aTransmettreMyafro(app) && <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full border border-cyan-500/40 text-cyan-400">À transmettre sur MyAfroOrigins</span>}
+                                            {myafro.charge && aTransmettreMyafro(app) && <span className="text-xs font-medium px-2.5 py-0.5 rounded-full border border-panel-border text-panel-muted">À transmettre sur MyAfroOrigins</span>}
                                         </div>
                                     </td>
                                     <td className="p-4 text-right">
                                         <div className="flex items-center justify-end gap-2">
                                             <button
                                                 onClick={() => setShowDetail(app)}
-                                                className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-white transition-all"
+                                                className="p-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-heading transition-colors"
                                                 title="Voir Détails"
                                             >
                                                 <Eye size={16} />
                                             </button>
                                             <button
                                                 onClick={() => setPreuve({ source: app })}
-                                                className="p-2 rounded-lg bg-[#E2AE22]/10 hover:bg-[#E2AE22]/20 text-[#E2AE22] transition-all"
+                                                className="p-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted transition-colors"
                                                 title="Preuve d'afro-descendance"
                                             >
                                                 <Certificate size={16} />
                                             </button>
                                             <button
                                                 onClick={() => setSuiviApp(app)}
-                                                className="p-2 rounded-lg bg-[#C99400]/10 hover:bg-[#C99400]/20 text-[#E2AE22] transition-all"
+                                                className="p-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted transition-colors"
                                                 title="Suivi client (étapes visibles par le client)"
                                             >
                                                 <Path size={16} />
                                             </button>
                                             <button
                                                 onClick={() => downloadZip(app.id)}
-                                                className="p-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all"
+                                                className="p-2 rounded-lg bg-panel-accent-soft hover:bg-panel-hover text-panel-accent transition-colors"
                                                 title="Télécharger ZIP"
                                             >
                                                 <Download size={16} />
@@ -349,6 +356,7 @@ function VueAgentNationalite() {
                         </tbody>
                     </table>
                 </div>
+                <PiedTableau page={page} pages={pages} setPage={setPage} resume={`${triees.length} ${pluriel(triees.length, 'demande', 'demandes')}`} />
             </div>
 
             {/* DETAIL MODAL */}
@@ -360,27 +368,27 @@ function VueAgentNationalite() {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setShowDetail(null)}
-                            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+                            className="absolute inset-0 bg-panel-bg "
                         />
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-                            className="relative w-full max-w-5xl bg-[#0d151c] border border-white/10 shadow-2xl rounded-3xl overflow-hidden flex flex-col max-h-[95vh]"
+                            className="relative w-full max-w-5xl bg-panel-surface border border-panel-border shadow-2xl rounded-3xl overflow-hidden flex flex-col max-h-[95vh]"
                         >
-                            <div className="p-6 border-b border-white/5 flex items-center justify-between bg-gradient-to-r from-emerald-500/5 to-transparent">
+                            <div className="p-6 border-b border-panel-border flex items-center justify-between   ">
                                 <div className="flex items-center gap-4">
-                                    <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                                        <Globe className="text-emerald-400" />
+                                    <div className="w-12 h-12 rounded-2xl bg-panel-accent-soft flex items-center justify-center border border-panel-border-strong">
+                                        <Globe className="text-panel-heading" />
                                     </div>
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <h2 className="text-xl font-black text-white">{showDetail.application_ref || 'Demande sans référence'}</h2>
-                                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase border ${getStatusStyle(showDetail.status)}`}>
+                                            <h2 className="text-xl font-medium text-panel-heading">{showDetail.application_ref || 'Demande sans référence'}</h2>
+                                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium first-letter:uppercase border ${getStatusStyle(showDetail.status)}`}>
                                                 {statutNationalite(showDetail.status).label}
                                             </span>
                                         </div>
-                                        <p className="text-xs text-gray-500">
+                                        <p className="text-xs text-panel-muted">
                                             Soumis le {showDetail.submitted_at && !isNaN(new Date(showDetail.submitted_at).getTime())
                                                 ? new Date(showDetail.submitted_at).toLocaleString('fr-FR')
                                                 : '-'}
@@ -392,7 +400,7 @@ function VueAgentNationalite() {
                                         onClick={() => sendRelance(showDetail.id, 'docs')}
                                         disabled={relanceState[`${showDetail.id}:docs`] === 'sending'}
                                         title="Écran léger : le client re-dépose uniquement les pièces manquantes (sans nouveau paiement)"
-                                        className={`font-bold text-[10px] uppercase tracking-widest px-4 rounded-xl h-9 ${relanceState[`${showDetail.id}:docs`] === 'sent' ? 'bg-emerald-600 text-white' : 'bg-amber-500 hover:bg-amber-600 text-white'}`}
+                                        className={`font-medium text-xs   px-4 rounded-xl h-9 ${relanceState[`${showDetail.id}:docs`] === 'sent' ? 'bg-panel-action text-panel-on-action' : 'bg-panel-action hover:bg-panel-action-hover text-panel-on-action'}`}
                                     >
                                         {relanceState[`${showDetail.id}:docs`] === 'sending'
                                             ? <><Loader2 size={14} className="mr-2 animate-spin" /> Envoi…</>
@@ -404,7 +412,7 @@ function VueAgentNationalite() {
                                         onClick={() => sendRelance(showDetail.id, 'full')}
                                         disabled={relanceState[`${showDetail.id}:full`] === 'sending'}
                                         title="Formulaire complet pré-rempli : si des informations aussi doivent être corrigées (sans nouveau paiement)"
-                                        className={`font-bold text-[10px] uppercase tracking-widest px-4 rounded-xl h-9 ${relanceState[`${showDetail.id}:full`] === 'sent' ? 'bg-emerald-600 text-white' : 'bg-slate-600 hover:bg-slate-700 text-white'}`}
+                                        className={`font-medium text-xs   px-4 rounded-xl h-9 ${relanceState[`${showDetail.id}:full`] === 'sent' ? 'bg-panel-action text-panel-on-action' : 'bg-slate-600 hover:bg-panel-alt text-panel-on-action'}`}
                                     >
                                         {relanceState[`${showDetail.id}:full`] === 'sending'
                                             ? <><Loader2 size={14} className="mr-2 animate-spin" /> Envoi…</>
@@ -412,17 +420,17 @@ function VueAgentNationalite() {
                                                 ? <><Check size={14} className="mr-2" /> Relance envoyée</>
                                                 : <><Mail size={14} className="mr-2" /> Relancer (dossier complet)</>}
                                     </Button>
-                                    <Button onClick={() => setSuiviApp(showDetail)} className="bg-[#C99400] hover:bg-[#A97C00] text-white font-bold text-[10px] uppercase tracking-widest px-4 rounded-xl h-9">
+                                    <Button onClick={() => setSuiviApp(showDetail)} className="bg-panel-badge hover:bg-panel-hover text-panel-heading font-medium text-xs   px-4 rounded-xl h-9">
                                         <Path size={14} className="mr-2" /> Suivi client
                                     </Button>
-                                    <Button onClick={() => setPreuve({ source: showDetail })} className="bg-[#E2AE22] hover:bg-[#d29f17] text-[#0F2350] font-bold text-[10px] uppercase tracking-widest px-4 rounded-xl h-9">
+                                    <Button onClick={() => setPreuve({ source: showDetail })} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs   px-4 rounded-xl h-9">
                                         <Certificate size={14} className="mr-2" /> Preuve
                                     </Button>
-                                    <Button onClick={() => downloadZip(showDetail.id)} className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[10px] uppercase tracking-widest px-4 rounded-xl h-9">
+                                    <Button onClick={() => downloadZip(showDetail.id)} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs   px-4 rounded-xl h-9">
                                         <Download size={14} className="mr-2" /> ZIP
                                     </Button>
-                                    <button onClick={() => setShowDetail(null)} className="p-2 hover:bg-white/5 rounded-full transition-colors" title="Fermer">
-                                        <X size={20} className="text-gray-500" />
+                                    <button onClick={() => setShowDetail(null)} className="p-2 hover:bg-panel-hover rounded-full transition-colors" title="Fermer">
+                                        <X size={20} className="text-panel-muted" />
                                     </button>
                                 </div>
                             </div>
@@ -433,11 +441,11 @@ function VueAgentNationalite() {
                                     onChange={() => { void myafro.rafraichir(); void fetchApps() }} />
                                 {/* Identité */}
                                 <div>
-                                    <h3 className="text-[10px] font-black text-emerald-400 uppercase tracking-[0.3em] mb-3">Identité du demandeur</h3>
-                                    <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-5">
+                                    <h3 className="text-xs font-medium text-panel-accent   mb-3">Identité du demandeur</h3>
+                                    <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
                                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                             {[['Nom complet', `${showDetail.prenom} ${showDetail.nom}`], ['Genre', showDetail.genre], ['Email', showDetail.email], ['Téléphone', showDetail.telephone], ['Date de naissance', showDetail.date_naissance], ['Pays de naissance', showDetail.pays_naissance], ['Ville de naissance', showDetail.ville_naissance], ['Nationalité', showDetail.nationalite], ['Pays de résidence', showDetail.pays_residence], ['Adresse', showDetail.adresse_residence], ['Profession', showDetail.profession], ['Depuis le Bénin', showDetail.demande_depuis_benin ? 'Oui' : 'Non']].map(([k, v], i) => v && (
-                                                <div key={i}><p className="text-[9px] text-gray-500 uppercase font-black mb-1">{k}</p><p className="text-xs text-white font-bold">{v}</p></div>
+                                                <div key={i}><p className="text-xs text-panel-muted uppercase font-medium mb-1">{k}</p><p className="text-xs text-panel-heading font-medium">{v}</p></div>
                                             ))}
                                         </div>
                                     </div>
@@ -445,11 +453,11 @@ function VueAgentNationalite() {
 
                                 {/* Document d'identité */}
                                 <div>
-                                    <h3 className="text-[10px] font-black text-blue-400 uppercase tracking-[0.3em] mb-3">Document d&apos;identité</h3>
-                                    <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-5">
+                                    <h3 className="text-xs font-medium text-panel-muted   mb-3">Document d&apos;identité</h3>
+                                    <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
                                         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                             {[['Type', showDetail.type_document_identite], ['Numéro', showDetail.numero_document], ['Expiration', showDetail.date_expiration_document], ['Pays délivrance', showDetail.pays_delivrance], ['Lieu délivrance', showDetail.lieu_delivrance], ['Autorité', showDetail.autorite_delivrance]].map(([k, v], i) => v && (
-                                                <div key={i}><p className="text-[9px] text-gray-500 uppercase font-black mb-1">{k}</p><p className="text-xs text-white font-bold font-mono">{v}</p></div>
+                                                <div key={i}><p className="text-xs text-panel-muted uppercase font-medium mb-1">{k}</p><p className="text-xs text-panel-heading font-medium font-mono">{v}</p></div>
                                             ))}
                                         </div>
                                     </div>
@@ -457,20 +465,20 @@ function VueAgentNationalite() {
 
                                 {/* Parents */}
                                 <div>
-                                    <h3 className="text-[10px] font-black text-purple-400 uppercase tracking-[0.3em] mb-3">Parents</h3>
+                                    <h3 className="text-xs font-medium text-panel-muted   mb-3">Parents</h3>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                        <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4">
-                                            <p className="text-[9px] text-purple-400 uppercase font-black mb-2">Père</p>
+                                        <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                            <p className="text-xs text-panel-muted uppercase font-medium mb-2">Père</p>
                                             <div className="space-y-1 text-xs">
-                                                <p className="text-white font-bold">{showDetail.pere_prenom} {showDetail.pere_nom}</p>
-                                                {showDetail.pere_date_naissance && <p className="text-gray-500">Né le {showDetail.pere_date_naissance}</p>}
+                                                <p className="text-panel-heading font-medium">{showDetail.pere_prenom} {showDetail.pere_nom}</p>
+                                                {showDetail.pere_date_naissance && <p className="text-panel-muted">Né le {showDetail.pere_date_naissance}</p>}
                                             </div>
                                         </div>
-                                        <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4">
-                                            <p className="text-[9px] text-purple-400 uppercase font-black mb-2">Mère</p>
+                                        <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                            <p className="text-xs text-panel-muted uppercase font-medium mb-2">Mère</p>
                                             <div className="space-y-1 text-xs">
-                                                <p className="text-white font-bold">{showDetail.mere_prenom} {showDetail.mere_nom}</p>
-                                                {showDetail.mere_date_naissance && <p className="text-gray-500">Née le {showDetail.mere_date_naissance}</p>}
+                                                <p className="text-panel-heading font-medium">{showDetail.mere_prenom} {showDetail.mere_nom}</p>
+                                                {showDetail.mere_date_naissance && <p className="text-panel-muted">Née le {showDetail.mere_date_naissance}</p>}
                                             </div>
                                         </div>
                                     </div>
@@ -478,30 +486,30 @@ function VueAgentNationalite() {
 
                                 {/* Afro-descendance & Ancêtres */}
                                 <div>
-                                    <h3 className="text-[10px] font-black text-amber-400 uppercase tracking-[0.3em] mb-3">Afro-descendance & Ancêtres</h3>
+                                    <h3 className="text-xs font-medium text-panel-muted   mb-3">Afro-descendance & ancêtres</h3>
                                     {showDetail.afro_descendant_description && (
-                                        <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-5 mb-4">
-                                            <p className="text-[9px] text-emerald-500/70 uppercase font-black mb-2">Histoire familiale</p>
-                                            <p className="text-xs text-gray-400 leading-relaxed italic">{showDetail.afro_descendant_description}</p>
+                                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5 mb-4">
+                                            <p className="text-xs text-panel-accent uppercase font-medium mb-2">Histoire familiale</p>
+                                            <p className="text-xs text-panel-muted leading-relaxed italic">{showDetail.afro_descendant_description}</p>
                                         </div>
                                     )}
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         {showDetail.ancestor1_nom && (
-                                            <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4">
-                                                <p className="text-[9px] text-amber-400 uppercase font-black mb-2">Ancêtre 1</p>
+                                            <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                                <p className="text-xs text-panel-muted uppercase font-medium mb-2">Ancêtre 1</p>
                                                 <div className="grid grid-cols-2 gap-2 text-xs">
                                                     {[['Nom', `${showDetail.ancestor1_prenom} ${showDetail.ancestor1_nom}`], ['Lien', showDetail.ancestor1_lien_parente], ['Nationalité', showDetail.ancestor1_nationalite], ['Résidence', showDetail.ancestor1_pays_residence], ['Vivant', showDetail.ancestor1_vivant === true ? 'Oui' : showDetail.ancestor1_vivant === false ? 'Non' : null]].map(([k, v], i) => v && (
-                                                        <div key={i}><span className="text-gray-600 text-[10px]">{k}</span><p className="text-white font-bold">{v}</p></div>
+                                                        <div key={i}><span className="text-panel-faint text-xs">{k}</span><p className="text-panel-heading font-medium">{v}</p></div>
                                                     ))}
                                                 </div>
                                             </div>
                                         )}
                                         {showDetail.ancestor2_nom && (
-                                            <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4">
-                                                <p className="text-[9px] text-amber-400 uppercase font-black mb-2">Ancêtre 2</p>
+                                            <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                                <p className="text-xs text-panel-muted uppercase font-medium mb-2">Ancêtre 2</p>
                                                 <div className="grid grid-cols-2 gap-2 text-xs">
                                                     {[['Nom', `${showDetail.ancestor2_prenom} ${showDetail.ancestor2_nom}`], ['Lien', showDetail.ancestor2_lien_parente], ['Nationalité', showDetail.ancestor2_nationalite]].map(([k, v], i) => v && (
-                                                        <div key={i}><span className="text-gray-600 text-[10px]">{k}</span><p className="text-white font-bold">{v}</p></div>
+                                                        <div key={i}><span className="text-panel-faint text-xs">{k}</span><p className="text-panel-heading font-medium">{v}</p></div>
                                                     ))}
                                                 </div>
                                             </div>
@@ -511,11 +519,11 @@ function VueAgentNationalite() {
 
                                 {/* Paiement */}
                                 <div>
-                                    <h3 className="text-[10px] font-black text-[#FCD116] uppercase tracking-[0.3em] mb-3">Paiement</h3>
-                                    <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-5">
+                                    <h3 className="text-xs font-medium text-panel-accent   mb-3">Paiement</h3>
+                                    <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
                                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                             {[['Montant', showDetail.payment_status === 'gratuit' ? 'Gratuit' : `${showDetail.amount || 0} ${showDetail.currency || 'USD'}`], ['Statut', showDetail.payment_status], ['Passerelle', showDetail.payment_method], ['Réf. TX', showDetail.payment_ref]].map(([k, v], i) => v && (
-                                                <div key={i}><p className="text-[9px] text-gray-500 uppercase font-black mb-1">{k}</p><p className="text-xs text-white font-bold">{v}</p></div>
+                                                <div key={i}><p className="text-xs text-panel-muted uppercase font-medium mb-1">{k}</p><p className="text-xs text-panel-heading font-medium">{v}</p></div>
                                             ))}
                                         </div>
                                     </div>
@@ -524,17 +532,17 @@ function VueAgentNationalite() {
                                 {/* Documents */}
                                 {showDetail.documents_uploaded && showDetail.documents_uploaded.length > 0 && (
                                     <div>
-                                        <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.3em] mb-3">Pièces jointes ({showDetail.documents_uploaded.length})</h3>
+                                        <h3 className="text-xs font-medium text-panel-muted   mb-3">Pièces jointes ({showDetail.documents_uploaded.length})</h3>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                             {showDetail.documents_uploaded.map((doc, idx) => {
                                                 const label = typeof doc === 'string' ? doc.split(': ')[0] : `Doc #${idx + 1}`
                                                 return (
-                                                    <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/10">
+                                                    <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-panel-surface border border-panel-border">
                                                         <div className="flex flex-col">
-                                                            <span className="text-[10px] font-black text-white/90 uppercase tracking-widest">{label}</span>
-                                                            <span className="text-[8px] text-gray-600 font-mono mt-0.5">{typeof doc === 'string' ? doc : JSON.stringify(doc)}</span>
+                                                            <span className="text-xs font-medium text-panel-heading  ">{label}</span>
+                                                            <span className="text-xs text-panel-faint font-mono mt-0.5">{typeof doc === 'string' ? doc : JSON.stringify(doc)}</span>
                                                         </div>
-                                                        <FileDown size={14} className="text-gray-500" />
+                                                        <FileDown size={14} className="text-panel-muted" />
                                                     </div>
                                                 )
                                             })}
@@ -543,10 +551,10 @@ function VueAgentNationalite() {
                                 )}
 
                                 {/* Bottom Management Bar */}
-                                <div className="p-6 bg-black/20 border border-white/5 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-6">
+                                <div className="p-6 bg-panel-bg border border-panel-border rounded-xl flex flex-col sm:flex-row items-center justify-between gap-6">
                                     <div className="space-y-1 text-center sm:text-left">
-                                        <p className="text-[10px] font-black text-gray-500 uppercase">Gestionnaire de Workflow</p>
-                                        <p className="text-xs text-gray-400 italic">Mettez à jour le statut pour notifier le client</p>
+                                        <p className="text-xs font-medium text-panel-muted uppercase">Gestionnaire de workflow</p>
+                                        <p className="text-xs text-panel-muted italic">Mettez à jour le statut pour notifier le client</p>
                                     </div>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto">
                                         {STATUTS_DOSSIER.map(x => x.v).map(s => (
@@ -554,7 +562,7 @@ function VueAgentNationalite() {
                                                 key={s}
                                                 disabled={isUpdating}
                                                 onClick={() => updateStatus(showDetail.id, s)}
-                                                className={`px-4 py-2.5 rounded-xl text-[9px] font-black uppercase tracking-widest border transition-all ${showDetail.status === s ? getStatusStyle(s) + ' shadow-[0_0_15px_rgba(255,255,255,0.05)]' : 'bg-transparent border-white/5 text-gray-500 hover:border-white/20'}`}
+                                                className={`px-4 py-2.5 rounded-xl text-xs font-medium   border transition-colors ${showDetail.status === s ? getStatusStyle(s) + ' ' : 'bg-transparent border-panel-border text-panel-muted hover:border-panel-border-strong'}`}
                                             >
                                                 {isUpdating && showDetail.status === s ? <Loader2 size={12} className="animate-spin mx-auto" /> : (STATUTS_DOSSIER.find(x => x.v === s)?.l || s)}
                                             </button>

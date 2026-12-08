@@ -3,8 +3,10 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
-import { FileText, Plus, Trash as Trash2, X, CircleNotch as Loader2, MagnifyingGlass as Search, Download, Eye, Calculator, Receipt, PaperPlaneTilt as Send, Phone, Envelope as Mail, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, Link as LinkIcon, Warning as AlertTriangle, Bell, Clock, CurrencyCircleDollar as BadgeDollarSign, ArrowSquareOut as ExternalLink } from '@phosphor-icons/react';
+import { FileText, Plus, Trash as Trash2, CircleNotch as Loader2, MagnifyingGlass as Search, Download, Eye, Receipt, PaperPlaneTilt as Send, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, Link as LinkIcon, Warning as AlertTriangle, Bell, Clock, CurrencyCircleDollar as BadgeDollarSign, ArrowSquareOut as ExternalLink } from '@phosphor-icons/react';
 import Link from 'next/link'
+import { Chiffre } from '@/components/panel/ui'
+import { ThTri, PiedTableau, classesTableau, usePagination, useTri } from '@/components/panel/Tableau'
 
 import { convertCurrency, refreshRates, CURRENCIES, asCurrency, type CurrencyCode } from '@/lib/currency'
 
@@ -15,6 +17,8 @@ import { telechargerDocumentPdf, type DocumentSource } from '@/lib/document-pdf-
 import TraductionDocument from '@/components/shared/TraductionDocument'
 import { langueDoc, type LangueDoc } from '@/lib/document-langues'
 import { agentHasComptaAccess } from '@/lib/constants/compta'
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 // Libellé de devise du DOCUMENT : ne JAMAIS forcer XOF sur un devis/facture EUR/USD
 /* Delegue a la table UNIQUE des devises (`lib/currency.ts`).
@@ -163,14 +167,14 @@ export default function AgentDevisPage() {
     }
 
     const handleDelete = async (id: string) => {
-        if(!confirm('Voulez-vous vraiment supprimer ce document ?')) return;
+        if(!await confirmer('Voulez-vous vraiment supprimer ce document ?')) return;
         // Passage par l'API serveur (les DELETE directs sont bloqués par RLS)
         const res = await fetch(`/api/agent/documents-financiers?id=${id}`, { method: 'DELETE', headers: await authHeaders() })
         const data = await res.json().catch(() => ({}))
         if (res.ok) {
             setDocuments(prev => prev.filter(d => d.id !== id))
             setShowPreview(null)
-        } else alert(data.error || 'Suppression impossible')
+        } else annoncer(data.error || 'Suppression impossible')
     }
 
     const handleUpdateStatus = async (id: string, status: string) => {
@@ -203,7 +207,7 @@ export default function AgentDevisPage() {
                 : { status: 'envoye', paid_at: null }
             setDocuments(prev => prev.map(d => d.id === doc.id ? { ...d, ...patch } : d))
             if (showPreview?.id === doc.id) setShowPreview(prev => prev ? { ...prev, ...patch } : null)
-        } else alert(data.error || 'Opération impossible')
+        } else annoncer(data.error || 'Opération impossible')
     }
 
 
@@ -215,14 +219,14 @@ export default function AgentDevisPage() {
             await telechargerDocumentPdf(doc as unknown as DocumentSource, supabase)
         } catch (e) {
             console.error('PDF', e)
-            alert(`Génération du PDF impossible : ${e instanceof Error ? e.message : 'erreur inconnue'}`)
+            annoncer(`Génération du PDF impossible : ${e instanceof Error ? e.message : 'erreur inconnue'}`)
         }
         setGenerating(false)
     }
 
     const sendPDFByEmail = async (doc: DocumentFinancier) => {
         if (!doc.client_email) {
-            alert('Ce client n\'a pas d\'adresse email renseignée.')
+            annoncer('Ce client n\'a pas d\'adresse email renseignée.')
             return
         }
 
@@ -251,15 +255,15 @@ export default function AgentDevisPage() {
             if (doc.status === 'brouillon') {
                 const statutErr = await handleUpdateStatus(doc.id, 'envoye')
                 if (statutErr) {
-                    alert(` ${typeLabel} envoyé(e) par email à ${doc.client_email}, mais statut non mis à jour : ${statutErr}`)
+                    annoncer(` ${typeLabel} envoyé(e) par email à ${doc.client_email}, mais statut non mis à jour : ${statutErr}`)
                     return
                 }
             }
 
-            alert(` ${typeLabel} envoyé(e) par email à ${doc.client_email}`)
+            annoncer(` ${typeLabel} envoyé(e) par email à ${doc.client_email}`)
         } catch (err) {
             console.error('Email error:', err)
-            alert(`Erreur lors de l'envoi du mail : ${err instanceof Error ? err.message : 'inconnue'}`)
+            annoncer(`Erreur lors de l'envoi du mail : ${err instanceof Error ? err.message : 'inconnue'}`)
         } finally {
             setSendingEmail(null)
         }
@@ -284,7 +288,7 @@ export default function AgentDevisPage() {
     }
 
     const sendRelance = async (doc: DocumentFinancier) => {
-        if (!doc.client_email) { alert('Email client manquant : impossible de relancer.'); return }
+        if (!doc.client_email) { annoncer('Email client manquant : impossible de relancer.'); return }
         const info = computeOverdue(doc, paidByDoc[doc.id] || 0)
         if (!info.isUnpaid) return
         setSendingRelance(doc.id)
@@ -303,9 +307,9 @@ export default function AgentDevisPage() {
                 body: JSON.stringify({ to: doc.client_email, subject, html }),
             })
             if (!res.ok) throw new Error('Erreur envoi')
-            alert(` Relance envoyée à ${doc.client_email}`)
+            annoncer(` Relance envoyée à ${doc.client_email}`)
         } catch (e) {
-            alert(`Erreur lors de l'envoi : ${e instanceof Error ? e.message : 'inconnue'}`)
+            annoncer(`Erreur lors de l'envoi : ${e instanceof Error ? e.message : 'inconnue'}`)
         } finally {
             setSendingRelance(null)
         }
@@ -319,12 +323,18 @@ export default function AgentDevisPage() {
         else if (filterType === 'impayees') matchType = computeOverdue(d, paidByDoc[d.id] || 0).isUnpaid
         return matchSearch && matchType
     })
+    // Tri par colonne et pagination (avant tout retour anticipé : règles des hooks).
+    const { triees, tri, trier } = useTri(filtered, {
+        numero: d => d.numero, date: d => d.created_at, client: d => `${d.client_nom || ''} ${d.client_prenom || ''}`.trim(),
+        total: d => Number(d.total) || 0, statut: d => d.status,
+    }, { cle: 'date', sens: 'desc' })
+    const { visibles, page, pages, setPage } = usePagination(triees)
 
     const statusConfig: Record<string, { color: string; label: string }> =
         Object.fromEntries(DOC_FIN_STATUTS.map(d => [d.value, { color: d.badge, label: d.label }]))
 
     if (loading) {
-        return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" /></div>
+        return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin" /></div>
     }
 
     // KPIs agrégés en XOF (conversion des documents EUR/USD) : sinon on
@@ -344,16 +354,12 @@ export default function AgentDevisPage() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <Calculator size={16} className="text-emerald-400" />
-                        <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.3em]">Mon Espace Facturation</span>
-                    </div>
-                    <h1 className="text-2xl font-black text-white">Mes Documents Financiers</h1>
-                    {erreur && <p className="text-red-400 text-sm font-semibold mt-1">{erreur}</p>}
-                    <p className="text-gray-500 text-sm mt-1">Gérez vos propals techniques et factures clients.</p>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Devis et factures</h1>
+                    {erreur && <p className="text-panel-retard text-sm font-semibold mt-1">{erreur}</p>}
+                    <p className="text-panel-muted text-sm mt-1">Vos devis et factures clients, du brouillon au paiement.</p>
                 </div>
-                <Link href="/agent/devis/create" className="flex items-center gap-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-500/30 transition-all">
-                    <Plus size={16} /> Créer une Facture / Devis
+                <Link href="/agent/devis/create" className="inline-flex h-9 items-center gap-2 rounded-lg bg-panel-action px-4 text-sm font-medium text-panel-on-action transition-colors hover:bg-panel-action-hover">
+                    <Plus size={16} /> Nouveau devis ou facture
                 </Link>
             </div>
 
@@ -362,77 +368,49 @@ export default function AgentDevisPage() {
                 <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="relative bg-gradient-to-r from-red-500/15 via-orange-500/10 to-red-500/5 border border-red-500/30 rounded-xl p-4 flex items-start gap-4"
+                    className="relative     border border-panel-border rounded-xl p-4 flex items-start gap-4"
                 >
                     <div className="relative">
-                        <div className="w-10 h-10 rounded-xl bg-red-500/20 flex items-center justify-center flex-shrink-0">
-                            <AlertTriangle size={20} className="text-red-400" />
+                        <div className="w-10 h-10 rounded-xl bg-panel-badge flex items-center justify-center flex-shrink-0">
+                            <AlertTriangle size={20} className="text-panel-retard" />
                         </div>
-                        <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-[#080e15]">
+                        <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[var(--panel-danger)] text-panel-on-action text-xs font-medium flex items-center justify-center ring-2 ring-panel-border">
                             {overdueDocs.length}
                         </span>
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-red-300 font-black text-sm flex items-center gap-2">
+                        <p className="text-panel-retard font-medium text-sm flex items-center gap-2">
                             <Bell size={13} />
                             {overdueDocs.length} facture{overdueDocs.length > 1 ? 's' : ''} en retard de paiement
                         </p>
-                        <p className="text-gray-400 text-xs mt-1">
-                            <span className="font-mono text-orange-300 font-bold">{overdueAmount.toLocaleString('fr-FR')} XOF</span> à récupérer : relancez vos clients depuis la liste ci-dessous.
+                        <p className="text-panel-muted text-xs mt-1">
+                            <span className="font-mono text-panel-muted font-medium">{overdueAmount.toLocaleString('fr-FR')} XOF</span> à récupérer : relancez vos clients depuis la liste ci-dessous.
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={() => setFilterType('impayees')}
-                        className="flex items-center gap-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30 px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex-shrink-0"
+                        className="flex items-center gap-1.5 bg-panel-badge hover:bg-panel-hover text-panel-retard border border-panel-border px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex-shrink-0"
                     >
                         Voir la liste <Clock size={12} />
                     </button>
                 </motion.div>
             )}
 
-            {/* Stats Ultra Puissantes (Dashboard Agent) */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
-                <div className="bg-[#0c1420] border border-white/5 rounded-xl p-5 shadow-lg flex items-center gap-5">
-                    <div className={`w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0`}>
-                        <CheckCircle2 size={24} className="text-emerald-400" />
-                    </div>
-                    <div>
-                        <p className="text-3xl font-black text-white font-mono">{myCA.toLocaleString('fr-FR')} XOF</p>
-                        <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">Mes Ventes Converties (Payées)</p>
-                    </div>
-                </div>
-                <div className="bg-[#0c1420] border border-white/5 rounded-xl p-5 shadow-lg flex items-center gap-5">
-                    <div className={`w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center flex-shrink-0`}>
-                        <FileText size={24} className="text-blue-400" />
-                    </div>
-                    <div>
-                        <p className="text-3xl font-black text-white font-mono">{activeDevis}</p>
-                        <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">Devis Actifs (En négociation)</p>
-                    </div>
-                </div>
-                <div className={`bg-[#0c1420] border rounded-xl p-5 shadow-lg flex items-center gap-5 ${unpaidDocs.length > 0 ? 'border-orange-500/30' : 'border-white/5'}`}>
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${unpaidDocs.length > 0 ? 'bg-orange-500/10' : 'bg-gray-500/10'}`}>
-                        <AlertCircle size={24} className={unpaidDocs.length > 0 ? 'text-orange-400' : 'text-gray-500'} />
-                    </div>
-                    <div>
-                        <p className={`text-3xl font-black font-mono ${unpaidDocs.length > 0 ? 'text-orange-300' : 'text-gray-400'}`}>
-                            {unpaidAmount.toLocaleString('fr-FR')} XOF
-                        </p>
-                        <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-1">
-                            {unpaidDocs.length} Impayée{unpaidDocs.length > 1 ? 's' : ''} · {overdueDocs.length} en retard
-                        </p>
-                    </div>
-                </div>
-            </div>
+            {/* Chiffres clés */}
+            <section aria-label="Chiffres clés" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <Chiffre libelle="Ventes payées" valeur={myCA.toLocaleString('fr-FR')} unite="XOF" contexte="devis et factures au statut « Payé »" />
+                <Chiffre libelle="Devis en cours" valeur={activeDevis} contexte="ni payés, ni annulés, ni refusés" />
+                <Chiffre libelle="Reste à encaisser" valeur={unpaidAmount.toLocaleString('fr-FR')} unite="XOF" contexte={`${unpaidDocs.length} ${pluriel(unpaidDocs.length, 'facture impayée', 'factures impayées')}, dont ${overdueDocs.length} en retard`} />
+            </section>
 
             {/* Search + Filter */}
             <div className="flex flex-col sm:flex-row items-center gap-3">
                 <div className="relative flex-1 w-full">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                    <input aria-label="Rechercher par Numéro ou Client..." type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher par Numéro ou Client..." className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" />
+                    <input aria-label="Rechercher par numéro ou client" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Numéro ou client" className="w-full h-9 bg-panel-surface border border-panel-border-strong rounded-lg pl-10 pr-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm" />
                 </div>
-                <div className="flex gap-1 bg-white/5 rounded-xl p-1 w-full sm:w-auto">
+                <div role="group" aria-label="Type de document" className="flex gap-0.5 bg-panel-alt rounded-lg p-0.5 w-full sm:w-auto">
                     {[
                         { k: 'all', l: 'Tous' },
                         { k: 'devis', l: 'Devis' },
@@ -443,14 +421,9 @@ export default function AgentDevisPage() {
                             key={f.k}
                             type="button"
                             onClick={() => setFilterType(f.k as typeof filterType)}
-                            className={`flex-1 sm:flex-none text-xs font-bold px-4 py-2 rounded-lg transition-all ${
-                                filterType === f.k
-                                    ? f.k === 'impayees'
-                                        ? 'bg-orange-500/20 text-orange-400'
-                                        : 'bg-emerald-500/20 text-emerald-400'
-                                    : f.k === 'impayees' && unpaidDocs.length > 0
-                                        ? 'text-orange-400/80 hover:text-orange-300'
-                                        : 'text-gray-500 hover:text-white'
+                            aria-pressed={filterType === f.k}
+                            className={`flex-1 sm:flex-none h-7 text-sm px-3 rounded-md transition-colors ${
+                                filterType === f.k ? 'bg-panel-surface text-panel-heading ring-1 ring-panel-border-strong' : 'text-panel-muted hover:text-panel-heading'
                             }`}
                         >
                             {f.l}
@@ -460,56 +433,56 @@ export default function AgentDevisPage() {
             </div>
 
             {/* Document List */}
-            <div className="bg-[#0c1420] border border-white/5 rounded-xl overflow-hidden shadow-xl">
+            <div className="bg-panel-surface border border-panel-border rounded-xl overflow-hidden">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full text-left border-collapse text-sm">
                         <thead>
-                            <tr className="bg-white/[0.02] border-b border-white/5">
-                                <th className="py-4 px-5 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Document</th>
-                                <th className="py-4 px-5 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Client</th>
-                                <th className="py-4 px-5 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right">Total</th>
-                                <th className="py-4 px-5 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right">Payé</th>
-                                <th className="py-4 px-5 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right">Reste</th>
-                                <th className="py-4 px-5 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-center">Statut</th>
-                                <th className="py-4 px-5 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right">Actions</th>
+                            <tr>
+                                <ThTri cle="date" tri={tri} trier={trier} className="pl-5">Document</ThTri>
+                                <ThTri cle="client" tri={tri} trier={trier}>Client</ThTri>
+                                <ThTri cle="total" tri={tri} trier={trier} droite>Total</ThTri>
+                                <th scope="col" className={`${classesTableau.th} text-right`}>Payé</th>
+                                <th scope="col" className={`${classesTableau.th} text-right`}>Reste</th>
+                                <ThTri cle="statut" tri={tri} trier={trier}>Statut</ThTri>
+                                <th scope="col" className={`${classesTableau.th} pr-5 text-right`}>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {filtered.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="py-12 text-center text-gray-500">
+                                    <td colSpan={7} className="py-12 text-center text-panel-muted">
                                         <Receipt size={32} className="mx-auto mb-3 opacity-50" />
                                         <p className="text-sm font-semibold">Aucun document créé</p>
                                     </td>
                                 </tr>
-                            ) : filtered.map(doc => {
+                            ) : visibles.map(doc => {
                                 const alarm = computeOverdue(doc, paidByDoc[doc.id] || 0)
                                 return (
-                                <tr key={doc.id} className={`border-b border-white/5 transition-colors group ${alarm.isOverdue ? 'bg-red-500/[0.04] hover:bg-red-500/[0.08] border-l-2 border-l-red-500/60' : 'hover:bg-white/[0.02]'}`}>
+                                <tr key={doc.id} className={`border-b border-panel-border transition-colors group ${alarm.isOverdue ? 'hover:bg-panel-hover' : 'hover:bg-panel-hover'}`}>
                                     <td className="py-3 px-5">
                                         <div className="flex items-center gap-3">
-                                            <div className={`p-2 rounded-lg ${doc.type==='devis'?'bg-blue-500/10 text-blue-400':'bg-emerald-500/10 text-emerald-400'}`}>
+                                            <div className={`p-2 rounded-lg ${doc.type==='devis'?'bg-panel-badge text-panel-muted':'bg-panel-accent-soft text-panel-accent'}`}>
                                                 {doc.type === 'devis' ? <FileText size={16} /> : <Receipt size={16} />}
                                             </div>
                                             <div>
-                                                <p className="text-white font-bold text-sm flex items-center gap-1.5">
+                                                <p className="text-panel-heading font-medium text-sm flex items-center gap-1.5">
                                                     {doc.numero}
                                                     {alarm.isOverdue && (
-                                                        <span className="inline-flex items-center gap-0.5 text-[9px] font-black text-red-300 bg-red-500/15 border border-red-500/30 px-1.5 py-0.5 rounded-full">
+                                                        <span className="inline-flex items-center gap-0.5 text-xs font-medium text-panel-retard bg-panel-badge border border-panel-border px-1.5 py-0.5 rounded-full">
                                                             <AlertTriangle size={8} /> J+{alarm.daysLate}
                                                         </span>
                                                     )}
                                                 </p>
-                                                <p className="text-gray-500 text-[10px]">{doc.created_at && !isNaN(new Date(doc.created_at).getTime()) ? new Date(doc.created_at).toLocaleDateString('fr-FR') : '-'}</p>
+                                                <p className="text-panel-muted text-xs">{doc.created_at && !isNaN(new Date(doc.created_at).getTime()) ? new Date(doc.created_at).toLocaleDateString('fr-FR') : '-'}</p>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="py-3 px-5">
-                                        <p className="text-white text-sm font-medium">{doc.client_nom} {doc.client_prenom}</p>
-                                        <p className="text-gray-500 text-[10px]">{doc.client_email || doc.client_phone}</p>
+                                        <p className="text-panel-heading text-sm font-medium">{doc.client_nom} {doc.client_prenom}</p>
+                                        <p className="text-panel-muted text-xs">{doc.client_email || doc.client_phone}</p>
                                     </td>
                                     <td className="py-3 px-5 text-right">
-                                        <p className="text-white font-mono text-sm font-bold">{doc.total.toLocaleString('fr-FR')} {curLabel(doc.currency)}</p>
+                                        <p className="text-panel-heading font-mono text-sm font-medium">{doc.total.toLocaleString('fr-FR')} {curLabel(doc.currency)}</p>
                                     </td>
                                     {(() => {
                                         const paid = paidByDoc[doc.id] || 0
@@ -518,20 +491,20 @@ export default function AgentDevisPage() {
                                         return (
                                             <>
                                                 <td className="py-3 px-5 text-right">
-                                                    <p className={`font-mono text-sm font-bold ${paid > 0 ? 'text-emerald-400' : 'text-gray-600'}`}>
+                                                    <p className={`font-mono text-sm font-medium ${paid > 0 ? 'text-panel-heading' : 'text-panel-faint'}`}>
                                                         {paid.toLocaleString('fr-FR')} {curLabel(doc.currency)}
                                                     </p>
                                                 </td>
                                                 <td className="py-3 px-5 text-right">
-                                                    <p className={`font-mono text-sm font-bold ${fullyPaid ? 'text-emerald-500' : remaining > 0 ? 'text-amber-400' : 'text-gray-600'}`}>
+                                                    <p className={`font-mono text-sm font-medium ${fullyPaid ? 'text-panel-heading' : remaining > 0 ? 'text-panel-muted' : 'text-panel-faint'}`}>
                                                         {fullyPaid ? '-' : `${remaining.toLocaleString('fr-FR')} ${curLabel(doc.currency)}`}
                                                     </p>
                                                 </td>
                                             </>
                                         )
                                     })()}
-                                    <td className="py-3 px-5 text-center">
-                                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${statusConfig[doc.status]?.color || ''}`}>{statusConfig[doc.status]?.label || doc.status}</span>
+                                    <td className="py-3 px-5">
+                                        <span className={statusConfig[doc.status]?.color || 'panel-etat panel-etat-neutre'}>{statusConfig[doc.status]?.label || doc.status}</span>
                                     </td>
                                     <td className="py-3 px-5 text-right">
                                         <div className="flex justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -539,27 +512,27 @@ export default function AgentDevisPage() {
                                                 onClick={() => {
                                                     const url = `${window.location.origin}/portail/${doc.id}`
                                                     navigator.clipboard.writeText(url)
-                                                    alert('Lien Magique Client copié dans le presse-papier !')
+                                                    annoncer('Lien Magique Client copié dans le presse-papier !')
                                                 }}
-                                                className="p-2 text-gray-400 hover:text-amber-400 hover:bg-white/5 rounded-lg transition-all"
+                                                className="p-2 text-panel-muted hover:text-panel-muted hover:bg-panel-hover rounded-lg transition-colors"
                                                 title="Copier le Lien Client (WhatsApp)"
                                             >
                                                 <LinkIcon size={16} />
                                             </button>
-                                            <button onClick={() => setShowPreview(doc)} className="p-2 text-gray-400 hover:text-emerald-400 hover:bg-white/5 rounded-lg transition-all" title="Aperçu / Modifier"><Eye size={16} /></button>
-                                            <a href={`/portail/${doc.id}`} target="_blank" rel="noopener noreferrer" className="p-2 text-gray-400 hover:text-purple-400 hover:bg-white/5 rounded-lg transition-all inline-flex" title="Voir exactement comme le client le reçoit"><ExternalLink size={16} /></a>
-                                            <button onClick={() => generatePDF(doc)} disabled={generating} className="p-2 text-gray-400 hover:text-blue-400 hover:bg-white/5 rounded-lg transition-all" title="Télécharger PDF">
+                                            <button onClick={() => setShowPreview(doc)} className="p-2 text-panel-muted hover:text-panel-accent hover:bg-panel-hover rounded-lg transition-colors" title="Aperçu / Modifier"><Eye size={16} /></button>
+                                            <a href={`/portail/${doc.id}`} target="_blank" rel="noopener noreferrer" className="p-2 text-panel-muted hover:text-panel-muted hover:bg-panel-hover rounded-lg transition-colors inline-flex" title="Voir exactement comme le client le reçoit"><ExternalLink size={16} /></a>
+                                            <button onClick={() => generatePDF(doc)} disabled={generating} className="p-2 text-panel-muted hover:text-panel-muted hover:bg-panel-hover rounded-lg transition-colors" title="Télécharger PDF">
                                                 {generating ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                                             </button>
-                                            <button onClick={() => sendPDFByEmail(doc)} disabled={sendingEmail === doc.id || !doc.client_email} className="p-2 text-gray-400 hover:text-amber-400 hover:bg-white/5 rounded-lg transition-all disabled:opacity-30" title={doc.client_email ? `Envoyer par email à ${doc.client_email}` : 'Email client manquant'}>
-                                                {sendingEmail === doc.id ? <Loader2 size={16} className="animate-spin text-amber-400" /> : <Send size={16} />}
+                                            <button onClick={() => sendPDFByEmail(doc)} disabled={sendingEmail === doc.id || !doc.client_email} className="p-2 text-panel-muted hover:text-panel-muted hover:bg-panel-hover rounded-lg transition-colors disabled:opacity-30" title={doc.client_email ? `Envoyer par email à ${doc.client_email}` : 'Email client manquant'}>
+                                                {sendingEmail === doc.id ? <Loader2 size={16} className="animate-spin text-panel-muted" /> : <Send size={16} />}
                                             </button>
                                             {alarm.isUnpaid && (
                                                 <button
                                                     onClick={() => sendRelance(doc)}
                                                     disabled={sendingRelance === doc.id || !doc.client_email}
-                                                    className={`p-2 rounded-lg transition-all disabled:opacity-30 ${alarm.isOverdue ? 'text-red-400 hover:text-red-300 hover:bg-red-500/10' : 'text-orange-400 hover:text-orange-300 hover:bg-orange-500/10'}`}
-                                                    title={alarm.isOverdue ? `Relancer : en retard de ${alarm.daysLate} jour(s)` : 'Envoyer une relance de paiement'}
+                                                    className={`p-2 rounded-lg transition-colors disabled:opacity-30 ${alarm.isOverdue ? 'text-panel-retard hover:text-panel-retard hover:bg-panel-hover' : 'text-panel-muted hover:text-panel-muted hover:bg-panel-hover'}`}
+                                                    title={alarm.isOverdue ? `Relancer : en retard de ${alarm.daysLate} ${pluriel(alarm.daysLate, 'jour', 'jours')}` : 'Envoyer une relance de paiement'}
                                                 >
                                                     {sendingRelance === doc.id ? <Loader2 size={16} className="animate-spin" /> : <Bell size={16} />}
                                                 </button>
@@ -567,13 +540,13 @@ export default function AgentDevisPage() {
                                             {doc.type === 'facture' && (
                                                 <button
                                                     onClick={() => toggleFacturePaid(doc)}
-                                                    className={`p-2 rounded-lg transition-all ${doc.status === 'paye' ? 'text-emerald-400 hover:text-amber-400 hover:bg-amber-500/10' : 'text-gray-400 hover:text-emerald-400 hover:bg-emerald-500/10'}`}
+                                                    className={`p-2 rounded-lg transition-colors ${doc.status === 'paye' ? 'text-panel-accent hover:text-panel-muted hover:bg-panel-hover' : 'text-panel-muted hover:text-panel-accent hover:bg-panel-hover'}`}
                                                     title={doc.status === 'paye' ? 'Payée : cliquer pour marquer impayée' : 'Marquer cette facture comme payée'}
                                                 >
                                                     {doc.status === 'paye' ? <CheckCircle2 size={16} /> : <BadgeDollarSign size={16} />}
                                                 </button>
                                             )}
-                                            <button onClick={() => handleDelete(doc.id)} className="p-2 text-gray-400 hover:text-red-400 hover:bg-white/5 rounded-lg transition-all" title="Supprimer"><Trash2 size={16} /></button>
+                                            <button onClick={() => handleDelete(doc.id)} className="p-2 text-panel-muted hover:text-panel-retard hover:bg-panel-hover rounded-lg transition-colors" title="Supprimer"><Trash2 size={16} /></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -582,47 +555,48 @@ export default function AgentDevisPage() {
                         </tbody>
                     </table>
                 </div>
+                <PiedTableau page={page} pages={pages} setPage={setPage} resume={`${triees.length} ${pluriel(triees.length, 'document', 'documents')}`} />
             </div>
 
             {/* PREVIEW MODAL */}
             <AnimatePresence>
                 {showPreview && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" onClick={() => setShowPreview(null)}>
-                        <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }} onClick={e => e.stopPropagation()} className="bg-[#080e15] border border-white/10 rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-[var(--panel-overlay)] flex items-center justify-center z-50 p-4" onClick={() => setShowPreview(null)}>
+                        <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }} onClick={e => e.stopPropagation()} className="bg-panel-surface border border-panel-border rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
                             {/* Flag stripe */}
                             <div className="h-1 flex flex-shrink-0">
-                                <div className="flex-1 bg-emerald-600" />
-                                <div className="flex-1 bg-amber-400" />
-                                <div className="flex-1 bg-red-600" />
+                                <div className="flex-1 bg-panel-action" />
+                                <div className="flex-1 bg-panel-action" />
+                                <div className="flex-1 bg-[var(--panel-danger)]" />
                             </div>
 
                             {/* Header */}
-                            <div className="bg-[#0c1420] border-b border-white/5 p-5 flex items-start justify-between flex-shrink-0">
+                            <div className="bg-panel-surface border-b border-panel-border p-5 flex items-start justify-between flex-shrink-0">
                                 <div className="flex items-center gap-4">
                                     <img src="/logo.jpg" alt="Logo" className="w-12 h-12 rounded-lg object-cover" />
                                     <div>
-                                        <p className="text-emerald-400 text-xl font-black tracking-wider">RETOUR GAGNANT BÉNIN</p>
-                                        <p className="text-gray-600 text-xs mt-0.5">Agence de Services Internationaux</p>
+                                        <p className="text-panel-accent text-xl font-medium ">Retour Gagnant Bénin</p>
+                                        <p className="text-panel-faint text-xs mt-0.5">Agence de services internationaux</p>
                                     </div>
                                 </div>
                                 <div className="text-right">
-                                    <p className={`text-3xl font-black ${showPreview.type === 'devis' ? 'text-amber-400' : 'text-emerald-400'}`}>
+                                    <p className={`text-3xl font-medium ${showPreview.type === 'devis' ? 'text-panel-muted' : 'text-panel-accent'}`}>
                                         {showPreview.type === 'devis' ? 'DEVIS' : 'FACTURE'}
                                     </p>
-                                    <p className="text-xs text-gray-500 mt-1 font-mono">N° {showPreview.numero}</p>
+                                    <p className="text-xs text-panel-muted mt-1 font-mono">N° {showPreview.numero}</p>
                                 </div>
                             </div>
 
                             <div className="overflow-y-auto flex-1 p-5 space-y-5">
                                 <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-white/5 p-4 rounded-xl">
-                                        <p className="text-[10px] text-gray-500 font-bold uppercase mb-1">Client</p>
-                                        <p className="text-white font-bold">{showPreview.client_nom} {showPreview.client_prenom}</p>
-                                        <p className="text-gray-400 text-xs mt-1">{showPreview.client_email}</p>
-                                        <p className="text-gray-400 text-xs">{showPreview.client_phone}</p>
+                                    <div className="bg-panel-badge p-4 rounded-xl">
+                                        <p className="text-xs text-panel-muted font-medium uppercase mb-1">Client</p>
+                                        <p className="text-panel-heading font-medium">{showPreview.client_nom} {showPreview.client_prenom}</p>
+                                        <p className="text-panel-muted text-xs mt-1">{showPreview.client_email}</p>
+                                        <p className="text-panel-muted text-xs">{showPreview.client_phone}</p>
                                     </div>
-                                    <div className="bg-white/5 p-4 rounded-xl">
-                                        <p className="text-[10px] text-gray-500 font-bold uppercase mb-1">Récapitulatif</p>
+                                    <div className="bg-panel-badge p-4 rounded-xl">
+                                        <p className="text-xs text-panel-muted font-medium uppercase mb-1">Récapitulatif</p>
                                         {(() => {
                                             const paid = paidByDoc[showPreview.id] || 0
                                             const remaining = Math.max(0, showPreview.total - paid)
@@ -630,16 +604,16 @@ export default function AgentDevisPage() {
                                             return (
                                                 <div className="space-y-1 mt-1">
                                                     <div className="flex items-baseline justify-between">
-                                                        <span className="text-[10px] text-gray-500 font-bold uppercase">Total</span>
-                                                        <span className="text-xl text-white font-black font-mono">{showPreview.total.toLocaleString('fr-FR')} {curLabel(showPreview.currency)}</span>
+                                                        <span className="text-xs text-panel-muted font-medium uppercase">Total</span>
+                                                        <span className="text-xl text-panel-heading font-medium font-mono">{showPreview.total.toLocaleString('fr-FR')} {curLabel(showPreview.currency)}</span>
                                                     </div>
                                                     <div className="flex items-baseline justify-between">
-                                                        <span className="text-[10px] text-gray-500 font-bold uppercase">Payé</span>
-                                                        <span className={`text-sm font-black font-mono ${paid > 0 ? 'text-emerald-400' : 'text-gray-600'}`}>{paid.toLocaleString('fr-FR')} {curLabel(showPreview.currency)}</span>
+                                                        <span className="text-xs text-panel-muted font-medium uppercase">Payé</span>
+                                                        <span className={`text-sm font-medium font-mono ${paid > 0 ? 'text-panel-heading' : 'text-panel-faint'}`}>{paid.toLocaleString('fr-FR')} {curLabel(showPreview.currency)}</span>
                                                     </div>
-                                                    <div className="flex items-baseline justify-between pt-1 border-t border-white/5">
-                                                        <span className="text-[10px] text-gray-500 font-bold uppercase">Reste</span>
-                                                        <span className={`text-lg font-black font-mono ${fullyPaid ? 'text-emerald-500' : remaining > 0 ? 'text-amber-400' : 'text-gray-600'}`}>
+                                                    <div className="flex items-baseline justify-between pt-1 border-t border-panel-border">
+                                                        <span className="text-xs text-panel-muted font-medium uppercase">Reste</span>
+                                                        <span className={`text-lg font-medium font-mono ${fullyPaid ? 'text-panel-heading' : remaining > 0 ? 'text-panel-muted' : 'text-panel-faint'}`}>
                                                             {fullyPaid ? 'SOLDÉ ' : `${remaining.toLocaleString('fr-FR')} ${curLabel(showPreview.currency)}`}
                                                         </span>
                                                     </div>
@@ -649,9 +623,9 @@ export default function AgentDevisPage() {
                                     </div>
                                 </div>
 
-                                <div className="border border-white/5 rounded-xl overflow-hidden">
+                                <div className="border border-panel-border rounded-xl overflow-hidden">
                                     <table className="w-full text-xs">
-                                        <thead className="bg-white/5 text-gray-400 text-left">
+                                        <thead className="bg-panel-badge text-panel-muted text-left">
                                             <tr>
                                                 <th className="p-3">Description</th>
                                                 <th className="p-3 text-center">Qté</th>
@@ -662,12 +636,12 @@ export default function AgentDevisPage() {
                                         </thead>
                                         <tbody>
                                             {showPreview.items.map((it, i) => (
-                                                <tr key={i} className="border-t border-white/5">
-                                                    <td className="p-3 text-gray-300"><DescriptionLignes texte={it.description} /></td>
-                                                    <td className="p-3 text-gray-400 text-center">{it.quantity}</td>
-                                                    <td className="p-3 text-gray-400 text-right font-mono">{it.unit_price.toLocaleString('fr-FR')}</td>
-                                                    <td className="p-3 text-gray-400 text-right">{it.tva}%</td>
-                                                    <td className="p-3 text-white font-medium text-right font-mono">{(it.quantity * it.unit_price).toLocaleString('fr-FR')}</td>
+                                                <tr key={i} className="border-t border-panel-border">
+                                                    <td className="p-3 text-panel-text"><DescriptionLignes texte={it.description} /></td>
+                                                    <td className="p-3 text-panel-muted text-center">{it.quantity}</td>
+                                                    <td className="p-3 text-panel-muted text-right font-mono">{it.unit_price.toLocaleString('fr-FR')}</td>
+                                                    <td className="p-3 text-panel-muted text-right">{it.tva}%</td>
+                                                    <td className="p-3 text-panel-heading font-medium text-right font-mono">{(it.quantity * it.unit_price).toLocaleString('fr-FR')}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -678,7 +652,7 @@ export default function AgentDevisPage() {
                                 <TraductionDocument key={showPreview.id} doc={showPreview as unknown as DocumentSource & { id: string }} langueInitiale={langueOuverture}
                                     onEnvoye={() => { if (showPreview.status === 'brouillon') void handleUpdateStatus(showPreview.id, 'envoye') }} />
 
-                                <div className="border-t border-white/5 pt-4">
+                                <div className="border-t border-panel-border pt-4">
                                     <p className="text-xs text-info-400 mb-2 flex items-center gap-2">
                                         <AlertCircle size={14}/>
                                         En tant qu’Agent, laissez le système changer le statut automatiquement lorsque le client signe ou paie via le lien.

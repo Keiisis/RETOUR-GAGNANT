@@ -11,6 +11,8 @@ import {
     normaliserStatutDossier, type DossierStatut,
 } from '@/lib/constants/statuts'
 import { ouvrirPiece } from '@/lib/lien-piece'
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 type DossierStatus = DossierStatut
 
@@ -61,13 +63,13 @@ const ICONES: Record<DossierStatus, LucideIcon> = {
     finalisation: ArrowRight, termine: CheckCircle2, annule: X,
 }
 const COULEURS: Record<DossierStatus, string> = {
-    reception: 'border-sky-500/30 bg-sky-500/5',
-    verification: 'border-blue-500/30 bg-blue-500/5',
-    traitement: 'border-amber-500/30 bg-amber-500/5',
-    validation: 'border-purple-500/30 bg-purple-500/5',
-    finalisation: 'border-green-500/30 bg-green-500/5',
-    termine: 'border-emerald-500/30 bg-emerald-500/5',
-    annule: 'border-red-500/30 bg-red-500/5',
+    reception: 'border-panel-border bg-panel-badge',
+    verification: 'border-panel-border bg-panel-badge',
+    traitement: 'border-panel-border-strong bg-panel-badge',
+    validation: 'border-panel-border bg-panel-badge',
+    finalisation: 'border-panel-border-strong bg-panel-accent-soft',
+    termine: 'border-panel-border-strong bg-panel-accent-soft',
+    annule: 'border-panel-border bg-panel-badge',
 }
 const columns: { id: DossierStatus; label: string; color: string; icon: LucideIcon }[] =
     DOSSIER_STATUTS.map(d => ({ id: d.value, label: d.label, color: COULEURS[d.value], icon: ICONES[d.value] }))
@@ -158,7 +160,7 @@ export default function AgentDossiersPage() {
     }
 
     const handleDeleteDossierDoc = async (doc: DossierDoc) => {
-        if (!confirm('Supprimer définitivement ce document et son fichier physique ?')) return;
+        if (!await confirmer('Supprimer définitivement ce document et son fichier physique ?')) return;
 
         if (doc.file_url) {
             await deletePhysicalFile(doc.file_url, doc.sourceTable);
@@ -168,14 +170,14 @@ export default function AgentDossiersPage() {
         const { error } = await supabase.from(table).delete().eq('id', doc.id);
         
         if (error) {
-            alert('Erreur lors de la suppression du document : ' + error.message);
+            annoncer('Erreur lors de la suppression du document : ' + error.message);
         } else {
             setDossierDocs(prev => prev.filter(d => d.id !== doc.id));
         }
     };
 
     const handleDeleteDossier = async (dossier: Dossier) => {
-        if (!confirm(`Supprimer définitivement le dossier ${dossier.num_dossier} ainsi que TOUS ses documents physiques associés ? Cette action est irréversible.`)) return;
+        if (!await confirmer(`Supprimer définitivement le dossier ${dossier.num_dossier} ainsi que TOUS ses documents physiques associés ? Cette action est irréversible.`)) return;
 
         try {
             const ids = [dossier.id, dossier.dossier_ref_id].filter(Boolean) as string[];
@@ -216,7 +218,7 @@ export default function AgentDossiersPage() {
             setDossiers(prev => prev.filter(d => d.id !== dossier.id));
             setSelectedDossier(null);
         } catch (e) {
-            alert(e instanceof Error ? e.message : 'Erreur lors de la suppression complète');
+            annoncer(e instanceof Error ? e.message : 'Erreur lors de la suppression complète');
         }
     };
 
@@ -246,7 +248,7 @@ export default function AgentDossiersPage() {
         } else {
             // Message non enregistré : on rend le texte à l'agent au lieu de le perdre.
             setChatInput(content)
-            alert(`Message non envoyé : ${error?.message || 'enregistrement impossible'}`)
+            annoncer(`Message non envoyé : ${error?.message || 'enregistrement impossible'}`)
         }
         setChatSending(false)
     }
@@ -273,10 +275,10 @@ export default function AgentDossiersPage() {
             })
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}))
-                alert(`Email non envoyé : ${data.error || `erreur ${res.status}`}`)
+                annoncer(`Email non envoyé : ${data.error || `erreur ${res.status}`}`)
             }
         } catch (e) {
-            alert(`Email non envoyé : ${e instanceof Error ? e.message : 'réseau indisponible'}`)
+            annoncer(`Email non envoyé : ${e instanceof Error ? e.message : 'réseau indisponible'}`)
         }
         setEmailSending(false)
     }
@@ -297,7 +299,7 @@ export default function AgentDossiersPage() {
             setDossiers(prev => prev.map(d => d.id === avant.id ? { ...d, documents_manquants: avant.documents_manquants } : d))
             setSelectedDossier(avant)
             setDocRequest(saisie)
-            alert(`Document manquant non enregistré : ${error.message}`)
+            annoncer(`Document manquant non enregistré : ${error.message}`)
             return
         }
 
@@ -314,13 +316,13 @@ export default function AgentDossiersPage() {
                     relatedId: selectedDossier.num_dossier,
                     dossierNumero: selectedDossier.num_dossier,
                     progression: selectedDossier.progression || 0,
-                    message: "Afin de poursuivre le traitement de votre dossier, veuillez nous fournir de toute urgence le(s) document(s) bloquant(s).",
+                    message: "Afin de poursuivre le traitement de votre dossier, veuillez nous fournir de toute urgence les documents bloquants.",
                     documentsManquants: newDocs,
                     trackerUrl: `${window.location.origin}/suivi-dossier`
                 })
             })
-            if (!res.ok) alert('Document manquant enregistré, mais email au client NON envoyé.')
-        } catch { alert('Document manquant enregistré, mais email au client NON envoyé (réseau).') }
+            if (!res.ok) annoncer('Document manquant enregistré, mais email au client NON envoyé.')
+        } catch { annoncer('Document manquant enregistré, mais email au client NON envoyé (réseau).') }
     }
     
     const removeMissingDocument = async (docToRemove: string) => {
@@ -335,7 +337,7 @@ export default function AgentDossiersPage() {
         if (error) {
             setDossiers(prev => prev.map(d => d.id === avant.id ? { ...d, documents_manquants: avant.documents_manquants } : d))
             setSelectedDossier(avant)
-            alert(`Retrait non enregistré : ${error.message}`)
+            annoncer(`Retrait non enregistré : ${error.message}`)
         }
     }
 
@@ -384,7 +386,7 @@ export default function AgentDossiersPage() {
         if (trackErr) {
             // Statut refusé : retour à l'état réel, pas de synchro mobile ni d'email « dossier avancé ».
             if (dossierEntry) setDossiers(prev => prev.map(d => d.id === dossierId ? dossierEntry : d))
-            alert(`Changement de statut non enregistré : ${trackErr.message}`)
+            annoncer(`Changement de statut non enregistré : ${trackErr.message}`)
             return
         }
 
@@ -400,7 +402,7 @@ export default function AgentDossiersPage() {
                     updated_at,
                 })
                 .eq('id', dossierRefId)
-            if (mobileErr) alert(`Statut enregistré, mais non synchronisé avec l'application mobile : ${mobileErr.message}`)
+            if (mobileErr) annoncer(`Statut enregistré, mais non synchronisé avec l'application mobile : ${mobileErr.message}`)
         }
 
         const d = dossiers.find(x => x.id === dossierId);
@@ -425,9 +427,9 @@ export default function AgentDossiersPage() {
                         trackerUrl: `${window.location.origin}/suivi-dossier`
                     })
                 })
-                if (!res.ok) alert('Statut enregistré, mais email au client NON envoyé.')
+                if (!res.ok) annoncer('Statut enregistré, mais email au client NON envoyé.')
             } catch {
-                alert('Statut enregistré, mais email au client NON envoyé (réseau).')
+                annoncer('Statut enregistré, mais email au client NON envoyé (réseau).')
             }
         }
     }
@@ -484,18 +486,18 @@ export default function AgentDossiersPage() {
                 // Rollback visuel si le serveur refuse — et on dit pourquoi.
                 setDossiers(prev => prev.map(d => d.id === dossier.id ? { ...d, agent_assigne: dossier.agent_assigne } : d))
                 const data = await res.json().catch(() => ({}))
-                alert(`Prise en charge impossible : ${data.error || `erreur ${res.status}`}`)
+                annoncer(`Prise en charge impossible : ${data.error || `erreur ${res.status}`}`)
             }
         } catch {
             setDossiers(prev => prev.map(d => d.id === dossier.id ? { ...d, agent_assigne: dossier.agent_assigne } : d))
-            alert('Prise en charge impossible : réseau indisponible.')
+            annoncer('Prise en charge impossible : réseau indisponible.')
         }
     }
 
     if (loading) {
         return (
             <div className="flex items-center justify-center h-96">
-                <div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
+                <div className="w-8 h-8 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin" />
             </div>
         )
     }
@@ -505,9 +507,9 @@ export default function AgentDossiersPage() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-white">Mes Dossiers (Kanban)</h1>
-                    <p className="text-gray-500 text-sm mt-1">{dossiers.length} dossier(s) au total • <span className="text-emerald-400">Glissez-déposez pour changer le statut</span></p>
-                    {erreur && <p className="text-red-400 text-sm font-semibold mt-1">{erreur}</p>}
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Dossiers</h1>
+                    <p className="text-panel-muted text-sm mt-1">{dossiers.length} {pluriel(dossiers.length, 'dossier', 'dossiers')}. Glissez une carte d’une colonne à l’autre pour changer son étape.</p>
+                    {erreur && <p className="text-panel-retard text-sm font-semibold mt-1">{erreur}</p>}
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -515,9 +517,9 @@ export default function AgentDossiersPage() {
                     <button
                         type="button"
                         onClick={() => setOnlyMine(v => !v)}
-                        className={`py-2.5 px-3.5 rounded-xl text-sm font-bold border transition-colors whitespace-nowrap ${onlyMine
-                            ? 'bg-emerald-500 text-white border-emerald-500'
-                            : 'bg-white/5 text-gray-400 border-white/10 hover:border-emerald-500/40'}`}
+                        className={`py-2.5 px-3.5 rounded-xl text-sm font-medium border transition-colors whitespace-nowrap ${onlyMine
+                            ? 'bg-panel-action text-panel-on-action border-panel-accent'
+                            : 'bg-panel-badge text-panel-muted border-panel-border hover:border-panel-border-strong'}`}
                         title="N'afficher que les dossiers dont je suis responsable"
                     >
                         Mes dossiers{mineCount > 0 ? ` (${mineCount})` : ''}
@@ -526,22 +528,22 @@ export default function AgentDossiersPage() {
                     <button
                         type="button"
                         onClick={() => setMobileOnly(v => !v)}
-                        className={`py-2.5 px-3.5 rounded-xl text-sm font-bold border transition-colors whitespace-nowrap ${mobileOnly
-                            ? 'bg-emerald-500 text-white border-emerald-500'
-                            : 'bg-white/5 text-gray-400 border-white/10 hover:border-emerald-500/40'}`}
+                        className={`py-2.5 px-3.5 rounded-xl text-sm font-medium border transition-colors whitespace-nowrap ${mobileOnly
+                            ? 'bg-panel-action text-panel-on-action border-panel-accent'
+                            : 'bg-panel-badge text-panel-muted border-panel-border hover:border-panel-border-strong'}`}
                         title="N'afficher que les dossiers ouverts depuis l'application mobile"
                     >
                         📱 Service Mobile{mobileCount > 0 ? ` (${mobileCount})` : ''}
                     </button>
                     <div className="relative">
-                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" />
                         <input aria-label="Rechercher..."
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Rechercher..."
                             title="Rechercher un dossier"
-                            className="bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm w-full md:w-64"
+                            className="bg-panel-surface border border-panel-border rounded-xl py-2.5 pl-10 pr-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm w-full md:w-64"
                         />
                     </div>
                 </div>
@@ -560,18 +562,18 @@ export default function AgentDossiersPage() {
                                     <div
                                         ref={provided.innerRef}
                                         {...provided.droppableProps}
-                                        className={`rounded-2xl border transition-colors duration-300 p-4 min-h-[500px] flex flex-col ${snapshot.isDraggingOver
-                                            ? 'bg-emerald-500/10 border-emerald-500/50'
+                                        className={`rounded-xl border transition-colors duration-300 p-4 min-h-[500px] flex flex-col ${snapshot.isDraggingOver
+                                            ? 'bg-panel-accent-soft border-panel-border-strong'
                                             : column.color
                                             }`}
                                     >
                                         {/* Column Header */}
                                         <div className="flex items-center justify-between mb-4 shrink-0">
                                             <div className="flex items-center gap-2">
-                                                <ColumnIcon size={16} className="text-gray-400" />
-                                                <span className="text-sm font-bold text-white">{column.label}</span>
+                                                <ColumnIcon size={16} className="text-panel-muted" />
+                                                <span className="text-sm font-medium text-panel-heading">{column.label}</span>
                                             </div>
-                                            <span className="text-[10px] font-bold bg-white/10 px-2 py-1 rounded-full text-gray-300">
+                                            <span className="text-xs font-medium bg-panel-active px-2 py-1 rounded-full text-panel-text">
                                                 {items.length}
                                             </span>
                                         </div>
@@ -585,7 +587,11 @@ export default function AgentDossiersPage() {
                                                             ref={provided.innerRef}
                                                             {...provided.draggableProps}
                                                             {...provided.dragHandleProps}
-                                                            className={`bg-[#0a1210] border rounded-xl p-4 cursor-grab hover:border-emerald-500/30 hover:shadow-[0_0_20px_rgba(16,185,129,0.1)] transition-all group ${snapshot.isDragging ? 'border-emerald-500 shadow-2xl scale-105 z-50' : 'border-white/5'
+                                                            /* Carte déplaçable qui contient des boutons : pas de rôle « button » imbriqué (axe nested-interactive). */
+                                                            role="group"
+                                                            aria-roledescription="carte déplaçable"
+                                                            aria-label={`Dossier ${d.num_dossier}`}
+                                                            className={`bg-panel-surface border rounded-xl p-4 cursor-grab hover:border-panel-border-strong  transition-colors group ${snapshot.isDragging ? 'border-panel-accent shadow-2xl scale-105 z-50' : 'border-panel-border'
                                                                 }`}
                                                             onClick={() => {
                                                                 setSelectedDossier(d)
@@ -598,23 +604,23 @@ export default function AgentDossiersPage() {
                                                             }}
                                                         >
                                                             <div className="flex items-start justify-between mb-2">
-                                                                <span className="text-xs font-mono text-emerald-400 font-bold">{d.num_dossier}</span>
+                                                                <span className="text-xs font-mono text-panel-heading font-medium">{d.num_dossier}</span>
                                                                 <div className="flex items-center gap-2">
                                                                     {/* Prise en charge : à moi (plein) ou libre (contour). */}
                                                                     <button
                                                                         onClick={(e) => { e.stopPropagation(); toggleMine(d) }}
                                                                         title={d.agent_assigne === currentUserId ? 'Vous êtes responsable : cliquez pour lâcher' : d.agent_assigne ? 'Assigné à un autre agent : cliquez pour reprendre' : 'Prendre en charge'}
-                                                                        className={`text-[9px] font-black px-1.5 py-0.5 rounded-full border transition-colors ${d.agent_assigne === currentUserId
-                                                                            ? 'bg-emerald-500 text-white border-emerald-500'
+                                                                        className={`text-xs font-medium px-1.5 py-0.5 rounded-full border transition-colors ${d.agent_assigne === currentUserId
+                                                                            ? 'bg-panel-action text-panel-on-action border-panel-accent'
                                                                             : d.agent_assigne
-                                                                                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                                                                                : 'bg-white/5 text-gray-500 border-white/15 hover:border-emerald-500/40'}`}
+                                                                                ? 'bg-panel-badge text-panel-heading border-panel-border-strong'
+                                                                                : 'bg-panel-badge text-panel-muted border-panel-border hover:border-panel-border-strong'}`}
                                                                     >
-                                                                        {d.agent_assigne === currentUserId ? 'MOI' : d.agent_assigne ? 'PRIS' : 'LIBRE'}
+                                                                        {d.agent_assigne === currentUserId ? 'À moi' : d.agent_assigne ? 'Pris' : 'Libre'}
                                                                     </button>
                                                                     {(d.documents_manquants?.length ?? 0) > 0 && (
                                                                         <span title="Vérification requise : Documents manquants">
-                                                                            <FileWarning size={14} className="text-red-400 animate-pulse" />
+                                                                            <FileWarning size={14} className="text-panel-retard " />
                                                                         </span>
                                                                     )}
                                                                     {(() => {
@@ -623,25 +629,25 @@ export default function AgentDossiersPage() {
                                                                         const isStagnant = lastUpdateTime !== null && (new Date().getTime() - lastUpdateTime > 3 * 24 * 60 * 60 * 1000);
                                                                         return isStagnant && d.statut !== 'termine' && d.statut !== 'annule' ? (
                                                                             <span title="Dossier stagnant : Aucune avancée depuis 3 jours">
-                                                                                <AlertCircle size={14} className="text-amber-500" />
+                                                                                <AlertCircle size={14} className="text-panel-muted" />
                                                                             </span>
                                                                         ) : null;
                                                                     })()}
-                                                                    <Eye size={14} className="text-gray-600 group-hover:text-emerald-400 transition-colors" />
+                                                                    <Eye size={14} className="text-panel-faint group-hover:text-panel-accent transition-colors" />
                                                                 </div>
                                                             </div>
-                                                            <p className="text-sm font-semibold text-white mb-1">{d.client_nom} {d.client_prenom}</p>
-                                                            <p className="text-[11px] text-gray-500">{d.service_type}</p>
+                                                            <p className="text-sm font-semibold text-panel-heading mb-1">{d.client_nom} {d.client_prenom}</p>
+                                                            <p className="text-xs text-panel-muted">{d.service_type}</p>
                                                             
                                                             <div className="flex items-center justify-between mt-3">
-                                                                <div className="flex items-center gap-1 text-[10px] text-gray-600">
+                                                                <div className="flex items-center gap-1 text-xs text-panel-faint">
                                                                     <Calendar size={10} />
                                                                     {d.created_at && !isNaN(new Date(d.created_at).getTime())
                                                                         ? new Date(d.created_at).toLocaleDateString('fr-FR')
                                                                         : '-'}
                                                                 </div>
-                                                                <span className="text-[10px] font-mono text-emerald-500/80 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">
-                                                                    {d.progression || 0}%
+                                                                <span className="text-xs font-mono text-panel-accent bg-panel-accent-soft border border-panel-border-strong px-1.5 py-0.5 rounded">
+                                                                    {d.progression || 0}&#8239;%
                                                                 </span>
                                                             </div>
 
@@ -655,7 +661,7 @@ export default function AgentDossiersPage() {
                                                                         const suivant = DOSSIER_PARCOURS[idx + 1]
                                                                         if (suivant) updateStatus(d.id, suivant)
                                                                     }}
-                                                                    className="mt-3 w-full flex items-center justify-center gap-1 text-[10px] font-bold text-emerald-400/80 hover:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-lg py-1.5 transition-all sm:opacity-0 sm:group-hover:opacity-100"
+                                                                    className="mt-3 w-full flex items-center justify-center gap-1 text-xs font-medium text-panel-accent hover:text-panel-accent bg-panel-accent-soft hover:bg-panel-hover rounded-lg py-1.5 transition-colors sm:opacity-0 sm:group-hover:opacity-100"
                                                                 >
                                                                     Avancer <ArrowRight size={10} />
                                                                 </button>
@@ -666,7 +672,7 @@ export default function AgentDossiersPage() {
                                             ))}
                                             {provided.placeholder}
                                             {items.length === 0 && !snapshot.isDraggingOver && (
-                                                <div className="text-center py-8 text-gray-600/50 text-xs border border-dashed border-white/5 rounded-xl">
+                                                <div className="text-center py-8 text-panel-faint text-xs border border-dashed border-panel-border rounded-xl">
                                                     Déposez un dossier ici
                                                 </div>
                                             )}
@@ -686,20 +692,20 @@ export default function AgentDossiersPage() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[200] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+                        className="fixed inset-0 z-[200] bg-[var(--panel-overlay)]  flex items-center justify-center p-4"
                         onClick={() => setSelectedDossier(null)}
                     >
                         <motion.div
                             initial={{ scale: 0.95, y: 20 }}
                             animate={{ scale: 1, y: 0 }}
                             exit={{ scale: 0.95, y: 20 }}
-                            className="bg-[#0a1210] border border-emerald-500/20 rounded-2xl p-6 w-full max-w-lg max-h-[80vh] overflow-y-auto"
+                            className="bg-panel-surface border border-panel-border-strong rounded-xl p-6 w-full max-w-lg max-h-[80vh] overflow-y-auto"
                             onClick={(e) => e.stopPropagation()}
                         >
                             <div className="flex items-start justify-between mb-6">
                                 <div>
-                                    <p className="text-xs font-mono text-emerald-400 font-bold mb-1">{selectedDossier.num_dossier}</p>
-                                    <h2 className="text-xl font-black text-white">
+                                    <p className="text-xs font-mono text-panel-heading font-medium mb-1">{selectedDossier.num_dossier}</p>
+                                    <h2 className="text-xl font-medium text-panel-heading">
                                         {selectedDossier.client_nom} {selectedDossier.client_prenom}
                                     </h2>
                                 </div>
@@ -707,14 +713,14 @@ export default function AgentDossiersPage() {
                                     <button
                                         onClick={() => handleDeleteDossier(selectedDossier)}
                                         title="Supprimer le dossier"
-                                        className="p-2 rounded-lg hover:bg-red-500/10 text-red-400 transition-colors"
+                                        className="p-2 rounded-lg hover:bg-panel-hover text-panel-retard transition-colors"
                                     >
                                         <Trash2 size={18} />
                                     </button>
                                     <button
                                         onClick={() => setSelectedDossier(null)}
                                         title="Fermer"
-                                        className="p-2 rounded-lg hover:bg-white/5 text-gray-400"
+                                        className="p-2 rounded-lg hover:bg-panel-hover text-panel-muted"
                                     >
                                         <X size={18} />
                                     </button>
@@ -723,20 +729,20 @@ export default function AgentDossiersPage() {
 
                             {/* Info Grid */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                                <div className="flex items-center gap-2 text-sm text-gray-400">
-                                    <Mail size={14} className="text-emerald-400" />
+                                <div className="flex items-center gap-2 text-sm text-panel-muted">
+                                    <Mail size={14} className="text-panel-accent" />
                                     <span className="truncate">{selectedDossier.client_email}</span>
                                 </div>
-                                <div className="flex items-center gap-2 text-sm text-gray-400">
-                                    <Phone size={14} className="text-emerald-400" />
+                                <div className="flex items-center gap-2 text-sm text-panel-muted">
+                                    <Phone size={14} className="text-panel-accent" />
                                     <span>{selectedDossier.client_phone || 'N/A'}</span>
                                 </div>
-                                <div className="flex items-center gap-2 text-sm text-gray-400">
-                                    <FileText size={14} className="text-emerald-400" />
+                                <div className="flex items-center gap-2 text-sm text-panel-muted">
+                                    <FileText size={14} className="text-panel-accent" />
                                     <span>{selectedDossier.service_type}</span>
                                 </div>
-                                <div className="flex items-center gap-2 text-sm text-gray-400">
-                                    <Calendar size={14} className="text-emerald-400" />
+                                <div className="flex items-center gap-2 text-sm text-panel-muted">
+                                    <Calendar size={14} className="text-panel-accent" />
                                     <span>
                                         {selectedDossier.created_at && !isNaN(new Date(selectedDossier.created_at).getTime())
                                             ? new Date(selectedDossier.created_at).toLocaleDateString('fr-FR')
@@ -747,7 +753,7 @@ export default function AgentDossiersPage() {
 
                             {/* Status */}
                             <div className="mb-6">
-                                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Statut</p>
+                                <p className="text-xs font-medium text-panel-muted   mb-2">Statut</p>
                                 <div className="flex gap-2 flex-wrap">
                                     {columns.map((col) => (
                                         <button
@@ -756,9 +762,9 @@ export default function AgentDossiersPage() {
                                                 updateStatus(selectedDossier.id, col.id)
                                                 setSelectedDossier({ ...selectedDossier, statut: col.id })
                                             }}
-                                            className={`text-xs font-bold px-3 py-1.5 rounded-full border transition-all ${selectedDossier.statut === col.id
-                                                ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                                                : 'bg-white/5 text-gray-500 border-white/10 hover:text-white'
+                                            className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${selectedDossier.statut === col.id
+                                                ? 'bg-panel-accent-soft text-panel-accent border-panel-border-strong'
+                                                : 'bg-panel-badge text-panel-muted border-panel-border hover:text-panel-heading'
                                                 }`}
                                         >
                                             {col.label}
@@ -769,20 +775,20 @@ export default function AgentDossiersPage() {
 
                             {/* Documents Fournis */}
                             <div className="mb-6">
-                                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-2">
+                                <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-2">
                                     <FileText size={12} /> Documents fournis par le client
                                 </p>
                                 <div className="space-y-2">
                                     {loadingDocs ? (
-                                        <div className="flex items-center gap-2 text-sm text-gray-400 py-2">
+                                        <div className="flex items-center gap-2 text-sm text-panel-muted py-2">
                                             <Loader2 size={14} className="animate-spin" /> Chargement des documents...
                                         </div>
                                     ) : dossierDocs.length > 0 ? (
                                         dossierDocs.map(doc => (
-                                            <div key={doc.id} className="flex items-center justify-between bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm">
+                                            <div key={doc.id} className="flex items-center justify-between bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-sm">
                                                 <div className="flex items-center gap-2 overflow-hidden">
-                                                    <FileText size={14} className="text-emerald-400 shrink-0" />
-                                                    <span className="text-gray-300 truncate">{doc.file_name || doc.filename}</span>
+                                                    <FileText size={14} className="text-panel-accent shrink-0" />
+                                                    <span className="text-panel-text truncate">{doc.file_name || doc.filename}</span>
                                                 </div>
                                                 <div className="flex items-center gap-1.5 shrink-0">
                                                     {doc.file_url && (
@@ -790,7 +796,7 @@ export default function AgentDossiersPage() {
                                                             type="button"
                                                             // Lien signé frais à chaque clic : l'URL enregistrée par le mobile expire après 1 h.
                                                             onClick={() => ouvrirPiece(doc.file_url || '')}
-                                                            className="p-1.5 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 rounded transition-colors"
+                                                            className="p-1.5 bg-panel-accent-soft text-panel-accent hover:bg-panel-hover hover:text-panel-accent rounded transition-colors"
                                                             title="Télécharger/Voir"
                                                         >
                                                             <Download size={14} />
@@ -798,7 +804,7 @@ export default function AgentDossiersPage() {
                                                     )}
                                                     <button
                                                         onClick={() => handleDeleteDossierDoc(doc)}
-                                                        className="p-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded transition-colors"
+                                                        className="p-1.5 bg-panel-badge text-panel-retard hover:bg-panel-hover rounded transition-colors"
                                                         title="Supprimer"
                                                     >
                                                         <Trash2 size={14} />
@@ -807,7 +813,7 @@ export default function AgentDossiersPage() {
                                             </div>
                                         ))
                                     ) : (
-                                        <p className="text-xs text-gray-500 bg-white/5 px-3 py-2 rounded-lg border border-white/5">
+                                        <p className="text-xs text-panel-muted bg-panel-badge px-3 py-2 rounded-lg border border-panel-border">
                                             Aucun document fourni pour le moment.
                                         </p>
                                     )}
@@ -816,25 +822,25 @@ export default function AgentDossiersPage() {
 
                             {/* Documents Manquants */}
                             <div className="mb-6">
-                                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-2">
-                                    <FileWarning size={12} className={selectedDossier.documents_manquants?.length ? 'text-red-400' : ''} />
+                                <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-2">
+                                    <FileWarning size={12} className={selectedDossier.documents_manquants?.length ? 'text-panel-retard' : ''} />
                                     Vérifications & Documents Requis
                                 </p>
                                 <div className="space-y-2 mb-3">
                                     {(selectedDossier.documents_manquants || []).map((doc, idx) => (
-                                        <div key={idx} className="flex items-center justify-between bg-red-500/5 border border-red-500/20 rounded-lg px-3 py-2 text-sm">
-                                            <span className="text-red-300/90 font-medium">{doc}</span>
+                                        <div key={idx} className="flex items-center justify-between bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-sm">
+                                            <span className="text-panel-retard font-medium">{doc}</span>
                                             <button 
                                                 onClick={() => removeMissingDocument(doc)} 
                                                 title="Marquer comme reçu"
-                                                className="text-red-400/50 hover:text-green-400 hover:bg-green-500/10 p-1 rounded transition-colors"
+                                                className="text-panel-retard hover:text-panel-accent hover:bg-panel-hover p-1 rounded transition-colors"
                                             >
                                                 <CheckCircle2 size={16} />
                                             </button>
                                         </div>
                                     ))}
                                     {(!selectedDossier.documents_manquants || selectedDossier.documents_manquants.length === 0) && (
-                                        <p className="text-xs text-emerald-400/70 bg-emerald-500/5 px-3 py-2 rounded-lg border border-emerald-500/10">
+                                        <p className="text-xs text-panel-accent bg-panel-accent-soft px-3 py-2 rounded-lg border border-panel-border-strong">
                                             Tous les documents sont en ordre.
                                         </p>
                                     )}
@@ -846,12 +852,12 @@ export default function AgentDossiersPage() {
                                         onChange={(e) => setDocRequest(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && addMissingDocument()}
                                         placeholder="Réclamer un document au client (Ex: Scan Passeport)"
-                                        className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white placeholder:text-gray-600 focus:outline-none focus:border-red-500/50 text-sm"
+                                        className="flex-1 bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-border text-sm"
                                     />
                                     <button
                                         onClick={addMissingDocument}
                                         title="Notifier le client"
-                                        className="bg-red-500/10 text-red-500 hover:bg-red-500/20 hover:text-red-400 px-3 py-2 rounded-lg transition-colors flex items-center gap-2 text-xs font-bold"
+                                        className="bg-panel-badge text-panel-retard hover:bg-panel-hover hover:text-panel-retard px-3 py-2 rounded-lg transition-colors flex items-center gap-2 text-xs font-medium"
                                     >
                                         <Send size={14} /> Relancer
                                     </button>
@@ -859,75 +865,75 @@ export default function AgentDossiersPage() {
                             </div>
 
                             {/* ── Messagerie client ── */}
-                            <div className="rounded-2xl border border-blue-500/15 overflow-hidden">
-                                <div className="flex items-center gap-2 px-4 py-3 bg-blue-500/5 border-b border-blue-500/10">
-                                    <MessageSquare size={13} className="text-blue-400" />
-                                    <span className="text-xs font-black uppercase tracking-widest text-blue-400">Messagerie client</span>
+                            <div className="rounded-2xl border border-panel-border overflow-hidden">
+                                <div className="flex items-center gap-2 px-4 py-3 bg-panel-badge border-b border-panel-border">
+                                    <MessageSquare size={13} className="text-panel-muted" />
+                                    <span className="text-xs font-medium   text-panel-muted">Messagerie client</span>
                                 </div>
 
                                 {selectedDossier?.message_thread_id ? (
                                     <>
                                         {/* Messages */}
-                                        <div className="max-h-48 overflow-y-auto p-3 space-y-2 bg-[#060c12]">
+                                        <div className="max-h-48 overflow-y-auto p-3 space-y-2 bg-panel-surface">
                                             {selectedDossier.client_message && chatMsgs.length === 0 && (
                                                 <div className="flex gap-2 justify-start">
-                                                    <div className="w-6 h-6 rounded-full bg-blue-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                                                        <User size={10} className="text-blue-400" />
+                                                    <div className="w-6 h-6 rounded-full bg-panel-badge flex items-center justify-center shrink-0 mt-0.5">
+                                                        <User size={10} className="text-panel-muted" />
                                                     </div>
-                                                    <div className="bg-blue-500/10 border border-blue-500/15 rounded-xl rounded-bl-sm px-3 py-2 max-w-[80%]">
-                                                        <p className="text-xs text-gray-200 whitespace-pre-wrap">{selectedDossier.client_message}</p>
+                                                    <div className="bg-panel-surface border border-panel-border rounded-xl rounded-bl-sm px-3 py-2 max-w-[80%]">
+                                                        <p className="text-xs text-panel-text whitespace-pre-wrap">{selectedDossier.client_message}</p>
                                                     </div>
                                                 </div>
                                             )}
                                             {chatMsgs.map(m => (
                                                 <div key={m.id} className={`flex gap-2 ${m.role === 'agent' ? 'justify-end' : 'justify-start'}`}>
                                                     {m.role === 'client' && (
-                                                        <div className="w-6 h-6 rounded-full bg-blue-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                                                            <User size={10} className="text-blue-400" />
+                                                        <div className="w-6 h-6 rounded-full bg-panel-badge flex items-center justify-center shrink-0 mt-0.5">
+                                                            <User size={10} className="text-panel-muted" />
                                                         </div>
                                                     )}
                                                     <div className={`rounded-xl px-3 py-2 max-w-[80%] text-xs ${m.role === 'agent'
-                                                        ? 'bg-emerald-500/15 border border-emerald-500/20 rounded-tr-sm'
-                                                        : 'bg-blue-500/10 border border-blue-500/15 rounded-bl-sm'
-                                                    } text-gray-200`}>
+                                                        ? 'bg-panel-accent-soft border border-panel-border-strong rounded-tr-sm'
+                                                        : 'bg-panel-badge border border-panel-border rounded-bl-sm'
+                                                    } text-panel-text`}>
                                                         <p className="whitespace-pre-wrap">{m.content}</p>
-                                                        <p className="text-[9px] text-gray-600 mt-1">
+                                                        <p className="text-xs text-panel-faint mt-1">
                                                             {m.created_at && !isNaN(new Date(m.created_at).getTime())
                                                                 ? new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
                                                                 : '-'}
                                                         </p>
                                                     </div>
                                                     {m.role === 'agent' && (
-                                                        <div className="w-6 h-6 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                                                            <User size={10} className="text-emerald-400" />
+                                                        <div className="w-6 h-6 rounded-full bg-panel-accent-soft flex items-center justify-center shrink-0 mt-0.5">
+                                                            <User size={10} className="text-panel-accent" />
                                                         </div>
                                                     )}
                                                 </div>
                                             ))}
                                             {chatMsgs.length === 0 && !selectedDossier.client_message && (
-                                                <p className="text-center text-[11px] text-gray-600 py-3">Aucun message échangé</p>
+                                                <p className="text-center text-xs text-panel-faint py-3">Aucun message échangé</p>
                                             )}
                                             <div ref={chatBottomRef} />
                                         </div>
                                         {/* Zone saisie */}
-                                        <div className="p-3 border-t border-blue-500/10 flex gap-2 bg-[#060c12]">
+                                        <div className="p-3 border-t border-panel-border flex gap-2 bg-panel-surface">
                                             <textarea aria-label="Répondre au client · Entrée pour envoyer"
                                                 value={chatInput}
                                                 onChange={e => setChatInput(e.target.value)}
                                                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatReply() } }}
                                                 placeholder="Répondre au client · Entrée pour envoyer"
                                                 rows={2}
-                                                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white placeholder:text-gray-600 text-xs focus:outline-none focus:border-blue-500/40 resize-none"
+                                                className="flex-1 bg-panel-surface border border-panel-border rounded-xl px-3 py-2 text-panel-heading placeholder:text-panel-faint text-xs focus:outline-none focus:border-panel-border resize-none"
                                             />
                                             <div className="flex flex-col gap-1.5 shrink-0 self-end">
                                                 <button type="button" onClick={sendChatReply} disabled={chatSending || !chatInput.trim()}
                                                     title="Envoyer le message instantané"
-                                                    className="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-500/30 text-blue-400 hover:bg-blue-500/30 flex items-center justify-center disabled:opacity-40 transition-colors">
+                                                    className="w-9 h-9 rounded-xl bg-panel-badge border border-panel-border text-panel-muted hover:bg-panel-hover flex items-center justify-center disabled:opacity-40 transition-colors">
                                                     {chatSending ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                                                 </button>
                                                 <button type="button" onClick={() => sendEmailReply(chatInput)} disabled={emailSending || !chatInput.trim()}
                                                     title="Envoyer aussi par email"
-                                                    className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-400 hover:bg-amber-500/30 flex items-center justify-center disabled:opacity-40 transition-colors">
+                                                    className="w-9 h-9 rounded-xl bg-panel-badge border border-panel-border-strong text-panel-muted hover:bg-panel-hover flex items-center justify-center disabled:opacity-40 transition-colors">
                                                     {emailSending ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />}
                                                 </button>
                                             </div>
@@ -935,17 +941,17 @@ export default function AgentDossiersPage() {
                                     </>
                                 ) : (
                                     <div className="p-4 space-y-2">
-                                        <p className="text-xs text-gray-500">Pas de fil de messagerie : envoyez un email :</p>
+                                        <p className="text-xs text-panel-muted">Pas de fil de messagerie : envoyez un email :</p>
                                         <div className="flex gap-2">
                                             <textarea aria-label="Message à envoyer par email..."
                                                 value={chatInput}
                                                 onChange={e => setChatInput(e.target.value)}
                                                 placeholder="Message à envoyer par email..."
                                                 rows={2}
-                                                className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white placeholder:text-gray-600 text-xs focus:outline-none focus:border-amber-500/40 resize-none"
+                                                className="flex-1 bg-panel-surface border border-panel-border rounded-xl px-3 py-2 text-panel-heading placeholder:text-panel-faint text-xs focus:outline-none focus:border-panel-accent resize-none"
                                             />
                                             <button type="button" onClick={() => sendEmailReply(chatInput)} disabled={emailSending || !chatInput.trim()}
-                                                className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/30 text-amber-400 hover:bg-amber-500/30 flex items-center justify-center disabled:opacity-40 transition-colors self-end">
+                                                className="w-9 h-9 rounded-xl bg-panel-badge border border-panel-border-strong text-panel-muted hover:bg-panel-hover flex items-center justify-center disabled:opacity-40 transition-colors self-end">
                                                 {emailSending ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />}
                                             </button>
                                         </div>
@@ -955,7 +961,7 @@ export default function AgentDossiersPage() {
 
                             {/* Notes Internes */}
                             <div>
-                                <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-2">
+                                <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-2">
                                     <StickyNote size={12} /> Notes Internes
                                 </p>
                                 <textarea aria-label="Ajouter une note interne sur ce dossier..."
@@ -963,7 +969,7 @@ export default function AgentDossiersPage() {
                                     onChange={(e) => setNoteText(e.target.value)}
                                     placeholder="Ajouter une note interne sur ce dossier..."
                                     title="Notes internes"
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/30 text-sm resize-none h-24"
+                                    className="w-full bg-panel-surface border border-panel-border rounded-xl p-3 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm resize-none h-24"
                                 />
                                 <button
                                     onClick={async () => {
@@ -971,10 +977,10 @@ export default function AgentDossiersPage() {
                                             .from('dossier_tracking')
                                             .update({ notes: noteText })
                                             .eq('id', selectedDossier.id)
-                                        if (error) { alert(`Note non enregistrée : ${error.message}`); return }
+                                        if (error) { annoncer(`Note non enregistrée : ${error.message}`); return }
                                         setDossiers(prev => prev.map(d => d.id === selectedDossier.id ? { ...d, notes: noteText } : d))
                                     }}
-                                    className="mt-2 text-xs font-bold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 px-4 py-2 rounded-lg transition-all"
+                                    className="mt-2 text-xs font-medium text-panel-accent bg-panel-accent-soft hover:bg-panel-hover px-4 py-2 rounded-lg transition-colors"
                                 >
                                     Sauvegarder la note
                                 </button>

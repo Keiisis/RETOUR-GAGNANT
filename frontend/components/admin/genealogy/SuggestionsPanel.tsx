@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Lightbulb, X, CircleNotch as Loader2, WarningCircle as AlertCircle, Info, CaretRight as ChevronRight, ArrowClockwise as RefreshCw, FileText } from '@phosphor-icons/react';
 import { supabase } from '@/lib/supabase'
+import { pluriel } from '@/lib/utils'
 
 interface Suggestion {
     person_id: string
@@ -90,7 +91,7 @@ export default function SuggestionsPanel({ treeId, isDark = false, onSelectPerso
         <>
             <button
                 onClick={() => setOpen(true)}
-                className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+                className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
                 style={{
                     background: isDark ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.10)',
                     color: isDark ? '#FBBF24' : '#D97706',
@@ -102,7 +103,7 @@ export default function SuggestionsPanel({ treeId, isDark = false, onSelectPerso
                 Suggestions
                 {highCount > 0 && (
                     <span
-                        className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] rounded-full flex items-center justify-center text-[9px] font-black px-1"
+                        className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] rounded-full flex items-center justify-center text-xs font-medium px-1"
                         style={{ background: '#EF4444', color: '#FFFFFF', border: '2px solid ' + (isDark ? '#070B13' : '#FFFFFF') }}
                     >
                         {highCount > 9 ? '9+' : highCount}
@@ -128,15 +129,15 @@ export default function SuggestionsPanel({ treeId, isDark = false, onSelectPerso
                                     <Lightbulb size={18} color="#D97706" />
                                 </div>
                                 <div>
-                                    <h2 className="text-sm font-black uppercase tracking-wide" style={{ color: textColor }}>Suggestions</h2>
-                                    <p className="text-[10px] font-mono" style={{ color: subText }}>{totalCount} amélioration(s) possible(s)</p>
+                                    <h2 className="text-sm font-medium  " style={{ color: textColor }}>Suggestions</h2>
+                                    <p className="text-xs font-mono" style={{ color: subText }}>{totalCount} {pluriel(totalCount, 'amélioration possible', 'améliorations possibles')}</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
-                                <button onClick={load} className="p-2 rounded-lg hover:bg-white/10" title="Rafraîchir">
+                                <button onClick={load} className="p-2 rounded-lg hover:bg-panel-hover" title="Rafraîchir">
                                     <RefreshCw size={14} color={subText} className={loading ? 'animate-spin' : ''} />
                                 </button>
-                                <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+                                <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-panel-hover">
                                     <X size={16} color={subText} />
                                 </button>
                             </div>
@@ -154,7 +155,7 @@ export default function SuggestionsPanel({ treeId, isDark = false, onSelectPerso
                                     <button
                                         key={tab.k}
                                         onClick={() => setFilter(tab.k as typeof filter)}
-                                        className="flex-1 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all"
+                                        className="flex-1 py-1.5 rounded-lg text-xs font-medium   transition-colors"
                                         style={{
                                             background: filter === tab.k ? (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)') : 'transparent',
                                             color: filter === tab.k ? tab.color : subText,
@@ -169,7 +170,7 @@ export default function SuggestionsPanel({ treeId, isDark = false, onSelectPerso
                         {/* Body */}
                         <div className="flex-1 overflow-y-auto p-4">
                             {error && (
-                                <div className="mb-3 p-2.5 rounded-lg text-[11px]" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+                                <div className="mb-3 p-2.5 rounded-lg text-xs" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
                                     {error}
                                 </div>
                             )}
@@ -200,7 +201,7 @@ export default function SuggestionsPanel({ treeId, isDark = false, onSelectPerso
                                             >
                                                 <button
                                                     onClick={() => { onSelectPerson?.(s.person_id); setOpen(false) }}
-                                                    className="w-full flex items-center gap-3 p-3 text-left hover:bg-white/5 transition-all"
+                                                    className="w-full flex items-center gap-3 p-3 text-left hover:bg-panel-hover transition-colors"
                                                 >
                                                     <div
                                                         className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -209,10 +210,10 @@ export default function SuggestionsPanel({ treeId, isDark = false, onSelectPerso
                                                         <Icon size={14} color={SEV_COLOR[s.severity]} />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-[11px] font-bold" style={{ color: textColor }}>
+                                                        <p className="text-xs font-medium" style={{ color: textColor }}>
                                                             {MISSING_LABEL[s.missing_what] || s.missing_what}
                                                         </p>
-                                                        <p className="text-[10px] mt-0.5 truncate" style={{ color: subText }}>
+                                                        <p className="text-xs mt-0.5 truncate" style={{ color: subText }}>
                                                             {s.person_name || 'Sans nom'} {s.relation_role && `· ${s.relation_role}`}
                                                         </p>
                                                     </div>

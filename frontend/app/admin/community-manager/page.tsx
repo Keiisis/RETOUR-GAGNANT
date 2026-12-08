@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Megaphone, Eye, Palette, Lightning as Zap, Star, Star as StarOff, Copy, Check, Plus, Trash as Trash2, MagnifyingGlass as Search, ArrowSquareOut as ExternalLink, FloppyDisk as Save, Globe, CircleNotch as Loader2, CaretRight as ChevronRight, TrendUp as TrendingUp, ChatCircle as MessageCircle, ThumbsUp, ShareNetwork as Share2, BookOpen, Warning as AlertTriangle, Sparkle as Sparkles, Target, ArrowRight, Brain, Download, Calendar, FileCode as FileJson, ChartBar as BarChart2, Trophy, Lightbulb, Sword as Swords, Clock, Hash, FilmStrip as Film, Shield, Users, Flame, Gauge } from '@phosphor-icons/react';
+import { Megaphone, Eye, Palette, Lightning as Zap, Star, Star as StarOff, Copy, Check, Plus, Trash as Trash2, MagnifyingGlass as Search, ArrowSquareOut as ExternalLink, FloppyDisk as Save, Globe, CircleNotch as Loader2, CaretRight as ChevronRight, TrendUp as TrendingUp, ChatCircle as MessageCircle, ThumbsUp, ShareNetwork as Share2, BookOpen, Warning as AlertTriangle, Sparkle as Sparkles, Target, ArrowRight, Brain, Download, Calendar, FileCode as FileJson, ChartBar as BarChart2, Trophy, Lightbulb, Sword as Swords, Clock, FilmStrip as Film, Shield, Users, Flame, Gauge } from '@phosphor-icons/react';
 // Toutes les opérations DB passent par les API routes (service role, bypass RLS)
 
 // ── Types ────────────────────────────────────────────────
@@ -181,26 +181,26 @@ const formatDateTimeSafe = (val: any, mounted: boolean = true) => {
 }
 
 const PLATFORM_CONFIG: Record<string, { label: string; color: string; bg: string; icon: string; placeholder?: string }> = {
-    facebook:    { label: 'Facebook',     color: 'text-blue-400',   bg: 'bg-blue-500/10 border-blue-500/20',   icon: '', placeholder: 'https://www.facebook.com/nomDeLaPage' },
-    instagram:   { label: 'Instagram',    color: 'text-pink-400',   bg: 'bg-pink-500/10 border-pink-500/20',   icon: '', placeholder: 'https://www.instagram.com/username' },
-    tiktok:      { label: 'TikTok',       color: 'text-cyan-400',   bg: 'bg-cyan-500/10 border-cyan-500/20',   icon: '', placeholder: 'https://www.tiktok.com/@username' },
-    twitter:     { label: 'X / Twitter',  color: 'text-gray-300',   bg: 'bg-gray-500/10 border-gray-500/20',   icon: '', placeholder: 'https://twitter.com/username' },
-    google_maps: { label: 'Google Maps',  color: 'text-orange-400', bg: 'bg-orange-500/10 border-orange-500/20', icon: '', placeholder: 'https://maps.google.com/?cid=... ou nom du lieu' },
-    linkedin:    { label: 'LinkedIn',     color: 'text-blue-300 [[data-theme=light]_&]:text-blue-700',   bg: 'bg-blue-400/10 border-blue-400/20',   icon: '', placeholder: 'https://www.linkedin.com/company/nom' },
+    facebook:    { label: 'Facebook',     color: 'text-panel-muted',   bg: 'bg-panel-badge border-panel-border',   icon: '', placeholder: 'https://www.facebook.com/nomDeLaPage' },
+    instagram:   { label: 'Instagram',    color: 'text-panel-muted',   bg: 'bg-panel-badge border-panel-border',   icon: '', placeholder: 'https://www.instagram.com/username' },
+    tiktok:      { label: 'TikTok',       color: 'text-panel-muted',   bg: 'bg-panel-badge border-panel-border',   icon: '', placeholder: 'https://www.tiktok.com/@username' },
+    twitter:     { label: 'X / Twitter',  color: 'text-panel-text',   bg: 'bg-panel-badge border-panel-border',   icon: '', placeholder: 'https://twitter.com/username' },
+    google_maps: { label: 'Google Maps',  color: 'text-panel-muted', bg: 'bg-panel-badge border-panel-border', icon: '', placeholder: 'https://maps.google.com/?cid=... ou nom du lieu' },
+    linkedin:    { label: 'LinkedIn',     color: 'text-panel-muted',   bg: 'bg-panel-badge border-panel-border',   icon: '', placeholder: 'https://www.linkedin.com/company/nom' },
 }
 
 const ENGAGEMENT_COLOR: Record<string, string> = {
-    viral: 'text-yellow-400 bg-yellow-500/10',
-    élevé: 'text-emerald-400 bg-emerald-500/10',
-    moyen: 'text-orange-400 bg-orange-500/10',
-    faible: 'text-gray-400 bg-gray-500/10',
-    inconnu: 'text-gray-500 bg-gray-500/5',
+    viral: 'text-panel-accent bg-panel-badge',
+    élevé: 'text-panel-accent bg-panel-accent-soft',
+    moyen: 'text-panel-muted bg-panel-badge',
+    faible: 'text-panel-muted bg-panel-badge',
+    inconnu: 'text-panel-muted bg-panel-badge',
 }
 
 function PlatformBadge({ platform }: { platform: string }) {
-    const cfg = PLATFORM_CONFIG[platform] || { label: platform, color: 'text-gray-400', bg: 'bg-gray-500/10 border-gray-500/20', icon: '' }
+    const cfg = PLATFORM_CONFIG[platform] || { label: platform, color: 'text-panel-muted', bg: 'bg-panel-badge border-panel-border', icon: '' }
     return (
-        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${cfg.bg} ${cfg.color}`}>
+        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${cfg.bg} ${cfg.color}`}>
             {cfg.icon} {cfg.label}
         </span>
     )
@@ -209,8 +209,8 @@ function PlatformBadge({ platform }: { platform: string }) {
 // ── Tabs ─────────────────────────────────────────────────
 const TABS = [
     { id: 'veille', label: 'Veille', icon: Eye },
-    { id: 'style', label: 'Analyse Style', icon: Palette },
-    { id: 'viral', label: 'Posts Viraux', icon: TrendingUp },
+    { id: 'style', label: 'Analyse style', icon: Palette },
+    { id: 'viral', label: 'Posts viraux', icon: TrendingUp },
     { id: 'generation', label: 'Génération', icon: Zap },
     { id: 'calendrier', label: 'Calendrier', icon: Calendar },
 ]
@@ -231,17 +231,17 @@ export default function CommunityManagerPage() {
         <div className="space-y-6 max-w-6xl mx-auto pb-20">
             {/* ── Header ── */}
             <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 border border-purple-500/20 flex items-center justify-center">
-                    <Megaphone size={22} className="text-purple-400" />
+                <div className="w-12 h-12 rounded-2xl    border border-panel-border flex items-center justify-center">
+                    <Megaphone size={22} className="text-panel-muted" />
                 </div>
                 <div>
-                    <h1 className="text-2xl font-black text-white">Mon Community Manager Pro</h1>
-                    <p className="text-purple-400 text-xs font-bold tracking-widest uppercase">Machine à Contenus Viraux • Intelligence Marketing IA</p>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Mon community manager pro</h1>
+                    <p className="text-panel-muted text-xs font-medium  ">Machine à Contenus Viraux • Intelligence Marketing IA</p>
                 </div>
             </div>
 
             {/* ── Tabs ── */}
-            <div className="flex gap-1 bg-white/[0.03] border border-white/5 rounded-2xl p-1">
+            <div className="flex gap-1 bg-panel-surface border border-panel-border rounded-xl p-1">
                 {TABS.map(tab => {
                     const Icon = tab.icon
                     const isActive = activeTab === tab.id
@@ -252,10 +252,10 @@ export default function CommunityManagerPage() {
                             onClick={() => setActiveTab(tab.id)}
                             aria-label={tab.label}
                             aria-pressed={isActive}
-                            className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                            className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
                                 isActive
-                                    ? 'bg-purple-500/20 text-purple-300 [[data-theme=light]_&]:text-purple-700 border border-purple-500/20'
-                                    : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
+                                    ? 'bg-panel-badge text-panel-muted border border-panel-border'
+                                    : 'text-panel-muted hover:text-panel-text hover:bg-panel-hover'
                             }`}
                         >
                             <Icon size={14} />
@@ -445,15 +445,15 @@ function VeilleTab({
     return (
         <div className="space-y-6">
             {/* Formulaire ajout */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-white font-bold mb-4 flex items-center gap-2"><Plus size={16} className="text-purple-400" /> Ajouter un profil à surveiller</h2>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-panel-heading font-medium mb-4 flex items-center gap-2"><Plus size={16} className="text-panel-muted" /> Ajouter un profil à surveiller</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Plateforme</label>
                         <select aria-label="Plateforme"
                             value={form.platform}
                             onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border"
                         >
                             {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
                                 <option key={key} value={key}>{cfg.icon} {cfg.label}</option>
@@ -461,38 +461,38 @@ function VeilleTab({
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Nom d&apos;utilisateur</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Nom d&apos;utilisateur</label>
                         <input aria-label="Nom d&apos;utilisateur"
                             type="text"
                             placeholder="ex: retourgagnantbenin"
                             value={form.username}
                             onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50 placeholder:text-gray-600"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border placeholder:text-panel-faint"
                         />
                     </div>
                     <div className="md:col-span-2">
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">URL du profil</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">URL du profil</label>
                         <input aria-label="URL du profil"
                             type="url"
                             placeholder={PLATFORM_CONFIG[form.platform]?.placeholder || 'https://...'}
                             value={form.profile_url}
                             onChange={e => setForm(f => ({ ...f, profile_url: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50 placeholder:text-gray-600"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border placeholder:text-panel-faint"
                         />
                     </div>
                     <div className="md:col-span-2">
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Notes (optionnel)</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Notes (optionnel)</label>
                         <input aria-label="Notes (optionnel)"
                             type="text"
                             placeholder="Concurrent local en trading, Bénin"
                             value={form.notes}
                             onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50 placeholder:text-gray-600"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border placeholder:text-panel-faint"
                         />
                     </div>
                 </div>
                 {error && (
-                    <div className="mt-3 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs flex items-center gap-2">
+                    <div className="mt-3 p-3 bg-panel-surface border border-panel-border rounded-xl text-panel-retard text-xs flex items-center gap-2">
                         <AlertTriangle size={14} /> {error}
                     </div>
                 )}
@@ -500,7 +500,7 @@ function VeilleTab({
                     type="button"
                     onClick={addProfile}
                     disabled={adding}
-                    className="mt-4 bg-purple-500 hover:bg-purple-400 text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all disabled:opacity-50"
+                    className="mt-4 bg-panel-action hover:bg-panel-action-hover text-panel-on-action px-5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition-colors disabled:opacity-50"
                 >
                     {adding ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
                     Ajouter le profil
@@ -508,33 +508,33 @@ function VeilleTab({
             </div>
 
             {/* Liste des profils */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-white font-bold mb-4 flex items-center gap-2"><Eye size={16} className="text-purple-400" /> Profils surveillés ({profiles.length})</h2>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-panel-heading font-medium mb-4 flex items-center gap-2"><Eye size={16} className="text-panel-muted" /> Profils surveillés ({profiles.length})</h2>
                 {loading ? (
-                    <div className="h-24 flex items-center justify-center"><Loader2 size={20} className="animate-spin text-purple-400" /></div>
+                    <div className="h-24 flex items-center justify-center"><Loader2 size={20} className="animate-spin text-panel-muted" /></div>
                 ) : profiles.length === 0 ? (
-                    <div className="h-24 flex flex-col items-center justify-center gap-2 text-gray-600">
+                    <div className="h-24 flex flex-col items-center justify-center gap-2 text-panel-faint">
                         <Globe size={24} />
                         <p className="text-sm">Aucun profil ajouté. Commencez par ajouter un concurrent.</p>
                     </div>
                 ) : (
                     <div className="space-y-3">
                         {profiles.map(profile => (
-                            <div key={profile.id} className="bg-white/[0.02] border border-white/5 rounded-xl p-4 flex flex-col md:flex-row md:items-center gap-3">
+                            <div key={profile.id} className="bg-panel-surface border border-panel-border rounded-xl p-4 flex flex-col md:flex-row md:items-center gap-3">
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap mb-1">
                                         <PlatformBadge platform={profile.platform} />
-                                        <span className="text-white font-bold text-sm">@{profile.username}</span>
+                                        <span className="text-panel-heading font-medium text-sm">@{profile.username}</span>
                                     </div>
-                                    {profile.notes && <p className="text-gray-500 text-xs">{profile.notes}</p>}
+                                    {profile.notes && <p className="text-panel-muted text-xs">{profile.notes}</p>}
                                     {profile.last_analyzed_at && (
-                                        <p className="text-gray-600 text-[10px] mt-1">
+                                        <p className="text-panel-faint text-xs mt-1">
                                             Dernière analyse : {formatDateTimeSafe(profile.last_analyzed_at, mounted)}
                                         </p>
                                     )}
                                 </div>
                                 <div className="flex items-center gap-2 flex-shrink-0">
-                                    <a href={profile.profile_url} target="_blank" rel="noopener noreferrer" title="Voir le profil" className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all">
+                                    <a href={profile.profile_url} target="_blank" rel="noopener noreferrer" title="Voir le profil" className="p-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted hover:text-panel-heading transition-colors">
                                         <ExternalLink size={14} />
                                     </a>
                                     <button
@@ -542,7 +542,7 @@ function VeilleTab({
                                         onClick={() => analyzeProfile(profile)}
                                         disabled={scraping === profile.id || buildingDossier === profile.id}
                                         title="Scraper les posts"
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-400 text-xs font-bold transition-all disabled:opacity-50"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-badge hover:bg-panel-hover border border-panel-border text-panel-muted text-xs font-medium transition-colors disabled:opacity-50"
                                     >
                                         {scraping === profile.id ? <Loader2 size={12} className="animate-spin" /> : <Search size={12} />}
                                         {scraping === profile.id ? 'Scraping...' : 'Posts'}
@@ -552,7 +552,7 @@ function VeilleTab({
                                         onClick={() => buildFullDossier(profile)}
                                         disabled={buildingDossier === profile.id || scraping === profile.id}
                                         title="Construire le Dossier Intelligence IA complet"
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 text-xs font-bold transition-all disabled:opacity-50"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-accent-soft hover:bg-panel-hover border border-panel-border-strong text-panel-accent text-xs font-medium transition-colors disabled:opacity-50"
                                     >
                                         {buildingDossier === profile.id ? <Loader2 size={12} className="animate-spin" /> : <Brain size={12} />}
                                         {buildingDossier === profile.id ? 'Analyse IA...' : 'Dossier IA'}
@@ -561,7 +561,7 @@ function VeilleTab({
                                         type="button"
                                         onClick={() => deleteProfile(profile.id)}
                                         title="Supprimer"
-                                        className="p-2 rounded-lg bg-red-500/5 hover:bg-red-500/10 text-red-500/50 hover:text-red-400 transition-all"
+                                        className="p-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-retard hover:text-panel-retard transition-colors"
                                     >
                                         <Trash2 size={14} />
                                     </button>
@@ -574,18 +574,18 @@ function VeilleTab({
 
             {/* Résultats du scraping */}
             {scrapedData && scrapedData.posts.length > 0 && (
-                <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
                     <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-white font-bold flex items-center gap-2">
-                            <TrendingUp size={16} className="text-emerald-400" />
+                        <h2 className="text-panel-heading font-medium flex items-center gap-2">
+                            <TrendingUp size={16} className="text-panel-accent" />
                             Publications récupérées ({scrapedData.posts.length})
                         </h2>
                         <div className="flex flex-col items-end gap-1">
-                            <span className="text-xs text-gray-500 bg-white/5 px-2 py-1 rounded-full">
+                            <span className="text-xs text-panel-muted bg-panel-badge px-2 py-1 rounded-full">
                                 via {scrapedData.method === 'apify' ? ' Apify' : ' Serper (fallback)'}
                             </span>
                             {scrapedData.apifyError && (
-                                <span className="text-[10px] text-orange-400/60 max-w-xs text-right" title={scrapedData.apifyError}>
+                                <span className="text-xs text-panel-muted max-w-xs text-right" title={scrapedData.apifyError}>
                                      Apify: {scrapedData.apifyError.substring(0, 60)}...
                                 </span>
                             )}
@@ -593,15 +593,15 @@ function VeilleTab({
                     </div>
                     <div className="space-y-3">
                         {scrapedData.posts.map((post, idx) => (
-                            <div key={idx} className="bg-white/[0.02] border border-white/5 rounded-xl p-4">
-                                <p className="text-gray-300 text-sm leading-relaxed line-clamp-3">{post.text || post.url}</p>
-                                <div className="flex items-center gap-4 mt-3 text-xs text-gray-600">
+                            <div key={idx} className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                <p className="text-panel-text text-sm leading-relaxed line-clamp-3">{post.text || post.url}</p>
+                                <div className="flex items-center gap-4 mt-3 text-xs text-panel-faint">
                                     {post.likes > 0 && <span className="flex items-center gap-1"><ThumbsUp size={10} /> {post.likes.toLocaleString()}</span>}
                                     {post.comments > 0 && <span className="flex items-center gap-1"><MessageCircle size={10} /> {post.comments.toLocaleString()}</span>}
                                     {post.shares > 0 && <span className="flex items-center gap-1"><Share2 size={10} /> {post.shares.toLocaleString()}</span>}
                                     {post.date && <span>{formatDateSafe(post.date, mounted)}</span>}
                                     {post.url && (
-                                        <a href={post.url} target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 flex items-center gap-0.5">
+                                        <a href={post.url} target="_blank" rel="noopener noreferrer" className="text-panel-muted hover:text-panel-muted flex items-center gap-0.5">
                                             <ExternalLink size={10} /> Voir
                                         </a>
                                     )}
@@ -616,27 +616,27 @@ function VeilleTab({
             {activeDossier && dossierProfileId && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                     {/* Header dossier */}
-                    <div className="bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 border border-emerald-500/20 rounded-2xl p-5">
+                    <div className="   border border-panel-border-strong rounded-xl p-5">
                         <div className="flex items-start justify-between gap-4 flex-wrap">
                             <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">
-                                    <Brain size={18} className="text-emerald-400" />
-                                    <span className="text-emerald-400 text-xs font-bold uppercase tracking-widest">Dossier Intelligence IA</span>
+                                    <Brain size={18} className="text-panel-accent" />
+                                    <span className="text-panel-accent text-xs font-medium  ">Dossier intelligence IA</span>
                                 </div>
-                                <h3 className="text-white font-black text-lg">@{activeDossier.profile.username}</h3>
-                                <p className="text-gray-400 text-xs mt-0.5">
+                                <h3 className="text-panel-heading font-medium text-lg">@{activeDossier.profile.username}</h3>
+                                <p className="text-panel-muted text-xs mt-0.5">
                                     {activeDossier.meta.posts_analyzed} posts analysés · {activeDossier.meta.scrape_method} · {formatDateTimeSafe(activeDossier.meta.generated_at, mounted)}
                                 </p>
                             </div>
                             <div className="flex gap-2 flex-wrap">
                                 <button type="button" onClick={downloadDossierJSON}
-                                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 [[data-theme=light]_&]:text-emerald-700 text-xs font-bold transition-all">
+                                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-panel-accent-soft hover:bg-panel-hover border border-panel-border-strong text-panel-accent text-xs font-medium transition-colors">
                                     <Download size={13} /> Télécharger JSON
                                 </button>
                                 <button type="button"
                                     onClick={() => copyToClipboard(activeDossier.claude_prompt, 'claude-prompt')}
-                                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 text-purple-300 [[data-theme=light]_&]:text-purple-700 text-xs font-bold transition-all">
-                                    {copiedId === 'claude-prompt' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-panel-surface hover:bg-panel-hover border border-panel-border text-panel-muted text-xs font-medium transition-colors">
+                                    {copiedId === 'claude-prompt' ? <Check size={13} className="text-panel-accent" /> : <Copy size={13} />}
                                     {copiedId === 'claude-prompt' ? 'Copié !' : 'Copier prompt Claude.ai'}
                                 </button>
                             </div>
@@ -646,22 +646,22 @@ function VeilleTab({
                     {/* Stats engagement */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         {[
-                            { label: 'Moy. Likes', value: activeDossier.stats.avg_likes.toLocaleString(), color: 'text-blue-400', icon: '' },
-                            { label: 'Moy. Commentaires', value: activeDossier.stats.avg_comments.toLocaleString(), color: 'text-yellow-400', icon: '' },
-                            { label: 'Moy. Partages', value: activeDossier.stats.avg_shares.toLocaleString(), color: 'text-pink-400', icon: '' },
-                            { label: 'Engagement', value: activeDossier.stats.engagement_level, color: activeDossier.stats.engagement_level === 'viral' ? 'text-yellow-400' : activeDossier.stats.engagement_level === 'élevé' ? 'text-emerald-400' : 'text-orange-400', icon: '' },
+                            { label: 'Moy. Likes', value: activeDossier.stats.avg_likes.toLocaleString(), color: 'text-panel-muted', icon: '' },
+                            { label: 'Moy. Commentaires', value: activeDossier.stats.avg_comments.toLocaleString(), color: 'text-panel-accent', icon: '' },
+                            { label: 'Moy. Partages', value: activeDossier.stats.avg_shares.toLocaleString(), color: 'text-panel-muted', icon: '' },
+                            { label: 'Engagement', value: activeDossier.stats.engagement_level, color: activeDossier.stats.engagement_level === 'viral' ? 'text-panel-accent' : activeDossier.stats.engagement_level === 'élevé' ? 'text-panel-accent' : 'text-panel-muted', icon: '' },
                         ].map(s => (
-                            <div key={s.label} className="bg-white/[0.03] border border-white/5 rounded-xl p-4">
-                                <p className="text-gray-600 text-[10px] font-bold uppercase tracking-wider mb-1">{s.icon} {s.label}</p>
-                                <p className={`font-black text-base ${s.color}`}>{s.value}</p>
+                            <div key={s.label} className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                <p className="text-panel-faint text-xs font-medium   mb-1">{s.icon} {s.label}</p>
+                                <p className={`font-medium text-base ${s.color}`}>{s.value}</p>
                             </div>
                         ))}
                     </div>
 
                     {/* Formule virale + style */}
-                    <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-5">
-                        <p className="text-purple-400 text-[10px] font-bold uppercase tracking-widest mb-2"> Formule Virale Détectée</p>
-                        <p className="text-white font-bold text-base">{activeDossier.style.viral_formula || 'Non détectée'}</p>
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                        <p className="text-panel-muted text-xs font-medium   mb-2"> Formule virale détectée</p>
+                        <p className="text-panel-heading font-medium text-base">{activeDossier.style.viral_formula || 'Non détectée'}</p>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
                             {[
                                 { label: 'Ton', value: activeDossier.style.tone },
@@ -669,9 +669,9 @@ function VeilleTab({
                                 { label: 'Longueur', value: activeDossier.style.avg_post_length },
                                 { label: 'CTA', value: activeDossier.style.cta_style },
                             ].map(m => (
-                                <div key={m.label} className="bg-white/[0.03] rounded-lg p-3">
-                                    <p className="text-gray-600 text-[10px] font-bold mb-1">{m.label}</p>
-                                    <p className="text-gray-300 text-xs">{m.value || '-'}</p>
+                                <div key={m.label} className="bg-panel-badge rounded-lg p-3">
+                                    <p className="text-panel-faint text-xs font-medium mb-1">{m.label}</p>
+                                    <p className="text-panel-text text-xs">{m.value || '-'}</p>
                                 </div>
                             ))}
                         </div>
@@ -679,24 +679,24 @@ function VeilleTab({
 
                     {/* Top posts */}
                     {activeDossier.top_posts.length > 0 && (
-                        <div className="bg-white/[0.03] border border-white/5 rounded-xl p-5">
-                            <p className="text-white font-bold text-sm mb-3 flex items-center gap-2"><Trophy size={14} className="text-yellow-400" /> Top Posts (classés par score viral)</p>
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                            <p className="text-panel-heading font-medium text-sm mb-3 flex items-center gap-2"><Trophy size={14} className="text-panel-accent" /> Top posts (classés par score viral)</p>
                             <div className="space-y-3">
                                 {activeDossier.top_posts.slice(0, 5).map((post) => (
-                                    <div key={post.rank} className="flex items-start gap-3 p-3 bg-white/[0.02] rounded-lg border border-white/5">
-                                        <span className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ${post.rank === 1 ? 'bg-yellow-500/20 text-yellow-400' : post.rank === 2 ? 'bg-gray-400/20 text-gray-300' : 'bg-orange-500/20 text-orange-400'}`}>
+                                    <div key={post.rank} className="flex items-start gap-3 p-3 bg-panel-badge rounded-lg border border-panel-border">
+                                        <span className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${post.rank === 1 ? 'bg-panel-badge text-panel-accent' : post.rank === 2 ? 'bg-panel-badge text-panel-text' : 'bg-panel-badge text-panel-muted'}`}>
                                             {post.rank}
                                         </span>
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-gray-300 text-xs line-clamp-2">{post.text || post.url}</p>
-                                            <div className="flex items-center gap-3 mt-1.5 text-[10px] text-gray-600">
-                                                {post.stars !== undefined && post.stars > 0 && <span className="text-yellow-400">{'⭐'.repeat(Math.round(post.stars))} {post.stars}/5</span>}
+                                            <p className="text-panel-text text-xs line-clamp-2">{post.text || post.url}</p>
+                                            <div className="flex items-center gap-3 mt-1.5 text-xs text-panel-faint">
+                                                {post.stars !== undefined && post.stars > 0 && <span className="text-panel-accent">{'⭐'.repeat(Math.round(post.stars))} {post.stars}/5</span>}
                                                 {post.likes > 0 && <span> {post.likes.toLocaleString()}</span>}
                                                 {post.comments > 0 && <span> {post.comments.toLocaleString()}</span>}
                                                 {post.shares > 0 && <span> {post.shares.toLocaleString()}</span>}
                                                 {(post.views ?? 0) > 0 && <span> {(post.views ?? 0).toLocaleString()}</span>}
-                                                <span className="text-emerald-400 font-bold">Score: {post.viral_score}/100</span>
-                                                {post.url && <a href={post.url} target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300"><ExternalLink size={10} /></a>}
+                                                <span className="text-panel-accent font-medium">Score: {post.viral_score}/100</span>
+                                                {post.url && <a href={post.url} target="_blank" rel="noopener noreferrer" className="text-panel-muted hover:text-panel-muted"><ExternalLink size={10} /></a>}
                                             </div>
                                         </div>
                                     </div>
@@ -707,9 +707,9 @@ function VeilleTab({
 
                     {/* Deep Style DNA (v3) : Radar + Scores */}
                     {activeDossier.style_dna?.scores && (
-                        <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
                             <div className="flex items-center justify-between mb-4">
-                                <p className="text-purple-400 text-xs font-bold flex items-center gap-2"><BarChart2 size={12} /> Deep Style DNA</p>
+                                <p className="text-panel-muted text-xs font-medium flex items-center gap-2"><BarChart2 size={12} /> Deep style DNA</p>
                                 {activeDossier.style_dna.scores && <ScoreBadge score={activeDossier.style_dna.scores.overall} />}
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -717,14 +717,14 @@ function VeilleTab({
                                     <RadarChart scores={activeDossier.style_dna.scores} />
                                 </div>
                                 <div className="flex flex-col justify-center gap-2">
-                                    <ScoreBar label="Accroche" value={activeDossier.style_dna.scores.hook_power} color="bg-yellow-500" />
-                                    <ScoreBar label="Émotion" value={activeDossier.style_dna.scores.emotional_depth} color="bg-red-500" />
-                                    <ScoreBar label="Narration" value={activeDossier.style_dna.scores.storytelling} color="bg-pink-500" />
-                                    <ScoreBar label="Autorité" value={activeDossier.style_dna.scores.authority} color="bg-blue-500" />
-                                    <ScoreBar label="Viralité" value={activeDossier.style_dna.scores.viral_potential} color="bg-orange-500" />
-                                    <ScoreBar label="Communauté" value={activeDossier.style_dna.scores.community_building} color="bg-emerald-500" />
-                                    <ScoreBar label="Urgence" value={activeDossier.style_dna.scores.urgency} color="bg-cyan-500" />
-                                    <ScoreBar label="Humour" value={activeDossier.style_dna.scores.humor} color="bg-violet-500" />
+                                    <ScoreBar label="Accroche" value={activeDossier.style_dna.scores.hook_power} color="bg-panel-action" />
+                                    <ScoreBar label="Émotion" value={activeDossier.style_dna.scores.emotional_depth} color="bg-[var(--panel-danger)]" />
+                                    <ScoreBar label="Narration" value={activeDossier.style_dna.scores.storytelling} color="bg-panel-action" />
+                                    <ScoreBar label="Autorité" value={activeDossier.style_dna.scores.authority} color="bg-panel-action" />
+                                    <ScoreBar label="Viralité" value={activeDossier.style_dna.scores.viral_potential} color="bg-panel-action" />
+                                    <ScoreBar label="Communauté" value={activeDossier.style_dna.scores.community_building} color="bg-panel-action" />
+                                    <ScoreBar label="Urgence" value={activeDossier.style_dna.scores.urgency} color="bg-panel-action" />
+                                    <ScoreBar label="Humour" value={activeDossier.style_dna.scores.humor} color="bg-panel-action" />
                                 </div>
                             </div>
                         </div>
@@ -732,16 +732,16 @@ function VeilleTab({
 
                     {/* Hooks Masterclass (v3) */}
                     {activeDossier.style_dna?.hooks_masterclass && activeDossier.style_dna.hooks_masterclass.length > 0 && (
-                        <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                            <p className="text-yellow-400 text-xs font-bold mb-3 flex items-center gap-2"> Hooks Masterclass</p>
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                            <p className="text-panel-accent text-xs font-medium mb-3 flex items-center gap-2"> Hooks masterclass</p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 {activeDossier.style_dna.hooks_masterclass.map((h, i) => (
-                                    <div key={i} className="bg-white/[0.02] border border-white/5 rounded-xl p-3">
+                                    <div key={i} className="bg-panel-surface border border-panel-border rounded-xl p-3">
                                         <div className="flex items-start justify-between gap-2">
-                                            <p className="text-white font-bold text-xs flex-1">&ldquo;{h.hook}&rdquo;</p>
-                                            <span className={`text-[10px] font-black flex-shrink-0 ${h.power_score >= 80 ? 'text-emerald-400' : h.power_score >= 60 ? 'text-yellow-400' : 'text-gray-400'}`}>{h.power_score}</span>
+                                            <p className="text-panel-heading font-medium text-xs flex-1">&ldquo;{h.hook}&rdquo;</p>
+                                            <span className={`text-xs font-medium flex-shrink-0 ${h.power_score >= 80 ? 'text-panel-accent' : h.power_score >= 60 ? 'text-panel-accent' : 'text-panel-muted'}`}>{h.power_score}</span>
                                         </div>
-                                        <p className="text-gray-500 text-[10px] mt-1">{h.technique} : {h.why_it_works}</p>
+                                        <p className="text-panel-muted text-xs mt-1">{h.technique} : {h.why_it_works}</p>
                                     </div>
                                 ))}
                             </div>
@@ -752,32 +752,32 @@ function VeilleTab({
                     {(activeDossier.style_dna?.audience_persona || activeDossier.style_dna?.emotional_map) && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {activeDossier.style_dna?.audience_persona && (
-                                <div className="bg-white/[0.03] border border-white/5 rounded-xl p-4">
-                                    <p className="text-pink-400 text-xs font-bold mb-3 flex items-center gap-2"><Users size={12} /> Persona Audience</p>
+                                <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                    <p className="text-panel-muted text-xs font-medium mb-3 flex items-center gap-2"><Users size={12} /> Persona audience</p>
                                     <div className="space-y-1.5 text-xs">
-                                        <div className="flex justify-between"><span className="text-gray-500">Âge</span><span className="text-gray-300">{activeDossier.style_dna.audience_persona.age_range}</span></div>
-                                        <div className="flex justify-between"><span className="text-gray-500">Socio-éco</span><span className="text-gray-300">{activeDossier.style_dna.audience_persona.socio_economic}</span></div>
-                                        <div className="flex justify-between"><span className="text-gray-500">Comportement</span><span className="text-gray-300">{activeDossier.style_dna.audience_persona.platform_behavior}</span></div>
+                                        <div className="flex justify-between"><span className="text-panel-muted">Âge</span><span className="text-panel-text">{activeDossier.style_dna.audience_persona.age_range}</span></div>
+                                        <div className="flex justify-between"><span className="text-panel-muted">Socio-éco</span><span className="text-panel-text">{activeDossier.style_dna.audience_persona.socio_economic}</span></div>
+                                        <div className="flex justify-between"><span className="text-panel-muted">Comportement</span><span className="text-panel-text">{activeDossier.style_dna.audience_persona.platform_behavior}</span></div>
                                         {activeDossier.style_dna.audience_persona.pain_points.length > 0 && (
-                                            <div className="pt-2 border-t border-white/5">
-                                                <p className="text-gray-600 text-[10px] font-bold mb-1">Pain points :</p>
-                                                {activeDossier.style_dna.audience_persona.pain_points.map((p, i) => <p key={i} className="text-gray-400 text-[10px] ml-2">• {p}</p>)}
+                                            <div className="pt-2 border-t border-panel-border">
+                                                <p className="text-panel-faint text-xs font-medium mb-1">Pain points :</p>
+                                                {activeDossier.style_dna.audience_persona.pain_points.map((p, i) => <p key={i} className="text-panel-muted text-xs ml-2">• {p}</p>)}
                                             </div>
                                         )}
                                     </div>
                                 </div>
                             )}
                             {activeDossier.style_dna?.emotional_map && (
-                                <div className="bg-white/[0.03] border border-white/5 rounded-xl p-4">
-                                    <p className="text-red-400 text-xs font-bold mb-3 flex items-center gap-2"><Flame size={12} /> Carte Émotionnelle</p>
-                                    <p className="text-gray-600 text-[10px] font-bold mb-2">Arc : <span className="text-red-300 [[data-theme=light]_&]:text-red-700">{activeDossier.style_dna.emotional_map.emotional_arc}</span></p>
+                                <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                    <p className="text-panel-retard text-xs font-medium mb-3 flex items-center gap-2"><Flame size={12} /> Carte émotionnelle</p>
+                                    <p className="text-panel-faint text-xs font-medium mb-2">Arc : <span className="text-panel-retard">{activeDossier.style_dna.emotional_map.emotional_arc}</span></p>
                                     {activeDossier.style_dna.emotional_map.dominant_emotions.map((e, i) => (
                                         <div key={i} className="flex items-center gap-2 mb-1.5">
-                                            <span className="text-gray-300 text-[10px] w-20 text-right">{e.emotion}</span>
-                                            <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                                                <div className="h-full rounded-full bg-red-500/60" style={{ width: `${Math.round(e.frequency * 100)}%` }} />
+                                            <span className="text-panel-text text-xs w-20 text-right">{e.emotion}</span>
+                                            <div className="flex-1 h-1.5 bg-panel-badge rounded-full overflow-hidden">
+                                                <div className="h-full rounded-full bg-panel-badge" style={{ width: `${Math.round(e.frequency * 100)}%` }} />
                                             </div>
-                                            <span className="text-gray-500 text-[10px] w-8">{Math.round(e.frequency * 100)}%</span>
+                                            <span className="text-panel-muted text-xs w-8">{Math.round(e.frequency * 100)}&#8239;%</span>
                                         </div>
                                     ))}
                                 </div>
@@ -787,46 +787,46 @@ function VeilleTab({
 
                     {/* Analyse compétitive */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-xl p-4">
-                            <p className="text-emerald-400 text-xs font-bold mb-3 flex items-center gap-1.5"><Trophy size={12} /> Forces</p>
-                            <ul className="space-y-1.5">{activeDossier.competitive.strengths.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-emerald-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                        <div className="bg-panel-accent-soft border border-panel-border-strong rounded-xl p-4">
+                            <p className="text-panel-accent text-xs font-medium mb-3 flex items-center gap-1.5"><Trophy size={12} /> Forces</p>
+                            <ul className="space-y-1.5">{activeDossier.competitive.strengths.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-panel-accent flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                         </div>
-                        <div className="bg-red-500/5 border border-red-500/10 rounded-xl p-4">
-                            <p className="text-red-400 text-xs font-bold mb-3 flex items-center gap-1.5"><Swords size={12} /> Faiblesses à exploiter</p>
-                            <ul className="space-y-1.5">{activeDossier.competitive.weaknesses.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-red-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                            <p className="text-panel-retard text-xs font-medium mb-3 flex items-center gap-1.5"><Swords size={12} /> Faiblesses à exploiter</p>
+                            <ul className="space-y-1.5">{activeDossier.competitive.weaknesses.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-panel-retard flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                         </div>
-                        <div className="bg-blue-500/5 border border-blue-500/10 rounded-xl p-4">
-                            <p className="text-blue-400 text-xs font-bold mb-3 flex items-center gap-1.5"><Lightbulb size={12} /> Opportunités</p>
-                            <ul className="space-y-1.5">{activeDossier.competitive.opportunities.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-blue-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                            <p className="text-panel-muted text-xs font-medium mb-3 flex items-center gap-1.5"><Lightbulb size={12} /> Opportunités</p>
+                            <ul className="space-y-1.5">{activeDossier.competitive.opportunities.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-panel-muted flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                         </div>
                     </div>
 
                     {/* Claude Instructions (v3) : Before/After */}
                     {activeDossier.style_dna?.claude_instructions && (
-                        <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                            <p className="text-purple-400 text-xs font-bold mb-4 flex items-center gap-2"><Brain size={12} /> Instructions Claude.ai : DO / DON&apos;T</p>
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                            <p className="text-panel-muted text-xs font-medium mb-4 flex items-center gap-2"><Brain size={12} /> Instructions Claude.ai : DO / DON&apos;T</p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-                                <div className="bg-emerald-500/5 rounded-xl p-3">
-                                    <p className="text-emerald-400 text-[10px] font-bold mb-2">DO</p>
-                                    <ul className="space-y-1">{activeDossier.style_dna.claude_instructions.do_list.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><Check size={10} className="text-emerald-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                                <div className="bg-panel-accent-soft rounded-xl p-3">
+                                    <p className="text-panel-accent text-xs font-medium mb-2">DO</p>
+                                    <ul className="space-y-1">{activeDossier.style_dna.claude_instructions.do_list.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><Check size={10} className="text-panel-accent flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                                 </div>
-                                <div className="bg-red-500/5 rounded-xl p-3">
-                                    <p className="text-red-400 text-[10px] font-bold mb-2">DON&apos;T</p>
-                                    <ul className="space-y-1">{activeDossier.style_dna.claude_instructions.dont_list.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><AlertTriangle size={10} className="text-red-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                                <div className="bg-panel-badge rounded-xl p-3">
+                                    <p className="text-panel-retard text-xs font-medium mb-2">DON&apos;T</p>
+                                    <ul className="space-y-1">{activeDossier.style_dna.claude_instructions.dont_list.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><AlertTriangle size={10} className="text-panel-retard flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                                 </div>
                             </div>
                             {activeDossier.style_dna.claude_instructions.example_rewrites.length > 0 && (
                                 <div className="space-y-2">
-                                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">Avant → Après</p>
+                                    <p className="text-panel-muted text-xs font-medium  ">Avant → après</p>
                                     {activeDossier.style_dna.claude_instructions.example_rewrites.map((rw, i) => (
                                         <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                            <div className="bg-red-500/5 border border-red-500/10 rounded-lg p-3">
-                                                <p className="text-red-400 text-[10px] font-bold mb-1">AVANT</p>
-                                                <p className="text-gray-400 text-xs italic">{rw.before}</p>
+                                            <div className="bg-panel-badge border border-panel-border rounded-lg p-3">
+                                                <p className="text-panel-retard text-xs font-medium mb-1">Avant</p>
+                                                <p className="text-panel-muted text-xs italic">{rw.before}</p>
                                             </div>
-                                            <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-lg p-3">
-                                                <p className="text-emerald-400 text-[10px] font-bold mb-1">APRES</p>
-                                                <p className="text-gray-200 text-xs font-medium">{rw.after}</p>
+                                            <div className="bg-panel-accent-soft border border-panel-border-strong rounded-lg p-3">
+                                                <p className="text-panel-accent text-xs font-medium mb-1">Apres</p>
+                                                <p className="text-panel-text text-xs font-medium">{rw.after}</p>
                                             </div>
                                         </div>
                                     ))}
@@ -836,28 +836,28 @@ function VeilleTab({
                     )}
 
                     {/* Prompt Claude.ai préview */}
-                    <div className="bg-white/[0.02] border border-white/5 rounded-xl p-5">
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
                         <div className="flex items-center justify-between mb-3">
-                            <p className="text-white font-bold text-sm flex items-center gap-2"><FileJson size={14} className="text-purple-400" /> Prompt prêt pour Claude.ai / ChatGPT</p>
+                            <p className="text-panel-heading font-medium text-sm flex items-center gap-2"><FileJson size={14} className="text-panel-muted" /> Prompt prêt pour Claude.ai / ChatGPT</p>
                             <button type="button" onClick={() => copyToClipboard(activeDossier.claude_prompt, 'claude-prompt-2')}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 text-xs font-bold transition-all">
-                                {copiedId === 'claude-prompt-2' ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted text-xs font-medium transition-colors">
+                                {copiedId === 'claude-prompt-2' ? <Check size={12} className="text-panel-accent" /> : <Copy size={12} />}
                                 Copier
                             </button>
                         </div>
-                        <pre className="text-gray-500 text-[11px] font-mono leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap bg-black/20 rounded-lg p-3 border border-white/5">
+                        <pre className="text-panel-muted text-xs font-mono leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap bg-panel-bg rounded-lg p-3 border border-panel-border">
                             {activeDossier.claude_prompt.slice(0, 1000)}...
                         </pre>
-                        <p className="text-gray-600 text-[10px] mt-2"> Copiez ce prompt dans Claude.ai, ChatGPT ou Gemini avec le JSON pour générer du contenu optimisé qui surpasse ce concurrent.</p>
+                        <p className="text-panel-faint text-xs mt-2"> Copiez ce prompt dans Claude.ai, ChatGPT ou Gemini avec le JSON pour générer du contenu optimisé qui surpasse ce concurrent.</p>
                     </div>
                 </motion.div>
             )}
 
             {/* Notice Apify */}
-            <div className="p-4 bg-yellow-500/5 border border-yellow-500/10 rounded-xl text-xs text-yellow-400/70 flex items-start gap-2">
+            <div className="p-4 bg-panel-surface border border-panel-border-strong rounded-xl text-xs text-panel-accent flex items-start gap-2">
                 <Sparkles size={14} className="flex-shrink-0 mt-0.5" />
                 <div>
-                    <span className="font-bold text-yellow-400">Conseil :</span> Pour des données d&apos;engagement précises (likes, commentaires), configurez une clé Apify dans <code className="bg-white/5 px-1 rounded">Supabase → settings → apify_api_key</code>. Sans clé, le système utilise Google Search (données textuelles seulement).
+                    <span className="font-medium text-panel-accent">Conseil :</span> Pour des données d&apos;engagement précises (likes, commentaires), configurez une clé Apify dans <code className="bg-panel-badge px-1 rounded">Supabase → settings → apify_api_key</code>. Sans clé, le système utilise Google Search (données textuelles seulement).
                 </div>
             </div>
         </div>
@@ -912,15 +912,15 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
     return (
         <div className="space-y-6">
             {/* Formulaire */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-white font-bold mb-4 flex items-center gap-2"><Palette size={16} className="text-purple-400" /> Analyser un style d&apos;écriture</h2>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-panel-heading font-medium mb-4 flex items-center gap-2"><Palette size={16} className="text-panel-muted" /> Analyser un style d&apos;écriture</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Plateforme</label>
                         <select aria-label="Plateforme"
                             value={platform}
                             onChange={e => setPlatform(e.target.value)}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border"
                         >
                             {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
                                 <option key={key} value={key}>{cfg.icon} {cfg.label}</option>
@@ -928,29 +928,29 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">URL du profil (optionnel)</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">URL du profil (optionnel)</label>
                         <input aria-label="URL du profil (optionnel)"
                             type="url"
                             placeholder="https://www.facebook.com/..."
                             value={profileUrl}
                             onChange={e => setProfileUrl(e.target.value)}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50 placeholder:text-gray-600"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border placeholder:text-panel-faint"
                         />
                     </div>
                 </div>
                 <div>
-                    <label className="text-xs text-gray-500 font-bold mb-1.5 block">Publications à analyser (copiez-collez 5 à 10 posts)</label>
+                    <label className="text-xs text-panel-muted font-medium mb-1.5 block">Publications à analyser (copiez-collez 5 à 10 posts)</label>
                     <textarea aria-label="Publications à analyser (copiez-collez 5 à 10 posts)"
                         value={samples}
                         onChange={e => setSamples(e.target.value)}
                         rows={8}
                         placeholder="Collez ici plusieurs publications du profil que vous souhaitez analyser...&#10;&#10;Exemple :&#10;---&#10;Publication 1&#10;---&#10;Publication 2&#10;---"
-                        className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-purple-500/50 placeholder:text-gray-600 resize-none"
+                        className="w-full bg-panel-bg border border-panel-border rounded-xl px-4 py-3 text-panel-heading text-sm focus:outline-none focus:border-panel-border placeholder:text-panel-faint resize-none"
                     />
-                    <p className="text-gray-600 text-xs mt-1">{samples.length} caractères : {samples.length < 50 ? `encore ${50 - samples.length} min` : ' prêt à analyser'}</p>
+                    <p className="text-panel-faint text-xs mt-1">{samples.length} caractères : {samples.length < 50 ? `encore ${50 - samples.length} min` : ' prêt à analyser'}</p>
                 </div>
                 {error && (
-                    <div className="mt-3 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs flex items-center gap-2">
+                    <div className="mt-3 p-3 bg-panel-surface border border-panel-border rounded-xl text-panel-retard text-xs flex items-center gap-2">
                         <AlertTriangle size={14} /> {error}
                     </div>
                 )}
@@ -958,10 +958,10 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                     type="button"
                     onClick={analyze}
                     disabled={analyzing || samples.trim().length < 50}
-                    className="mt-4 bg-purple-500 hover:bg-purple-400 text-white px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all disabled:opacity-50"
+                    className="mt-4 bg-panel-action hover:bg-panel-action-hover text-panel-on-action px-6 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition-colors disabled:opacity-50"
                 >
                     {analyzing ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
-                    {analyzing ? 'Analyse IA en cours...' : 'Analyser le Style IA'}
+                    {analyzing ? 'Analyse IA en cours...' : 'Analyser le style IA'}
                 </button>
             </div>
 
@@ -969,25 +969,25 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
             {analysis && (
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
                     {/* Score global + Formule virale */}
-                    <div className="bg-gradient-to-r from-purple-500/10 to-pink-500/10 border border-purple-500/20 rounded-2xl p-5">
+                    <div className="   border border-panel-border rounded-xl p-5">
                         <div className="flex items-start justify-between gap-4 flex-wrap">
                             <div className="flex-1">
-                                <p className="text-purple-400 text-xs font-bold uppercase tracking-widest mb-3">Deep Style DNA</p>
+                                <p className="text-panel-muted text-xs font-medium   mb-3">Deep style DNA</p>
                                 {analysis.scores && <ScoreBadge score={analysis.scores.overall} />}
                                 {analysis.viral_formula && (
-                                    <p className="text-white font-bold text-base mt-3 leading-relaxed">{analysis.viral_formula}</p>
+                                    <p className="text-panel-heading font-medium text-base mt-3 leading-relaxed">{analysis.viral_formula}</p>
                                 )}
                             </div>
                             <div className="flex gap-2 flex-shrink-0">
                                 <button type="button"
                                     onClick={() => copyToClipboard(JSON.stringify(analysis, null, 2), 'style-json')}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white text-xs transition-all">
-                                    {copiedId === 'style-json' ? <Check size={12} className="text-emerald-400" /> : <FileJson size={12} />}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted hover:text-panel-heading text-xs transition-colors">
+                                    {copiedId === 'style-json' ? <Check size={12} className="text-panel-accent" /> : <FileJson size={12} />}
                                     JSON
                                 </button>
                                 <button type="button" onClick={saveStyleInspiration}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 text-xs font-bold transition-all">
-                                    {styleSaved ? <Check size={12} className="text-emerald-400" /> : <ArrowRight size={12} />}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-accent-soft hover:bg-panel-hover border border-panel-border-strong text-panel-accent text-xs font-medium transition-colors">
+                                    {styleSaved ? <Check size={12} className="text-panel-accent" /> : <ArrowRight size={12} />}
                                     {styleSaved ? 'Sauvegardé !' : 'Utiliser pour générer'}
                                 </button>
                             </div>
@@ -997,19 +997,19 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                     {/* Radar Chart + Scores */}
                     {analysis.scores && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5 flex items-center justify-center">
+                            <div className="bg-panel-surface border border-panel-border rounded-xl p-5 flex items-center justify-center">
                                 <RadarChart scores={analysis.scores} />
                             </div>
-                            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5 flex flex-col justify-center gap-2">
-                                <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest mb-2">Scores par axe</p>
-                                <ScoreBar label="Accroche" value={analysis.scores.hook_power} color="bg-yellow-500" />
-                                <ScoreBar label="Émotion" value={analysis.scores.emotional_depth} color="bg-red-500" />
-                                <ScoreBar label="Narration" value={analysis.scores.storytelling} color="bg-pink-500" />
-                                <ScoreBar label="Autorité" value={analysis.scores.authority} color="bg-blue-500" />
-                                <ScoreBar label="Viralité" value={analysis.scores.viral_potential} color="bg-orange-500" />
-                                <ScoreBar label="Communauté" value={analysis.scores.community_building} color="bg-emerald-500" />
-                                <ScoreBar label="Urgence" value={analysis.scores.urgency} color="bg-cyan-500" />
-                                <ScoreBar label="Humour" value={analysis.scores.humor} color="bg-violet-500" />
+                            <div className="bg-panel-surface border border-panel-border rounded-xl p-5 flex flex-col justify-center gap-2">
+                                <p className="text-panel-muted text-xs font-medium   mb-2">Scores par axe</p>
+                                <ScoreBar label="Accroche" value={analysis.scores.hook_power} color="bg-panel-action" />
+                                <ScoreBar label="Émotion" value={analysis.scores.emotional_depth} color="bg-[var(--panel-danger)]" />
+                                <ScoreBar label="Narration" value={analysis.scores.storytelling} color="bg-panel-action" />
+                                <ScoreBar label="Autorité" value={analysis.scores.authority} color="bg-panel-action" />
+                                <ScoreBar label="Viralité" value={analysis.scores.viral_potential} color="bg-panel-action" />
+                                <ScoreBar label="Communauté" value={analysis.scores.community_building} color="bg-panel-action" />
+                                <ScoreBar label="Urgence" value={analysis.scores.urgency} color="bg-panel-action" />
+                                <ScoreBar label="Humour" value={analysis.scores.humor} color="bg-panel-action" />
                             </div>
                         </div>
                     )}
@@ -1017,35 +1017,35 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                     {/* Métriques rapides */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         {[
-                            { label: 'Ton', value: analysis.tone, color: 'text-pink-400' },
-                            { label: 'Vocabulaire', value: analysis.vocabulary_level, color: 'text-blue-400' },
-                            { label: 'Longueur', value: analysis.avg_post_length, color: 'text-yellow-400' },
-                            { label: 'CTA Style', value: analysis.call_to_action_style, color: 'text-emerald-400' },
+                            { label: 'Ton', value: analysis.tone, color: 'text-panel-muted' },
+                            { label: 'Vocabulaire', value: analysis.vocabulary_level, color: 'text-panel-muted' },
+                            { label: 'Longueur', value: analysis.avg_post_length, color: 'text-panel-accent' },
+                            { label: 'CTA style', value: analysis.call_to_action_style, color: 'text-panel-accent' },
                         ].map(metric => (
-                            <div key={metric.label} className="bg-white/[0.03] border border-white/5 rounded-xl p-4">
-                                <p className="text-gray-600 text-[10px] font-bold uppercase tracking-wider mb-1">{metric.label}</p>
-                                <p className={`font-bold text-sm ${metric.color}`}>{metric.value}</p>
+                            <div key={metric.label} className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                <p className="text-panel-faint text-xs font-medium   mb-1">{metric.label}</p>
+                                <p className={`font-medium text-sm ${metric.color}`}>{metric.value}</p>
                             </div>
                         ))}
                     </div>
 
                     {/* Hooks Masterclass */}
                     {analysis.hooks_masterclass && analysis.hooks_masterclass.length > 0 && (
-                        <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                            <p className="text-yellow-400 text-xs font-bold mb-4 flex items-center gap-2"> Hooks Masterclass : Accroches décortiquées</p>
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                            <p className="text-panel-accent text-xs font-medium mb-4 flex items-center gap-2"> Hooks masterclass : Accroches décortiquées</p>
                             <div className="space-y-3">
                                 {analysis.hooks_masterclass.map((h, i) => (
-                                    <div key={i} className="bg-white/[0.02] border border-white/5 rounded-xl p-4">
+                                    <div key={i} className="bg-panel-surface border border-panel-border rounded-xl p-4">
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="flex-1">
-                                                <p className="text-white font-bold text-sm">&ldquo;{h.hook}&rdquo;</p>
-                                                <p className="text-gray-500 text-xs mt-1">{h.why_it_works}</p>
+                                                <p className="text-panel-heading font-medium text-sm">&ldquo;{h.hook}&rdquo;</p>
+                                                <p className="text-panel-muted text-xs mt-1">{h.why_it_works}</p>
                                             </div>
                                             <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                                                <span className={`text-xs font-black ${h.power_score >= 80 ? 'text-emerald-400' : h.power_score >= 60 ? 'text-yellow-400' : 'text-gray-400'}`}>
+                                                <span className={`text-xs font-medium ${h.power_score >= 80 ? 'text-panel-accent' : h.power_score >= 60 ? 'text-panel-accent' : 'text-panel-muted'}`}>
                                                     {h.power_score}/100
                                                 </span>
-                                                <span className="text-[10px] text-purple-400/70 bg-purple-500/10 px-2 py-0.5 rounded-full">{h.technique}</span>
+                                                <span className="text-xs text-panel-muted bg-panel-badge px-2 py-0.5 rounded-full">{h.technique}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -1056,29 +1056,29 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
 
                     {/* Voice Fingerprint */}
                     {analysis.voice_fingerprint && (
-                        <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                            <p className="text-cyan-400 text-xs font-bold mb-4 flex items-center gap-2"><Sparkles size={12} /> Empreinte Vocale</p>
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                            <p className="text-panel-muted text-xs font-medium mb-4 flex items-center gap-2"><Sparkles size={12} /> Empreinte vocale</p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                    <p className="text-gray-600 text-[10px] font-bold mb-2">Rythme : <span className="text-cyan-300 [[data-theme=light]_&]:text-cyan-700">{analysis.voice_fingerprint.rhythm}</span></p>
-                                    <p className="text-gray-600 text-[10px] font-bold mb-2">Moy. mots/phrase : <span className="text-cyan-300 [[data-theme=light]_&]:text-cyan-700">{analysis.voice_fingerprint.sentence_avg_words}</span></p>
-                                    <p className="text-gray-600 text-[10px] font-bold mb-2">Ponctuation : <span className="text-cyan-300 [[data-theme=light]_&]:text-cyan-700">{analysis.voice_fingerprint.punctuation_style}</span></p>
+                                    <p className="text-panel-faint text-xs font-medium mb-2">Rythme : <span className="text-panel-muted">{analysis.voice_fingerprint.rhythm}</span></p>
+                                    <p className="text-panel-faint text-xs font-medium mb-2">Moy. mots/phrase : <span className="text-panel-muted">{analysis.voice_fingerprint.sentence_avg_words}</span></p>
+                                    <p className="text-panel-faint text-xs font-medium mb-2">Ponctuation : <span className="text-panel-muted">{analysis.voice_fingerprint.punctuation_style}</span></p>
                                 </div>
                                 <div>
-                                    <p className="text-gray-600 text-[10px] font-bold mb-1.5">Phrases signatures :</p>
+                                    <p className="text-panel-faint text-xs font-medium mb-1.5">Phrases signatures :</p>
                                     <div className="flex flex-wrap gap-1.5">
                                         {analysis.voice_fingerprint.signature_phrases.map((p, i) => (
-                                            <span key={i} className="text-[10px] bg-cyan-500/10 text-cyan-300 [[data-theme=light]_&]:text-cyan-700 px-2 py-0.5 rounded-full border border-cyan-500/10">&ldquo;{p}&rdquo;</span>
+                                            <span key={i} className="text-xs bg-panel-badge text-panel-muted px-2 py-0.5 rounded-full border border-panel-border">&ldquo;{p}&rdquo;</span>
                                         ))}
                                     </div>
                                 </div>
                                 <div>
-                                    <p className="text-gray-600 text-[10px] font-bold mb-1.5">Patterns d&apos;ouverture :</p>
-                                    <ul className="space-y-1">{analysis.voice_fingerprint.opening_patterns.map((p, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-cyan-400 flex-shrink-0 mt-0.5" />{p}</li>)}</ul>
+                                    <p className="text-panel-faint text-xs font-medium mb-1.5">Patterns d&apos;ouverture :</p>
+                                    <ul className="space-y-1">{analysis.voice_fingerprint.opening_patterns.map((p, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-panel-muted flex-shrink-0 mt-0.5" />{p}</li>)}</ul>
                                 </div>
                                 <div>
-                                    <p className="text-gray-600 text-[10px] font-bold mb-1.5">Patterns de clôture :</p>
-                                    <ul className="space-y-1">{analysis.voice_fingerprint.closing_patterns.map((p, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-cyan-400 flex-shrink-0 mt-0.5" />{p}</li>)}</ul>
+                                    <p className="text-panel-faint text-xs font-medium mb-1.5">Patterns de clôture :</p>
+                                    <ul className="space-y-1">{analysis.voice_fingerprint.closing_patterns.map((p, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><ChevronRight size={10} className="text-panel-muted flex-shrink-0 mt-0.5" />{p}</li>)}</ul>
                                 </div>
                             </div>
                         </div>
@@ -1087,43 +1087,43 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                     {/* Audience Persona + Emotional Map */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {analysis.audience_persona && (
-                            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                                <p className="text-pink-400 text-xs font-bold mb-3 flex items-center gap-2"><Users size={12} /> Persona Audience</p>
+                            <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                                <p className="text-panel-muted text-xs font-medium mb-3 flex items-center gap-2"><Users size={12} /> Persona audience</p>
                                 <div className="space-y-2 text-xs">
-                                    <div className="flex justify-between"><span className="text-gray-500">Âge</span><span className="text-gray-300 font-bold">{analysis.audience_persona.age_range}</span></div>
-                                    <div className="flex justify-between"><span className="text-gray-500">Genre</span><span className="text-gray-300 font-bold">{analysis.audience_persona.gender_lean}</span></div>
-                                    <div className="flex justify-between"><span className="text-gray-500">Socio-éco</span><span className="text-gray-300 font-bold">{analysis.audience_persona.socio_economic}</span></div>
-                                    <div className="flex justify-between"><span className="text-gray-500">Registre</span><span className="text-gray-300 font-bold">{analysis.audience_persona.language_register}</span></div>
+                                    <div className="flex justify-between"><span className="text-panel-muted">Âge</span><span className="text-panel-text font-medium">{analysis.audience_persona.age_range}</span></div>
+                                    <div className="flex justify-between"><span className="text-panel-muted">Genre</span><span className="text-panel-text font-medium">{analysis.audience_persona.gender_lean}</span></div>
+                                    <div className="flex justify-between"><span className="text-panel-muted">Socio-éco</span><span className="text-panel-text font-medium">{analysis.audience_persona.socio_economic}</span></div>
+                                    <div className="flex justify-between"><span className="text-panel-muted">Registre</span><span className="text-panel-text font-medium">{analysis.audience_persona.language_register}</span></div>
                                     {analysis.audience_persona.pain_points.length > 0 && (
-                                        <div className="pt-2 border-t border-white/5">
-                                            <p className="text-gray-600 text-[10px] font-bold mb-1.5">Points de douleur :</p>
-                                            <ul className="space-y-1">{analysis.audience_persona.pain_points.map((p, i) => <li key={i} className="text-gray-400 flex items-start gap-1.5"><ChevronRight size={10} className="text-pink-400 flex-shrink-0 mt-0.5" />{p}</li>)}</ul>
+                                        <div className="pt-2 border-t border-panel-border">
+                                            <p className="text-panel-faint text-xs font-medium mb-1.5">Points de douleur :</p>
+                                            <ul className="space-y-1">{analysis.audience_persona.pain_points.map((p, i) => <li key={i} className="text-panel-muted flex items-start gap-1.5"><ChevronRight size={10} className="text-panel-muted flex-shrink-0 mt-0.5" />{p}</li>)}</ul>
                                         </div>
                                     )}
                                 </div>
                             </div>
                         )}
                         {analysis.emotional_map && (
-                            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                                <p className="text-red-400 text-xs font-bold mb-3 flex items-center gap-2"><Flame size={12} /> Carte Émotionnelle</p>
-                                <p className="text-gray-600 text-[10px] font-bold mb-2">Arc émotionnel : <span className="text-red-300 [[data-theme=light]_&]:text-red-700">{analysis.emotional_map.emotional_arc}</span></p>
+                            <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                                <p className="text-panel-retard text-xs font-medium mb-3 flex items-center gap-2"><Flame size={12} /> Carte émotionnelle</p>
+                                <p className="text-panel-faint text-xs font-medium mb-2">Arc émotionnel : <span className="text-panel-retard">{analysis.emotional_map.emotional_arc}</span></p>
                                 {analysis.emotional_map.dominant_emotions.length > 0 && (
                                     <div className="space-y-2 mb-3">
                                         {analysis.emotional_map.dominant_emotions.map((e, i) => (
                                             <div key={i} className="flex items-center gap-2">
-                                                <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                                                    <div className="h-full rounded-full bg-red-500/60" style={{ width: `${Math.round(e.frequency * 100)}%` }} />
+                                                <div className="flex-1 h-1.5 bg-panel-badge rounded-full overflow-hidden">
+                                                    <div className="h-full rounded-full bg-panel-badge" style={{ width: `${Math.round(e.frequency * 100)}%` }} />
                                                 </div>
-                                                <span className="text-gray-300 text-[10px] font-bold w-24 text-right">{e.emotion}</span>
-                                                <span className="text-gray-500 text-[10px] w-8">{Math.round(e.frequency * 100)}%</span>
+                                                <span className="text-panel-text text-xs font-medium w-24 text-right">{e.emotion}</span>
+                                                <span className="text-panel-muted text-xs w-8">{Math.round(e.frequency * 100)}&#8239;%</span>
                                             </div>
                                         ))}
                                     </div>
                                 )}
                                 {analysis.emotional_map.desires_activated.length > 0 && (
-                                    <div className="pt-2 border-t border-white/5">
-                                        <p className="text-gray-600 text-[10px] font-bold mb-1.5">Désirs activés :</p>
-                                        <div className="flex flex-wrap gap-1">{analysis.emotional_map.desires_activated.map((d, i) => <span key={i} className="text-[10px] bg-red-500/10 text-red-300 [[data-theme=light]_&]:text-red-700 px-2 py-0.5 rounded-full">{d}</span>)}</div>
+                                    <div className="pt-2 border-t border-panel-border">
+                                        <p className="text-panel-faint text-xs font-medium mb-1.5">Désirs activés :</p>
+                                        <div className="flex flex-wrap gap-1">{analysis.emotional_map.desires_activated.map((d, i) => <span key={i} className="text-xs bg-panel-badge text-panel-retard px-2 py-0.5 rounded-full">{d}</span>)}</div>
                                     </div>
                                 )}
                             </div>
@@ -1132,28 +1132,28 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
 
                     {/* Competitive Edge */}
                     {analysis.competitive_edge && (
-                        <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                            <p className="text-emerald-400 text-xs font-bold mb-4 flex items-center gap-2"><Shield size={12} /> Avantage Compétitif</p>
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                            <p className="text-panel-accent text-xs font-medium mb-4 flex items-center gap-2"><Shield size={12} /> Avantage compétitif</p>
                             {analysis.competitive_edge.unique_differentiator && (
-                                <p className="text-white font-bold text-sm mb-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3">{analysis.competitive_edge.unique_differentiator}</p>
+                                <p className="text-panel-heading font-medium text-sm mb-3 bg-panel-accent-soft border border-panel-border-strong rounded-xl p-3">{analysis.competitive_edge.unique_differentiator}</p>
                             )}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 {analysis.competitive_edge.copy_this.length > 0 && (
-                                    <div className="bg-emerald-500/5 rounded-xl p-3">
-                                        <p className="text-emerald-400 text-[10px] font-bold mb-2">A copier</p>
-                                        <ul className="space-y-1">{analysis.competitive_edge.copy_this.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><Check size={10} className="text-emerald-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                                    <div className="bg-panel-accent-soft rounded-xl p-3">
+                                        <p className="text-panel-accent text-xs font-medium mb-2">A copier</p>
+                                        <ul className="space-y-1">{analysis.competitive_edge.copy_this.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><Check size={10} className="text-panel-accent flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                                     </div>
                                 )}
                                 {analysis.competitive_edge.avoid_this.length > 0 && (
-                                    <div className="bg-red-500/5 rounded-xl p-3">
-                                        <p className="text-red-400 text-[10px] font-bold mb-2">A éviter</p>
-                                        <ul className="space-y-1">{analysis.competitive_edge.avoid_this.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><AlertTriangle size={10} className="text-red-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                                    <div className="bg-panel-badge rounded-xl p-3">
+                                        <p className="text-panel-retard text-xs font-medium mb-2">A éviter</p>
+                                        <ul className="space-y-1">{analysis.competitive_edge.avoid_this.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><AlertTriangle size={10} className="text-panel-retard flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                                     </div>
                                 )}
                                 {analysis.competitive_edge.content_gaps.length > 0 && (
-                                    <div className="bg-blue-500/5 rounded-xl p-3">
-                                        <p className="text-blue-400 text-[10px] font-bold mb-2">Opportunités</p>
-                                        <ul className="space-y-1">{analysis.competitive_edge.content_gaps.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><Lightbulb size={10} className="text-blue-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                                    <div className="bg-panel-badge rounded-xl p-3">
+                                        <p className="text-panel-muted text-xs font-medium mb-2">Opportunités</p>
+                                        <ul className="space-y-1">{analysis.competitive_edge.content_gaps.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><Lightbulb size={10} className="text-panel-muted flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                                     </div>
                                 )}
                             </div>
@@ -1162,38 +1162,38 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
 
                     {/* Claude Instructions : Before/After */}
                     {analysis.claude_instructions && (
-                        <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
+                        <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
                             <div className="flex items-center justify-between mb-4">
-                                <p className="text-purple-400 text-xs font-bold flex items-center gap-2"><Brain size={12} /> Instructions Claude.ai</p>
+                                <p className="text-panel-muted text-xs font-medium flex items-center gap-2"><Brain size={12} /> Instructions Claude.ai</p>
                                 <button type="button"
                                     onClick={() => copyToClipboard(analysis.claude_instructions?.system_prompt || '', 'claude-sys')}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 text-xs font-bold transition-all">
-                                    {copiedId === 'claude-sys' ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted text-xs font-medium transition-colors">
+                                    {copiedId === 'claude-sys' ? <Check size={12} className="text-panel-accent" /> : <Copy size={12} />}
                                     Copier System Prompt
                                 </button>
                             </div>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-                                <div className="bg-emerald-500/5 rounded-xl p-3">
-                                    <p className="text-emerald-400 text-[10px] font-bold mb-2">DO : A faire</p>
-                                    <ul className="space-y-1">{analysis.claude_instructions.do_list.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><Check size={10} className="text-emerald-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                                <div className="bg-panel-accent-soft rounded-xl p-3">
+                                    <p className="text-panel-accent text-xs font-medium mb-2">DO : A faire</p>
+                                    <ul className="space-y-1">{analysis.claude_instructions.do_list.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><Check size={10} className="text-panel-accent flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                                 </div>
-                                <div className="bg-red-500/5 rounded-xl p-3">
-                                    <p className="text-red-400 text-[10px] font-bold mb-2">DON&apos;T : A éviter</p>
-                                    <ul className="space-y-1">{analysis.claude_instructions.dont_list.map((s, i) => <li key={i} className="text-gray-300 text-xs flex items-start gap-1.5"><AlertTriangle size={10} className="text-red-400 flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
+                                <div className="bg-panel-badge rounded-xl p-3">
+                                    <p className="text-panel-retard text-xs font-medium mb-2">DON&apos;T : A éviter</p>
+                                    <ul className="space-y-1">{analysis.claude_instructions.dont_list.map((s, i) => <li key={i} className="text-panel-text text-xs flex items-start gap-1.5"><AlertTriangle size={10} className="text-panel-retard flex-shrink-0 mt-0.5" />{s}</li>)}</ul>
                                 </div>
                             </div>
                             {analysis.claude_instructions.example_rewrites.length > 0 && (
                                 <div className="space-y-3">
-                                    <p className="text-gray-500 text-[10px] font-bold uppercase tracking-widest">Exemples Avant → Après</p>
+                                    <p className="text-panel-muted text-xs font-medium  ">Exemples avant → après</p>
                                     {analysis.claude_instructions.example_rewrites.map((rw, i) => (
                                         <div key={i} className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                            <div className="bg-red-500/5 border border-red-500/10 rounded-xl p-3">
-                                                <p className="text-red-400 text-[10px] font-bold mb-1">AVANT</p>
-                                                <p className="text-gray-400 text-xs italic">{rw.before}</p>
+                                            <div className="bg-panel-surface border border-panel-border rounded-xl p-3">
+                                                <p className="text-panel-retard text-xs font-medium mb-1">Avant</p>
+                                                <p className="text-panel-muted text-xs italic">{rw.before}</p>
                                             </div>
-                                            <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-xl p-3">
-                                                <p className="text-emerald-400 text-[10px] font-bold mb-1">APRES</p>
-                                                <p className="text-gray-200 text-xs font-medium">{rw.after}</p>
+                                            <div className="bg-panel-accent-soft border border-panel-border-strong rounded-xl p-3">
+                                                <p className="text-panel-accent text-xs font-medium mb-1">Apres</p>
+                                                <p className="text-panel-text text-xs font-medium">{rw.after}</p>
                                             </div>
                                         </div>
                                     ))}
@@ -1205,25 +1205,25 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
                     {/* Content Blueprint */}
                     {analysis.content_blueprint && (
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div className="bg-white/[0.03] border border-white/5 rounded-xl p-4">
-                                <p className="text-gray-500 text-xs font-bold mb-2"> Structure type</p>
-                                <p className="text-gray-300 text-sm">{analysis.content_blueprint.structure_template}</p>
+                            <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                <p className="text-panel-muted text-xs font-medium mb-2"> Structure type</p>
+                                <p className="text-panel-text text-sm">{analysis.content_blueprint.structure_template}</p>
                                 <div className="flex flex-wrap gap-2 mt-3">
-                                    <span className="text-[10px] bg-white/5 text-gray-400 px-2 py-0.5 rounded-full">{analysis.content_blueprint.ideal_length_words} mots</span>
-                                    <span className="text-[10px] bg-white/5 text-gray-400 px-2 py-0.5 rounded-full">{analysis.content_blueprint.hashtag_count} hashtags ({analysis.content_blueprint.hashtag_placement})</span>
-                                    <span className="text-[10px] bg-white/5 text-gray-400 px-2 py-0.5 rounded-full">Emojis: {analysis.content_blueprint.emoji_density}</span>
+                                    <span className="text-xs bg-panel-badge text-panel-muted px-2 py-0.5 rounded-full">{analysis.content_blueprint.ideal_length_words} mots</span>
+                                    <span className="text-xs bg-panel-badge text-panel-muted px-2 py-0.5 rounded-full">{analysis.content_blueprint.hashtag_count} hashtags ({analysis.content_blueprint.hashtag_placement})</span>
+                                    <span className="text-xs bg-panel-badge text-panel-muted px-2 py-0.5 rounded-full">Emojis: {analysis.content_blueprint.emoji_density}</span>
                                 </div>
                             </div>
-                            <div className="bg-white/[0.03] border border-white/5 rounded-xl p-4">
-                                <p className="text-gray-500 text-xs font-bold mb-2"> Planning</p>
-                                {analysis.content_blueprint.posting_frequency && <p className="text-gray-300 text-xs mb-2">Fréquence : {analysis.content_blueprint.posting_frequency}</p>}
+                            <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+                                <p className="text-panel-muted text-xs font-medium mb-2"> Planning</p>
+                                {analysis.content_blueprint.posting_frequency && <p className="text-panel-text text-xs mb-2">Fréquence : {analysis.content_blueprint.posting_frequency}</p>}
                                 {analysis.content_blueprint.best_days.length > 0 && (
-                                    <div className="flex flex-wrap gap-1 mb-2">{analysis.content_blueprint.best_days.map((d, i) => <span key={i} className="text-[10px] bg-purple-500/10 text-purple-300 [[data-theme=light]_&]:text-purple-700 px-2 py-0.5 rounded-full">{d}</span>)}</div>
+                                    <div className="flex flex-wrap gap-1 mb-2">{analysis.content_blueprint.best_days.map((d, i) => <span key={i} className="text-xs bg-panel-badge text-panel-muted px-2 py-0.5 rounded-full">{d}</span>)}</div>
                                 )}
                                 {analysis.content_blueprint.cta_formulas.length > 0 && (
                                     <>
-                                        <p className="text-gray-600 text-[10px] font-bold mt-3 mb-1">Formules CTA :</p>
-                                        <ul className="space-y-1">{analysis.content_blueprint.cta_formulas.map((c, i) => <li key={i} className="text-gray-300 text-xs">{c}</li>)}</ul>
+                                        <p className="text-panel-faint text-xs font-medium mt-3 mb-1">Formules CTA :</p>
+                                        <ul className="space-y-1">{analysis.content_blueprint.cta_formulas.map((c, i) => <li key={i} className="text-panel-text text-xs">{c}</li>)}</ul>
                                     </>
                                 )}
                             </div>
@@ -1239,12 +1239,12 @@ function StyleTab({ copyToClipboard, copiedId }: { copyToClipboard: (t: string, 
 // TAB 5 : CALENDRIER ÉDITORIAL IA
 // ═════════════════════════════════════════════════════════
 const CONTENT_TYPE_CONFIG: Record<string, { icon: string; color: string }> = {
-    post: { icon: '', color: 'text-gray-300' },
-    reel: { icon: '', color: 'text-pink-400' },
-    story: { icon: '⭕', color: 'text-orange-400' },
-    carrousel: { icon: '', color: 'text-blue-400' },
-    live: { icon: '', color: 'text-red-400' },
-    sondage: { icon: '', color: 'text-cyan-400' },
+    post: { icon: '', color: 'text-panel-text' },
+    reel: { icon: '', color: 'text-panel-muted' },
+    story: { icon: '⭕', color: 'text-panel-muted' },
+    carrousel: { icon: '', color: 'text-panel-muted' },
+    live: { icon: '', color: 'text-panel-retard' },
+    sondage: { icon: '', color: 'text-panel-muted' },
 }
 
 function CalendarTab({
@@ -1325,29 +1325,29 @@ function CalendarTab({
     }
 
     const toneColor: Record<string, string> = {
-        inspirant: 'text-purple-400',
-        informatif: 'text-blue-400',
-        urgent: 'text-red-400',
-        humoristique: 'text-yellow-400',
-        storytelling: 'text-pink-400',
-        autoritaire: 'text-emerald-400',
+        inspirant: 'text-panel-muted',
+        informatif: 'text-panel-muted',
+        urgent: 'text-panel-retard',
+        humoristique: 'text-panel-accent',
+        storytelling: 'text-panel-muted',
+        autoritaire: 'text-panel-accent',
     }
 
     return (
         <div className="space-y-6">
             {/* Formulaire */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-white font-bold mb-4 flex items-center gap-2">
-                    <Calendar size={16} className="text-cyan-400" /> Générer un Calendrier Éditorial 30 Jours IA
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-panel-heading font-medium mb-4 flex items-center gap-2">
+                    <Calendar size={16} className="text-panel-muted" /> Générer un Calendrier Éditorial 30 Jours IA
                 </h2>
 
                 {activeDossier && (
-                    <div className="mb-4 p-3 bg-emerald-500/5 border border-emerald-500/10 rounded-xl flex items-center justify-between">
-                        <span className="text-emerald-400 text-xs font-bold flex items-center gap-2">
+                    <div className="mb-4 p-3 bg-panel-accent-soft border border-panel-border-strong rounded-xl flex items-center justify-between">
+                        <span className="text-panel-accent text-xs font-medium flex items-center gap-2">
                             <Brain size={12} /> Dossier concurrent @{activeDossier.profile.username} disponible
                         </span>
                         <button type="button" onClick={() => setForm(f => ({ ...f, use_dossier: !f.use_dossier }))}
-                            className={`text-[10px] font-bold px-3 py-1 rounded-lg transition-all ${form.use_dossier ? 'bg-emerald-500/20 text-emerald-300 [[data-theme=light]_&]:text-emerald-700 border border-emerald-500/20' : 'bg-white/5 text-gray-500 border border-white/10'}`}>
+                            className={`text-xs font-medium px-3 py-1 rounded-lg transition-colors ${form.use_dossier ? 'bg-panel-accent-soft text-panel-accent border border-panel-border-strong' : 'bg-panel-badge text-panel-muted border border-panel-border'}`}>
                             {form.use_dossier ? ' Utilisé comme inspiration' : 'Activer'}
                         </button>
                     </div>
@@ -1355,33 +1355,33 @@ function CalendarTab({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Plateforme</label>
                         <select aria-label="Plateforme" value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50">
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border">
                             {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
                                 <option key={key} value={key}>{cfg.icon} {cfg.label}</option>
                             ))}
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Fréquence</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Fréquence</label>
                         <select aria-label="Fréquence" value={form.frequency} onChange={e => setForm(f => ({ ...f, frequency: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50">
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border">
                             <option value="daily"> Quotidien (30 posts)</option>
                             <option value="3x_semaine"> 3x/semaine (~13 posts)</option>
                             <option value="hebdo"> Hebdomadaire (~5 posts)</option>
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Date de début</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Date de début</label>
                         <input aria-label="Date de début" type="date" value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border"
                         />
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Ton général</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Ton général</label>
                         <select aria-label="Ton général" value={form.tone} onChange={e => setForm(f => ({ ...f, tone: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50">
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border">
                             <option value="varié"> Varié (recommandé)</option>
                             <option value="inspirant"> Inspirant</option>
                             <option value="informatif"> Informatif</option>
@@ -1389,33 +1389,33 @@ function CalendarTab({
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Langue</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Langue</label>
                         <select aria-label="Langue" value={form.language} onChange={e => setForm(f => ({ ...f, language: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50">
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border">
                             <option value="fr">🇫🇷 Français</option>
                             <option value="fon">🇧🇯 Fon</option>
                             <option value="en">🇬🇧 Anglais</option>
                         </select>
                     </div>
                     <div className="md:col-span-1">
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Sujets prioritaires (optionnel, un par ligne)</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Sujets prioritaires (optionnel, un par ligne)</label>
                         <textarea aria-label="Sujets prioritaires (optionnel, un par ligne)" placeholder={'trading Bénin\nliberté financière\ntémoignages clients'}
                             value={form.topics} onChange={e => setForm(f => ({ ...f, topics: e.target.value }))}
-                            rows={3} className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-cyan-500/50 placeholder:text-gray-600 resize-none"
+                            rows={3} className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border placeholder:text-panel-faint resize-none"
                         />
                     </div>
                 </div>
 
                 {error && (
-                    <div className="mt-3 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs flex items-center gap-2">
+                    <div className="mt-3 p-3 bg-panel-surface border border-panel-border rounded-xl text-panel-retard text-xs flex items-center gap-2">
                         <AlertTriangle size={14} /> {error}
                     </div>
                 )}
 
                 <button type="button" onClick={generate} disabled={generating}
-                    className="mt-4 bg-cyan-500 hover:bg-cyan-400 text-black px-6 py-2.5 rounded-xl text-sm font-black flex items-center gap-2 transition-all disabled:opacity-50">
+                    className="mt-4 bg-panel-action hover:bg-panel-action-hover text-panel-on-action px-6 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition-colors disabled:opacity-50">
                     {generating ? <Loader2 size={15} className="animate-spin" /> : <Calendar size={15} />}
-                    {generating ? 'Génération IA en cours...' : 'Générer le Calendrier 30 Jours'}
+                    {generating ? 'Génération IA en cours...' : 'Générer le calendrier 30 jours'}
                 </button>
             </div>
 
@@ -1424,18 +1424,18 @@ function CalendarTab({
                 <div className="space-y-4">
                     {/* Header + exports */}
                     <div className="flex items-center justify-between flex-wrap gap-3">
-                        <p className="text-white font-bold flex items-center gap-2">
-                            <Calendar size={16} className="text-cyan-400" />
+                        <p className="text-panel-heading font-medium flex items-center gap-2">
+                            <Calendar size={16} className="text-panel-muted" />
                             {calendar.length} publications planifiées
                         </p>
                         <div className="flex gap-2">
                             <button type="button" onClick={exportCSV}
-                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 text-xs font-bold transition-all">
+                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-panel-accent-soft hover:bg-panel-hover border border-panel-border-strong text-panel-accent text-xs font-medium transition-colors">
                                 <Download size={13} /> Exporter CSV
                             </button>
                             <button type="button" onClick={exportText}
-                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/20 text-purple-400 text-xs font-bold transition-all">
-                                {copiedId === 'calendar-text' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-panel-surface hover:bg-panel-hover border border-panel-border text-panel-muted text-xs font-medium transition-colors">
+                                {copiedId === 'calendar-text' ? <Check size={13} className="text-panel-accent" /> : <Copy size={13} />}
                                 Copier tout
                             </button>
                         </div>
@@ -1444,53 +1444,53 @@ function CalendarTab({
                     {/* Grille calendrier */}
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                         {calendar.map(day => {
-                            const typeCfg = CONTENT_TYPE_CONFIG[day.content_type] || { icon: '', color: 'text-gray-300' }
+                            const typeCfg = CONTENT_TYPE_CONFIG[day.content_type] || { icon: '', color: 'text-panel-text' }
                             const isExpanded = expandedDay === day.day
                             return (
                                 <motion.div key={day.day}
                                     initial={{ opacity: 0, scale: 0.97 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     transition={{ delay: day.day * 0.02 }}
-                                    className="bg-white/[0.03] border border-white/5 rounded-xl overflow-hidden hover:border-white/10 transition-all cursor-pointer"
+                                    className="bg-panel-badge border border-panel-border rounded-xl overflow-hidden hover:border-panel-border transition-colors cursor-pointer"
                                     onClick={() => setExpandedDay(isExpanded ? null : day.day)}
                                 >
                                     {/* En-tête jour */}
-                                    <div className="flex items-center justify-between px-4 py-3 bg-white/[0.02] border-b border-white/5">
+                                    <div className="flex items-center justify-between px-4 py-3 bg-panel-badge border-b border-panel-border">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-white font-black text-sm">J{day.day}</span>
-                                            <span className="text-gray-500 text-xs">{day.date}</span>
-                                            <span className="text-gray-600 text-[10px]">{day.weekday}</span>
+                                            <span className="text-panel-heading font-medium text-sm">J{day.day}</span>
+                                            <span className="text-panel-muted text-xs">{day.date}</span>
+                                            <span className="text-panel-faint text-xs">{day.weekday}</span>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <span className={`text-xs ${typeCfg.color}`}>{typeCfg.icon} {day.content_type}</span>
-                                            <span className="text-gray-600 text-[10px] flex items-center gap-0.5"><Clock size={9} /> {day.posting_time}</span>
+                                            <span className="text-panel-faint text-xs flex items-center gap-0.5"><Clock size={9} /> {day.posting_time}</span>
                                         </div>
                                     </div>
 
                                     {/* Contenu */}
                                     <div className="p-4">
-                                        <p className="text-white font-bold text-xs mb-2 line-clamp-2">{day.topic}</p>
-                                        <p className="text-yellow-300/80 text-[11px] italic mb-2 line-clamp-1">&ldquo;{day.hook}&rdquo;</p>
+                                        <p className="text-panel-heading font-medium text-xs mb-2 line-clamp-2">{day.topic}</p>
+                                        <p className="text-panel-accent text-xs italic mb-2 line-clamp-1">&ldquo;{day.hook}&rdquo;</p>
 
                                         {isExpanded && (
-                                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2 mt-3 pt-3 border-t border-white/5">
-                                                <p className="text-gray-400 text-xs leading-relaxed">{day.brief}</p>
+                                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2 mt-3 pt-3 border-t border-panel-border">
+                                                <p className="text-panel-muted text-xs leading-relaxed">{day.brief}</p>
                                                 {day.visual_idea && (
-                                                    <p className="text-gray-500 text-[11px] flex items-start gap-1.5">
-                                                        <Film size={10} className="flex-shrink-0 mt-0.5 text-pink-400" /> {day.visual_idea}
+                                                    <p className="text-panel-muted text-xs flex items-start gap-1.5">
+                                                        <Film size={10} className="flex-shrink-0 mt-0.5 text-panel-muted" /> {day.visual_idea}
                                                     </p>
                                                 )}
                                                 <div className="flex flex-wrap gap-1 pt-1">
                                                     {day.hashtags.slice(0, 5).map((tag, i) => (
-                                                        <span key={i} className="text-[10px] bg-purple-500/10 text-purple-300 [[data-theme=light]_&]:text-purple-700 px-1.5 py-0.5 rounded-full">
+                                                        <span key={i} className="text-xs bg-panel-badge text-panel-muted px-1.5 py-0.5 rounded-full">
                                                             {tag.startsWith('#') ? tag : `#${tag}`}
                                                         </span>
                                                     ))}
                                                 </div>
                                                 <button type="button"
                                                     onClick={e => { e.stopPropagation(); copyToClipboard(`${day.topic}\n\n${day.hook}\n\n${day.brief}\n\n${day.hashtags.join(' ')}`, `cal-${day.day}`) }}
-                                                    className="flex items-center gap-1 text-[10px] text-gray-500 hover:text-white transition-all mt-1">
-                                                    {copiedId === `cal-${day.day}` ? <Check size={10} className="text-emerald-400" /> : <Copy size={10} />}
+                                                    className="flex items-center gap-1 text-xs text-panel-muted hover:text-panel-heading transition-colors mt-1">
+                                                    {copiedId === `cal-${day.day}` ? <Check size={10} className="text-panel-accent" /> : <Copy size={10} />}
                                                     Copier ce jour
                                                 </button>
                                             </motion.div>
@@ -1499,7 +1499,7 @@ function CalendarTab({
 
                                     {/* Badge ton */}
                                     <div className="px-4 pb-3">
-                                        <span className={`text-[10px] font-bold ${toneColor[day.tone] || 'text-gray-500'}`}>
+                                        <span className={`text-xs font-medium ${toneColor[day.tone] || 'text-panel-muted'}`}>
                                             ● {day.tone}
                                         </span>
                                     </div>
@@ -1575,7 +1575,7 @@ function RadarChart({ scores, size = 220 }: { scores: Record<string, number>; si
             {RADAR_AXES.map((axis, i) => {
                 const p = getPoint(i, 118)
                 return (
-                    <text key={axis.key} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" className="fill-gray-500 text-[7px] font-bold">
+                    <text key={axis.key} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="central" className="fill-gray-500 text-[7px] font-medium">
                         {axis.icon} {axis.label}
                     </text>
                 )
@@ -1584,11 +1584,11 @@ function RadarChart({ scores, size = 220 }: { scores: Record<string, number>; si
     )
 }
 
-function ScoreBar({ label, value, color = 'bg-purple-500' }: { label: string; value: number; color?: string }) {
+function ScoreBar({ label, value, color = 'bg-panel-action' }: { label: string; value: number; color?: string }) {
     return (
         <div className="flex items-center gap-3">
-            <span className="text-gray-500 text-[10px] font-bold w-20 text-right">{label}</span>
-            <div className="flex-1 h-2 bg-white/5 rounded-full overflow-hidden">
+            <span className="text-panel-muted text-xs font-medium w-20 text-right">{label}</span>
+            <div className="flex-1 h-2 bg-panel-badge rounded-full overflow-hidden">
                 <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${value}%` }}
@@ -1596,36 +1596,36 @@ function ScoreBar({ label, value, color = 'bg-purple-500' }: { label: string; va
                     className={`h-full rounded-full ${color}`}
                 />
             </div>
-            <span className="text-gray-400 text-[10px] font-mono w-8">{value}</span>
+            <span className="text-panel-muted text-xs font-mono w-8">{value}</span>
         </div>
     )
 }
 
 function ScoreBadge({ score }: { score: number }) {
-    const color = score >= 80 ? 'from-emerald-500 to-green-400 text-emerald-950' :
-        score >= 60 ? 'from-purple-500 to-violet-400 text-purple-950' :
-        score >= 40 ? 'from-yellow-500 to-orange-400 text-yellow-950' :
-        'from-red-500 to-rose-400 text-red-950'
+    const color = score >= 80 ? 'from-emerald-500 to-green-400 text-panel-heading' :
+        score >= 60 ? 'from-purple-500 to-violet-400 text-panel-heading' :
+        score >= 40 ? 'from-yellow-500 to-orange-400 text-panel-heading' :
+        'from-red-500 to-rose-400 text-panel-heading'
     const label = score >= 80 ? 'Excellent' : score >= 60 ? 'Bon' : score >= 40 ? 'Moyen' : 'Faible'
 
     return (
-        <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r ${color} font-black text-sm`}>
+        <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl  ${color} font-medium text-sm`}>
             <Gauge size={16} />
             <span>{score}/100</span>
-            <span className="text-[10px] font-bold opacity-80">{label}</span>
+            <span className="text-xs font-medium opacity-80">{label}</span>
         </div>
     )
 }
 
 function AnalysisCard({ title, items, color, icon }: { title: string; items: string[]; color: string; icon: string }) {
     return (
-        <div className="bg-white/[0.03] border border-white/5 rounded-xl p-4">
-            <p className={`text-xs font-bold mb-3 flex items-center gap-1.5 ${color}`}>
+        <div className="bg-panel-surface border border-panel-border rounded-xl p-4">
+            <p className={`text-xs font-medium mb-3 flex items-center gap-1.5 ${color}`}>
                 <span>{icon}</span> {title}
             </p>
             <ul className="space-y-1.5">
                 {(items || []).map((item, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
+                    <li key={i} className="flex items-start gap-2 text-sm text-panel-text">
                         <ChevronRight size={12} className={`flex-shrink-0 mt-0.5 ${color}`} />
                         {item}
                     </li>
@@ -1689,15 +1689,15 @@ function ViralTab({
     return (
         <div className="space-y-6">
             {/* Formulaire */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-white font-bold mb-4 flex items-center gap-2"><TrendingUp size={16} className="text-purple-400" /> Rechercher des publications virales</h2>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-panel-heading font-medium mb-4 flex items-center gap-2"><TrendingUp size={16} className="text-panel-muted" /> Rechercher des publications virales</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Plateforme</label>
                         <select aria-label="Plateforme"
                             value={platform}
                             onChange={e => setPlatform(e.target.value)}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border"
                         >
                             <option value="all"> Toutes</option>
                             {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
@@ -1706,11 +1706,11 @@ function ViralTab({
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Profil surveillé (optionnel)</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Profil surveillé (optionnel)</label>
                         <select aria-label="Profil surveillé (optionnel)"
                             value={profileUrl}
                             onChange={e => setProfileUrl(e.target.value)}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border"
                         >
                             <option value="">-Aucun profil-</option>
                             {profiles.map(p => (
@@ -1719,19 +1719,19 @@ function ViralTab({
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Mots-clés</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Mots-clés</label>
                         <input aria-label="Mots-clés"
                             type="text"
                             placeholder="trading Bénin investissement..."
                             value={keywords}
                             onChange={e => setKeywords(e.target.value)}
                             onKeyDown={e => e.key === 'Enter' && searchPosts()}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-purple-500/50 placeholder:text-gray-600"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border placeholder:text-panel-faint"
                         />
                     </div>
                 </div>
                 {error && (
-                    <div className="mt-3 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs flex items-center gap-2">
+                    <div className="mt-3 p-3 bg-panel-surface border border-panel-border rounded-xl text-panel-retard text-xs flex items-center gap-2">
                         <AlertTriangle size={14} /> {error}
                     </div>
                 )}
@@ -1739,7 +1739,7 @@ function ViralTab({
                     type="button"
                     onClick={searchPosts}
                     disabled={searching}
-                    className="mt-4 bg-purple-500 hover:bg-purple-400 text-white px-6 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all disabled:opacity-50"
+                    className="mt-4 bg-panel-action hover:bg-panel-action-hover text-panel-on-action px-6 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition-colors disabled:opacity-50"
                 >
                     {searching ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
                     {searching ? 'Recherche en cours...' : 'Rechercher les top posts'}
@@ -1749,40 +1749,40 @@ function ViralTab({
             {/* Résultats */}
             {posts.length > 0 && (
                 <div className="space-y-3">
-                    <p className="text-gray-500 text-xs font-bold uppercase tracking-wider">{posts.length} publications trouvées</p>
+                    <p className="text-panel-muted text-xs font-medium  ">{posts.length} publications trouvées</p>
                     {posts.map((post, idx) => (
-                        <div key={idx} className="bg-white/[0.03] border border-white/5 rounded-xl p-5 hover:border-white/10 transition-all">
+                        <div key={idx} className="bg-panel-surface border border-panel-border rounded-xl p-5 hover:border-panel-border transition-colors">
                             <div className="flex items-start justify-between gap-4">
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                                         <PlatformBadge platform={post.platform} />
                                         {post.engagement_estimate !== 'inconnu' && (
-                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${ENGAGEMENT_COLOR[post.engagement_estimate] || ''}`}>
+                                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${ENGAGEMENT_COLOR[post.engagement_estimate] || ''}`}>
                                                 {post.engagement_estimate === 'viral' ? '' : post.engagement_estimate === 'élevé' ? '' : ''} {post.engagement_estimate}
                                             </span>
                                         )}
-                                        {post.date && <span className="text-[10px] text-gray-600">{post.date}</span>}
+                                        {post.date && <span className="text-xs text-panel-faint">{post.date}</span>}
                                     </div>
-                                    {post.title && <p className="text-white font-bold text-sm mb-1 line-clamp-1">{post.title}</p>}
-                                    <p className="text-gray-400 text-sm line-clamp-2">{post.snippet}</p>
+                                    {post.title && <p className="text-panel-heading font-medium text-sm mb-1 line-clamp-1">{post.title}</p>}
+                                    <p className="text-panel-muted text-sm line-clamp-2">{post.snippet}</p>
                                 </div>
                                 <div className="flex flex-col gap-2 flex-shrink-0">
-                                    <a href={post.url} target="_blank" rel="noopener noreferrer" title="Voir la publication" className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all">
+                                    <a href={post.url} target="_blank" rel="noopener noreferrer" title="Voir la publication" className="p-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted hover:text-panel-heading transition-colors">
                                         <ExternalLink size={14} />
                                     </a>
                                     <button
                                         type="button"
                                         onClick={() => copyToClipboard(post.snippet, `post-${idx}`)}
                                         title="Copier"
-                                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white transition-all"
+                                        className="p-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted hover:text-panel-heading transition-colors"
                                     >
-                                        {copiedId === `post-${idx}` ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                                        {copiedId === `post-${idx}` ? <Check size={14} className="text-panel-accent" /> : <Copy size={14} />}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => reproduceFormat(post)}
                                         title="Reproduire ce format"
-                                        className="p-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 transition-all"
+                                        className="p-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted transition-colors"
                                     >
                                         <Zap size={14} />
                                     </button>
@@ -1794,7 +1794,7 @@ function ViralTab({
             )}
 
             {!searching && posts.length === 0 && keywords.trim().length > 0 && (
-                <div className="h-24 flex flex-col items-center justify-center gap-2 text-gray-600">
+                <div className="h-24 flex flex-col items-center justify-center gap-2 text-panel-faint">
                     <Search size={24} />
                     <p className="text-sm">Aucun résultat. Essayez d&apos;autres mots-clés.</p>
                 </div>
@@ -1942,32 +1942,32 @@ function GenerationTab({
     return (
         <div className="space-y-6">
             {/* Formulaire */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-white font-bold mb-4 flex items-center gap-2"><Zap size={16} className="text-yellow-400" /> Générer du contenu viral</h2>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-panel-heading font-medium mb-4 flex items-center gap-2"><Zap size={16} className="text-panel-accent" /> Générer du contenu viral</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="md:col-span-2">
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Sujet / Topic *</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Sujet / Topic *</label>
                         <input aria-label="Sujet / Topic"
                             type="text"
                             placeholder="ex: Comment multiplier son capital en 6 mois avec le trading"
                             value={form.topic}
                             onChange={e => setForm(f => ({ ...f, topic: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50 placeholder:text-gray-600"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-4 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-accent placeholder:text-panel-faint"
                         />
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Plateforme</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Plateforme</label>
                         <select aria-label="Plateforme" value={form.platform} onChange={e => setForm(f => ({ ...f, platform: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50">
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-accent">
                             {Object.entries(PLATFORM_CONFIG).map(([key, cfg]) => (
                                 <option key={key} value={key}>{cfg.icon} {cfg.label}</option>
                             ))}
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Ton</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Ton</label>
                         <select aria-label="Ton" value={form.tone} onChange={e => setForm(f => ({ ...f, tone: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50">
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-accent">
                             <option value="inspirant"> Inspirant</option>
                             <option value="informatif"> Informatif</option>
                             <option value="urgent"> Urgent / Offre limitée</option>
@@ -1977,47 +1977,47 @@ function GenerationTab({
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Langue</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Langue</label>
                         <select aria-label="Langue" value={form.language} onChange={e => setForm(f => ({ ...f, language: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50">
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-accent">
                             <option value="fr">🇫🇷 Français</option>
                             <option value="fon">🇧🇯 Fon (béninois)</option>
                             <option value="en">🇬🇧 Anglais</option>
                         </select>
                     </div>
                     <div>
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Audience cible</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Audience cible</label>
                         <input aria-label="Audience cible" type="text" placeholder="ex: entrepreneurs béninois 25-40 ans"
                             value={form.target_audience}
                             onChange={e => setForm(f => ({ ...f, target_audience: e.target.value }))}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50 placeholder:text-gray-600"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-accent placeholder:text-panel-faint"
                         />
                     </div>
                     <div className="md:col-span-2">
-                        <label className="text-xs text-gray-500 font-bold mb-1.5 block">Inspiration de style (optionnel : ou depuis l&apos;onglet Analyse)</label>
+                        <label className="text-xs text-panel-muted font-medium mb-1.5 block">Inspiration de style (optionnel : ou depuis l&apos;onglet Analyse)</label>
                         <textarea aria-label="Inspiration de style (optionnel : ou depuis l&apos;onglet Analyse)"
                             placeholder="ex: Ton autoritaire avec des chiffres concrets, emojis rares, CTA fort en fin de post..."
                             value={form.style_inspiration}
                             onChange={e => setForm(f => ({ ...f, style_inspiration: e.target.value }))}
                             rows={2}
-                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-500/50 placeholder:text-gray-600 resize-none"
+                            className="w-full bg-panel-bg border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-accent placeholder:text-panel-faint resize-none"
                         />
                     </div>
 
                     {/* Dossier Intelligence IA */}
-                    <div className="md:col-span-2 bg-emerald-500/5 border border-emerald-500/10 rounded-xl p-4">
+                    <div className="md:col-span-2 bg-panel-accent-soft border border-panel-border-strong rounded-xl p-4">
                         <div className="flex items-center justify-between mb-2">
-                            <label className="text-xs text-emerald-400 font-bold flex items-center gap-1.5">
+                            <label className="text-xs text-panel-accent font-medium flex items-center gap-1.5">
                                 <Brain size={12} /> Dossier Intelligence Concurrent (optionnel : surpuissant)
                             </label>
                             <div className="flex items-center gap-2">
                                 {activeDossier && (
-                                    <span className="text-[10px] text-emerald-400/70 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                                    <span className="text-xs text-panel-accent bg-panel-accent-soft px-2 py-0.5 rounded-full">
                                          Dossier @{activeDossier.profile.username} chargé
                                     </span>
                                 )}
                                 <button type="button" onClick={() => setUseDossier(u => !u)}
-                                    className={`text-[10px] font-bold px-3 py-1 rounded-lg transition-all ${useDossier ? 'bg-emerald-500/20 text-emerald-300 [[data-theme=light]_&]:text-emerald-700 border border-emerald-500/20' : 'bg-white/5 text-gray-500 border border-white/10'}`}>
+                                    className={`text-xs font-medium px-3 py-1 rounded-lg transition-colors ${useDossier ? 'bg-panel-accent-soft text-panel-accent border border-panel-border-strong' : 'bg-panel-badge text-panel-muted border border-panel-border'}`}>
                                     {useDossier ? ' Activé' : 'Activer'}
                                 </button>
                             </div>
@@ -2028,16 +2028,16 @@ function GenerationTab({
                                 value={dossierContext}
                                 onChange={e => setDossierContext(e.target.value)}
                                 rows={4}
-                                className="w-full bg-black/40 border border-emerald-500/20 rounded-xl px-3 py-2.5 text-emerald-300/70 text-[11px] font-mono focus:outline-none focus:border-emerald-500/40 placeholder:text-gray-700 resize-none"
+                                className="w-full bg-panel-bg border border-panel-border-strong rounded-xl px-3 py-2.5 text-panel-accent text-xs font-mono focus:outline-none focus:border-panel-accent placeholder:text-panel-muted resize-none"
                             />
                         )}
                         {!useDossier && (
-                            <p className="text-gray-600 text-[10px]">Activez pour utiliser le dossier d’un concurrent comme contexte : l’IA créera du contenu qui surpasse ce concurrent.</p>
+                            <p className="text-panel-faint text-xs">Activez pour utiliser le dossier d’un concurrent comme contexte : l’IA créera du contenu qui surpasse ce concurrent.</p>
                         )}
                     </div>
                 </div>
                 {error && (
-                    <div className="mt-3 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs flex items-center gap-2">
+                    <div className="mt-3 p-3 bg-panel-surface border border-panel-border rounded-xl text-panel-retard text-xs flex items-center gap-2">
                         <AlertTriangle size={14} /> {error}
                     </div>
                 )}
@@ -2045,31 +2045,31 @@ function GenerationTab({
                     type="button"
                     onClick={generate}
                     disabled={generating || !form.topic.trim()}
-                    className="mt-4 bg-yellow-500 hover:bg-yellow-400 text-black px-6 py-2.5 rounded-xl text-sm font-black flex items-center gap-2 transition-all disabled:opacity-50"
+                    className="mt-4 bg-panel-action hover:bg-panel-action-hover text-panel-on-action px-6 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition-colors disabled:opacity-50"
                 >
                     {generating ? <Loader2 size={15} className="animate-spin" /> : <Zap size={15} />}
-                    {generating ? 'Génération IA en cours...' : 'Générer 3 Variantes Virales'}
+                    {generating ? 'Génération IA en cours...' : 'Générer 3 variantes virales'}
                 </button>
             </div>
 
             {/* Variantes générées */}
             {variants.length > 0 && (
                 <div className="space-y-4">
-                    <p className="text-gray-500 text-xs font-bold uppercase tracking-wider">3 variantes générées</p>
+                    <p className="text-panel-muted text-xs font-medium  ">3 variantes générées</p>
                     {variants.map((variant, idx) => (
                         <motion.div
                             key={variant.id}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: idx * 0.1 }}
-                            className="bg-white/[0.03] border border-white/5 rounded-2xl p-5 hover:border-white/10 transition-all"
+                            className="bg-panel-surface border border-panel-border rounded-xl p-5 hover:border-panel-border transition-colors"
                         >
                             <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                                 <div className="flex items-center gap-2">
-                                    <span className="text-white font-bold text-sm">Variante {variant.id}</span>
-                                    <span className="text-xs bg-white/10 text-gray-300 px-2 py-0.5 rounded-full">{variant.style_label}</span>
+                                    <span className="text-panel-heading font-medium text-sm">Variante {variant.id}</span>
+                                    <span className="text-xs bg-panel-active text-panel-text px-2 py-0.5 rounded-full">{variant.style_label}</span>
                                     {variant.estimated_engagement && (
-                                        <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${ENGAGEMENT_COLOR[variant.estimated_engagement] || ''}`}>
+                                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${ENGAGEMENT_COLOR[variant.estimated_engagement] || ''}`}>
                                             {ENGAGEMENT_ICON[variant.estimated_engagement] || variant.estimated_engagement}
                                         </span>
                                     )}
@@ -2079,9 +2079,9 @@ function GenerationTab({
                                         type="button"
                                         onClick={() => copyToClipboard(variant.text + '\n\n' + variant.hashtags.join(' '), `variant-${variant.id}`)}
                                         title="Copier le texte + hashtags"
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white text-xs transition-all"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted hover:text-panel-heading text-xs transition-colors"
                                     >
-                                        {copiedId === `variant-${variant.id}` ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                                        {copiedId === `variant-${variant.id}` ? <Check size={12} className="text-panel-accent" /> : <Copy size={12} />}
                                         Copier
                                     </button>
                                     <button
@@ -2089,7 +2089,7 @@ function GenerationTab({
                                         onClick={() => saveToLibrary(variant)}
                                         disabled={savingId === variant.id}
                                         title="Sauvegarder en bibliothèque"
-                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 text-xs font-bold transition-all disabled:opacity-50"
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-panel-accent-soft hover:bg-panel-hover border border-panel-border-strong text-panel-accent text-xs font-medium transition-colors disabled:opacity-50"
                                     >
                                         {savingId === variant.id ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
                                         Sauvegarder
@@ -2098,14 +2098,14 @@ function GenerationTab({
                             </div>
 
                             {/* Texte du post */}
-                            <div className="bg-black/30 rounded-xl p-4 mb-4 font-mono text-sm text-gray-200 whitespace-pre-wrap leading-relaxed border border-white/5">
+                            <div className="bg-panel-bg rounded-xl p-4 mb-4 font-mono text-sm text-panel-text whitespace-pre-wrap leading-relaxed border border-panel-border">
                                 {variant.text}
                             </div>
 
                             {/* Hashtags */}
                             <div className="flex flex-wrap gap-1.5 mb-4">
                                 {variant.hashtags.map((tag, i) => (
-                                    <span key={i} className="text-xs bg-purple-500/10 text-purple-300 [[data-theme=light]_&]:text-purple-700 px-2 py-0.5 rounded-full border border-purple-500/10">
+                                    <span key={i} className="text-xs bg-panel-badge text-panel-muted px-2 py-0.5 rounded-full border border-panel-border">
                                         {tag.startsWith('#') ? tag : `#${tag}`}
                                     </span>
                                 ))}
@@ -2113,18 +2113,18 @@ function GenerationTab({
 
                             {/* Tips et infos */}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div className="bg-white/[0.02] rounded-lg p-3">
-                                    <p className="text-gray-600 text-[10px] font-bold mb-1.5"> Meilleur moment de publication</p>
-                                    <p className="text-gray-300 text-xs">{variant.best_time}</p>
+                                <div className="bg-panel-badge rounded-lg p-3">
+                                    <p className="text-panel-faint text-xs font-medium mb-1.5"> Meilleur moment de publication</p>
+                                    <p className="text-panel-text text-xs">{variant.best_time}</p>
                                 </div>
-                                <div className="bg-white/[0.02] rounded-lg p-3">
-                                    <p className="text-gray-600 text-[10px] font-bold mb-1.5"> Emojis recommandés</p>
+                                <div className="bg-panel-badge rounded-lg p-3">
+                                    <p className="text-panel-faint text-xs font-medium mb-1.5"> Emojis recommandés</p>
                                     <p className="text-2xl">{variant.emoji_suggestions?.join(' ')}</p>
                                 </div>
                                 {variant.viral_tips?.map((tip, i) => (
-                                    <div key={i} className="bg-yellow-500/5 border border-yellow-500/10 rounded-lg p-3 flex items-start gap-2">
-                                        <Target size={12} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-                                        <p className="text-yellow-200/70 text-xs">{tip}</p>
+                                    <div key={i} className="bg-panel-badge border border-panel-border-strong rounded-lg p-3 flex items-start gap-2">
+                                        <Target size={12} className="text-panel-accent flex-shrink-0 mt-0.5" />
+                                        <p className="text-panel-accent text-xs">{tip}</p>
                                     </div>
                                 ))}
                             </div>
@@ -2135,21 +2135,21 @@ function GenerationTab({
 
             {/* Bibliothèque de contenu */}
             {library.length > 0 && (
-                <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                    <h2 className="text-white font-bold mb-4 flex items-center gap-2">
-                        <BookOpen size={16} className="text-purple-400" /> Bibliothèque ({library.length})
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                    <h2 className="text-panel-heading font-medium mb-4 flex items-center gap-2">
+                        <BookOpen size={16} className="text-panel-muted" /> Bibliothèque ({library.length})
                     </h2>
                     <div className="space-y-3">
                         {library.map(item => (
-                            <div key={item.id} className="bg-white/[0.02] border border-white/5 rounded-xl p-4 flex items-start gap-3">
+                            <div key={item.id} className="bg-panel-surface border border-panel-border rounded-xl p-4 flex items-start gap-3">
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 mb-1 flex-wrap">
                                         <PlatformBadge platform={item.platform} />
-                                        <span className="text-[10px] text-gray-600">{formatDateSafe(item.created_at, mounted)}</span>
+                                        <span className="text-xs text-panel-faint">{formatDateSafe(item.created_at, mounted)}</span>
                                     </div>
-                                    <p className="text-gray-300 text-sm line-clamp-2">{item.text}</p>
+                                    <p className="text-panel-text text-sm line-clamp-2">{item.text}</p>
                                     {item.hashtags?.length > 0 && (
-                                        <p className="text-purple-400/60 text-xs mt-1 truncate">{item.hashtags.slice(0, 5).join(' ')}</p>
+                                        <p className="text-panel-muted text-xs mt-1 truncate">{item.hashtags.slice(0, 5).join(' ')}</p>
                                     )}
                                 </div>
                                 <div className="flex flex-col gap-1.5 flex-shrink-0">
@@ -2157,7 +2157,7 @@ function GenerationTab({
                                         type="button"
                                         onClick={() => toggleFavorite(item)}
                                         title={item.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-                                        className={`p-1.5 rounded-lg transition-all ${item.is_favorite ? 'text-yellow-400 bg-yellow-500/10' : 'text-gray-600 hover:text-yellow-400'}`}
+                                        className={`p-1.5 rounded-lg transition-colors ${item.is_favorite ? 'text-panel-accent bg-panel-badge' : 'text-panel-faint hover:text-panel-accent'}`}
                                     >
                                         {item.is_favorite ? <Star size={13} /> : <StarOff size={13} />}
                                     </button>
@@ -2165,15 +2165,15 @@ function GenerationTab({
                                         type="button"
                                         onClick={() => copyToClipboard(item.text + '\n\n' + (item.hashtags || []).join(' '), `lib-${item.id}`)}
                                         title="Copier"
-                                        className="p-1.5 rounded-lg text-gray-600 hover:text-white transition-all"
+                                        className="p-1.5 rounded-lg text-panel-faint hover:text-panel-heading transition-colors"
                                     >
-                                        {copiedId === `lib-${item.id}` ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+                                        {copiedId === `lib-${item.id}` ? <Check size={13} className="text-panel-accent" /> : <Copy size={13} />}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => deleteFromLibrary(item.id)}
                                         title="Supprimer"
-                                        className="p-1.5 rounded-lg text-gray-600 hover:text-red-400 transition-all"
+                                        className="p-1.5 rounded-lg text-panel-faint hover:text-panel-retard transition-colors"
                                     >
                                         <Trash2 size={13} />
                                     </button>

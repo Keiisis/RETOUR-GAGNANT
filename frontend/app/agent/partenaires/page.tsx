@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { Handshake, Buildings as Building2, Envelope as Mail, Phone, Globe, MapPin, CheckCircle as CheckCircle2, Clock, ChatText as MessageSquare, Prohibit as Ban, CaretDown as ChevronDown, CaretUp as ChevronUp, ArrowClockwise as RefreshCw, Users, Star, Sparkle as Sparkles, Eye, Plus, Pencil, Trash as Trash2, FloppyDisk as Save, X, CircleNotch as Loader2, ArrowSquareOut as ExternalLink } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils'
 import FileUpload from '@/components/ui/FileUpload'
+import { confirmer } from '@/components/panel/Retours'
 
 // ─────────────────────────────────────────────
 // Types
@@ -65,10 +66,10 @@ const CATEGORIES = [
 ]
 
 const STATUS_META = {
-    pending:   { label: 'En attente', text: 'text-[#FCD116]', bg: 'bg-[#FCD116]/10', border: 'border-[#FCD116]/20', icon: Clock },
-    contacted: { label: 'Contacté',   text: 'text-[#3b82f6]', bg: 'bg-[#3b82f6]/10', border: 'border-[#3b82f6]/20', icon: MessageSquare },
-    confirmed: { label: 'Confirmé',   text: 'text-[#008751]', bg: 'bg-[#008751]/10', border: 'border-[#008751]/20', icon: CheckCircle2 },
-    rejected:  { label: 'Rejeté',     text: 'text-[#E8112D]', bg: 'bg-[#E8112D]/10', border: 'border-[#E8112D]/20', icon: Ban },
+    pending:   { label: 'En attente', text: 'text-panel-accent', bg: 'bg-panel-badge', border: 'border-panel-border-strong', icon: Clock },
+    contacted: { label: 'Contacté',   text: 'text-panel-muted', bg: 'bg-panel-badge', border: 'border-panel-border', icon: MessageSquare },
+    confirmed: { label: 'Confirmé',   text: 'text-panel-accent', bg: 'bg-panel-accent-soft', border: 'border-panel-border-strong', icon: CheckCircle2 },
+    rejected:  { label: 'Rejeté',     text: 'text-panel-retard', bg: 'bg-panel-badge', border: 'border-panel-border', icon: Ban },
 }
 
 // ─── Shared input component ───────────────────────────────────────────────────
@@ -78,13 +79,13 @@ function Inp({ label, value, onChange, placeholder, type = 'text' }: {
 }) {
     return (
         <div className="space-y-1.5">
-            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{label}</label>
+            <label className="text-xs font-medium text-panel-muted  ">{label}</label>
             <input
                 type={type}
                 value={value}
                 onChange={e => onChange(e.target.value)}
                 placeholder={placeholder}
-                className="w-full rounded-xl bg-white/5 border border-white/10 text-white px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-500/40 placeholder-gray-700 transition-colors"
+                className="w-full rounded-xl bg-panel-surface border border-panel-border text-panel-heading px-4 py-2.5 text-sm focus:outline-none focus:border-panel-accent placeholder-gray-700 transition-colors"
             />
         </div>
     )
@@ -178,7 +179,7 @@ export default function AgentPartenairesPage() {
     }
 
     const handleDelete = async (id: string, name: string) => {
-        if (!confirm(`Supprimer définitivement "${name}" ?`)) return
+        if (!await confirmer(`Supprimer définitivement "${name}" ?`)) return
         const { error } = await supabase.from('partners').delete().eq('id', id)
         if (error) { addToast('error', error.message); return }
         addToast('success', 'Partenaire supprimé')
@@ -206,7 +207,7 @@ export default function AgentPartenairesPage() {
             const data = await res.json()
             if (!res.ok) throw new Error(data.error)
             setApplications(prev => prev.map(a => a.id === app.id ? { ...a, status, is_read: true } : a))
-            if (createPartner) { await fetchPartners(); addToast('success', 'Confirmé + Partenaire ajouté !') }
+            if (createPartner) { await fetchPartners(); addToast('success', 'Confirmé + partenaire ajouté !') }
             else addToast('success', `Statut : ${STATUS_META[status].label}`)
         } catch (e) {
             addToast('error', e instanceof Error ? e.message : 'Erreur')
@@ -223,7 +224,7 @@ export default function AgentPartenairesPage() {
     }
 
     const deleteApp = async (id: string) => {
-        if (!confirm('Supprimer cette candidature ?')) return
+        if (!await confirmer('Supprimer cette candidature ?')) return
         const res = await fetch(`/api/admin/partner-applications/${id}`, { method: 'DELETE' })
         // Pas de « supprimée » si le serveur a refusé.
         if (!res.ok) { addToast('error', (await res.json().catch(() => ({}))).error || 'Erreur suppression'); return }
@@ -244,10 +245,10 @@ export default function AgentPartenairesPage() {
                             initial={{ opacity: 0, y: 12, scale: 0.96 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
-                            className={cn('flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-bold pointer-events-auto border',
+                            className={cn('flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-medium pointer-events-auto border',
                                 t.type === 'success'
-                                    ? 'bg-[#0a1a0f] border-[#008751]/30 text-[#00c870]'
-                                    : 'bg-[#1a0a0a] border-[#E8112D]/30 text-[#ff4d4d]'
+                                    ? 'bg-panel-surface border-panel-border-strong text-panel-accent'
+                                    : 'bg-panel-surface border-panel-border text-panel-muted'
                             )}>
                             <CheckCircle2 size={15}/> {t.msg}
                         </motion.div>
@@ -258,33 +259,29 @@ export default function AgentPartenairesPage() {
             {/* ── Header ── */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
                 <div>
-                    <div className="flex items-center gap-2 text-emerald-400 mb-2">
-                        <Handshake size={16}/>
-                        <span className="text-[10px] font-black uppercase tracking-[0.4em]">Réseau</span>
-                    </div>
-                    <h1 className="text-3xl font-black text-white font-heading tracking-tighter flex items-center gap-3">
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading flex items-center gap-3">
                         Gestion des{' '}
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400">
+                        <span className=" text-panel-heading   ">
                             Partenaires
                         </span>
                         {unread > 0 && (
-                            <span className="text-sm bg-[#E8112D] text-white font-black px-2.5 py-1 rounded-full">
+                            <span className="text-sm bg-[var(--panel-danger)] text-panel-on-action font-medium px-2.5 py-1 rounded-full">
                                 {unread} nouveau{unread > 1 ? 'x' : ''}
                             </span>
                         )}
                     </h1>
-                    <p className="text-gray-500 text-sm mt-1">
+                    <p className="text-panel-muted text-sm mt-1">
                         Gérez les partenaires actifs et les demandes de candidature
                     </p>
                 </div>
                 <div className="flex gap-2">
                     <button type="button" onClick={() => { fetchPartners(); fetchApplications() }}
-                        className="flex items-center gap-2 text-xs font-bold bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white px-4 py-2.5 rounded-xl transition-all border border-white/5">
+                        className="flex items-center gap-2 text-xs font-medium bg-panel-surface hover:bg-panel-hover text-panel-muted hover:text-panel-heading px-4 py-2.5 rounded-xl transition-colors border border-panel-border">
                         <RefreshCw size={13}/> Rafraîchir
                     </button>
                     {activeTab === 'partners' && (
                         <button type="button" onClick={startNew}
-                            className="flex items-center gap-2 text-xs font-black bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/20 px-4 py-2.5 rounded-xl transition-all">
+                            className="flex items-center gap-2 text-xs font-medium bg-panel-accent-soft hover:bg-panel-hover text-panel-accent border border-panel-border-strong px-4 py-2.5 rounded-xl transition-colors">
                             <Plus size={13}/> Nouveau partenaire
                         </button>
                     )}
@@ -292,25 +289,25 @@ export default function AgentPartenairesPage() {
             </div>
 
             {/* ── Tabs ── */}
-            <div className="flex gap-1 bg-white/5 rounded-2xl p-1 w-fit">
+            <div className="flex gap-1 bg-panel-badge rounded-2xl p-1 w-fit">
                 {([
-                    { key: 'partners' as const, label: 'Partenaires Actifs', count: partners.length, badge: 0 },
+                    { key: 'partners' as const, label: 'Partenaires actifs', count: partners.length, badge: 0 },
                     { key: 'candidatures' as const, label: 'Candidatures', count: applications.length, badge: unread },
                 ]).map(tab => (
                     <button key={tab.key} type="button" onClick={() => setActiveTab(tab.key)}
-                        className={cn('flex items-center gap-2 text-sm font-bold px-5 py-2.5 rounded-xl transition-all',
+                        className={cn('flex items-center gap-2 text-sm font-medium px-5 py-2.5 rounded-xl transition-colors',
                             activeTab === tab.key
-                                ? 'bg-white/10 text-white shadow-sm'
-                                : 'text-gray-500 hover:text-white'
+                                ? 'bg-panel-active text-panel-heading shadow-sm'
+                                : 'text-panel-muted hover:text-panel-heading'
                         )}>
                         {tab.label}
-                        <span className={cn('text-[10px] font-black px-1.5 py-0.5 rounded-full',
-                            activeTab === tab.key ? 'bg-white/10 text-white' : 'bg-white/5 text-gray-500'
+                        <span className={cn('text-xs font-medium px-1.5 py-0.5 rounded-full',
+                            activeTab === tab.key ? 'bg-panel-active text-panel-heading' : 'bg-panel-badge text-panel-muted'
                         )}>
                             {tab.count}
                         </span>
                         {tab.badge > 0 && (
-                            <span className="w-2 h-2 rounded-full bg-[#E8112D]"/>
+                            <span className="w-2 h-2 rounded-full bg-panel-point-retard"/>
                         )}
                     </button>
                 ))}
@@ -327,15 +324,15 @@ export default function AgentPartenairesPage() {
                                 initial={{ opacity: 0, y: -12 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -12 }}
-                                className="bg-white/[0.03] border border-emerald-500/20 rounded-2xl overflow-hidden"
+                                className="bg-panel-badge border border-panel-border-strong rounded-2xl overflow-hidden"
                             >
-                                <div className="flex items-center justify-between px-6 py-4 border-b border-white/5">
-                                    <h3 className="font-black text-white text-sm flex items-center gap-2">
-                                        <Building2 size={14} className="text-emerald-400"/>
+                                <div className="flex items-center justify-between px-6 py-4 border-b border-panel-border">
+                                    <h3 className="font-medium text-panel-heading text-sm flex items-center gap-2">
+                                        <Building2 size={14} className="text-panel-accent"/>
                                         {editing === 'new' ? 'Nouveau partenaire' : 'Modifier le partenaire'}
                                     </h3>
                                     <button type="button" title="Annuler" onClick={() => { setEditing(null); setForm({}) }}
-                                        className="p-1.5 rounded-lg hover:bg-white/10 text-gray-500 hover:text-white transition-colors">
+                                        className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-muted hover:text-panel-heading transition-colors">
                                         <X size={15}/>
                                     </button>
                                 </div>
@@ -344,10 +341,10 @@ export default function AgentPartenairesPage() {
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                         <Inp label="Nom *" value={form.name || ''} onChange={v => setForm(p => ({ ...p, name: v }))} placeholder="Nom de la structure"/>
                                         <div className="space-y-1.5">
-                                            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Catégorie</label>
+                                            <label className="text-xs font-medium text-panel-muted  ">Catégorie</label>
                                             <select aria-label="Catégorie" title="Catégorie" value={form.category || ''} onChange={e => setForm(p => ({ ...p, category: e.target.value }))}
-                                                className="w-full rounded-xl bg-white/5 border border-white/10 text-white px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500/40 transition-colors">
-                                                {CATEGORIES.map(c => <option key={c} value={c} className="bg-[#0a0f18]">{c}</option>)}
+                                                className="w-full rounded-xl bg-panel-surface border border-panel-border text-panel-heading px-3 py-2.5 text-sm focus:outline-none focus:border-panel-accent transition-colors">
+                                                {CATEGORIES.map(c => <option key={c} value={c} className="bg-panel-surface">{c}</option>)}
                                             </select>
                                         </div>
                                         <Inp label="Localisation" value={form.location || ''} onChange={v => setForm(p => ({ ...p, location: v }))} placeholder="Ville, Pays"/>
@@ -380,19 +377,19 @@ export default function AgentPartenairesPage() {
 
                                         {/* Description */}
                                         <div className="md:col-span-2 space-y-1.5">
-                                            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Description</label>
+                                            <label className="text-xs font-medium text-panel-muted  ">Description</label>
                                             <textarea aria-label="Description" title="Description" value={form.description || ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={3}
                                                 placeholder="Description du partenaire..."
-                                                className="w-full rounded-xl bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-emerald-500/40 resize-none placeholder-gray-700 transition-colors"/>
+                                                className="w-full rounded-xl bg-panel-surface border border-panel-border text-panel-heading px-4 py-3 text-sm focus:outline-none focus:border-panel-accent resize-none placeholder-gray-700 transition-colors"/>
                                         </div>
                                     </div>
 
                                     <div className="flex items-center gap-6 pt-1">
-                                        <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                                        <label className="flex items-center gap-2 text-sm text-panel-text cursor-pointer">
                                             <input type="checkbox" checked={form.is_premium || false} onChange={e => setForm(p => ({ ...p, is_premium: e.target.checked }))} className="rounded"/>
-                                            <Star className="w-4 h-4 text-[#FCD116]"/> Premium
+                                            <Star className="w-4 h-4 text-panel-accent"/> Premium
                                         </label>
-                                        <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                                        <label className="flex items-center gap-2 text-sm text-panel-text cursor-pointer">
                                             <input type="checkbox" checked={form.is_active !== false} onChange={e => setForm(p => ({ ...p, is_active: e.target.checked }))} className="rounded"/>
                                             Actif
                                         </label>
@@ -400,11 +397,11 @@ export default function AgentPartenairesPage() {
 
                                     <div className="flex gap-3 pt-2">
                                         <button type="button" onClick={handleSave} disabled={saving}
-                                            className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xs px-5 py-3 rounded-xl transition-all disabled:opacity-40">
+                                            className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-5 py-3 rounded-xl transition-colors disabled:opacity-40">
                                             {saving ? <Loader2 size={14} className="animate-spin"/> : <Save size={14}/>} Enregistrer
                                         </button>
                                         <button type="button" onClick={() => { setEditing(null); setForm({}) }}
-                                            className="px-5 py-3 rounded-xl border border-white/10 text-gray-400 hover:text-white text-xs font-bold transition-colors">
+                                            className="px-5 py-3 rounded-xl border border-panel-border text-panel-muted hover:text-panel-heading text-xs font-medium transition-colors">
                                             Annuler
                                         </button>
                                     </div>
@@ -416,14 +413,14 @@ export default function AgentPartenairesPage() {
                     {/* Partners list */}
                     {loadingPartners ? (
                         <div className="flex justify-center py-16">
-                            <div className="w-7 h-7 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin"/>
+                            <div className="w-7 h-7 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin"/>
                         </div>
                     ) : partners.length === 0 ? (
-                        <div className="flex flex-col items-center py-20 gap-4 bg-white/[0.02] border border-white/5 rounded-2xl">
-                            <Handshake size={36} className="text-gray-700"/>
-                            <p className="text-gray-500 text-sm font-bold">Aucun partenaire enregistré</p>
+                        <div className="flex flex-col items-center py-20 gap-4 bg-panel-surface border border-panel-border rounded-xl">
+                            <Handshake size={36} className="text-panel-muted"/>
+                            <p className="text-panel-muted text-sm font-medium">Aucun partenaire enregistré</p>
                             <button type="button" onClick={startNew}
-                                className="flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 px-5 py-2.5 rounded-xl text-xs font-black hover:bg-emerald-500/25 transition-all">
+                                className="flex items-center gap-2 bg-panel-accent-soft text-panel-accent border border-panel-border-strong px-5 py-2.5 rounded-xl text-xs font-medium hover:bg-panel-hover transition-colors">
                                 <Plus size={13}/> Ajouter le premier partenaire
                             </button>
                         </div>
@@ -431,12 +428,12 @@ export default function AgentPartenairesPage() {
                         <div className="space-y-3">
                             {partners.map((p, i) => (
                                 <motion.div key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}
-                                    className={cn('bg-white/[0.03] border rounded-2xl overflow-hidden transition-all',
-                                        p.is_active ? 'border-white/5' : 'border-white/5 opacity-50'
+                                    className={cn('bg-panel-badge border rounded-2xl overflow-hidden transition-colors',
+                                        p.is_active ? 'border-panel-border' : 'border-panel-border opacity-50'
                                     )}>
                                     <div className="flex items-center gap-4 p-4">
                                         {/* Cover thumbnail */}
-                                        <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-white/5 relative">
+                                        <div className="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-panel-badge relative">
                                             {p.cover_image ? (
                                                 /* eslint-disable-next-line @next/next/no-img-element */
                                                 <img src={p.cover_image} alt={p.name} className="w-full h-full object-cover"/>
@@ -445,22 +442,22 @@ export default function AgentPartenairesPage() {
                                                 <img src={p.logo} alt={p.name} className="w-12 h-12 object-contain m-1"/>
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center">
-                                                    <Building2 size={18} className="text-gray-600"/>
+                                                    <Building2 size={18} className="text-panel-faint"/>
                                                 </div>
                                             )}
                                         </div>
 
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <p className="font-bold text-sm text-white truncate">{p.name}</p>
-                                                {p.is_premium && <Star size={11} className="text-[#FCD116]" fill="#FCD116"/>}
-                                                <span className={cn('text-[9px] font-black px-1.5 py-0.5 rounded-full',
-                                                    p.is_active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-gray-500/15 text-gray-500'
+                                                <p className="font-medium text-sm text-panel-heading truncate">{p.name}</p>
+                                                {p.is_premium && <Star size={11} className="text-panel-accent" fill="#FCD116"/>}
+                                                <span className={cn('text-xs font-medium px-1.5 py-0.5 rounded-full',
+                                                    p.is_active ? 'bg-panel-accent-soft text-panel-accent' : 'bg-panel-badge text-panel-muted'
                                                 )}>
                                                     {p.is_active ? 'Actif' : 'Inactif'}
                                                 </span>
                                             </div>
-                                            <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                                            <p className="text-xs text-panel-muted mt-0.5 truncate">
                                                 {p.category} · {p.location}
                                             </p>
                                         </div>
@@ -470,26 +467,26 @@ export default function AgentPartenairesPage() {
                                             {p.website && (
                                                 <a href={p.website} target="_blank" rel="noopener noreferrer"
                                                     title={`Visiter ${p.name}`}
-                                                    className="p-2 rounded-lg bg-white/5 text-gray-500 hover:text-white transition-colors">
+                                                    className="p-2 rounded-lg bg-panel-badge text-panel-muted hover:text-panel-heading transition-colors">
                                                     <ExternalLink size={13}/>
                                                 </a>
                                             )}
                                             <button type="button"
                                                 title={p.is_active ? 'Désactiver' : 'Activer'}
                                                 onClick={() => toggleActive(p)}
-                                                className={cn('p-2 rounded-lg text-xs transition-all',
+                                                className={cn('p-2 rounded-lg text-xs transition-colors',
                                                     p.is_active
-                                                        ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
-                                                        : 'bg-white/5 text-gray-500 hover:text-white'
+                                                        ? 'bg-panel-accent-soft text-panel-accent hover:bg-panel-hover'
+                                                        : 'bg-panel-badge text-panel-muted hover:text-panel-heading'
                                                 )}>
                                                 <CheckCircle2 size={13}/>
                                             </button>
                                             <button type="button" title="Modifier" onClick={() => startEdit(p)}
-                                                className="p-2 rounded-lg bg-white/5 text-gray-500 hover:text-white transition-colors">
+                                                className="p-2 rounded-lg bg-panel-badge text-panel-muted hover:text-panel-heading transition-colors">
                                                 <Pencil size={13}/>
                                             </button>
                                             <button type="button" title="Supprimer" onClick={() => handleDelete(p.id, p.name)}
-                                                className="p-2 rounded-lg bg-red-500/10 text-red-500/70 hover:bg-red-500/20 hover:text-red-400 transition-all">
+                                                className="p-2 rounded-lg bg-panel-badge text-panel-retard hover:bg-panel-hover hover:text-panel-retard transition-colors">
                                                 <Trash2 size={13}/>
                                             </button>
                                         </div>
@@ -507,29 +504,29 @@ export default function AgentPartenairesPage() {
                     {/* Stats */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {[
-                            { label: 'Total', value: applications.length, cls: 'text-white', icon: Users },
-                            { label: 'En attente', value: applications.filter(a => a.status === 'pending').length, cls: 'text-[#FCD116]', icon: Clock },
-                            { label: 'Contactées', value: applications.filter(a => a.status === 'contacted').length, cls: 'text-[#3b82f6]', icon: MessageSquare },
-                            { label: 'Confirmées', value: applications.filter(a => a.status === 'confirmed').length, cls: 'text-[#008751]', icon: Star },
+                            { label: 'Total', value: applications.length, cls: 'text-panel-heading', icon: Users },
+                            { label: 'En attente', value: applications.filter(a => a.status === 'pending').length, cls: 'text-panel-accent', icon: Clock },
+                            { label: 'Contactées', value: applications.filter(a => a.status === 'contacted').length, cls: 'text-panel-muted', icon: MessageSquare },
+                            { label: 'Confirmées', value: applications.filter(a => a.status === 'confirmed').length, cls: 'text-panel-accent', icon: Star },
                         ].map(s => (
-                            <div key={s.label} className="bg-white/[0.03] border border-white/5 rounded-xl p-4 flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center flex-shrink-0">
+                            <div key={s.label} className="bg-panel-surface border border-panel-border rounded-xl p-4 flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-lg bg-panel-badge flex items-center justify-center flex-shrink-0">
                                     <s.icon size={14} className={s.cls}/>
                                 </div>
                                 <div>
-                                    <p className={cn('text-xl font-black font-mono', s.cls)}>{s.value}</p>
-                                    <p className="text-[9px] uppercase tracking-widest text-gray-600 font-bold leading-tight">{s.label}</p>
+                                    <p className={cn('text-xl font-medium font-mono', s.cls)}>{s.value}</p>
+                                    <p className="text-xs   text-panel-faint font-medium leading-tight">{s.label}</p>
                                 </div>
                             </div>
                         ))}
                     </div>
 
                     {/* Filters */}
-                    <div className="flex gap-1 bg-white/5 rounded-xl p-1 w-fit flex-wrap">
+                    <div className="flex gap-1 bg-panel-badge rounded-xl p-1 w-fit flex-wrap">
                         {(['all', 'pending', 'contacted', 'confirmed', 'rejected'] as const).map(f => (
                             <button key={f} type="button" onClick={() => setAppFilter(f)}
-                                className={cn('text-xs font-bold px-4 py-2 rounded-lg transition-all',
-                                    appFilter === f ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white'
+                                className={cn('text-xs font-medium px-4 py-2 rounded-lg transition-colors',
+                                    appFilter === f ? 'bg-panel-active text-panel-heading' : 'text-panel-muted hover:text-panel-heading'
                                 )}>
                                 {f === 'all'
                                     ? `Toutes (${applications.length})`
@@ -542,12 +539,12 @@ export default function AgentPartenairesPage() {
                     {/* List */}
                     {loadingApps ? (
                         <div className="flex justify-center py-16">
-                            <div className="w-7 h-7 border-2 border-[#FCD116]/30 border-t-[#FCD116] rounded-full animate-spin"/>
+                            <div className="w-7 h-7 border-2 border-panel-border-strong border-t-[#FCD116] rounded-full animate-spin"/>
                         </div>
                     ) : filteredApps.length === 0 ? (
-                        <div className="flex flex-col items-center py-20 gap-3 bg-white/[0.02] border border-white/5 rounded-2xl">
-                            <Sparkles size={32} className="text-gray-700"/>
-                            <p className="text-gray-500 text-sm font-bold">Aucune candidature trouvée</p>
+                        <div className="flex flex-col items-center py-20 gap-3 bg-panel-surface border border-panel-border rounded-xl">
+                            <Sparkles size={32} className="text-panel-muted"/>
+                            <p className="text-panel-muted text-sm font-medium">Aucune candidature trouvée</p>
                         </div>
                     ) : (
                         <div className="space-y-3">
@@ -558,8 +555,8 @@ export default function AgentPartenairesPage() {
                                 return (
                                     <motion.div key={app.id}
                                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}
-                                        className={cn('bg-white/[0.03] border rounded-2xl overflow-hidden transition-all',
-                                            !app.is_read ? 'border-[#FCD116]/25' : 'border-white/5'
+                                        className={cn('bg-panel-badge border rounded-2xl overflow-hidden transition-colors',
+                                            !app.is_read ? 'border-panel-border-strong' : 'border-panel-border'
                                         )}>
                                         {/* Row */}
                                         <div className="flex items-center justify-between gap-4 p-4">
@@ -567,26 +564,26 @@ export default function AgentPartenairesPage() {
                                                 onClick={() => { setExpandedApp(isOpen ? null : app.id); if (!app.is_read) markRead(app.id) }}
                                                 className="flex items-center gap-3 flex-1 min-w-0 text-left">
                                                 {/* Logo thumb */}
-                                                <div className="w-10 h-10 rounded-xl bg-[#008751]/10 border border-[#008751]/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                                <div className="w-10 h-10 rounded-xl bg-panel-accent-soft border border-panel-border-strong flex items-center justify-center flex-shrink-0 overflow-hidden">
                                                     {app.logo_url
                                                         ? /* eslint-disable-next-line @next/next/no-img-element */
                                                           <img src={app.logo_url} alt={app.company_name} className="w-full h-full object-cover"/>
-                                                        : <Building2 size={16} className="text-[#008751]"/>
+                                                        : <Building2 size={16} className="text-panel-accent"/>
                                                     }
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex items-center gap-2 flex-wrap">
-                                                        <p className="font-bold text-sm text-white">{app.company_name}</p>
-                                                        {!app.is_read && <span className="w-2 h-2 rounded-full bg-[#FCD116]" title="Nouveau"/>}
-                                                        <span className={cn('text-[9px] font-black uppercase px-2 py-0.5 rounded-full border flex items-center gap-1', meta.bg, meta.border, meta.text)}>
+                                                        <p className="font-medium text-sm text-panel-heading">{app.company_name}</p>
+                                                        {!app.is_read && <span className="w-2 h-2 rounded-full bg-panel-attente" title="Nouveau"/>}
+                                                        <span className={cn('text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-full border flex items-center gap-1', meta.bg, meta.border, meta.text)}>
                                                             <StatusIcon size={9}/> {meta.label}
                                                         </span>
                                                     </div>
-                                                    <p className="text-[11px] text-gray-500 mt-0.5 truncate">
+                                                    <p className="text-xs text-panel-muted mt-0.5 truncate">
                                                         {app.contact_name} · {app.category} · {app.location}
                                                     </p>
                                                 </div>
-                                                {isOpen ? <ChevronUp size={14} className="text-gray-500 flex-shrink-0"/> : <ChevronDown size={14} className="text-gray-500 flex-shrink-0"/>}
+                                                {isOpen ? <ChevronUp size={14} className="text-panel-muted flex-shrink-0"/> : <ChevronDown size={14} className="text-panel-muted flex-shrink-0"/>}
                                             </button>
 
                                             {/* Quick contact */}
@@ -595,7 +592,7 @@ export default function AgentPartenairesPage() {
                                                     <a href={`mailto:${app.email}?subject=Retour Gagnant : Suite à votre candidature partenaire`}
                                                         title={`Email : ${app.email}`}
                                                         onClick={() => app.status === 'pending' && updateAppStatus(app, 'contacted')}
-                                                        className="flex items-center gap-1 text-[11px] font-bold bg-[#3b82f6]/15 text-[#3b82f6] hover:bg-[#3b82f6]/25 border border-[#3b82f6]/20 px-3 py-1.5 rounded-lg transition-all">
+                                                        className="flex items-center gap-1 text-xs font-medium bg-panel-badge text-panel-muted hover:bg-panel-hover border border-panel-border px-3 py-1.5 rounded-lg transition-colors">
                                                         <Mail size={11}/> Email
                                                     </a>
                                                 )}
@@ -604,13 +601,13 @@ export default function AgentPartenairesPage() {
                                                         target="_blank" rel="noopener noreferrer"
                                                         title="WhatsApp"
                                                         onClick={() => app.status === 'pending' && updateAppStatus(app, 'contacted')}
-                                                        className="flex items-center gap-1 text-[11px] font-bold bg-green-500/15 text-green-400 hover:bg-green-500/25 px-3 py-1.5 rounded-lg transition-all">
+                                                        className="flex items-center gap-1 text-xs font-medium bg-panel-accent-soft text-panel-accent hover:bg-panel-hover px-3 py-1.5 rounded-lg transition-colors">
                                                         <Phone size={11}/> WA
                                                     </a>
                                                 )}
                                                 <button type="button" title="Voir le détail"
                                                     onClick={() => { setExpandedApp(isOpen ? null : app.id); if (!app.is_read) markRead(app.id) }}
-                                                    className="p-1.5 rounded-lg bg-white/5 text-gray-500 hover:text-white transition-colors">
+                                                    className="p-1.5 rounded-lg bg-panel-badge text-panel-muted hover:text-panel-heading transition-colors">
                                                     <Eye size={13}/>
                                                 </button>
                                             </div>
@@ -625,7 +622,7 @@ export default function AgentPartenairesPage() {
                                                     exit={{ opacity: 0, height: 0 }}
                                                     transition={{ duration: 0.2 }}
                                                     className="overflow-hidden">
-                                                    <div className="border-t border-white/5 p-5 space-y-4">
+                                                    <div className="border-t border-panel-border p-5 space-y-4">
                                                         {/* Cover image if any */}
                                                         {app.cover_image_url && (
                                                             <div className="rounded-xl overflow-hidden h-28 relative">
@@ -644,12 +641,12 @@ export default function AgentPartenairesPage() {
                                                                 { icon: Users, label: 'Équipe', value: app.team_size, href: undefined },
                                                                 { icon: Handshake, label: 'Ancienneté', value: app.years_in_business, href: undefined },
                                                             ].filter(r => r.value).map(({ icon: Icon, label, value, href }) => (
-                                                                <div key={label} className="flex items-center gap-2 text-[11px]">
-                                                                    <Icon size={11} className="text-gray-500 flex-shrink-0"/>
-                                                                    <span className="text-gray-500">{label} :</span>
+                                                                <div key={label} className="flex items-center gap-2 text-xs">
+                                                                    <Icon size={11} className="text-panel-muted flex-shrink-0"/>
+                                                                    <span className="text-panel-muted">{label} :</span>
                                                                     {href
-                                                                        ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold hover:underline truncate">{value}</a>
-                                                                        : <span className="text-white font-bold truncate">{value}</span>
+                                                                        ? <a href={href} target="_blank" rel="noopener noreferrer" className="text-panel-accent font-medium hover:underline truncate">{value}</a>
+                                                                        : <span className="text-panel-heading font-medium truncate">{value}</span>
                                                                     }
                                                                 </div>
                                                             ))}
@@ -657,20 +654,20 @@ export default function AgentPartenairesPage() {
 
                                                         {app.activity_description && (
                                                             <div>
-                                                                <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1">Activité</p>
-                                                                <p className="text-xs text-gray-300 leading-relaxed border-l-2 border-white/10 pl-3">{app.activity_description}</p>
+                                                                <p className="text-xs font-medium text-panel-muted   mb-1">Activité</p>
+                                                                <p className="text-xs text-panel-text leading-relaxed border-l-2 border-panel-border pl-3">{app.activity_description}</p>
                                                             </div>
                                                         )}
                                                         {app.why_partner && (
                                                             <div>
-                                                                <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1">Motivation</p>
-                                                                <p className="text-xs text-gray-300 leading-relaxed border-l-2 border-[#FCD116]/30 pl-3">{app.why_partner}</p>
+                                                                <p className="text-xs font-medium text-panel-muted   mb-1">Motivation</p>
+                                                                <p className="text-xs text-panel-text leading-relaxed border-l-2 border-panel-border-strong pl-3">{app.why_partner}</p>
                                                             </div>
                                                         )}
                                                         {app.partnership_types?.length > 0 && (
                                                             <div className="flex flex-wrap gap-2">
                                                                 {app.partnership_types.map(pt => (
-                                                                    <span key={pt} className="text-[10px] font-bold bg-[#FCD116]/10 text-[#FCD116] border border-[#FCD116]/20 px-2 py-1 rounded-lg">{pt}</span>
+                                                                    <span key={pt} className="text-xs font-medium bg-panel-badge text-panel-accent border border-panel-border-strong px-2 py-1 rounded-lg">{pt}</span>
                                                                 ))}
                                                             </div>
                                                         )}
@@ -682,32 +679,32 @@ export default function AgentPartenairesPage() {
                                                             placeholder="Ajouter une note interne..."
                                                             title="Notes internes"
                                                             rows={2}
-                                                            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-white/20 resize-none placeholder-gray-600 transition-colors"
+                                                            className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-2.5 text-xs text-panel-heading focus:outline-none focus:border-panel-accent resize-none placeholder:text-panel-faint transition-colors"
                                                         />
 
                                                         {/* Actions */}
-                                                        <div className="flex flex-wrap gap-2 pt-2 border-t border-white/5">
+                                                        <div className="flex flex-wrap gap-2 pt-2 border-t border-panel-border">
                                                             {app.status !== 'contacted' && (
                                                                 <button type="button" disabled={!!updatingApp} onClick={() => updateAppStatus(app, 'contacted')}
-                                                                    className="flex items-center gap-1.5 text-xs font-bold bg-[#3b82f6]/15 text-[#3b82f6] hover:bg-[#3b82f6]/25 border border-[#3b82f6]/20 px-4 py-2 rounded-xl transition-all disabled:opacity-40">
+                                                                    className="flex items-center gap-1.5 text-xs font-medium bg-panel-surface text-panel-muted hover:bg-panel-hover border border-panel-border px-4 py-2 rounded-xl transition-colors disabled:opacity-40">
                                                                     <MessageSquare size={12}/> Marquer contacté
                                                                 </button>
                                                             )}
                                                             {app.status !== 'confirmed' && (
                                                                 <button type="button" disabled={!!updatingApp} onClick={() => updateAppStatus(app, 'confirmed', true)}
-                                                                    className="flex items-center gap-1.5 text-xs font-bold bg-[#008751]/15 text-[#008751] hover:bg-[#008751]/25 border border-[#008751]/20 px-4 py-2 rounded-xl transition-all disabled:opacity-40">
+                                                                    className="flex items-center gap-1.5 text-xs font-medium bg-panel-accent-soft text-panel-accent hover:bg-panel-hover border border-panel-border-strong px-4 py-2 rounded-xl transition-colors disabled:opacity-40">
                                                                     <CheckCircle2 size={12}/> Confirmer + Ajouter
                                                                 </button>
                                                             )}
                                                             {app.status !== 'rejected' && (
                                                                 <button type="button" disabled={!!updatingApp} onClick={() => updateAppStatus(app, 'rejected')}
-                                                                    className="flex items-center gap-1.5 text-xs font-bold bg-red-500/15 text-red-400 hover:bg-red-500/25 border border-red-500/20 px-4 py-2 rounded-xl transition-all disabled:opacity-40">
+                                                                    className="flex items-center gap-1.5 text-xs font-medium bg-panel-surface text-panel-retard hover:bg-panel-hover border border-panel-border px-4 py-2 rounded-xl transition-colors disabled:opacity-40">
                                                                     <Ban size={12}/> Rejeter
                                                                 </button>
                                                             )}
                                                             <button type="button" disabled={!!updatingApp} onClick={() => deleteApp(app.id)}
                                                                 title="Supprimer la candidature"
-                                                                className="ml-auto flex items-center gap-1.5 text-xs font-bold bg-red-500/10 text-red-500/60 hover:bg-red-500/20 hover:text-red-400 border border-red-500/10 px-3 py-2 rounded-xl transition-all disabled:opacity-40">
+                                                                className="ml-auto flex items-center gap-1.5 text-xs font-medium bg-panel-surface text-panel-retard hover:bg-panel-hover hover:text-panel-retard border border-panel-border px-3 py-2 rounded-xl transition-colors disabled:opacity-40">
                                                                 <Trash2 size={12}/>
                                                             </button>
                                                         </div>

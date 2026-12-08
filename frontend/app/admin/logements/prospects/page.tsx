@@ -38,9 +38,9 @@ interface Lead {
 }
 
 const STATUTS: Array<{ v: string; l: string; cls: string }> = [
-    { v: 'nouveau', l: 'Nouveau', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
-    { v: 'transmis', l: 'Transmis à SIMAU', cls: 'bg-amber-100 text-amber-700 border-amber-200' },
-    { v: 'traite', l: 'Traité', cls: 'bg-[#008751]/15 text-[#00643C] border-[#008751]/30' },
+    { v: 'nouveau', l: 'Nouveau', cls: 'bg-panel-badge text-panel-muted border-panel-border-strong' },
+    { v: 'transmis', l: 'Transmis à SIMAU', cls: 'bg-panel-badge text-panel-muted border-panel-border' },
+    { v: 'traite', l: 'Traité', cls: 'bg-panel-accent-soft text-panel-accent border-panel-border-strong' },
 ]
 
 const dateFr = (iso: string) =>
@@ -107,9 +107,9 @@ export default function LogementProspects() {
             {/* En-tête */}
             <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
                 <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#008751]/15 flex items-center justify-center text-[#008751]"><Users size={20} /></div>
+                    <div className="w-11 h-11 rounded-2xl bg-panel-accent-soft flex items-center justify-center text-panel-accent"><Users size={20} /></div>
                     <div>
-                        <h1 className="text-2xl font-black text-[var(--panel-text-heading)]">Prospects Logement</h1>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Prospects logement</h1>
                         <p className="text-sm text-[var(--panel-text-muted)]">
                             {leads.length} demande{leads.length > 1 ? 's' : ''} · {compte('nouveau')} à traiter
                         </p>
@@ -122,15 +122,15 @@ export default function LogementProspects() {
                             value={recherche}
                             onChange={e => setRecherche(e.target.value)}
                             placeholder="Nom, email, ville…"
-                            className="rounded-xl border border-[var(--panel-border)] bg-[var(--panel-surface)] py-2 pl-9 pr-3 text-sm text-[var(--panel-text-heading)] outline-none focus:border-[#008751] w-56"
+                            className="rounded-xl border border-[var(--panel-border)] bg-[var(--panel-surface)] py-2 pl-9 pr-3 text-sm text-[var(--panel-text-heading)] outline-none focus:border-panel-accent w-56"
                         />
                     </div>
                     {[{ v: 'all', l: 'Tous' }, ...STATUTS].map(f => (
                         <button
                             key={f.v}
                             onClick={() => setFiltre(f.v)}
-                            className={`rounded-xl px-3 py-2 text-xs font-bold transition-colors ${filtre === f.v
-                                ? 'bg-[#008751] text-white'
+                            className={`rounded-xl px-3 py-2 text-xs font-medium transition-colors ${filtre === f.v
+                                ? 'bg-panel-action text-panel-on-action'
                                 : 'bg-[var(--panel-surface-alt)] text-[var(--panel-text)] hover:bg-[var(--panel-surface-hover)]'}`}
                         >
                             {f.l}{f.v !== 'all' ? ` (${compte(f.v)})` : ''}
@@ -140,11 +140,11 @@ export default function LogementProspects() {
             </div>
 
             {loading ? (
-                <div className="flex justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-[#008751]" /></div>
+                <div className="flex justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-panel-accent" /></div>
             ) : error ? (
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-                    <p className="font-semibold text-red-700">{error}</p>
-                    <button onClick={charger} className="mt-3 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white">Réessayer</button>
+                <div className="rounded-xl border border-panel-border-strong bg-[var(--panel-danger)] p-6 text-center">
+                    <p className="font-semibold text-panel-retard">{error}</p>
+                    <button onClick={charger} className="mt-3 rounded-xl bg-[var(--panel-danger)] px-4 py-2 text-sm font-medium text-panel-on-action">Réessayer</button>
                 </div>
             ) : visibles.length === 0 ? (
                 <div className="py-24 text-center text-[var(--panel-text-muted)]">
@@ -165,19 +165,19 @@ export default function LogementProspects() {
                                 initial={{ opacity: 0, y: 8 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ delay: Math.min(i * 0.03, 0.3) }}
-                                className="rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-surface)] p-5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.3)]"
+                                className="rounded-xl border border-[var(--panel-border)] bg-[var(--panel-surface)] p-5 shadow-[0_8px_24px_-16px_rgba(15,23,42,0.3)]"
                             >
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <h2 className="font-black text-[var(--panel-text-heading)]">
+                                            <h2 className="font-medium text-[var(--panel-text-heading)]">
                                                 {[l.prenom, l.nom].filter(Boolean).join(' ') || 'Sans nom'}
                                             </h2>
-                                            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${st.cls}`}>
+                                            <span className={`rounded-full border px-2 py-0.5 text-xs font-medium   ${st.cls}`}>
                                                 {st.l}
                                             </span>
                                             {l.diaspora && (
-                                                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--panel-border)] bg-[var(--panel-surface-alt)] px-2 py-0.5 text-[10px] font-bold text-[var(--panel-text)]">
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--panel-border)] bg-[var(--panel-surface-alt)] px-2 py-0.5 text-xs font-medium text-[var(--panel-text)]">
                                                     <Globe size={10} /> Diaspora
                                                 </span>
                                             )}
@@ -190,8 +190,8 @@ export default function LogementProspects() {
                                                 key={s.v}
                                                 onClick={() => changerStatut(l.id, s.v)}
                                                 disabled={busyId === l.id || l.statut === s.v}
-                                                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${l.statut === s.v
-                                                    ? 'bg-[#008751] text-white'
+                                                className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${l.statut === s.v
+                                                    ? 'bg-panel-action text-panel-on-action'
                                                     : 'bg-[var(--panel-surface-alt)] text-[var(--panel-text)] hover:bg-[var(--panel-surface-hover)] disabled:opacity-50'}`}
                                             >
                                                 {s.v === 'transmis' ? <Send size={12} className="inline" /> : s.v === 'traite' ? <CheckCircle2 size={12} className="inline" /> : null} {s.l}
@@ -203,24 +203,24 @@ export default function LogementProspects() {
                                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                                     {l.logement_nom && (
                                         <p className="flex items-center gap-2 text-sm text-[var(--panel-text)]">
-                                            <Home size={14} className="text-[#008751]" />
+                                            <Home size={14} className="text-panel-accent" />
                                             <span className="font-semibold">{l.logement_nom}</span>
                                             {l.programme && <span className="text-xs text-[var(--panel-text-muted)]">({l.programme})</span>}
                                         </p>
                                     )}
                                     {l.formule_souhaitee && (
                                         <p className="text-sm text-[var(--panel-text)]">
-                                            <span className="text-xs font-bold uppercase tracking-wide text-[var(--panel-text-muted)]">Formule : </span>
+                                            <span className="text-xs font-medium   text-[var(--panel-text-muted)]">Formule : </span>
                                             {l.formule_souhaitee}
                                         </p>
                                     )}
                                     {l.email && (
-                                        <a href={`mailto:${l.email}`} className="flex items-center gap-2 text-sm text-[var(--panel-text)] hover:text-[#008751]">
+                                        <a href={`mailto:${l.email}`} className="flex items-center gap-2 text-sm text-[var(--panel-text)] hover:text-panel-accent">
                                             <Mail size={14} className="text-[var(--panel-text-muted)]" /> {l.email}
                                         </a>
                                     )}
                                     {l.telephone && (
-                                        <a href={`tel:${l.telephone}`} className="flex items-center gap-2 text-sm text-[var(--panel-text)] hover:text-[#008751]">
+                                        <a href={`tel:${l.telephone}`} className="flex items-center gap-2 text-sm text-[var(--panel-text)] hover:text-panel-accent">
                                             <Phone size={14} className="text-[var(--panel-text-muted)]" /> {l.telephone}
                                         </a>
                                     )}

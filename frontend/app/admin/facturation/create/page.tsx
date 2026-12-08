@@ -12,6 +12,7 @@ import DescriptionEditeur from '@/components/shared/DescriptionEditeur'
 import { normaliserDescription } from '@/lib/description-lignes'
 import ChoixLangueDocument from '@/components/shared/ChoixLangueDocument'
 import type { LangueDoc } from '@/lib/document-langues'
+import { annoncer } from '@/components/panel/Retours'
 
 interface DevisItem {
     description: string
@@ -103,13 +104,13 @@ export default function CreateDocumentPage() {
 
     const handleSave = async (status: string = 'brouillon') => {
         if (!clientNom.trim() || items.length === 0 || !items[0].description) {
-            alert('Veuillez remplir le nom du client et au moins un service/produit.')
+            annoncer('Veuillez remplir le nom du client et au moins un service/produit.')
             return
         }
         setSaving(true)
         const { data: { user } } = await supabase.auth.getUser()
         if (!user) {
-            alert('Vous devez être connecté.')
+            annoncer('Vous devez être connecté.')
             setSaving(false)
             return
         }
@@ -150,7 +151,7 @@ export default function CreateDocumentPage() {
 
         if (error) {
             console.error('Erreur SQL:', error)
-            alert('Erreur lors de la sauvegarde du document.')
+            annoncer('Erreur lors de la sauvegarde du document.')
             setSaving(false)
         } else {
             // Client non francophone : le document s'ouvre sur sa traduction, à relire avant envoi.
@@ -162,23 +163,23 @@ export default function CreateDocumentPage() {
         <div className="space-y-6 max-w-5xl mx-auto pb-20">
             {/* Header */}
             <div className="flex items-center gap-4">
-                <Link href="/admin/facturation" aria-label="Retour à la facturation" className="w-10 h-10 bg-white/5 border border-white/10 rounded-xl flex items-center justify-center text-gray-500 hover:text-white transition-colors">
+                <Link href="/admin/facturation" aria-label="Retour à la facturation" className="w-10 h-10 bg-panel-badge border border-panel-border rounded-xl flex items-center justify-center text-panel-muted hover:text-panel-heading transition-colors">
                     <ArrowLeft size={18} />
                 </Link>
                 <div>
-                    <h1 className="text-2xl font-black text-white">Nouveau Document</h1>
-                    <p className="text-gray-500 text-sm mt-1">Générez un devis ou une facture officielle Béninoise.</p>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Nouveau document</h1>
+                    <p className="text-panel-muted text-sm mt-1">Générez un devis ou une facture officielle Béninoise.</p>
                 </div>
             </div>
 
-            <div className="bg-[#0c1420] border border-white/5 rounded-2xl p-6 shadow-xl">
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6 shadow-xl">
                 {/* Type & Config */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 border-b border-white/5 pb-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 border-b border-panel-border pb-8">
                     <div>
-                        <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Type de document</label>
-                        <div className="flex gap-2 p-1 bg-white/[0.02] border border-white/5 rounded-xl">
+                        <label className="block text-xs font-medium text-panel-muted   mb-3">Type de document</label>
+                        <div className="flex gap-2 p-1 bg-panel-surface border border-panel-border rounded-xl">
                             {(['devis', 'facture'] as const).map(t => (
-                                <button key={t} type="button" onClick={() => setFormType(t)} className={`flex-1 py-3 px-4 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 ${formType === t ? (t === 'devis' ? 'bg-blue-500/20 text-blue-400 shadow-md' : 'bg-emerald-500/20 text-emerald-400 shadow-md') : 'text-gray-500 hover:text-white hover:bg-white/5'}`}>
+                                <button key={t} type="button" onClick={() => setFormType(t)} className={`flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${formType === t ? (t === 'devis' ? 'bg-panel-badge text-panel-muted shadow-md' : 'bg-panel-accent-soft text-panel-accent shadow-md') : 'text-panel-muted hover:text-panel-heading hover:bg-panel-hover'}`}>
                                     {t === 'devis' ? <FileText size={16} /> : <Receipt size={16} />}
                                     {t === 'devis' ? 'Devis Pro-forma' : 'Facture Officielle'}
                                 </button>
@@ -186,8 +187,8 @@ export default function CreateDocumentPage() {
                         </div>
                     </div>
                     <div>
-                        <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Devise du client</label>
-                        <select aria-label="Devise du client" title="Devise du client" value={currency} onChange={e => setCurrency(e.target.value as 'XOF' | 'EUR' | 'USD')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 appearance-none font-mono">
+                        <label className="block text-xs font-medium text-panel-muted   mb-3">Devise du client</label>
+                        <select aria-label="Devise du client" title="Devise du client" value={currency} onChange={e => setCurrency(e.target.value as 'XOF' | 'EUR' | 'USD')} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3.5 text-panel-heading text-sm focus:outline-none focus:border-panel-accent appearance-none font-mono">
                             <option value="XOF">XOF : Francs CFA (Afrique de l’Ouest)</option>
                             <option value="EUR">EUR : Euro (€)</option>
                             <option value="USD">USD : Dollar Am&eacute;ricain ($)</option>
@@ -196,41 +197,41 @@ export default function CreateDocumentPage() {
                 </div>
 
                 {/* Client Ingos */}
-                <div className="mb-8 border-b border-white/5 pb-8">
+                <div className="mb-8 border-b border-panel-border pb-8">
                     <div className="flex items-center gap-2 mb-4">
-                        <User size={16} className="text-emerald-400" />
-                        <h2 className="text-sm font-bold text-white uppercase tracking-widest">Informations Client</h2>
+                        <User size={16} className="text-panel-accent" />
+                        <h2 className="text-sm font-medium text-panel-heading  ">Informations client</h2>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input aria-label="Nom du client *" type="text" placeholder="Nom du client *" value={clientNom} onChange={e => setClientNom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm font-bold" />
-                        <input aria-label="Prénom" type="text" placeholder="Prénom" value={clientPrenom} onChange={e => setClientPrenom(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
-                        <input aria-label="Adresse Email" type="email" placeholder="Adresse Email" value={clientEmail} onChange={e => setClientEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
-                        <input aria-label="Numéro de téléphone (avec code pays)" type="tel" placeholder="Numéro de téléphone (avec code pays)" value={clientPhone} onChange={e => setClientPhone(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                        <input aria-label="Nom du client *" type="text" placeholder="Nom du client *" value={clientNom} onChange={e => setClientNom(e.target.value)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm font-medium" />
+                        <input aria-label="Prénom" type="text" placeholder="Prénom" value={clientPrenom} onChange={e => setClientPrenom(e.target.value)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm" />
+                        <input aria-label="Adresse Email" type="email" placeholder="Adresse Email" value={clientEmail} onChange={e => setClientEmail(e.target.value)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm" />
+                        <input aria-label="Numéro de téléphone (avec code pays)" type="tel" placeholder="Numéro de téléphone (avec code pays)" value={clientPhone} onChange={e => setClientPhone(e.target.value)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm" />
                         <div className="md:col-span-2">
-                            <input aria-label="Adresse complète, Ville, Pays" type="text" placeholder="Adresse complète, Ville, Pays" value={clientAdresse} onChange={e => setClientAdresse(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                            <input aria-label="Adresse complète, Ville, Pays" type="text" placeholder="Adresse complète, Ville, Pays" value={clientAdresse} onChange={e => setClientAdresse(e.target.value)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm" />
                         </div>
                     </div>
                 </div>
 
                 {/* Services/Lignes */}
-                <div className="mb-8 border-b border-white/5 pb-8">
+                <div className="mb-8 border-b border-panel-border pb-8">
                      <div className="flex flex-col sm:flex-row items-baseline justify-between mb-4 gap-2">
                         <div className="flex items-center gap-2">
-                            <Calculator size={16} className="text-emerald-400" />
-                            <h2 className="text-sm font-bold text-white uppercase tracking-widest">Détail des prestations</h2>
+                            <Calculator size={16} className="text-panel-accent" />
+                            <h2 className="text-sm font-medium text-panel-heading  ">Détail des prestations</h2>
                         </div>
-                        <p className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-1 rounded-md">DEV. BASE : TAPEZ POUR AUTO-COMPÉTION</p>
+                        <p className="text-xs text-panel-accent font-medium bg-panel-accent-soft px-2.5 py-1 rounded-md">Dev. base : tapez pour auto-compétion</p>
                     </div>
 
                     <div className="space-y-3">
                         {items.map((item, i) => (
-                            <div key={i} className="flex flex-col sm:flex-row gap-3 items-start bg-white/[0.02] p-3 rounded-xl border border-white/5 group">
+                            <div key={i} className="flex flex-col sm:flex-row gap-3 items-start bg-panel-surface p-3 rounded-xl border border-panel-border group">
                                 <div className="flex-1 w-full relative">
                                     <DescriptionEditeur
                                         placeholder="Description du service (Entrée = élément suivant, même prix)"
                                         value={item.description}
                                         onChange={v => handleProductSelect(i, v)}
-                                        className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white placeholder:text-gray-600 focus:outline-none focus:border-blue-500 text-sm"
+                                        className="w-full bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-border-strong text-sm"
                                         suggestions="services-list"
                                     />
                                     <datalist id="services-list">
@@ -239,28 +240,28 @@ export default function CreateDocumentPage() {
                                 </div>
                                 <div className="flex gap-3 w-full sm:w-auto">
                                     <div className="w-20">
-                                        <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">Qté</label>
-                                        <input aria-label="Qté" title="Quantité" placeholder="1" type="number" min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-center" />
+                                        <label className="text-xs text-panel-muted uppercase font-medium block mb-1">Qté</label>
+                                        <input aria-label="Qté" title="Quantité" placeholder="1" type="number" min="1" value={item.quantity} onChange={e => updateItem(i, 'quantity', Number(e.target.value))} className="w-full bg-panel-badge border border-panel-border rounded-lg px-2 py-2 text-panel-heading outline-none font-mono text-sm text-center" />
                                     </div>
                                     <div className="w-32">
-                                        <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">PU (HT)</label>
-                                        <input aria-label="PU (HT)" title="Prix Unitaire HT" placeholder="0" type="number" min="0" value={item.unit_price} onChange={e => updateItem(i, 'unit_price', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm text-right" />
+                                        <label className="text-xs text-panel-muted uppercase font-medium block mb-1">PU (HT)</label>
+                                        <input aria-label="PU (HT)" title="Prix Unitaire HT" placeholder="0" type="number" min="0" value={item.unit_price} onChange={e => updateItem(i, 'unit_price', Number(e.target.value))} className="w-full bg-panel-badge border border-panel-border rounded-lg px-2 py-2 text-panel-heading outline-none font-mono text-sm text-right" />
                                     </div>
                                     <div className="w-20">
-                                        <label className="text-[9px] text-gray-500 uppercase font-bold block mb-1">TVA %</label>
-                                        <select aria-label="TVA %" title="Taux TVA" value={item.tva} onChange={e => updateItem(i, 'tva', Number(e.target.value))} className="w-full bg-white/5 border border-white/10 rounded-lg px-2 py-2 text-white outline-none font-mono text-sm appearance-none text-center">
+                                        <label className="text-xs text-panel-muted uppercase font-medium block mb-1">TVA %</label>
+                                        <select aria-label="TVA %" title="Taux TVA" value={item.tva} onChange={e => updateItem(i, 'tva', Number(e.target.value))} className="w-full bg-panel-badge border border-panel-border rounded-lg px-2 py-2 text-panel-heading outline-none font-mono text-sm appearance-none text-center">
                                             <option value={18}>18%</option>
                                             <option value={0}>0%</option>
                                         </select>
                                     </div>
                                     <div className="w-10 flex items-end">
-                                        <button title="Supprimer la ligne" type="button" onClick={() => removeItem(i)} disabled={items.length === 1} className="w-10 h-[38px] flex items-center justify-center text-gray-600 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-30 disabled:hover:bg-transparent"><Trash2 size={16} /></button>
+                                        <button title="Supprimer la ligne" type="button" onClick={() => removeItem(i)} disabled={items.length === 1} className="w-10 h-[38px] flex items-center justify-center text-panel-faint hover:text-panel-retard hover:bg-panel-hover rounded-lg transition-colors disabled:opacity-30 disabled:hover:bg-transparent"><Trash2 size={16} /></button>
                                     </div>
                                 </div>
                             </div>
                         ))}
                     </div>
-                    <button type="button" onClick={addItem} className="mt-3 flex items-center gap-2 text-xs font-bold text-gray-400 hover:text-emerald-400 transition-colors bg-white/5 px-4 py-2 rounded-lg">
+                    <button type="button" onClick={addItem} className="mt-3 flex items-center gap-2 text-xs font-medium text-panel-muted hover:text-panel-accent transition-colors bg-panel-badge px-4 py-2 rounded-lg">
                         <Plus size={14} /> Ajouter une ligne
                     </button>
                 </div>
@@ -269,52 +270,52 @@ export default function CreateDocumentPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                     <div className="space-y-4">
                          <div>
-                            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Notes client <span className="text-gray-600 lowercase">(ex: RIB, recommandations...)</span></label>
-                            <textarea aria-label="Notes client (ex: RIB, recommandations...)" title="Notes client" placeholder="Notes (Optionnel)" value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-amber-500/50 text-sm resize-none" />
+                            <label className="block text-xs font-medium text-panel-muted   mb-1">Notes client <span className="text-panel-faint lowercase">(ex: RIB, recommandations...)</span></label>
+                            <textarea aria-label="Notes client (ex: RIB, recommandations...)" title="Notes client" placeholder="Notes (Optionnel)" value={notes} onChange={e => setNotes(e.target.value)} rows={2} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm resize-none" />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Validité / Délai</label>
-                                <input aria-label="Validité / Délai" title="Validité" placeholder="ex: 15 jours" type="text" value={validite} onChange={e => setValidite(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-white outline-none text-sm" />
+                                <label className="block text-xs font-medium text-panel-muted   mb-1">Validité / Délai</label>
+                                <input aria-label="Validité / Délai" title="Validité" placeholder="ex: 15 jours" type="text" value={validite} onChange={e => setValidite(e.target.value)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-2 text-panel-heading outline-none text-sm" />
                             </div>
                             <div>
-                                <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Remise globale</label>
-                                <input aria-label="Remise globale" title="Remise" type="number" min="0" value={remise || ''} onChange={e => setRemise(Number(e.target.value))} className="w-full bg-white/5 border border-emerald-500/30 rounded-xl px-4 py-2 text-white outline-none text-sm font-mono text-right focus:border-emerald-500 focus:bg-emerald-500/5 transition-all" placeholder="0" />
+                                <label className="block text-xs font-medium text-panel-muted   mb-1">Remise globale</label>
+                                <input aria-label="Remise globale" title="Remise" type="number" min="0" value={remise || ''} onChange={e => setRemise(Number(e.target.value))} className="w-full bg-panel-surface border border-panel-border-strong rounded-xl px-4 py-2 text-panel-heading outline-none text-sm font-mono text-right focus:border-panel-accent focus:bg-panel-hover transition-colors" placeholder="0" />
                             </div>
                         </div>
                         <div>
-                            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">Conditions générales</label>
-                            <textarea aria-label="Conditions générales" value={conditions} onChange={e => setConditions(e.target.value)} rows={4} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm resize-none" />
+                            <label className="block text-xs font-medium text-panel-muted   mb-1">Conditions générales</label>
+                            <textarea aria-label="Conditions générales" value={conditions} onChange={e => setConditions(e.target.value)} rows={4} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm resize-none" />
                         </div>
                     </div>
 
-                    <div className="bg-white/5 border border-white/10 rounded-2xl p-6 self-start">
-                        <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-4">Récapitulatif TTC</p>
-                        <div className="space-y-3 font-mono text-sm text-gray-300">
-                            <div className="flex justify-between pb-3 border-b border-white/5">
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6 self-start">
+                        <p className="text-xs font-medium text-panel-accent   mb-4">Récapitulatif TTC</p>
+                        <div className="space-y-3 font-mono text-sm text-panel-text">
+                            <div className="flex justify-between pb-3 border-b border-panel-border">
                                 <span>Total HT</span>
                                 <span>{formatCurrencySync(sousTotal, currency)}</span>
                             </div>
-                            <div className="flex justify-between pb-3 border-b border-white/5">
-                                <span>TVA Totale</span>
+                            <div className="flex justify-between pb-3 border-b border-panel-border">
+                                <span>TVA totale</span>
                                 <span>+ {formatCurrencySync(totalTVA, currency)}</span>
                             </div>
                             {remise > 0 && (
-                                <div className="flex justify-between pb-3 border-b border-white/5 text-amber-400">
-                                    <span>Remise Exceptionnelle</span>
+                                <div className="flex justify-between pb-3 border-b border-panel-border text-panel-muted">
+                                    <span>Remise exceptionnelle</span>
                                     <span>- {formatCurrencySync(remise, currency)}</span>
                                 </div>
                             )}
                             <div className="flex justify-between items-center pt-2">
-                                <span className="text-gray-400 font-sans font-bold uppercase tracking-wider text-xs">Total général</span>
-                                <span className="text-2xl font-black text-emerald-400">{formatCurrencySync(totalFinal, currency)}</span>
+                                <span className="text-panel-muted font-sans font-medium   text-xs">Total général</span>
+                                <span className="text-2xl font-medium text-panel-accent">{formatCurrencySync(totalFinal, currency)}</span>
                             </div>
 
                             {/* Marge Commerciale UI */}
                             {margeNette > 0 && (
-                                <div className="flex justify-between items-center pt-4 mt-4 border-t border-dashed border-white/10">
-                                    <span className="text-purple-400/70 font-sans font-bold uppercase tracking-wider text-[10px]">Marge Commerciale (Est.)</span>
-                                    <span className="text-sm font-bold text-purple-400">{formatCurrencySync(margeNette, currency)} ({Math.round((margeNette/sousTotal)*100)}%)</span>
+                                <div className="flex justify-between items-center pt-4 mt-4 border-t border-dashed border-panel-border">
+                                    <span className="text-panel-muted font-sans font-medium   text-xs">Marge commerciale (est.)</span>
+                                    <span className="text-sm font-medium text-panel-muted">{formatCurrencySync(margeNette, currency)} ({Math.round((margeNette/sousTotal)*100)}&#8239;%)</span>
                                 </div>
                             )}
                         </div>
@@ -322,16 +323,16 @@ export default function CreateDocumentPage() {
                 </div>
 
                 {/* Submits */}
-                <div className="mt-8 pt-8 border-t border-white/5 flex flex-wrap items-center justify-end gap-3">
-                    <Link href="/admin/facturation" className="px-6 py-3.5 text-sm font-bold text-gray-400 hover:text-white mr-auto">Annuler</Link>
+                <div className="mt-8 pt-8 border-t border-panel-border flex flex-wrap items-center justify-end gap-3">
+                    <Link href="/admin/facturation" className="px-6 py-3.5 text-sm font-medium text-panel-muted hover:text-panel-heading mr-auto">Annuler</Link>
 
-                    <ChoixLangueDocument value={langueClient} onChange={setLangueClient} className="text-gray-300" titre="Langue du client (le document s'ouvre ensuite pour relire la traduction)" />
+                    <ChoixLangueDocument value={langueClient} onChange={setLangueClient} className="text-panel-text" titre="Langue du client (le document s'ouvre ensuite pour relire la traduction)" />
 
-                    <button type="button" onClick={() => handleSave('brouillon')} disabled={saving} className="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/5 text-gray-300 hover:bg-white/10 font-bold text-sm transition-colors border border-white/5">
+                    <button type="button" onClick={() => handleSave('brouillon')} disabled={saving} className="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-panel-surface text-panel-text hover:bg-panel-hover font-medium text-sm transition-colors border border-panel-border">
                         <Save size={16} /> Enregistrer Brouillon
                     </button>
 
-                    <button type="button" onClick={() => handleSave('accepte')} disabled={saving} className="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/20 font-bold text-sm transition-colors shadow-lg">
+                    <button type="button" onClick={() => handleSave('accepte')} disabled={saving} className="flex items-center gap-2 px-6 py-3.5 rounded-xl bg-panel-accent-soft text-panel-accent hover:bg-panel-hover border border-panel-border-strong font-medium text-sm transition-colors shadow-lg">
                         {saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                         Enregistrer en {formType === 'devis' ? 'Devis Actif' : 'Facture À Payer'}
                     </button>

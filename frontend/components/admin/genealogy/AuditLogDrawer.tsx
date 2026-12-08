@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ClockCounterClockwise as History, X, CircleNotch as Loader2, ArrowClockwise as RefreshCw, CaretDown as ChevronDown, CaretRight as ChevronRight, Plus, Pencil, Trash as Trash2 } from '@phosphor-icons/react';
 import { supabase } from '@/lib/supabase'
+import { pluriel } from '@/lib/utils'
 
 interface AuditEntry {
     id: string
@@ -131,7 +132,7 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
         <>
             <button
                 onClick={() => setOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
                 style={{
                     background: isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.10)',
                     color: isDark ? '#CBD5E1' : '#475569',
@@ -161,15 +162,15 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
                                     <History size={18} color={isDark ? '#CBD5E1' : '#475569'} />
                                 </div>
                                 <div>
-                                    <h2 className="text-sm font-black uppercase tracking-wide" style={{ color: textColor }}>Journal d&apos;audit</h2>
-                                    <p className="text-[10px] font-mono" style={{ color: subText }}>Toutes les modifications de l&apos;arbre, tracées</p>
+                                    <h2 className="text-sm font-medium  " style={{ color: textColor }}>Journal d&apos;audit</h2>
+                                    <p className="text-xs font-mono" style={{ color: subText }}>Toutes les modifications de l&apos;arbre, tracées</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
-                                <button onClick={load} className="p-2 rounded-lg hover:bg-white/10" title="Rafraîchir">
+                                <button onClick={load} className="p-2 rounded-lg hover:bg-panel-hover" title="Rafraîchir">
                                     <RefreshCw size={14} color={subText} className={loading ? 'animate-spin' : ''} />
                                 </button>
-                                <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+                                <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-panel-hover">
                                     <X size={16} color={subText} />
                                 </button>
                             </div>
@@ -180,7 +181,7 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
                             <select
                                 value={tableFilter}
                                 onChange={(e) => setTableFilter(e.target.value)}
-                                className="px-2 py-1.5 rounded-lg text-[11px] border focus:outline-none"
+                                className="px-2 py-1.5 rounded-lg text-xs border focus:outline-none"
                                 style={{
                                     background: isDark ? 'rgba(15,23,42,0.6)' : 'rgba(248,250,249,0.9)',
                                     color: textColor,
@@ -197,7 +198,7 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
                             <select
                                 value={actionFilter}
                                 onChange={(e) => setActionFilter(e.target.value)}
-                                className="px-2 py-1.5 rounded-lg text-[11px] border focus:outline-none"
+                                className="px-2 py-1.5 rounded-lg text-xs border focus:outline-none"
                                 style={{
                                     background: isDark ? 'rgba(15,23,42,0.6)' : 'rgba(248,250,249,0.9)',
                                     color: textColor,
@@ -209,13 +210,13 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
                                 <option value="UPDATE">Modification</option>
                                 <option value="DELETE">Suppression</option>
                             </select>
-                            <span className="text-[10px] ml-auto" style={{ color: subText }}>{entries.length} entrée(s)</span>
+                            <span className="text-xs ml-auto" style={{ color: subText }}>{entries.length} {pluriel(entries.length, 'entrée', 'entrées')}</span>
                         </div>
 
                         {/* Body */}
                         <div className="flex-1 overflow-y-auto p-5">
                             {error && (
-                                <div className="mb-3 p-2.5 rounded-lg text-[11px]" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+                                <div className="mb-3 p-2.5 rounded-lg text-xs" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
                                     {error}
                                 </div>
                             )}
@@ -244,7 +245,7 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
                                             >
                                                 <button
                                                     onClick={() => toggleExpand(entry.id)}
-                                                    className="w-full flex items-center gap-3 p-3 text-left hover:bg-white/5"
+                                                    className="w-full flex items-center gap-3 p-3 text-left hover:bg-panel-hover"
                                                 >
                                                     <div
                                                         className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
@@ -254,19 +255,19 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
                                                     </div>
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex items-center gap-2 flex-wrap">
-                                                            <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: actionColor(entry.action) }}>
+                                                            <span className="text-xs font-medium  " style={{ color: actionColor(entry.action) }}>
                                                                 {entry.action === 'INSERT' ? 'Création' : entry.action === 'UPDATE' ? 'Modification' : 'Suppression'}
                                                             </span>
-                                                            <span className="text-[10px] font-mono" style={{ color: subText }}>·</span>
-                                                            <span className="text-[11px] font-bold" style={{ color: textColor }}>
+                                                            <span className="text-xs font-mono" style={{ color: subText }}>·</span>
+                                                            <span className="text-xs font-medium" style={{ color: textColor }}>
                                                                 {TABLE_LABEL[entry.table_name] || entry.table_name}
                                                             </span>
-                                                            <span className="text-[10px] font-mono" style={{ color: subText }}>·</span>
-                                                            <span className="text-[11px] truncate" style={{ color: textColor }}>
+                                                            <span className="text-xs font-mono" style={{ color: subText }}>·</span>
+                                                            <span className="text-xs truncate" style={{ color: textColor }}>
                                                                 {formatRecordSummary(entry)}
                                                             </span>
                                                         </div>
-                                                        <p className="text-[10px] mt-0.5" style={{ color: subText }}>
+                                                        <p className="text-xs mt-0.5" style={{ color: subText }}>
                                                             {entry.actor_email || 'système'} · {formatRelative(entry.created_at)}
                                                             {entry.action === 'UPDATE' && diffKeys.length > 0 && (
                                                                 <> · {diffKeys.length} champ{diffKeys.length > 1 ? 's' : ''} modifié{diffKeys.length > 1 ? 's' : ''}</>
@@ -281,8 +282,8 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
                                                         {entry.action === 'UPDATE' && diffKeys.length > 0 && (
                                                             <div className="mt-2 space-y-1.5">
                                                                 {diffKeys.map((k) => (
-                                                                    <div key={k} className="grid grid-cols-[100px_1fr] gap-2 text-[10px]">
-                                                                        <span className="font-mono font-bold" style={{ color: subText }}>{k}</span>
+                                                                    <div key={k} className="grid grid-cols-[100px_1fr] gap-2 text-xs">
+                                                                        <span className="font-mono font-medium" style={{ color: subText }}>{k}</span>
                                                                         <div>
                                                                             <span className="line-through" style={{ color: '#EF4444' }}>
                                                                                 {JSON.stringify(entry.diff![k].old) || '∅'}
@@ -298,10 +299,10 @@ export default function AuditLogDrawer({ treeId, isDark = false }: Props) {
                                                         )}
                                                         {(entry.action === 'INSERT' || entry.action === 'DELETE') && (
                                                             <details className="mt-2">
-                                                                <summary className="text-[10px] cursor-pointer" style={{ color: subText }}>
+                                                                <summary className="text-xs cursor-pointer" style={{ color: subText }}>
                                                                     Données {entry.action === 'INSERT' ? 'créées' : 'supprimées'}
                                                                 </summary>
-                                                                <pre className="mt-1 text-[10px] p-2 rounded-lg overflow-x-auto" style={{ background: isDark ? 'rgba(15,23,42,0.7)' : 'rgba(241,245,249,0.9)', color: textColor }}>
+                                                                <pre className="mt-1 text-xs p-2 rounded-lg overflow-x-auto" style={{ background: isDark ? 'rgba(15,23,42,0.7)' : 'rgba(241,245,249,0.9)', color: textColor }}>
                                                                     {JSON.stringify(entry.after_data || entry.before_data, null, 2)}
                                                                 </pre>
                                                             </details>

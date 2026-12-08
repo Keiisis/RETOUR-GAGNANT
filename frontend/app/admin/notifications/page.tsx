@@ -2,12 +2,14 @@
 
 import { useTranslation, T } from '@/lib/translation';
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell, Trash as Trash2, MagnifyingGlass as Search, Envelope as Mail, Clock, CaretRight as ChevronRight, MapTrifold as Map, CircleNotch as Loader2, WarningCircle as AlertCircle, ShoppingCart, CheckCircle as CheckCircle2, Warning as AlertTriangle } from '@phosphor-icons/react';
+import { Bell, Trash as Trash2, MagnifyingGlass as Search, Envelope as Mail, Clock, MapTrifold as Map, CircleNotch as Loader2, WarningCircle as AlertCircle, ShoppingCart, CheckCircle as CheckCircle2, Warning as AlertTriangle } from '@phosphor-icons/react';
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { supabase } from '@/lib/supabase';
 import { titreDemande, resumeDemande } from '@/lib/resume-demande'
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 // Notification unifiée (messages de nationalité + alertes commandes)
 interface UnifiedNotification {
@@ -118,26 +120,26 @@ export default function AdminNotificationsPage() {
         const { error } = notif.source === 'messages'
             ? await supabase.from('messages').update({ lu: newStatus }).eq('id', notif.id)
             : await supabase.from('notifications').update({ is_read: newStatus }).eq('id', notif.id).or(filtreProprietaire(user?.id))
-        if (error) { alert(`Mise à jour impossible : ${error.message}`); return }
+        if (error) { annoncer(`Mise à jour impossible : ${error.message}`); return }
         setNotifications(notifications.map(n => n.id === notif.id ? { ...n, lu: newStatus } : n))
     }
 
     const deleteNotification = async (notif: UnifiedNotification) => {
-        if (!window.confirm("Êtes-vous sûr de vouloir supprimer cette alerte ?")) return
+        if (!await confirmer("Êtes-vous sûr de vouloir supprimer cette alerte ?")) return
         const { data: { user } } = await supabase.auth.getUser()
         const { error } = notif.source === 'messages'
             ? await supabase.from('messages').delete().eq('id', notif.id)
             : await supabase.from('notifications').delete().eq('id', notif.id).or(filtreProprietaire(user?.id))
-        if (error) { alert(`Suppression impossible : ${error.message}`); return }
+        if (error) { annoncer(`Suppression impossible : ${error.message}`); return }
         setNotifications(notifications.filter(n => n.id !== notif.id))
     }
 
     const getIcon = (type: string, isUnread: boolean) => {
         switch (type) {
-            case 'cart_abandoned': return <ShoppingCart size={24} className="text-orange-400" />
-            case 'payment_success': return <CheckCircle2 size={24} className={isUnread ? "text-[#008751]" : "text-gray-500"} />
-            case 'nationality': return <Map size={24} className={isUnread ? "text-[#E8112D]" : "text-gray-500"} />
-            default: return <AlertCircle size={24} className="text-gray-500" />
+            case 'cart_abandoned': return <ShoppingCart size={24} className="text-panel-muted" />
+            case 'payment_success': return <CheckCircle2 size={24} className={isUnread ? "text-panel-accent" : "text-panel-muted"} />
+            case 'nationality': return <Map size={24} className={isUnread ? "text-panel-retard" : "text-panel-muted"} />
+            default: return <AlertCircle size={24} className="text-panel-muted" />
         }
     }
 
@@ -151,11 +153,11 @@ export default function AdminNotificationsPage() {
     }
 
     const getBorderColor = (type: string, isUnread: boolean) => {
-        if (!isUnread) return 'border-white/5 hover:border-white/20'
+        if (!isUnread) return 'border-panel-border hover:border-panel-border-strong'
         switch (type) {
-            case 'cart_abandoned': return 'border-orange-500'
-            case 'payment_success': return 'border-[#008751]'
-            default: return 'border-[#E8112D]'
+            case 'cart_abandoned': return 'border-panel-border-strong'
+            case 'payment_success': return 'border-panel-accent'
+            default: return 'border-panel-border-strong'
         }
     }
 
@@ -174,18 +176,14 @@ export default function AdminNotificationsPage() {
             {/* HEADER */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-[#E8112D]">
-                        <Bell size={18} className="animate-pulse" />
-                        <span className="text-[10px] font-black uppercase tracking-[0.4em]"><T>Alertes & Demandes</T></span>
-                    </div>
-                    <h1 className="text-5xl font-black text-white font-heading tracking-tighter">
-                        CENTRE <span className="benin-gradient"><T>NOTIFICATIONS</T></span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Centre <span className="benin-gradient"><T>notifications</T></span>
                     </h1>
                     {abandonedCount > 0 && (
-                        <div className="flex items-center gap-2 mt-1 p-2 rounded-xl bg-orange-500/10 border border-orange-500/20">
-                            <AlertTriangle size={14} className="text-orange-400" />
-                            <span className="text-xs text-orange-400 font-black uppercase tracking-wider">
-                                {abandonedCount} panier(s) abandonné(s) : relancez ces clients !
+                        <div className="flex items-center gap-2 mt-1 p-2 rounded-xl bg-panel-surface border border-panel-border">
+                            <AlertTriangle size={14} className="text-panel-muted" />
+                            <span className="text-xs text-panel-muted font-medium  ">
+                                {abandonedCount} {pluriel(abandonedCount, 'panier abandonné', 'paniers abandonnés')} : relancez ces clients !
                             </span>
                         </div>
                     )}
@@ -193,31 +191,31 @@ export default function AdminNotificationsPage() {
 
                 <div className="flex flex-wrap items-center gap-4 w-full lg:w-auto">
                     <div className="relative w-full lg:w-80">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-panel-muted" size={16} />
                         <input
                             type="text"
                             placeholder={t("Rechercher dans les alertes...")}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-[#0a0f18] border border-white/5 rounded-2xl py-3.5 pl-12 pr-4 text-white text-xs font-bold focus:outline-none focus:border-[#E8112D]/40 transition-all"
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3.5 pl-12 pr-4 text-panel-heading text-xs font-medium focus:outline-none focus:border-panel-border transition-colors"
                         />
                     </div>
 
-                    <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
+                    <div className="flex bg-panel-surface p-1 rounded-xl border border-panel-border">
                         {(['all', 'unread', 'abandoned'] as const).map(f => (
                             <button
                                 key={f}
                                 onClick={() => setFilter(f)}
                                 className={cn(
-                                    "px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all flex items-center gap-1",
+                                    "px-4 py-2 rounded-lg text-xs font-medium   transition-colors flex items-center gap-1",
                                     filter === f
-                                        ? f === 'abandoned' ? "bg-orange-500 text-white shadow-lg" : f === 'unread' ? "bg-[#E8112D] text-white shadow-lg" : "bg-white text-black shadow-lg"
-                                        : "text-gray-500 hover:text-white"
+                                        ? "bg-panel-alt text-panel-heading border border-panel-border"
+                                        : "text-panel-muted hover:text-panel-heading"
                                 )}
                             >
                                 {f === 'all' ? <T>Toutes</T> : f === 'unread' ? <T>Non lues</T> : <T>Abandons</T>}
                                 {f === 'abandoned' && abandonedCount > 0 && (
-                                    <span className="ml-1 inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/20 text-[8px]">{abandonedCount}</span>
+                                    <span className="ml-1 inline-flex items-center justify-center w-4 h-4 rounded-full bg-panel-active text-xs">{abandonedCount}</span>
                                 )}
                             </button>
                         ))}
@@ -227,20 +225,20 @@ export default function AdminNotificationsPage() {
 
             {/* CONTENT LIST */}
             <div className="grid grid-cols-1 gap-4 relative">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-[400px] bg-[#E8112D]/5 blur-[120px] rounded-full pointer-events-none" />
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-[400px] bg-panel-badge blur-[120px] rounded-full pointer-events-none" />
 
                 {loading ? (
                     <div className="py-20 flex flex-col items-center justify-center space-y-4">
-                        <Loader2 className="animate-spin text-[#E8112D]" size={40} />
-                        <p className="text-gray-500 text-xs font-bold uppercase tracking-widest animate-pulse"><T>Synchronisation...</T></p>
+                        <Loader2 className="animate-spin text-panel-retard" size={40} />
+                        <p className="text-panel-muted text-xs font-medium   "><T>Synchronisation...</T></p>
                     </div>
                 ) : filteredItems.length === 0 ? (
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-3xl p-20 flex flex-col items-center justify-center text-center">
-                        <div className="w-24 h-24 rounded-full border border-white/5 bg-white/[0.02] flex items-center justify-center mb-6">
-                            <Bell size={40} className="text-gray-500 opacity-50" />
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-20 flex flex-col items-center justify-center text-center">
+                        <div className="w-24 h-24 rounded-full border border-panel-border bg-panel-badge flex items-center justify-center mb-6">
+                            <Bell size={40} className="text-panel-muted opacity-50" />
                         </div>
-                        <h3 className="text-2xl font-black text-white font-heading tracking-tight mb-2 uppercase"><T>Aucune notification</T></h3>
-                        <p className="text-gray-500 max-w-sm text-sm"><T>Aucune alerte correspondant à vos critères.</T></p>
+                        <h3 className="text-[15px] font-medium text-panel-heading mb-1"><T>Aucune notification</T></h3>
+                        <p className="text-panel-muted max-w-sm text-sm"><T>Aucune alerte correspondant à vos critères.</T></p>
                     </div>
                 ) : (
                     <AnimatePresence>
@@ -253,19 +251,19 @@ export default function AdminNotificationsPage() {
                                 transition={{ delay: index * 0.03 }}
                             >
                                 <Card className={cn(
-                                    "p-0 overflow-hidden group hover:scale-[1.01] transition-all duration-300 border-none",
+                                    "p-0 overflow-hidden group  transition-colors duration-300 border-none",
                                     !item.lu
-                                        ? item.type === 'cart_abandoned' ? "bg-gradient-to-r from-orange-500/10 to-[#0a0f18]"
-                                        : item.type === 'payment_success' ? "bg-gradient-to-r from-[#008751]/10 to-[#0a0f18]"
-                                        : "bg-gradient-to-r from-[#E8112D]/10 to-[#0a0f18]"
-                                        : "bg-[#0a0f18]"
+                                        ? item.type === 'cart_abandoned' ? "  "
+                                        : item.type === 'payment_success' ? "  "
+                                        : "  "
+                                        : "bg-panel-surface"
                                 )}>
                                     <div className={cn(
                                         "px-6 py-5 flex flex-col md:flex-row gap-6 border-l-4",
                                         getBorderColor(item.type, !item.lu)
                                     )}>
                                         {/* Icon */}
-                                        <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-white/[0.03] border border-white/5 group-hover:border-white/10 transition-colors shrink-0">
+                                        <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-panel-badge border border-panel-border group-hover:border-panel-border transition-colors shrink-0">
                                             {getIcon(item.type, !item.lu)}
                                         </div>
 
@@ -273,34 +271,34 @@ export default function AdminNotificationsPage() {
                                         <div className="flex-1 min-w-0 space-y-1 justify-center flex flex-col">
                                             <div className="flex items-center gap-3 flex-wrap">
                                                 <h3 className={cn(
-                                                    "text-lg font-bold truncate",
-                                                    !item.lu ? "text-white" : "text-gray-400"
+                                                    "text-lg font-medium truncate",
+                                                    !item.lu ? "text-panel-heading" : "text-panel-muted"
                                                 )}>
                                                     {item.source === 'messages' ? titreDemande(item) : item.title}
                                                 </h3>
                                                 {!item.lu && (
                                                     <span className={cn(
-                                                        "px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest animate-pulse",
-                                                        item.type === 'cart_abandoned' ? "bg-orange-500 text-white" : "bg-[#E8112D] text-white"
+                                                        "px-2.5 py-1 rounded-md text-xs font-medium   ",
+                                                        "panel-etat panel-etat-attente"
                                                     )}>
                                                         {item.type === 'cart_abandoned' ? 'À relancer' : <T>Nouveau</T>}
                                                     </span>
                                                 )}
                                             </div>
                                             
-                                            <p className="text-xs text-gray-500 line-clamp-2 mt-1">
+                                            <p className="text-xs text-panel-muted line-clamp-2 mt-1">
                                                 {item.source === 'messages' ? resumeDemande(item) : item.message}
                                             </p>
 
                                             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-2">
                                                 {item.email && (
-                                                    <div className="flex items-center gap-1.5 text-xs text-gray-500 font-mono">
-                                                        <Mail size={12} className="text-gray-600" />
+                                                    <div className="flex items-center gap-1.5 text-xs text-panel-muted font-mono">
+                                                        <Mail size={12} className="text-panel-faint" />
                                                         {item.email}
                                                     </div>
                                                 )}
-                                                <div className="flex items-center gap-1.5 text-xs text-gray-500 font-mono bg-white/[0.02] px-2 py-1 border border-white/5 rounded-md">
-                                                    <Clock size={12} className="text-gray-600" />
+                                                <div className="flex items-center gap-1.5 text-xs text-panel-muted font-mono bg-panel-badge px-2 py-1 border border-panel-border rounded-md">
+                                                    <Clock size={12} className="text-panel-faint" />
                                                     {new Date(item.created_at).toLocaleString('fr-FR')}
                                                 </div>
                                             </div>
@@ -310,18 +308,18 @@ export default function AdminNotificationsPage() {
                                         <div className="flex items-center gap-2 justify-end shrink-0 pointer-events-auto">
                                             <button
                                                 onClick={() => toggleReadStatus(item)}
-                                                className="p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 text-gray-400 hover:text-white transition-all shadow-sm"
+                                                className="p-3 rounded-xl bg-panel-surface hover:bg-panel-hover border border-panel-border hover:border-panel-border text-panel-muted hover:text-panel-heading transition-colors shadow-sm"
                                                 title={item.lu ? "Marquer non lu" : "Marquer comme lu"}
                                             >
                                                 {item.lu ? <AlertCircle size={16} /> : <div className={cn(
                                                     "w-4 h-4 rounded-full shadow-lg",
-                                                    item.type === 'cart_abandoned' ? "bg-orange-500 shadow-orange-500/50" : "bg-[#E8112D] shadow-[0_0_10px_#E8112D]"
+                                                    item.type === 'cart_abandoned' ? "bg-panel-action " : "bg-[var(--panel-danger)] "
                                                 )} />}
                                             </button>
 
                                             <button
                                                 onClick={() => deleteNotification(item)}
-                                                className="p-3 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/5 hover:border-red-500/30 text-red-500 hover:text-red-400 transition-all shadow-sm group/trash"
+                                                className="p-3 rounded-xl bg-panel-surface hover:bg-panel-hover border border-panel-border hover:border-panel-border text-panel-retard hover:text-panel-retard transition-colors shadow-sm group/trash"
                                                 title="Supprimer"
                                             >
                                                 <Trash2 size={16} className="group-hover/trash:scale-110 transition-transform" />

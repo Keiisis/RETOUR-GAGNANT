@@ -5,10 +5,11 @@ import { supabase } from '@/lib/supabase'
 import { FloppyDisk as Save, CircleNotch as Loader2, CheckCircle as CheckCircle2, ArrowLeft, Plus, Trash as Trash2, Layout, FileText, Info, WarningCircle, ListChecks, Crown, Question, ShieldCheck, ArrowsDownUp } from '@phosphor-icons/react';
 import Link from 'next/link'
 import { DEFAULT_NATIONALITE_VIP as DEF, type NationaliteVipContent } from '@/lib/content/nationaliteVip'
+import { pluriel } from '@/lib/utils'
 
-const IC = 'w-full bg-white/[0.04] border border-white/10 rounded-xl py-2.5 px-3.5 text-white text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 placeholder:text-gray-600 transition-all'
+const IC = 'w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-3.5 text-panel-heading text-sm focus:outline-none focus:border-panel-accent focus:ring-1 focus:ring-panel-accent-soft placeholder:text-panel-faint transition-colors'
 const TA = IC + ' resize-none'
-const LC = 'text-xs font-bold text-gray-400 mb-1.5 block'
+const LC = 'text-xs font-medium text-panel-muted mb-1.5 block'
 
 // ── Éditeur de liste de chaînes (chips, solo, avec, documents) ──
 function StrList({ items, onChange, placeholder = 'Ajouter…', accent = 'emerald' }: { items: string[]; onChange: (v: string[]) => void; placeholder?: string; accent?: string }) {
@@ -20,16 +21,16 @@ function StrList({ items, onChange, placeholder = 'Ajouter…', accent = 'emeral
     return (
         <div className="space-y-2">
             {items.map((it, i) => (
-                <div key={i} className="flex items-center gap-2 bg-white/[0.02] border border-white/5 rounded-xl px-3 py-2 group">
-                    <span className={`text-[10px] font-black text-${accent}-400 w-5 shrink-0`}>{i + 1}</span>
-                    <input aria-label={`Élément ${i + 1}`} value={it} onChange={e => onChange(items.map((x, j) => j === i ? e.target.value : x))} className="min-w-0 flex-1 bg-transparent text-white text-sm focus:outline-none border-b border-transparent focus:border-emerald-500/30 pb-0.5" />
-                    <button onClick={() => move(i, -1)} className="p-1 text-gray-600 hover:text-white md:opacity-0 md:group-hover:opacity-100" title="Monter" aria-label="Monter"><ArrowsDownUp size={12} /></button>
-                    <button aria-label="Supprimer" onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-red-500/50 hover:text-red-400 hover:bg-red-500/10 rounded-lg md:opacity-0 md:group-hover:opacity-100 transition-all"><Trash2 size={13} /></button>
+                <div key={i} className="flex items-center gap-2 bg-panel-surface border border-panel-border rounded-xl px-3 py-2 group">
+                    <span className={`text-xs font-medium text-${accent}-400 w-5 shrink-0`}>{i + 1}</span>
+                    <input aria-label={`Élément ${i + 1}`} value={it} onChange={e => onChange(items.map((x, j) => j === i ? e.target.value : x))} className="min-w-0 flex-1 bg-transparent text-panel-heading text-sm focus:outline-none border-b border-transparent focus:border-panel-accent pb-0.5" />
+                    <button onClick={() => move(i, -1)} className="p-1 text-panel-faint hover:text-panel-heading md:opacity-0 md:group-hover:opacity-100" title="Monter" aria-label="Monter"><ArrowsDownUp size={12} /></button>
+                    <button aria-label="Supprimer" onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-panel-retard hover:text-panel-retard hover:bg-panel-hover rounded-lg md:opacity-0 md:group-hover:opacity-100 transition-colors"><Trash2 size={13} /></button>
                 </div>
             ))}
             <div className="flex gap-2">
                 <input value={nv} onChange={e => setNv(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && nv.trim()) { onChange([...items, nv.trim()]); setNv('') } }} placeholder={placeholder} aria-label={placeholder} className={`${IC} min-w-0 flex-1`} />
-                <button aria-label="Ajouter" onClick={() => { if (nv.trim()) { onChange([...items, nv.trim()]); setNv('') } }} disabled={!nv.trim()} className="bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 font-bold text-xs px-4 rounded-xl flex items-center gap-1.5 disabled:opacity-30 transition-all shrink-0"><Plus size={14} /></button>
+                <button aria-label="Ajouter" onClick={() => { if (nv.trim()) { onChange([...items, nv.trim()]); setNv('') } }} disabled={!nv.trim()} className="bg-panel-accent-soft text-panel-accent hover:bg-panel-hover font-medium text-xs px-4 rounded-xl flex items-center gap-1.5 disabled:opacity-30 transition-colors shrink-0"><Plus size={14} /></button>
             </div>
         </div>
     )
@@ -42,12 +43,12 @@ function ObjList<T extends Record<string, string>>({ items, fields, onChange, bl
     return (
         <div className="space-y-2.5">
             {items.map((it, i) => (
-                <div key={i} className="bg-white/[0.02] border border-white/5 rounded-xl p-3 group">
+                <div key={i} className="bg-panel-surface border border-panel-border rounded-xl p-3 group">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-[10px] font-black text-emerald-400">#{i + 1}</span>
+                        <span className="text-xs font-medium text-panel-accent">#{i + 1}</span>
                         <div className="flex items-center gap-1">
-                            <button onClick={() => move(i, -1)} className="p-1 text-gray-600 hover:text-white" title="Monter" aria-label="Monter"><ArrowsDownUp size={12} /></button>
-                            <button aria-label="Supprimer" onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-red-500/50 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"><Trash2 size={13} /></button>
+                            <button onClick={() => move(i, -1)} className="p-1 text-panel-faint hover:text-panel-heading" title="Monter" aria-label="Monter"><ArrowsDownUp size={12} /></button>
+                            <button aria-label="Supprimer" onClick={() => onChange(items.filter((_, j) => j !== i))} className="p-1.5 text-panel-retard hover:text-panel-retard hover:bg-panel-hover rounded-lg transition-colors"><Trash2 size={13} /></button>
                         </div>
                     </div>
                     <div className="grid gap-2" style={{ gridTemplateColumns: fields.some(f => f.w) ? undefined : '1fr' }}>
@@ -58,17 +59,17 @@ function ObjList<T extends Record<string, string>>({ items, fields, onChange, bl
                     </div>
                 </div>
             ))}
-            <button onClick={() => onChange([...items, { ...blank }])} className="w-full bg-white/[0.03] border border-dashed border-white/15 hover:border-emerald-500/40 text-gray-400 hover:text-emerald-400 font-bold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-all"><Plus size={14} /> Ajouter</button>
+            <button onClick={() => onChange([...items, { ...blank }])} className="w-full bg-panel-surface border border-dashed border-panel-border hover:border-panel-border-strong text-panel-muted hover:text-panel-accent font-medium text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors"><Plus size={14} /> Ajouter</button>
         </div>
     )
 }
 
 function Section({ icon, color, title, sub, children }: { icon: ReactNode; color: string; title: string; sub?: string; children: ReactNode }) {
     return (
-        <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6 space-y-4">
+        <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
             <div className="flex items-center gap-3 mb-1">
                 <div className={`w-9 h-9 rounded-xl flex items-center justify-center border`} style={{ background: `${color}1a`, borderColor: `${color}33`, color }}>{icon}</div>
-                <div><h2 className="text-base font-black text-white">{title}</h2>{sub && <p className="text-[10px] text-gray-500 uppercase tracking-wider font-bold">{sub}</p>}</div>
+                <div><h2 className="text-base font-medium text-panel-heading">{title}</h2>{sub && <p className="text-xs text-panel-muted   font-medium">{sub}</p>}</div>
             </div>
             {children}
         </div>
@@ -100,7 +101,7 @@ export default function NationaliteVipContentPage() {
                 const { error } = await supabase.from('page_sections').update({ content: c, updated_at: new Date().toISOString() }).eq('id', sectionId)
                 if (error) throw error
             } else {
-                const { data, error } = await supabase.from('page_sections').insert({ page: 'nationalite-vip', section_key: 'page_content', title: 'Contenu page Nationalité béninoise', content: c, sort_order: 1, is_active: true }).select().single()
+                const { data, error } = await supabase.from('page_sections').insert({ page: 'nationalite-vip', section_key: 'page_content', title: 'Contenu page nationalité béninoise', content: c, sort_order: 1, is_active: true }).select().single()
                 if (error) throw error
                 if (data) setSectionId(data.id)
             }
@@ -110,34 +111,34 @@ export default function NationaliteVipContentPage() {
         } finally { setSaving(false) }
     }
 
-    if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-emerald-500" /></div>
+    if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-panel-accent" /></div>
 
     const SaveBtn = ({ full = false }: { full?: boolean }) => (
-        <button onClick={handleSave} disabled={saving} className={`bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white font-black text-sm ${full ? 'px-8' : 'px-6'} py-3 rounded-xl flex items-center gap-2 shadow-[0_0_30px_rgba(16,185,129,0.2)] disabled:opacity-50 transition-all`}>
+        <button onClick={handleSave} disabled={saving} className={`bg-panel-action      text-panel-on-action font-medium text-sm ${full ? 'px-8' : 'px-6'} py-3 rounded-xl flex items-center gap-2  disabled:opacity-50 transition-colors`}>
             {saving ? <Loader2 size={16} className="animate-spin" /> : saved ? <CheckCircle2 size={16} /> : <Save size={16} />}
             {saving ? 'Enregistrement…' : saved ? 'Enregistré !' : 'Enregistrer'}
         </button>
     )
 
     return (
-        <div className="min-h-screen bg-[#0a0f14] py-8 px-4">
+        <div className="min-h-screen bg-panel-surface py-8 px-4">
             <div className="max-w-3xl mx-auto space-y-6">
                 <div className="flex items-center justify-between flex-wrap gap-4">
                     <div>
-                        <Link href="/admin/nationalite" className="text-xs text-gray-500 hover:text-white flex items-center gap-1.5 mb-2 transition-colors"><ArrowLeft size={12} /> Retour aux demandes</Link>
-                        <h1 className="text-2xl font-black text-white flex items-center gap-3"><Layout size={22} className="text-emerald-400" /> Contenu : Nationalité béninoise</h1>
-                        <p className="text-xs text-gray-500 mt-1">Toutes les sections de <span className="font-mono text-gray-400">/services/nationalite-beninoise</span> : 100% éditable.</p>
+                        <Link href="/admin/nationalite" className="text-xs text-panel-muted hover:text-panel-heading flex items-center gap-1.5 mb-2 transition-colors"><ArrowLeft size={12} /> Retour aux demandes</Link>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading flex items-center gap-3"> Contenu : nationalité béninoise</h1>
+                        <p className="text-xs text-panel-muted mt-1">Toutes les sections de <span className="font-mono text-panel-muted">/services/nationalite-beninoise</span> : 100% éditable.</p>
                     </div>
                     <SaveBtn />
                 </div>
 
-                {saved && <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 flex items-center gap-3"><CheckCircle2 size={18} className="text-emerald-400" /><p className="text-sm text-emerald-400 font-bold">Enregistré. Les changements sont immédiatement visibles sur la page.</p></div>}
-                {err && <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 flex items-start gap-3"><WarningCircle size={18} className="text-red-400 shrink-0 mt-0.5" /><div><p className="text-sm text-red-400 font-bold">Échec de l&apos;enregistrement</p><p className="text-xs text-red-300/70 mt-0.5">{err}</p></div></div>}
+                {saved && <div className="bg-panel-accent-soft border border-panel-border-strong rounded-xl p-4 flex items-center gap-3"><CheckCircle2 size={18} className="text-panel-accent" /><p className="text-sm text-panel-accent font-medium">Enregistré. Les changements sont immédiatement visibles sur la page.</p></div>}
+                {err && <div className="bg-panel-surface border border-panel-border rounded-xl p-4 flex items-start gap-3"><WarningCircle size={18} className="text-panel-retard shrink-0 mt-0.5" /><div><p className="text-sm text-panel-retard font-medium">Échec de l&apos;enregistrement</p><p className="text-xs text-panel-retard mt-0.5">{err}</p></div></div>}
 
                 {/* HERO */}
                 <Section icon={<Crown size={18} />} color="#FCD116" title="Bannière Hero" sub="Badge, titre, sous-titre, puces de confiance">
                     <div><label className={LC}>Badge (au-dessus du titre)</label><input aria-label="Badge (au-dessus du titre)" value={c.hero_badge} onChange={e => up('hero_badge', e.target.value)} className={IC} /></div>
-                    <div><label className={LC}>Titre principal <span className="text-red-400">*</span></label><input aria-label="Titre principal" value={c.hero_title} onChange={e => up('hero_title', e.target.value)} className={IC} /></div>
+                    <div><label className={LC}>Titre principal <span className="text-panel-retard">*</span></label><input aria-label="Titre principal" value={c.hero_title} onChange={e => up('hero_title', e.target.value)} className={IC} /></div>
                     <div><label className={LC}>Sous-titre</label><textarea aria-label="Sous-titre" rows={2} value={c.hero_subtitle} onChange={e => up('hero_subtitle', e.target.value)} className={TA} /></div>
                     <div><label className={LC}>Puces de confiance (4 conseillées)</label><StrList items={c.hero_chips} onChange={v => up('hero_chips', v)} placeholder="Ex : Réponse 48 h" /></div>
                 </Section>
@@ -169,7 +170,7 @@ export default function NationaliteVipContentPage() {
                 </Section>
 
                 {/* PIÈCES */}
-                <Section icon={<FileText size={18} />} color="#3b82f6" title="Pièces à fournir" sub={`${c.documents.length} document(s)`}>
+                <Section icon={<FileText size={18} />} color="#3b82f6" title="Pièces à fournir" sub={`${c.documents.length} ${pluriel(c.documents.length, 'document', 'documents')}`}>
                     <div><label className={LC}>Sur-titre (eyebrow)</label><input aria-label="Sur-titre (eyebrow)" value={c.documents_eyebrow} onChange={e => up('documents_eyebrow', e.target.value)} className={IC} /></div>
                     <div><label className={LC}>Titre de la section</label><input aria-label="Titre de la section" value={c.documents_title} onChange={e => up('documents_title', e.target.value)} className={IC} /></div>
                     <div><label className={LC}>Intro</label><textarea aria-label="Intro" rows={2} value={c.documents_intro} onChange={e => up('documents_intro', e.target.value)} className={TA} /></div>
@@ -191,7 +192,7 @@ export default function NationaliteVipContentPage() {
                 </Section>
 
                 {/* FAQ */}
-                <Section icon={<Question size={18} />} color="#8b5cf6" title="Questions fréquentes" sub={`${c.faq.length} question(s)`}>
+                <Section icon={<Question size={18} />} color="#8b5cf6" title="Questions fréquentes" sub={`${c.faq.length} ${pluriel(c.faq.length, 'question', 'questions')}`}>
                     <ObjList items={c.faq} onChange={v => up('faq', v)} blank={{ q: '', r: '' }} fields={[{ key: 'q', ph: 'Question' }, { key: 'r', ph: 'Réponse', ta: true }]} />
                 </Section>
 
@@ -221,9 +222,9 @@ export default function NationaliteVipContentPage() {
                     <div><label className={LC}>Note sous le bouton</label><input aria-label="Note sous le bouton" value={c.final_note} onChange={e => up('final_note', e.target.value)} className={IC} /></div>
                 </Section>
 
-                <div className="bg-blue-500/5 border border-blue-500/10 rounded-2xl p-5 flex items-start gap-4">
-                    <Info size={18} className="text-blue-400 shrink-0 mt-0.5" />
-                    <div className="text-xs text-gray-400 space-y-1"><p className="font-bold text-blue-400">Page concernée</p><p>Les modifications s&apos;appliquent immédiatement sur <span className="font-mono text-white">/services/nationalite-beninoise</span>.</p></div>
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-5 flex items-start gap-4">
+                    <Info size={18} className="text-panel-muted shrink-0 mt-0.5" />
+                    <div className="text-xs text-panel-muted space-y-1"><p className="font-medium text-panel-muted">Page concernée</p><p>Les modifications s&apos;appliquent immédiatement sur <span className="font-mono text-panel-heading">/services/nationalite-beninoise</span>.</p></div>
                 </div>
 
                 <div className="flex justify-end pb-10"><SaveBtn full /></div>

@@ -8,11 +8,11 @@ import { cn } from '@/lib/utils';
 import { CLIENT_THEME } from '@/lib/theme/client-theme';
 
 const navItems = [
-    { name: 'Vue du Roi', href: '/dashboard', icon: Home, color: CLIENT_THEME.colors.primary },
-    { name: 'Mes Dossiers', href: '/dashboard/projects', icon: Folder, color: CLIENT_THEME.colors.secondary },
+    { name: 'Vue du roi', href: '/dashboard', icon: Home, color: CLIENT_THEME.colors.primary },
+    { name: 'Mes dossiers', href: '/dashboard/projects', icon: Folder, color: CLIENT_THEME.colors.secondary },
     { name: 'Documents', href: '/dashboard/documents', icon: CreditCard, color: CLIENT_THEME.colors.accent },
     { name: 'Conciergerie', href: '/dashboard/concierge', icon: MessageCircle, color: '#3b82f6' },
-    { name: 'Mon Profil', href: '/dashboard/profile', icon: User, color: CLIENT_THEME.colors.text },
+    { name: 'Mon profil', href: '/dashboard/profile', icon: User, color: CLIENT_THEME.colors.text },
 ];
 
 interface DashboardNavProps {
@@ -32,7 +32,7 @@ export default function DashboardNav({ onNavigate }: DashboardNavProps) {
                     return (
                         <Link key={item.href} href={item.href} className="group relative">
                             {/* Tooltip Label */}
-                            <span className="absolute left-16 top-1/2 -translate-y-1/2 bg-black/80 text-white text-xs px-2 py-1 rounded backdrop-blur opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap border border-white/10 pointer-events-none">
+                            <span className="absolute left-16 top-1/2 -translate-y-1/2 bg-panel-bg text-panel-heading text-xs px-2 py-1 rounded  opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap border border-panel-border pointer-events-none">
                                 {item.name}
                             </span>
 
@@ -40,10 +40,10 @@ export default function DashboardNav({ onNavigate }: DashboardNavProps) {
                             <div className="relative w-12 h-12 perspective-500">
                                 <motion.div
                                     className={cn(
-                                        "w-full h-full rounded-xl flex items-center justify-center border transition-all duration-300 shadow-xl",
+                                        "w-full h-full rounded-xl flex items-center justify-center border transition-colors duration-300 shadow-xl",
                                         isActive
-                                            ? "bg-white/10 border-[#FCD116] shadow-[0_0_15px_rgba(252,209,22,0.3)]"
-                                            : "bg-black/40 border-white/10 hover:border-white/30"
+                                            ? "bg-panel-active border-panel-accent "
+                                            : "bg-panel-bg border-panel-border hover:border-panel-border-strong"
                                     )}
                                     whileHover={{
                                         scale: 1.1,
@@ -60,7 +60,7 @@ export default function DashboardNav({ onNavigate }: DashboardNavProps) {
                                     />
 
                                     {isActive && (
-                                        <div className="absolute inset-0 rounded-xl bg-[#FCD116]/10 blur-md -z-10" />
+                                        <div className="absolute inset-0 rounded-xl bg-panel-badge blur-md -z-10" />
                                     )}
                                 </motion.div>
                             </div>
@@ -80,16 +80,16 @@ export default function DashboardNav({ onNavigate }: DashboardNavProps) {
                             href={item.href}
                             onClick={onNavigate}
                             className={cn(
-                                "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group",
+                                "flex items-center gap-3 px-4 py-3 rounded-xl transition-colors duration-200 group",
                                 isActive
-                                    ? "bg-[#FCD116]/10 text-[#FCD116]"
-                                    : "text-gray-400 hover:bg-white/5 hover:text-white"
+                                    ? "bg-panel-badge text-panel-accent"
+                                    : "text-panel-muted hover:bg-panel-hover hover:text-panel-heading"
                             )}
                         >
                             {isActive && (
                                 <motion.div
                                     layoutId="client-nav-active"
-                                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-[#FCD116] shadow-[0_0_12px_rgba(252,209,22,0.6)]"
+                                    className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-full bg-panel-action "
                                     transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                                 />
                             )}
@@ -97,8 +97,8 @@ export default function DashboardNav({ onNavigate }: DashboardNavProps) {
                                 size={18}
                                 style={{ color: isActive ? item.color : undefined }}
                                 className={cn(
-                                    'flex-shrink-0 transition-all',
-                                    !isActive && 'group-hover:text-[#FCD116]/70'
+                                    'flex-shrink-0 transition-colors',
+                                    !isActive && 'group-hover:text-panel-accent'
                                 )}
                             />
                             <span className="text-[13px] font-semibold">

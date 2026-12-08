@@ -6,7 +6,9 @@ import { supabase } from '@/lib/supabase'
 import { useTranslation } from '@/lib/translation'
 import RecapMyafroSection from '@/components/admin/RecapMyafroSection'
 import MyafroRepriseSection from '@/components/admin/MyafroRepriseSection'
-import { FolderOpen, Upload, MagnifyingGlass as Search, Trash as Trash2, Download, X, CircleNotch as Loader2, FileText, Image, File, Plus, Eye, Funnel as Filter } from '@phosphor-icons/react';
+import { FolderOpen, Upload, MagnifyingGlass as Search, Trash as Trash2, Download, X, CircleNotch as Loader2, FileText, Image, File, Funnel as Filter } from '@phosphor-icons/react';
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel, nombreFr } from '@/lib/utils'
 
 interface Document {
     id: string
@@ -24,14 +26,14 @@ interface Document {
 }
 
 const categories = [
-    { id: 'passeports', label: 'Passeports & Identités', color: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
-    { id: 'actes', label: 'Actes Notariés', color: 'bg-purple-500/10 text-purple-400 border-purple-500/20' },
-    { id: 'certificats', label: 'Certificats', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
-    { id: 'dossiers_clients', label: 'Dossiers Clients', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
-    { id: 'photos', label: 'Photos', color: 'bg-pink-500/10 text-pink-400 border-pink-500/20' },
-    { id: 'contrats', label: 'Contrats', color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' },
-    { id: 'factures', label: 'Factures & Reçus', color: 'bg-teal-500/10 text-teal-400 border-teal-500/20' },
-    { id: 'autres', label: 'Autres', color: 'bg-gray-500/10 text-gray-400 border-gray-500/20' },
+    { id: 'passeports', label: 'Passeports & identités', color: 'bg-panel-badge text-panel-muted border-panel-border' },
+    { id: 'actes', label: 'Actes notariés', color: 'bg-panel-badge text-panel-muted border-panel-border' },
+    { id: 'certificats', label: 'Certificats', color: 'bg-panel-accent-soft text-panel-accent border-panel-border-strong' },
+    { id: 'dossiers_clients', label: 'Dossiers clients', color: 'bg-panel-badge text-panel-muted border-panel-border-strong' },
+    { id: 'photos', label: 'Photos', color: 'bg-panel-badge text-panel-muted border-panel-border' },
+    { id: 'contrats', label: 'Contrats', color: 'bg-panel-badge text-panel-muted border-panel-border' },
+    { id: 'factures', label: 'Factures & reçus', color: 'bg-panel-accent-soft text-panel-accent border-panel-border-strong' },
+    { id: 'autres', label: 'Autres', color: 'bg-panel-badge text-panel-muted border-panel-border' },
 ]
 
 const getFileIcon = (type: string) => {
@@ -42,8 +44,8 @@ const getFileIcon = (type: string) => {
 
 const formatSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    if (bytes < 1024 * 1024) return `${nombreFr(bytes / 1024, 1)}\u202fKo`
+    return `${nombreFr(bytes / (1024 * 1024), 1)}\u202fMo`
 }
 
 export default function AgentDocumentsPage() {
@@ -83,7 +85,7 @@ export default function AgentDocumentsPage() {
         if (!uploadFile) return
         setUploading(true)
         const { data: { user } } = await supabase.auth.getUser()
-        if (!user) { setUploading(false); alert('Session expirée : reconnectez-vous.'); return }
+        if (!user) { setUploading(false); annoncer('Session expirée : reconnectez-vous.'); return }
 
         // Clé de stockage ASCII : Supabase refuse les clés avec accents ou
         // caractères spéciaux (« Invalid key ») ; le nom d'origine reste
@@ -110,7 +112,7 @@ export default function AgentDocumentsPage() {
             // Fichier non stocké : on arrête ici. Avant, une fiche pointant vers une
             // URL factice (storage.placeholder) était créée et affichée comme envoyée.
             setUploading(false)
-            alert(`Envoi du fichier impossible : ${storageError?.message || 'stockage indisponible'}`)
+            annoncer(`Envoi du fichier impossible : ${storageError?.message || 'stockage indisponible'}`)
             return
         }
 
@@ -128,7 +130,7 @@ export default function AgentDocumentsPage() {
         })
         if (insertError) {
             setUploading(false)
-            alert(`Enregistrement du document impossible : ${insertError.message}`)
+            annoncer(`Enregistrement du document impossible : ${insertError.message}`)
             return
         }
 
@@ -153,7 +155,7 @@ export default function AgentDocumentsPage() {
         const lien = data?.signedUrl || doc.file_url
         if (!lien) {
             fenetre?.close()
-            alert(`Téléchargement impossible : ${error?.message || 'fichier introuvable'}`)
+            annoncer(`Téléchargement impossible : ${error?.message || 'fichier introuvable'}`)
             return
         }
         if (fenetre) fenetre.location.href = lien
@@ -165,7 +167,7 @@ export default function AgentDocumentsPage() {
             await supabase.storage.from('agent-documents').remove([doc.filename])
         } catch { /* ignore storage errors */ }
         const { error } = await supabase.from('agent_documents').delete().eq('id', doc.id)
-        if (error) { alert(`Suppression impossible : ${error.message}`); return }
+        if (error) { annoncer(`Suppression impossible : ${error.message}`); return }
         setDocs(prev => prev.filter(d => d.id !== doc.id))
     }
 
@@ -178,22 +180,18 @@ export default function AgentDocumentsPage() {
     })
 
     if (loading) {
-        return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" /></div>
+        return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin" /></div>
     }
 
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <FolderOpen size={16} className="text-emerald-400" />
-                        <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.3em]">GED</span>
-                    </div>
-                    <h1 className="text-2xl font-black text-white">Documents</h1>
-                    <p className="text-gray-500 text-sm mt-1">{docs.length} fichier(s)</p>
-                    {erreur && <p className="text-red-400 text-sm font-semibold mt-1">{erreur}</p>}
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Documents</h1>
+                    <p className="text-panel-muted text-sm mt-1">{docs.length} {pluriel(docs.length, 'fichier', 'fichiers')}</p>
+                    {erreur && <p className="text-panel-retard text-sm font-semibold mt-1">{erreur}</p>}
                 </div>
-                <button onClick={() => setShowUpload(true)} className="flex items-center gap-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-500/30 transition-all">
+                <button onClick={() => setShowUpload(true)} className="flex items-center gap-2 bg-panel-accent-soft text-panel-accent border border-panel-border-strong px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-panel-hover transition-colors">
                     <Upload size={16} /> Nouveau Document
                 </button>
             </div>
@@ -201,9 +199,9 @@ export default function AgentDocumentsPage() {
             {/* Category stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {categories.map(cat => (
-                    <button key={cat.id} onClick={() => setFilterCategory(filterCategory === cat.id ? null : cat.id)} className={`border rounded-xl p-3 text-left transition-all ${filterCategory === cat.id ? cat.color : 'bg-white/[0.03] border-white/5 hover:border-white/10'}`}>
-                        <p className="text-xl font-black text-white">{docs.filter(d => d.category === cat.id).length}</p>
-                        <p className="text-[9px] text-gray-500 font-bold uppercase tracking-wider">{t(cat.label)}</p>
+                    <button key={cat.id} onClick={() => setFilterCategory(filterCategory === cat.id ? null : cat.id)} className={`border rounded-xl p-3 text-left transition-colors ${filterCategory === cat.id ? cat.color : 'bg-panel-surface border-panel-border hover:border-panel-border'}`}>
+                        <p className="text-xl font-medium text-panel-heading">{docs.filter(d => d.category === cat.id).length}</p>
+                        <p className="text-xs text-panel-muted font-medium  ">{t(cat.label)}</p>
                     </button>
                 ))}
             </div>
@@ -211,11 +209,11 @@ export default function AgentDocumentsPage() {
             {/* Search + Filter */}
             <div className="flex items-center gap-3">
                 <div className="relative flex-1">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                    <input aria-label="Rechercher un fichier, un client..." type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un fichier, un client..." title="Rechercher" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm" />
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" />
+                    <input aria-label="Rechercher un fichier, un client..." type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un fichier, un client..." title="Rechercher" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 pl-10 pr-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm" />
                 </div>
                 {filterCategory && (
-                    <button onClick={() => setFilterCategory(null)} className="flex items-center gap-1 text-xs text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded-xl font-bold hover:bg-emerald-500/20">
+                    <button onClick={() => setFilterCategory(null)} className="flex items-center gap-1 text-xs text-panel-accent bg-panel-accent-soft px-3 py-2 rounded-xl font-medium hover:bg-panel-hover">
                         <Filter size={12} /> {t(categories.find(c => c.id === filterCategory)?.label || '')} <X size={10} />
                     </button>
                 )}
@@ -224,8 +222,8 @@ export default function AgentDocumentsPage() {
             {/* Files */}
             <div className="space-y-2">
                 {filtered.length === 0 ? (
-                    <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-12 text-center text-gray-500">
-                        <FolderOpen size={40} className="mx-auto mb-3 text-gray-700" />
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-12 text-center text-panel-muted">
+                        <FolderOpen size={40} className="mx-auto mb-3 text-panel-muted" />
                         <p className="text-sm font-semibold">Aucun document</p>
                         <p className="text-xs mt-1">Uploadez votre premier fichier</p>
                     </div>
@@ -233,28 +231,28 @@ export default function AgentDocumentsPage() {
                     const FileIcon = getFileIcon(doc.file_type)
                     const catConfig = categories.find(c => c.id === doc.category) || categories[categories.length - 1]
                     return (
-                        <motion.div key={doc.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }} className="bg-white/[0.03] border border-white/5 rounded-xl p-4 hover:border-emerald-500/20 transition-all group">
+                        <motion.div key={doc.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }} className="bg-panel-surface border border-panel-border rounded-xl p-4 hover:border-panel-border-strong transition-colors group">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-4">
                                     <div className={`w-10 h-10 rounded-xl border flex items-center justify-center ${catConfig.color}`}>
                                         <FileIcon size={18} />
                                     </div>
                                     <div>
-                                        <p className="text-sm font-bold text-white">{doc.original_name}</p>
-                                        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+                                        <p className="text-sm font-medium text-panel-heading">{doc.original_name}</p>
+                                        <div className="flex items-center gap-2 mt-0.5 text-xs text-panel-muted">
                                             <span>{catConfig.label}</span>
                                             {doc.client_name && <span>• {doc.client_name}</span>}
                                             <span>• {formatSize(doc.file_size)}</span>
                                             <span>• {doc.created_at && !isNaN(new Date(doc.created_at).getTime()) ? new Date(doc.created_at).toLocaleDateString('fr-FR') : '-'}</span>
                                         </div>
-                                        {doc.notes && <p className="text-[10px] text-gray-600 mt-0.5 line-clamp-1">{doc.notes}</p>}
+                                        {doc.notes && <p className="text-xs text-panel-faint mt-0.5 line-clamp-1">{doc.notes}</p>}
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                     {(doc.filename || doc.file_url) && (
-                                        <button onClick={() => telecharger(doc)} className="p-1.5 rounded-lg hover:bg-white/5 text-gray-500 hover:text-blue-400" title="Télécharger"><Download size={14} /></button>
+                                        <button onClick={() => telecharger(doc)} className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-muted hover:text-panel-muted" title="Télécharger"><Download size={14} /></button>
                                     )}
-                                    <button onClick={() => handleDelete(doc)} className="p-1.5 rounded-lg hover:bg-white/5 text-gray-500 hover:text-red-400" title="Supprimer"><Trash2 size={14} /></button>
+                                    <button onClick={() => handleDelete(doc)} className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-muted hover:text-panel-retard" title="Supprimer"><Trash2 size={14} /></button>
                                 </div>
                             </div>
                         </motion.div>
@@ -265,48 +263,48 @@ export default function AgentDocumentsPage() {
             {/* Upload Modal */}
             <AnimatePresence>
                 {showUpload && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowUpload(false)}>
-                        <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} onClick={e => e.stopPropagation()} className="bg-[#0a0f14] border border-white/10 rounded-2xl p-6 w-full max-w-md">
-                            <h3 className="text-lg font-bold text-white mb-4">Nouveau Document</h3>
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-[var(--panel-overlay)] flex items-center justify-center z-50 p-4" onClick={() => setShowUpload(false)}>
+                        <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} exit={{ scale: 0.9 }} onClick={e => e.stopPropagation()} className="bg-panel-surface border border-panel-border rounded-xl p-6 w-full max-w-md">
+                            <h3 className="text-lg font-medium text-panel-heading mb-4">Nouveau document</h3>
                             <div className="space-y-3">
                                 {/* File drop zone */}
-                                <label className="block border-2 border-dashed border-white/10 rounded-xl p-8 text-center cursor-pointer hover:border-emerald-500/30 transition-all">
+                                <label className="block border-2 border-dashed border-panel-border rounded-xl p-8 text-center cursor-pointer hover:border-panel-border-strong transition-colors">
                                     <input type="file" className="hidden" onChange={e => setUploadFile(e.target.files?.[0] || null)} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.zip,.rar" />
                                     {uploadFile ? (
                                         <div>
-                                            <FileText size={28} className="text-emerald-400 mx-auto mb-2" />
-                                            <p className="text-sm text-white font-bold">{uploadFile.name}</p>
-                                            <p className="text-xs text-gray-500">{formatSize(uploadFile.size)}</p>
+                                            <FileText size={28} className="text-panel-accent mx-auto mb-2" />
+                                            <p className="text-sm text-panel-heading font-medium">{uploadFile.name}</p>
+                                            <p className="text-xs text-panel-muted">{formatSize(uploadFile.size)}</p>
                                         </div>
                                     ) : (
                                         <div>
-                                            <Upload size={28} className="text-gray-600 mx-auto mb-2" />
-                                            <p className="text-sm text-gray-400">Glissez ou cliquez pour sélectionner</p>
-                                            <p className="text-xs text-gray-600 mt-1">PDF, Images, Word, Excel, ZIP, RAR</p>
+                                            <Upload size={28} className="text-panel-faint mx-auto mb-2" />
+                                            <p className="text-sm text-panel-muted">Glissez ou cliquez pour sélectionner</p>
+                                            <p className="text-xs text-panel-faint mt-1">PDF, images, Word, Excel, ZIP, RAR</p>
                                         </div>
                                     )}
                                 </label>
 
                                 {/* Category */}
                                 <div>
-                                    <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">Catégorie</label>
-                                    <select aria-label="Catégorie" value={uploadCategory} onChange={e => setUploadCategory(e.target.value)} title="Catégorie" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                                    <label className="text-xs font-medium   text-panel-muted mb-1.5 block">Catégorie</label>
+                                    <select aria-label="Catégorie" value={uploadCategory} onChange={e => setUploadCategory(e.target.value)} title="Catégorie" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent">
                                         {categories.map(c => <option key={c.id} value={c.id}>{t(c.label)}</option>)}
                                     </select>
                                 </div>
 
                                 {/* Subcategory */}
-                                <input aria-label="Sous-catégorie (optionnel)" type="text" value={uploadSubcategory} onChange={e => setUploadSubcategory(e.target.value)} placeholder="Sous-catégorie (optionnel)" title="Sous-catégorie" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Sous-catégorie (optionnel)" type="text" value={uploadSubcategory} onChange={e => setUploadSubcategory(e.target.value)} placeholder="Sous-catégorie (optionnel)" title="Sous-catégorie" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
 
                                 {/* Client Name */}
-                                <input aria-label="Nom du client associé (optionnel)" type="text" value={uploadClientName} onChange={e => setUploadClientName(e.target.value)} placeholder="Nom du client associé (optionnel)" title="Client" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Nom du client associé (optionnel)" type="text" value={uploadClientName} onChange={e => setUploadClientName(e.target.value)} placeholder="Nom du client associé (optionnel)" title="Client" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
 
                                 {/* Notes */}
-                                <textarea aria-label="Notes / Description du document" value={uploadNotes} onChange={e => setUploadNotes(e.target.value)} placeholder="Notes / Description du document" title="Notes" rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 resize-none" />
+                                <textarea aria-label="Notes / Description du document" value={uploadNotes} onChange={e => setUploadNotes(e.target.value)} placeholder="Notes / Description du document" title="Notes" rows={3} className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent resize-none" />
 
                                 <div className="flex gap-3 pt-2">
-                                    <button onClick={() => setShowUpload(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 text-sm font-bold">Annuler</button>
-                                    <button onClick={handleUpload} disabled={uploading || !uploadFile} className="flex-1 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+                                    <button onClick={() => setShowUpload(false)} className="flex-1 py-2.5 rounded-xl border border-panel-border text-panel-muted text-sm font-medium">Annuler</button>
+                                    <button onClick={handleUpload} disabled={uploading || !uploadFile} className="flex-1 py-2.5 rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50">
                                         {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} Uploader
                                     </button>
                                 </div>

@@ -34,6 +34,8 @@ import { findSiblings, buildTreeStats } from '@/lib/genealogy/siblings';
 import { buildFamilyTimeline, getUpcomingAnniversaries } from '@/lib/genealogy/timeline';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import { CaretLeft as ChevronLeft, MagnifyingGlassPlus as ZoomIn, MagnifyingGlassMinus as ZoomOut, ArrowsOut as Maximize2, CircleNotch as Loader2, Trash as Trash2, FileText, Upload, X, Download, MapTrifold as Map, ChartBar as BarChart3, Tree as TreeDeciduous, ShareNetwork as Share2, Users, Clock, Calendar, MagnifyingGlass as Search } from '@phosphor-icons/react';
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 // Lazy load the map component (Leaflet is heavy)
 const FamilyMap = lazy(() => import('@/components/admin/genealogy/FamilyMap'));
@@ -98,7 +100,7 @@ export default function DedicatedTreePage() {
       }
     } catch (err: any) {
       console.error(err);
-      alert('Erreur chargement arbre : ' + err.message);
+      annoncer('Erreur chargement arbre : ' + err.message);
       router.push('/admin/genealogie');
     } finally {
       setLoading(false);
@@ -162,16 +164,16 @@ export default function DedicatedTreePage() {
   };
 
   const deletePerson = async (id: string) => {
-    if (!window.confirm('Voulez-vous vraiment retirer ce parent de l\'arbre ?')) return;
+    if (!await confirmer('Voulez-vous vraiment retirer ce parent de l\'arbre ?')) return;
     try {
       const { error } = await supabase.from('persons').delete().eq('id', id);
       if (error) throw error;
       
-      alert('Parent retiré avec succès ');
+      annoncer('Parent retiré avec succès ');
       setSelectedPerson(null);
       loadData(true);
     } catch (err: any) {
-      alert('Erreur : ' + err.message);
+      annoncer('Erreur : ' + err.message);
     }
   };
 
@@ -207,7 +209,7 @@ export default function DedicatedTreePage() {
           Famille ${clientName.toUpperCase()}
         </p>
         <p style="font-size:12px;color:#9CA3AF;margin:0;">
-          ${persons.length} membre(s) • Généré le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+          ${persons.length} ${pluriel(persons.length, 'membre', 'membres')} • Généré le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       `;
       treeWrapper.appendChild(header);
@@ -396,7 +398,7 @@ export default function DedicatedTreePage() {
           <h2 style="font-size:24px;font-weight:900;margin:14px 0 6px;color:#0A0F18;"> RAPPORT DU PLAN DE COMPOSITION DE FAMILLE</h2>
           <p style="font-size:16px;font-weight:700;color:#008751;margin:0 0 4px;">Famille ${clientName.toUpperCase()}</p>
           <p style="font-size:13px;color:#6B7280;margin:0;">
-            Généré le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} • ${persons.length} membre(s) enregistré(s)
+            Généré le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} • ${persons.length} ${pluriel(persons.length, 'membre enregistré', 'membres enregistrés')}
           </p>
         </div>
       `;
@@ -495,7 +497,7 @@ export default function DedicatedTreePage() {
 
     } catch (err: any) {
       console.error('Download error:', err);
-      alert('Erreur lors du téléchargement : ' + err.message);
+      annoncer('Erreur lors du téléchargement : ' + err.message);
     } finally {
       setDownloading(false);
     }
@@ -1007,7 +1009,7 @@ export default function DedicatedTreePage() {
       link.click();
     } catch (err: any) {
       console.error('PDF error:', err);
-      alert('Erreur lors du téléchargement PDF : ' + err.message);
+      annoncer('Erreur lors du téléchargement PDF : ' + err.message);
     } finally {
       setDownloadingPDF(false);
     }
@@ -1067,7 +1069,7 @@ export default function DedicatedTreePage() {
       ctx.fillStyle = '#9CA3AF';
       ctx.font = '400 10px system-ui, sans-serif';
       ctx.fillText(
-        `${persons.length} membre(s) • Généré le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+        `${persons.length} ${pluriel(persons.length, 'membre', 'membres')} • Généré le ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`,
         A4_W / 2, badgeY + badgeH + 66
       );
 
@@ -1108,7 +1110,7 @@ export default function DedicatedTreePage() {
       link.click();
     } catch (err: any) {
       console.error('A4 Image error:', err);
-      alert('Erreur lors du téléchargement Image A4 : ' + err.message);
+      annoncer('Erreur lors du téléchargement Image A4 : ' + err.message);
     } finally {
       setDownloadingImageA4(false);
     }
@@ -1117,7 +1119,7 @@ export default function DedicatedTreePage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--panel-bg)' }}>
-        <Loader2 className="animate-spin text-[#008751]" size={36} />
+        <Loader2 className="animate-spin text-panel-on-action" size={36} />
       </div>
     );
   }
@@ -1143,7 +1145,7 @@ export default function DedicatedTreePage() {
         <div className="flex items-center gap-4">
           <button
             onClick={() => router.push('/admin/genealogie')}
-            className="p-2 rounded-xl transition-all shrink-0"
+            className="p-2 rounded-xl transition-colors shrink-0"
             style={{ background: 'var(--panel-surface-hover)', color: 'var(--panel-text-muted)' }}
             title="Retour au Dashboard"
           >
@@ -1153,10 +1155,10 @@ export default function DedicatedTreePage() {
           <div className="h-6 w-[1px]" style={{ background: 'var(--panel-border)' }} />
 
           <div>
-            <h1 className="text-sm font-black uppercase tracking-wider" style={{ color: 'var(--panel-text-heading)' }}>
-              Plan de composition de Famille de <span className="text-benin-gradient">{clientName}</span>
+            <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading" style={{ color: 'var(--panel-text-heading)' }}>
+              Plan de composition de famille de <span className="text-panel-heading">{clientName}</span>
             </h1>
-            <p className="text-[10px] font-mono" style={{ color: 'var(--panel-text-faint)' }}>
+            <p className="text-xs font-mono" style={{ color: 'var(--panel-text-faint)' }}>
               {tree?.name} • {persons.length} MEMBRES
             </p>
           </div>
@@ -1168,7 +1170,7 @@ export default function DedicatedTreePage() {
           <button
             onClick={handleDownloadTree}
             disabled={downloading}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
             style={{
               background: isDark ? 'rgba(0,135,81,0.12)' : 'rgba(0,135,81,0.08)',
               color: '#008751',
@@ -1188,7 +1190,7 @@ export default function DedicatedTreePage() {
           <button
             onClick={handleDownloadImageA4}
             disabled={downloadingImageA4}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
             style={{
               background: isDark ? 'rgba(0,135,81,0.12)' : 'rgba(0,135,81,0.08)',
               color: '#008751',
@@ -1208,7 +1210,7 @@ export default function DedicatedTreePage() {
           <button
             onClick={() => handleDownloadPDF('A4')}
             disabled={!!downloadingPDF}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
             style={{
               background: isDark ? 'rgba(197,168,76,0.12)' : 'rgba(197,168,76,0.08)',
               color: 'var(--panel-accent)',
@@ -1228,7 +1230,7 @@ export default function DedicatedTreePage() {
           <button
             onClick={() => handleDownloadPDF('A3')}
             disabled={!!downloadingPDF}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
             style={{
               background: isDark ? 'rgba(16,185,129,0.12)' : 'rgba(16,185,129,0.08)',
               color: isDark ? '#34D399' : '#059669',
@@ -1247,7 +1249,7 @@ export default function DedicatedTreePage() {
           {/* GEDCOM Export Button */}
           <button
             onClick={() => tree && downloadGedcom(tree, persons)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
             style={{
               background: isDark ? 'rgba(99,102,241,0.12)' : 'rgba(99,102,241,0.08)',
               color: '#6366F1',
@@ -1317,12 +1319,12 @@ export default function DedicatedTreePage() {
               placeholder="Rechercher un parent..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-8 py-1.5 w-48 rounded-xl text-xs border bg-[var(--panel-surface-alt)] text-[var(--panel-text)] border-[var(--panel-border)] focus:outline-none focus:border-emerald-500/60 focus:w-64 transition-all duration-300"
+              className="pl-9 pr-8 py-1.5 w-48 rounded-xl text-xs border bg-[var(--panel-surface-alt)] text-[var(--panel-text)] border-[var(--panel-border)] focus:outline-none focus:border-panel-accent focus:w-64 transition-colors duration-300"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-panel-muted hover:text-panel-heading"
                 aria-label="Effacer la recherche"
               >
                 <X size={12} />
@@ -1331,7 +1333,7 @@ export default function DedicatedTreePage() {
             {/* Search Dropdown Results */}
             {searchQuery && (
               <div 
-                className="absolute top-full right-0 mt-2 w-72 rounded-2xl border shadow-2xl p-2 max-h-[300px] overflow-y-auto z-[999] backdrop-blur-xl"
+                className="absolute top-full right-0 mt-2 w-72 rounded-xl border shadow-2xl p-2 max-h-[300px] overflow-y-auto z-[999] "
                 style={{
                   background: isDark ? 'rgba(7, 11, 19, 0.98)' : 'rgba(255, 255, 255, 0.98)',
                   borderColor: 'var(--panel-border)',
@@ -1358,13 +1360,13 @@ export default function DedicatedTreePage() {
                         handleSelectPerson(p);
                         setSearchQuery('');
                       }}
-                      className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-[var(--panel-surface-hover)] transition-all"
+                      className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-[var(--panel-surface-hover)] transition-colors"
                     >
                       {p.avatar_url ? (
                         <img src={p.avatar_url} className="w-8 h-8 rounded-lg object-cover" alt={`${p.first_name || ''} ${p.last_name || ''}`} />
                       ) : (
                         <div 
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black text-white"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-medium text-panel-heading"
                           style={{
                             background: `linear-gradient(135deg, ${p.gender === 'female' ? '#EC4899' : '#008751'}, #6366F1)`,
                           }}
@@ -1373,10 +1375,10 @@ export default function DedicatedTreePage() {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="text-xs font-bold truncate" style={{ color: 'var(--panel-text-heading)' }}>
+                        <p className="text-xs font-medium truncate" style={{ color: 'var(--panel-text-heading)' }}>
                           {p.first_name} {p.last_name}
                         </p>
-                        <p className="text-[9px] font-mono text-[var(--panel-text-faint)] uppercase">
+                        <p className="text-xs font-mono text-[var(--panel-text-faint)] uppercase">
                           {ROLE_LABELS[p.relation_role || ''] || 'Membre'}
                         </p>
                       </div>
@@ -1394,7 +1396,7 @@ export default function DedicatedTreePage() {
                   ].filter(Boolean).join(' ').toLowerCase()
                   return haystack.includes(q)
                 }).length === 0 && (
-                  <p className="text-[10px] text-center py-4 italic text-[var(--panel-text-faint)]">Aucun membre trouvé</p>
+                  <p className="text-xs text-center py-4 italic text-[var(--panel-text-faint)]">Aucun membre trouvé</p>
                 )}
               </div>
             )}
@@ -1414,7 +1416,7 @@ export default function DedicatedTreePage() {
               <button
                 key={tab.key}
                 onClick={() => setViewMode(tab.key)}
-                className="flex items-center gap-1 px-3 py-2 text-[11px] font-bold transition-all"
+                className="flex items-center gap-1 px-3 py-2 text-xs font-medium transition-colors"
                 style={{
                   background: viewMode === tab.key
                     ? (isDark ? 'rgba(0,135,81,0.2)' : 'rgba(0,135,81,0.1)')
@@ -1433,18 +1435,18 @@ export default function DedicatedTreePage() {
 
           <button
             onClick={handleZoomOut}
-            className="p-2.5 rounded-xl transition-all"
+            className="p-2.5 rounded-xl transition-colors"
             style={{ background: 'var(--panel-surface-hover)', color: 'var(--panel-text-muted)' }}
             title="Zoom arrière"
           >
             <ZoomOut size={16} />
           </button>
-          <span className="text-[11px] font-mono font-bold min-w-[40px] text-center" style={{ color: 'var(--panel-text-muted)' }}>
+          <span className="text-xs font-mono font-medium min-w-[40px] text-center" style={{ color: 'var(--panel-text-muted)' }}>
             {Math.round(zoom * 100)}%
           </span>
           <button
             onClick={handleZoomIn}
-            className="p-2.5 rounded-xl transition-all"
+            className="p-2.5 rounded-xl transition-colors"
             style={{ background: 'var(--panel-surface-hover)', color: 'var(--panel-text-muted)' }}
             title="Zoom avant"
           >
@@ -1452,7 +1454,7 @@ export default function DedicatedTreePage() {
           </button>
           <button
             onClick={handleResetZoom}
-            className="p-2.5 rounded-xl transition-all"
+            className="p-2.5 rounded-xl transition-colors"
             style={{ background: 'var(--panel-surface-hover)', color: 'var(--panel-text-muted)' }}
             title="Réinitialiser"
           >
@@ -1512,7 +1514,7 @@ export default function DedicatedTreePage() {
         <div className="flex-1 relative overflow-hidden" style={{ background: 'var(--panel-bg)' }}>
           <Suspense fallback={
             <div className="w-full h-full flex items-center justify-center">
-              <Loader2 className="animate-spin text-[#008751]" size={32} />
+              <Loader2 className="animate-spin text-panel-heading" size={32} />
             </div>
           }>
             <FamilyMap persons={persons} />
@@ -1531,7 +1533,7 @@ export default function DedicatedTreePage() {
               <div className="max-w-4xl mx-auto space-y-6">
                 {/* Title */}
                 <div>
-                  <h2 className="text-lg font-black" style={{ color: 'var(--panel-text-heading)' }}>
+                  <h2 className="text-lg font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                      Statistiques de l’arbre
                   </h2>
                   <p className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
@@ -1549,7 +1551,7 @@ export default function DedicatedTreePage() {
                   ].map(kpi => (
                     <div
                       key={kpi.label}
-                      className="rounded-2xl p-4 border"
+                      className="rounded-xl p-4 border"
                       style={{
                         background: 'var(--panel-surface)',
                         borderColor: 'var(--panel-border)',
@@ -1557,9 +1559,9 @@ export default function DedicatedTreePage() {
                     >
                       <div className="flex items-center gap-2 mb-2" style={{ color: kpi.color }}>
                         {kpi.icon}
-                        <span className="text-[10px] font-bold uppercase tracking-wider">{kpi.label}</span>
+                        <span className="text-xs font-medium  ">{kpi.label}</span>
                       </div>
-                      <p className="text-3xl font-black" style={{ color: 'var(--panel-text-heading)' }}>
+                      <p className="text-3xl font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                         {kpi.value}
                       </p>
                     </div>
@@ -1568,10 +1570,10 @@ export default function DedicatedTreePage() {
 
                 {/* Data completeness */}
                 <div
-                  className="rounded-2xl p-5 border"
+                  className="rounded-xl p-5 border"
                   style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}
                 >
-                  <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--panel-text-heading)' }}>
+                  <h3 className="text-sm font-medium mb-3" style={{ color: 'var(--panel-text-heading)' }}>
                      Complétude des données
                   </h3>
                   <div className="space-y-3">
@@ -1581,15 +1583,15 @@ export default function DedicatedTreePage() {
                       { label: 'Lieux renseignés', value: stats.withPlace, total: stats.total, color: '#6366F1' },
                     ].map(bar => (
                       <div key={bar.label}>
-                        <div className="flex justify-between text-[11px] mb-1">
+                        <div className="flex justify-between text-xs mb-1">
                           <span style={{ color: 'var(--panel-text-muted)' }}>{bar.label}</span>
-                          <span className="font-bold" style={{ color: bar.color }}>
+                          <span className="font-medium" style={{ color: bar.color }}>
                             {bar.value}/{bar.total}
                           </span>
                         </div>
                         <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: isDark ? '#1e293b' : '#e2e8f0' }}>
                           <div
-                            className="h-full rounded-full transition-all duration-500"
+                            className="h-full rounded-full transition-colors duration-500"
                             style={{
                               width: `${bar.total > 0 ? (bar.value / bar.total) * 100 : 0}%`,
                               background: bar.color,
@@ -1604,10 +1606,10 @@ export default function DedicatedTreePage() {
                 {/* Top Places */}
                 {stats.topPlaces.length > 0 && (
                   <div
-                    className="rounded-2xl p-5 border"
+                    className="rounded-xl p-5 border"
                     style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}
                   >
-                    <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--panel-text-heading)' }}>
+                    <h3 className="text-sm font-medium mb-3" style={{ color: 'var(--panel-text-heading)' }}>
                        Lieux les plus fréquents
                     </h3>
                     <div className="space-y-2">
@@ -1619,7 +1621,7 @@ export default function DedicatedTreePage() {
                         >
                           <div className="flex items-center gap-2">
                             <span
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black text-white"
+                              className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-medium text-panel-heading"
                               style={{ background: ['#008751','#3B82F6','#8B5CF6','#EC4899','#F59E0B'][i] || '#6B7280' }}
                             >
                               {i + 1}
@@ -1628,7 +1630,7 @@ export default function DedicatedTreePage() {
                               {p.place}
                             </span>
                           </div>
-                          <span className="text-[10px] font-bold" style={{ color: 'var(--panel-text-muted)' }}>
+                          <span className="text-xs font-medium" style={{ color: 'var(--panel-text-muted)' }}>
                             {p.count} mention{p.count > 1 ? 's' : ''}
                           </span>
                         </div>
@@ -1640,22 +1642,22 @@ export default function DedicatedTreePage() {
                 {/* Siblings */}
                 {selfSiblings && (selfSiblings.fullSiblings.length > 0 || selfSiblings.halfSiblings.length > 0) && (
                   <div
-                    className="rounded-2xl p-5 border"
+                    className="rounded-xl p-5 border"
                     style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}
                   >
-                    <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--panel-text-heading)' }}>
+                    <h3 className="text-sm font-medium mb-3" style={{ color: 'var(--panel-text-heading)' }}>
                       ‍‍‍ Fratrie du proposant
                     </h3>
                     {selfSiblings.fullSiblings.length > 0 && (
                       <div className="mb-3">
-                        <p className="text-[10px] font-bold uppercase tracking-wider mb-2 text-emerald-400">
+                        <p className="text-xs font-medium   mb-2 text-panel-accent">
                           Frères/Sœurs (mêmes parents)
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {selfSiblings.fullSiblings.map(s => (
                             <span
                               key={s.id}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold"
+                              className="px-3 py-1.5 rounded-xl text-xs font-medium"
                               style={{
                                 background: isDark ? 'rgba(16,185,129,0.12)' : 'rgba(16,185,129,0.08)',
                                 color: '#10B981',
@@ -1670,14 +1672,14 @@ export default function DedicatedTreePage() {
                     )}
                     {selfSiblings.halfSiblings.length > 0 && (
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: '#F59E0B' }}>
+                        <p className="text-xs font-medium   mb-2" style={{ color: '#F59E0B' }}>
                           Demi-frères/Demi-sœurs
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {selfSiblings.halfSiblings.map(s => (
                             <span
                               key={s.id}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold"
+                              className="px-3 py-1.5 rounded-xl text-xs font-medium"
                               style={{
                                 background: isDark ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.08)',
                                 color: '#F59E0B',
@@ -1697,13 +1699,13 @@ export default function DedicatedTreePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {stats.oldest && (
                     <div
-                      className="rounded-2xl p-5 border"
+                      className="rounded-xl p-5 border"
                       style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}
                     >
-                      <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: '#8B5CF6' }}>
+                      <p className="text-xs font-medium   mb-1" style={{ color: '#8B5CF6' }}>
                          Ancêtre le plus ancien
                       </p>
-                      <p className="text-sm font-bold" style={{ color: 'var(--panel-text-heading)' }}>
+                      <p className="text-sm font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                         {stats.oldest.first_name} {stats.oldest.last_name}
                       </p>
                       <p className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
@@ -1714,13 +1716,13 @@ export default function DedicatedTreePage() {
                   )}
                   {stats.youngest && stats.youngest.id !== stats.oldest?.id && (
                     <div
-                      className="rounded-2xl p-5 border"
+                      className="rounded-xl p-5 border"
                       style={{ background: 'var(--panel-surface)', borderColor: 'var(--panel-border)' }}
                     >
-                      <p className="text-[10px] font-bold uppercase tracking-wider mb-1 text-emerald-400">
+                      <p className="text-xs font-medium   mb-1 text-panel-on-action">
                          Membre le plus jeune
                       </p>
-                      <p className="text-sm font-bold" style={{ color: 'var(--panel-text-heading)' }}>
+                      <p className="text-sm font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                         {stats.youngest.first_name} {stats.youngest.last_name}
                       </p>
                       <p className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
@@ -1741,7 +1743,7 @@ export default function DedicatedTreePage() {
         <div className="flex-1 relative overflow-y-auto p-6" style={{ background: 'var(--panel-bg)' }}>
           <div className="max-w-3xl mx-auto space-y-6">
             <div>
-              <h2 className="text-lg font-black" style={{ color: 'var(--panel-text-heading)' }}>
+              <h2 className="text-lg font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                 ⏳ Chronologie familiale
               </h2>
               <p className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
@@ -1749,7 +1751,7 @@ export default function DedicatedTreePage() {
               </p>
             </div>
 
-            <div className="relative border-l border-emerald-500/20 ml-4 pl-8 space-y-8">
+            <div className="relative border-l border-panel-border-strong ml-4 pl-8 space-y-8">
               {buildFamilyTimeline(persons).map((event, i) => {
                 const p = event.person;
                 const isBirth = event.type === 'birth';
@@ -1757,33 +1759,33 @@ export default function DedicatedTreePage() {
                   <div key={event.id} className="relative group/item">
                     {/* Circle Node on line */}
                     <div 
-                      className="absolute -left-[41px] top-1.5 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all duration-300"
+                      className="absolute -left-[41px] top-1.5 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors duration-300"
                       style={{
                         backgroundColor: isDark ? '#070b13' : '#ffffff',
                         borderColor: isBirth ? '#10B981' : '#6B7280',
                       }}
                     >
                       {isBirth ? (
-                        <span className="text-[10px]" title="Naissance"></span>
+                        <span className="text-xs" title="Naissance"></span>
                       ) : (
-                        <span className="text-[10px]" title="Décès"></span>
+                        <span className="text-xs" title="Décès"></span>
                       )}
                     </div>
 
                     {/* Timeline Event Card */}
                     <div 
                       onClick={() => handleSelectPerson(p)}
-                      className="p-4 rounded-2xl border cursor-pointer hover:border-emerald-500/50 hover:shadow-lg transition-all duration-300"
+                      className="p-4 rounded-xl border cursor-pointer hover:border-panel-border-strong hover:shadow-lg transition-colors duration-300"
                       style={{
                         background: 'var(--panel-surface)',
                         borderColor: 'var(--panel-border)',
                       }}
                     >
                       <div className="flex justify-between items-start mb-2">
-                        <span className="text-sm font-black font-mono text-emerald-400">
+                        <span className="text-sm font-medium font-mono text-panel-heading">
                           {event.year}
                         </span>
-                        <span className="text-[8px] font-mono font-black uppercase px-2 py-0.5 rounded-full"
+                        <span className="text-xs font-mono font-medium uppercase px-2 py-0.5 rounded-full"
                           style={{
                             background: 'var(--panel-badge-bg)',
                             color: 'var(--panel-text-muted)',
@@ -1794,11 +1796,11 @@ export default function DedicatedTreePage() {
                         </span>
                       </div>
                       
-                      <h4 className="text-xs font-bold text-white group-hover/item:text-emerald-400 transition-colors">
+                      <h4 className="text-xs font-medium text-panel-heading group-hover/item:text-panel-accent transition-colors">
                         {p.first_name} {p.last_name}
                       </h4>
 
-                      <p className="text-[11px] text-[var(--panel-text-muted)] mt-1.5">
+                      <p className="text-xs text-[var(--panel-text-muted)] mt-1.5">
                         {isBirth ? (
                           <>Naissance {event.place ? `à ${event.place}` : ''}</>
                         ) : (
@@ -1810,7 +1812,7 @@ export default function DedicatedTreePage() {
                       </p>
 
                       {p.notes && (
-                        <p className="text-[10px] italic text-[var(--panel-text-faint)] mt-2 line-clamp-2">
+                        <p className="text-xs italic text-[var(--panel-text-faint)] mt-2 line-clamp-2">
                           {p.notes}
                         </p>
                       )}
@@ -1831,7 +1833,7 @@ export default function DedicatedTreePage() {
         <div className="flex-1 relative overflow-y-auto p-6" style={{ background: 'var(--panel-bg)' }}>
           <div className="max-w-2xl mx-auto space-y-6">
             <div>
-              <h2 className="text-lg font-black" style={{ color: 'var(--panel-text-heading)' }}>
+              <h2 className="text-lg font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                  Éphéméride & Anniversaires
               </h2>
               <p className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
@@ -1853,7 +1855,7 @@ export default function DedicatedTreePage() {
                   <div 
                     key={`${p.id}-${anniv.type}-${i}`}
                     onClick={() => handleSelectPerson(p)}
-                    className="flex justify-between items-center p-4 rounded-2xl border cursor-pointer hover:border-emerald-500/40 transition-all duration-300"
+                    className="flex justify-between items-center p-4 rounded-xl border cursor-pointer hover:border-panel-border-strong transition-colors duration-300"
                     style={{
                       background: 'var(--panel-surface)',
                       borderColor: 'var(--panel-border)',
@@ -1869,10 +1871,10 @@ export default function DedicatedTreePage() {
                         {isBirth ? '' : ''}
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-white">
+                        <h4 className="text-xs font-medium text-panel-heading">
                           {p.first_name} {p.last_name}
                         </h4>
-                        <p className="text-[10px] text-[var(--panel-text-muted)] mt-0.5">
+                        <p className="text-xs text-[var(--panel-text-muted)] mt-0.5">
                           {isBirth ? (
                             <>Anniversaire de naissance ({anniv.yearsAgo} ans)</>
                           ) : (
@@ -1886,7 +1888,7 @@ export default function DedicatedTreePage() {
                       </div>
                     </div>
 
-                    <span className="text-[10px] font-black px-3 py-1.5 rounded-xl font-mono"
+                    <span className="text-xs font-medium px-3 py-1.5 rounded-xl font-mono"
                       style={{
                         background: anniv.daysRemaining <= 30 
                           ? 'rgba(239,68,68,0.1)' 
@@ -2051,13 +2053,13 @@ export default function DedicatedTreePage() {
             {selectedPerson && (
               <div className="space-y-4 border-b pb-5" style={{ borderColor: 'var(--panel-border)' }}>
                 <div className="flex justify-between items-center">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5" style={{ color: 'var(--panel-text-muted)' }}>
-                    <Upload size={12} className="text-emerald-400" /> Documents état civil
+                  <h4 className="text-xs font-medium   flex items-center gap-1.5" style={{ color: 'var(--panel-text-muted)' }}>
+                    <Upload size={12} className="text-panel-accent" /> Documents état civil
                   </h4>
                   {selectedPerson.id && (
                     <button
                       onClick={() => deletePerson(selectedPerson.id)}
-                      className="flex items-center gap-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 font-bold text-[10px] px-2.5 py-1 rounded-lg transition-all"
+                      className="flex items-center gap-1 bg-panel-badge hover:bg-panel-hover text-panel-retard font-medium text-xs px-2.5 py-1 rounded-lg transition-colors"
                     >
                       <Trash2 size={11} /> Supprimer membre
                     </button>
@@ -2081,19 +2083,19 @@ export default function DedicatedTreePage() {
                       }}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <FileText size={12} className="text-[#008751] shrink-0" />
+                        <FileText size={12} className="text-panel-accent shrink-0" />
                         <a 
                           href={d.file_url ?? '#'} 
                           target="_blank" 
                           rel="noreferrer"
-                          className="text-[11px] font-bold truncate hover:text-[#FCD116] transition-all"
+                          className="text-xs font-medium truncate hover:text-panel-accent transition-colors"
                           style={{ color: 'var(--panel-text)' }}
                         >
                           {d.title || 'Fichier'}
                         </a>
                       </div>
                       <span
-                        className="text-[8px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
+                        className="text-xs font-mono font-medium px-2 py-0.5 rounded-full shrink-0"
                         style={{
                           color: 'var(--panel-text-faint)',
                           background: 'var(--panel-badge-bg)',
@@ -2106,7 +2108,7 @@ export default function DedicatedTreePage() {
                   ))}
                   
                   {documents.filter(d => d.person_id === selectedPerson.id).length === 0 && (
-                    <p className="text-[10px] italic" style={{ color: 'var(--panel-text-faint)' }}>Aucune pièce justificative.</p>
+                    <p className="text-xs italic" style={{ color: 'var(--panel-text-faint)' }}>Aucune pièce justificative.</p>
                   )}
                 </div>
               </div>

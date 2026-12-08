@@ -14,6 +14,7 @@ import { CircleNotch, Download, PaperPlaneTilt, PencilSimple, Eye, EyeSlash, Che
 import { supabase } from '@/lib/supabase'
 import { STATUTS_MYAFRO, statutMyafro, proposerMotDePasse, type Civilite, type NatureDossier, type ResumeEnregistrement, type SaisieEnregistrement, type StatutMyafro } from '@/lib/myafro-enregistrement'
 import { LANGUES_DOC, langueDoc, type LangueDoc } from '@/lib/document-langues'
+import { confirmer } from '@/components/panel/Retours'
 
 const API = '/api/agent/myafro-enregistrements'
 
@@ -47,7 +48,7 @@ export function useEnregistrementsMyafro(nature: NatureDossier) {
 export function BadgeMyafro({ e }: { e?: ResumeEnregistrement }) {
     if (!e) return null
     const s = statutMyafro(e.statut)
-    return <span title={`MyAfroOrigins N° ${e.numeroDossier} · déposé le ${dateFr(e.dateDepot)}`} className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${s.badge}`}>{e.statut === 'transmis' ? 'Transmis MyAfroOrigins' : s.label} · N° {e.numeroDossier}</span>
+    return <span title={`MyAfroOrigins N° ${e.numeroDossier} · déposé le ${dateFr(e.dateDepot)}`} className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${s.badge}`}>{e.statut === 'transmis' ? 'Transmis MyAfroOrigins' : s.label} · N° {e.numeroDossier}</span>
 }
 
 const VIDE: SaisieEnregistrement = { nom: '', prenom: '', numeroDossier: '', dateDepot: new Date().toISOString().slice(0, 10), emailSuivi: '', motDePasse: '', statut: 'transmis', civilite: '' }
@@ -64,12 +65,12 @@ function Formulaire({ titre, initial, nature, dossierId, statutDossier, onClose,
     const [msg, setMsg] = useState('')
     const [occupe, setOccupe] = useState(false)
     const maj = <K extends keyof SaisieEnregistrement>(k: K, v: SaisieEnregistrement[K]) => setS(x => ({ ...x, [k]: v }))
-    const classe = (k: string) => `mt-1 w-full bg-slate-50 border rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] ${erreurs[k] ? 'border-red-400' : 'border-slate-200'}`
+    const classe = (k: string) => `mt-1 w-full bg-panel-alt border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent ${erreurs[k] ? 'border-panel-border-strong' : 'border-panel-border'}`
     const champ = (k: keyof SaisieEnregistrement, l: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
         <label className="block">
-            <span className="text-[11px] font-bold text-slate-500">{l} <span className="text-red-500">*</span></span>
+            <span className="text-xs font-medium text-panel-muted">{l} <span className="text-panel-retard">*</span></span>
             <input value={String(s[k] ?? '')} onChange={e => maj(k, e.target.value as never)} className={classe(k)} {...extra} />
-            {erreurs[k] && <span className="text-[11px] text-red-600">{erreurs[k]}</span>}
+            {erreurs[k] && <span className="text-xs text-panel-retard">{erreurs[k]}</span>}
         </label>
     )
 
@@ -85,19 +86,19 @@ function Formulaire({ titre, initial, nature, dossierId, statutDossier, onClose,
     }
 
     return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md" onClick={() => !occupe && onClose()}>
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-                <div className="h-1 flex"><div className="flex-1 bg-[#008751]" /><div className="flex-1 bg-[#FCD116]" /><div className="flex-1 bg-[#E8112D]" /></div>
-                <div className="p-5 flex items-start justify-between gap-3 border-b border-slate-100">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => !occupe && onClose()}>
+            <div className="bg-panel-surface rounded-2xl shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+                <div className="h-1 flex"><div className="flex-1 bg-panel-action" /><div className="flex-1 bg-panel-action" /><div className="flex-1 bg-[var(--panel-danger)]" /></div>
+                <div className="p-5 flex items-start justify-between gap-3 border-b border-panel-border">
                     <div>
-                        <p className="text-base font-black text-slate-900">{titre}</p>
-                        <p className="text-xs text-slate-500 mt-0.5">Saisissez exactement ce que le client a fourni et utilisé sur la plateforme MyAfroOrigins.</p>
+                        <p className="text-base font-medium text-panel-heading">{titre}</p>
+                        <p className="text-xs text-panel-muted mt-0.5">Saisissez exactement ce que le client a fourni et utilisé sur la plateforme MyAfroOrigins.</p>
                     </div>
-                    <button onClick={() => !occupe && onClose()} title="Fermer" className="p-2 rounded-xl hover:bg-slate-100 text-slate-400"><X size={18} /></button>
+                    <button onClick={() => !occupe && onClose()} title="Fermer" className="p-2 rounded-xl hover:bg-panel-hover text-panel-muted"><X size={18} /></button>
                 </div>
                 <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="block sm:col-span-2">
-                        <span className="text-[11px] font-bold text-slate-500">Civilité (pied de la fiche)</span>
+                        <span className="text-xs font-medium text-panel-muted">Civilité (pied de la fiche)</span>
                         <select value={s.civilite} onChange={e => maj('civilite', e.target.value as Civilite)} className={classe('civilite')}>
                             <option value="">—</option><option value="M.">M.</option><option value="Mme">Mme</option>
                         </select>
@@ -108,35 +109,35 @@ function Formulaire({ titre, initial, nature, dossierId, statutDossier, onClose,
                     {champ('dateDepot', 'Date de dépôt', { type: 'date', max: new Date().toISOString().slice(0, 10) })}
                     <div className="sm:col-span-2">{champ('emailSuivi', 'E-mail utilisé sur MyAfroOrigins', { type: 'email', autoComplete: 'off' })}</div>
                     <label className="block sm:col-span-2">
-                        <span className="text-[11px] font-bold text-slate-500">Mot de passe utilisé sur MyAfroOrigins <span className="text-red-500">*</span></span>
+                        <span className="text-xs font-medium text-panel-muted">Mot de passe utilisé sur MyAfroOrigins <span className="text-panel-retard">*</span></span>
                         <div className="mt-1 flex gap-2">
                             <input type={voir ? 'text' : 'password'} value={s.motDePasse} onChange={e => maj('motDePasse', e.target.value)} autoComplete="new-password" className={`${classe('motDePasse')} mt-0 font-mono`} />
-                            <button type="button" onClick={() => setVoir(v => !v)} title={voir ? 'Masquer' : 'Afficher'} className="px-3 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50">{voir ? <EyeSlash size={16} /> : <Eye size={16} />}</button>
-                            <button type="button" onClick={() => { maj('motDePasse', proposerMotDePasse()); setVoir(true) }} title="Proposer un mot de passe solide (si le client n'en a pas encore)" className="px-3 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50"><Sparkle size={16} /></button>
+                            <button type="button" onClick={() => setVoir(v => !v)} title={voir ? 'Masquer' : 'Afficher'} className="px-3 rounded-xl border border-panel-border text-panel-muted hover:bg-panel-hover">{voir ? <EyeSlash size={16} /> : <Eye size={16} />}</button>
+                            <button type="button" onClick={() => { maj('motDePasse', proposerMotDePasse()); setVoir(true) }} title="Proposer un mot de passe solide (si le client n'en a pas encore)" className="px-3 rounded-xl border border-panel-border text-panel-muted hover:bg-panel-hover"><Sparkle size={16} /></button>
                         </div>
-                        {erreurs.motDePasse && <span className="text-[11px] text-red-600">{erreurs.motDePasse}</span>}
+                        {erreurs.motDePasse && <span className="text-xs text-panel-retard">{erreurs.motDePasse}</span>}
                     </label>
                     <label className="block">
-                        <span className="text-[11px] font-bold text-slate-500">Avancement chez MyAfroOrigins</span>
+                        <span className="text-xs font-medium text-panel-muted">Avancement chez MyAfroOrigins</span>
                         <select value={s.statut} onChange={e => maj('statut', e.target.value as StatutMyafro)} className={classe('statut')}>
                             {STATUTS_MYAFRO.map(x => <option key={x.value} value={x.value}>{x.label}</option>)}
                         </select>
                     </label>
                     <label className="block">
-                        <span className="text-[11px] font-bold text-slate-500">Note (historique)</span>
+                        <span className="text-xs font-medium text-panel-muted">Note (historique)</span>
                         <input value={s.note || ''} onChange={e => maj('note', e.target.value)} placeholder="ex. complément envoyé le…" className={classe('note')} />
                     </label>
                     {nature === 'nationalite' && statutDossier === 'soumis' && (
-                        <label className="sm:col-span-2 flex items-center gap-2 text-xs text-slate-600">
+                        <label className="sm:col-span-2 flex items-center gap-2 text-xs text-panel-faint">
                             <input type="checkbox" checked={passer} onChange={e => setPasser(e.target.checked)} />
                             Passer aussi la demande en « En traitement »
                         </label>
                     )}
                 </div>
-                {msg && <p className="px-5 text-xs text-red-600">{msg}</p>}
+                {msg && <p className="px-5 text-xs text-panel-retard">{msg}</p>}
                 <div className="p-5 pt-3 flex justify-end gap-2">
-                    <button onClick={onClose} disabled={occupe} className="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">Annuler</button>
-                    <button onClick={valider} disabled={occupe} className="px-4 py-2.5 rounded-xl text-sm font-bold bg-[#008751] hover:bg-[#00643C] text-white inline-flex items-center gap-2 disabled:opacity-50">
+                    <button onClick={onClose} disabled={occupe} className="px-4 py-2.5 rounded-xl text-sm font-medium text-panel-faint hover:bg-panel-hover">Annuler</button>
+                    <button onClick={valider} disabled={occupe} className="px-4 py-2.5 rounded-xl text-sm font-medium bg-panel-action hover:bg-panel-action-hover text-panel-on-action inline-flex items-center gap-2 disabled:opacity-50">
                         {occupe ? <CircleNotch size={15} className="animate-spin" /> : <Check size={15} />} Enregistrer
                     </button>
                 </div>
@@ -183,7 +184,7 @@ export function PanneauMyafro({ nature, dossierId, resume, statutDossier, titre,
     }
 
     const envoyer = async () => {
-        if (!resume || !confirm(`Envoyer la fiche (identifiants compris) à ${resume.emailSuivi} ?`)) return
+        if (!resume || !await confirmer(`Envoyer la fiche (identifiants compris) à ${resume.emailSuivi} ?`)) return
         setEtat('envoi'); setMsg(null)
         try {
             const r = await fetch(`${API}/${nature}/${dossierId}/fiche`, { method: 'POST', headers: await entetes(), body: JSON.stringify({ lang: langue }) })
@@ -195,7 +196,7 @@ export function PanneauMyafro({ nature, dossierId, resume, statutDossier, titre,
     }
 
     const retirer = async () => {
-        if (!confirm('Retirer cette fiche ? Elle est conservée en corbeille (récupérable par l\'admin).')) return
+        if (!await confirmer('Retirer cette fiche ? Elle est conservée en corbeille (récupérable par l\'admin).')) return
         setEtat('retrait')
         try {
             const r = await fetch(`${API}/${nature}/${dossierId}`, { method: 'DELETE', headers: await entetes() })
@@ -208,51 +209,51 @@ export function PanneauMyafro({ nature, dossierId, resume, statutDossier, titre,
 
     const s = resume ? statutMyafro(resume.statut) : null
     return (
-        <div className="bg-cyan-500/[0.06] border border-cyan-500/25 rounded-xl p-3 space-y-2.5">
+        <div className="bg-panel-surface border border-panel-border rounded-xl p-3 space-y-2.5">
             <div className="flex items-center gap-2 flex-wrap">
-                <p className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.18em] mr-auto">{titre || 'Plateforme MyAfroOrigins'}</p>
-                {s && <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${s.badge}`}>{s.label}</span>}
+                <p className="text-xs font-medium text-panel-muted   mr-auto">{titre || 'Plateforme MyAfroOrigins'}</p>
+                {s && <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${s.badge}`}>{s.label}</span>}
             </div>
             {resume ? (
                 <>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
                         {[['N° de dossier', resume.numeroDossier], ['Déposé le', dateFr(resume.dateDepot)], ['E-mail de suivi', resume.emailSuivi], ['Fiche envoyée', resume.ficheEnvoyeeLe ? `${dateFr(resume.ficheEnvoyeeLe)}` : 'Pas encore']].map(([k, v]) => (
-                            <div key={k} className="min-w-0"><span className="text-gray-500 block text-[10px]">{k}</span><span className="text-white font-bold break-all">{v}</span></div>
+                            <div key={k} className="min-w-0"><span className="text-panel-muted block text-xs">{k}</span><span className="text-panel-heading font-medium break-all">{v}</span></div>
                         ))}
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
-                        <select value={langue} onChange={e => setLangue(langueDoc(e.target.value))} title="Langue de la fiche" className="bg-[#0c1420] border border-white/10 rounded-lg px-2 py-1.5 text-[11px] text-white">
+                        <select value={langue} onChange={e => setLangue(langueDoc(e.target.value))} title="Langue de la fiche" className="bg-panel-surface border border-panel-border rounded-lg px-2 py-1.5 text-xs text-panel-heading">
                             {LANGUES_DOC.map(l => <option key={l.code} value={l.code}>{l.drapeau} {l.libelle}</option>)}
                         </select>
-                        <button onClick={telecharger} disabled={!!etat} className="bg-[#008751] hover:bg-[#00643C] text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
+                        <button onClick={telecharger} disabled={!!etat} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
                             {etat === 'pdf' ? <CircleNotch size={13} className="animate-spin" /> : <Download size={13} />} Fiche de suivi (PDF)
                         </button>
-                        <button onClick={envoyer} disabled={!!etat} className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
+                        <button onClick={envoyer} disabled={!!etat} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
                             {etat === 'envoi' ? <CircleNotch size={13} className="animate-spin" /> : <PaperPlaneTilt size={13} />} Envoyer au client
                         </button>
-                        <button onClick={ouvrir} disabled={ouvrant || !!etat} className="bg-violet-600 hover:bg-violet-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
+                        <button onClick={ouvrir} disabled={ouvrant || !!etat} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
                             {ouvrant ? <CircleNotch size={13} className="animate-spin" /> : <PencilSimple size={13} />} Modifier / suivre
                         </button>
-                        <button onClick={() => setHisto(h => !h)} className="text-gray-400 hover:text-white font-bold text-[11px] px-2 py-1.5 rounded-lg flex items-center gap-1"><ClockCounterClockwise size={13} /> Historique ({resume.historique.length})</button>
-                        <button onClick={retirer} disabled={!!etat} title="Admin seulement" className="text-gray-500 hover:text-red-400 text-[11px] px-2 py-1.5 rounded-lg flex items-center gap-1 ml-auto"><Trash size={13} /> Retirer</button>
+                        <button onClick={() => setHisto(h => !h)} className="text-panel-muted hover:text-panel-heading font-medium text-xs px-2 py-1.5 rounded-lg flex items-center gap-1"><ClockCounterClockwise size={13} /> Historique ({resume.historique.length})</button>
+                        <button onClick={retirer} disabled={!!etat} title="Admin seulement" className="text-panel-muted hover:text-panel-retard text-xs px-2 py-1.5 rounded-lg flex items-center gap-1 ml-auto"><Trash size={13} /> Retirer</button>
                     </div>
                     {histo && (
-                        <ol className="text-[11px] text-gray-400 space-y-1 border-t border-white/10 pt-2">
+                        <ol className="text-xs text-panel-muted space-y-1 border-t border-panel-border pt-2">
                             {[...resume.historique].reverse().map((h, i) => (
-                                <li key={i}><span className="text-gray-500">{dateFr(h.le)}</span> · <strong className="text-white">{statutMyafro(h.statut).label}</strong> · {h.par}{h.note ? ` — ${h.note}` : ''}</li>
+                                <li key={i}><span className="text-panel-muted">{dateFr(h.le)}</span> · <strong className="text-panel-heading">{statutMyafro(h.statut).label}</strong> · {h.par}{h.note ? ` — ${h.note}` : ''}</li>
                             ))}
                         </ol>
                     )}
                 </>
             ) : (
                 <div className="flex items-center gap-3 flex-wrap">
-                    <p className="text-[11px] text-gray-400 mr-auto">Dossier pas encore déposé sur MyAfroOrigins (ou non renseigné).</p>
-                    <button onClick={ouvrir} disabled={ouvrant} className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
+                    <p className="text-xs text-panel-muted mr-auto">Dossier pas encore déposé sur MyAfroOrigins (ou non renseigné).</p>
+                    <button onClick={ouvrir} disabled={ouvrant} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
                         {ouvrant ? <CircleNotch size={13} className="animate-spin" /> : <UploadSimple size={13} />} Transmis sur MyAfroOrigins
                     </button>
                 </div>
             )}
-            {msg && <p className={`text-[11px] ${msg.ok ? 'text-emerald-400' : 'text-amber-400'}`}>{msg.t}</p>}
+            {msg && <p className={`text-xs ${msg.ok ? 'text-panel-accent' : 'text-panel-muted'}`}>{msg.t}</p>}
             {form && (
                 <Formulaire titre={resume ? 'Enregistrement MyAfroOrigins' : 'Marquer comme transmis sur MyAfroOrigins'} initial={form} nature={nature} dossierId={dossierId} statutDossier={statutDossier}
                     onClose={() => setForm(null)} onSaved={() => { setForm(null); setMsg({ ok: true, t: 'Enregistrement MyAfroOrigins à jour.' }); onChange?.() }} />
@@ -268,22 +269,22 @@ export function FichesLibresMyafro() {
     const [ouverte, setOuverte] = useState<string | null>(null)
     const fiches = Object.values(parDossier).sort((a, b) => b.majLe.localeCompare(a.majLe))
     return (
-        <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-5 space-y-3">
+        <div className="bg-panel-surface border border-panel-border rounded-xl p-5 space-y-3">
             <div className="flex items-center gap-3 flex-wrap">
                 <div className="mr-auto">
-                    <p className="text-sm font-black text-white">Fiches de suivi MyAfroOrigins</p>
-                    <p className="text-[11px] text-gray-500">Clients déposés sur la plateforme sans demande enregistrée chez nous : saisissez nom, prénom, numéro, e-mail et mot de passe utilisés.</p>
+                    <p className="text-sm font-medium text-panel-heading">Fiches de suivi MyAfroOrigins</p>
+                    <p className="text-xs text-panel-muted">Clients déposés sur la plateforme sans demande enregistrée chez nous : saisissez nom, prénom, numéro, e-mail et mot de passe utilisés.</p>
                 </div>
-                <button onClick={() => setNouvelle(true)} className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-[11px] px-3 py-2 rounded-lg flex items-center gap-1.5"><FilePlus size={14} /> Nouvelle fiche de suivi</button>
+                <button onClick={() => setNouvelle(true)} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-2 rounded-lg flex items-center gap-1.5"><FilePlus size={14} /> Nouvelle fiche de suivi</button>
             </div>
-            {!charge ? <p className="text-[11px] text-gray-500">Chargement…</p> : fiches.length === 0 ? <p className="text-[11px] text-gray-500">Aucune fiche libre pour l’instant.</p> : (
+            {!charge ? <p className="text-xs text-panel-muted">Chargement…</p> : fiches.length === 0 ? <p className="text-xs text-panel-muted">Aucune fiche libre pour l’instant.</p> : (
                 <div className="space-y-2">
                     {fiches.map(f => (
-                        <div key={f.dossierId} className="border border-white/10 rounded-xl">
+                        <div key={f.dossierId} className="border border-panel-border rounded-xl">
                             <button onClick={() => setOuverte(o => o === f.dossierId ? null : f.dossierId)} className="w-full text-left px-3 py-2.5 flex items-center gap-3 flex-wrap">
-                                <span className="text-sm font-bold text-white">{f.demandeur.nom.toUpperCase()} {f.demandeur.prenom}</span>
+                                <span className="text-sm font-medium text-panel-heading">{f.demandeur.nom.toUpperCase()} {f.demandeur.prenom}</span>
                                 <BadgeMyafro e={f} />
-                                <span className="text-[10px] text-gray-500 ml-auto">{f.referenceRgb}</span>
+                                <span className="text-xs text-panel-muted ml-auto">{f.referenceRgb}</span>
                             </button>
                             {ouverte === f.dossierId && <div className="px-3 pb-3"><PanneauMyafro nature="libre" dossierId={f.dossierId} resume={f} onChange={rafraichir} /></div>}
                         </div>
@@ -299,9 +300,9 @@ export function FichesLibresMyafro() {
 export type FiltreMyafro = 'tous' | 'a_transmettre' | 'transmis'
 export function FiltreMyafroChips({ valeur, onChange, aTransmettre, transmis }: { valeur: FiltreMyafro; onChange: (f: FiltreMyafro) => void; aTransmettre: number; transmis: number }) {
     const chip = (v: FiltreMyafro, l: string, n?: number) => (
-        <button key={v} onClick={() => onChange(v)} className={`text-[11px] font-bold px-3 py-1.5 rounded-full border transition-colors ${valeur === v ? 'bg-cyan-600 border-cyan-600 text-white' : 'border-white/10 text-gray-400 hover:text-white'}`}>
+        <button key={v} type="button" aria-pressed={valeur === v} onClick={() => onChange(v)} className={`inline-flex h-7 items-center rounded-md px-3 text-[13px] transition-colors ${valeur === v ? 'bg-panel-surface text-panel-heading ring-1 ring-panel-border-strong' : 'text-panel-muted hover:text-panel-heading'}`}>
             {l}{n !== undefined ? ` (${n})` : ''}
         </button>
     )
-    return <div className="flex items-center gap-2 flex-wrap">{chip('tous', 'Tous')}{chip('a_transmettre', 'À transmettre sur MyAfroOrigins', aTransmettre)}{chip('transmis', 'Transmis sur MyAfroOrigins', transmis)}</div>
+    return <div role="group" aria-label="MyAfroOrigins" className="flex w-fit flex-wrap items-center gap-0.5 rounded-lg bg-panel-alt p-0.5">{chip('tous', 'Tous')}{chip('a_transmettre', 'À transmettre sur MyAfroOrigins', aTransmettre)}{chip('transmis', 'Transmis sur MyAfroOrigins', transmis)}</div>
 }

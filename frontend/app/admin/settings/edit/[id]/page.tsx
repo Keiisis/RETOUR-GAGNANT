@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useParams } from "next/navigation";
+import { annoncer } from '@/components/panel/Retours'
 
 interface Setting {
     id: string;
@@ -42,7 +43,7 @@ export default function SettingsEdit() {
         redirect: "list",
         meta: { idColumnName: "key" },
         // Aucun notificationProvider Refine : sans ceci un refus restait muet.
-        onMutationError: (err) => alert(`Réglage non enregistré : ${err?.message || 'erreur'}`),
+        onMutationError: (err) => annoncer(`Réglage non enregistré : ${err?.message || 'erreur'}`),
     });
 
     const [formData, setFormData] = useState<Partial<Setting>>({
@@ -73,8 +74,8 @@ export default function SettingsEdit() {
     if (isFetching) {
         return (
             <div className="min-h-[50vh] flex flex-col items-center justify-center">
-                <Loader2 className="animate-spin text-[#FCD116] mb-4" size={40} />
-                <p className="text-[10px] text-gray-500 font-black uppercase tracking-[0.3em]"><T>Chargement du bloc...</T></p>
+                <Loader2 className="animate-spin text-panel-accent mb-4" size={40} />
+                <p className="text-xs text-panel-muted font-medium  "><T>Chargement du bloc...</T></p>
             </div>
         );
     }
@@ -82,37 +83,37 @@ export default function SettingsEdit() {
     return (
         <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-700 pb-20">
             {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 bg-[#0a0f18]/40 p-6 rounded-[2.5rem] border border-white/5 backdrop-blur-xl">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 bg-panel-surface p-6 rounded-[2.5rem] border border-panel-border ">
                 <div className="flex items-center gap-6">
                     <button
                         onClick={() => list("settings")}
                         title="Retour aux réglages"
-                        className="p-4 bg-white/5 border border-white/5 rounded-2xl text-gray-500 hover:text-[#FCD116] transition-all"
+                        className="p-4 bg-panel-surface border border-panel-border rounded-xl text-panel-muted hover:text-panel-accent transition-colors"
                     >
                         <ArrowLeft size={24} />
                     </button>
                     <div>
-                        <h1 className="text-3xl font-black font-heading text-white tracking-tight italic"><T>RÉGLAGE</T> <span className="text-transparent bg-clip-text bg-gradient-to-r from-gray-400 to-white"><T>NOEUD</T></span></h1>
-                        <p className="text-[10px] text-gray-500 font-black uppercase tracking-[0.3em] mt-1"><T>Paramètres avancés</T></p>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Réglage</T> <span className=" text-panel-heading   "><T>noeud</T></span></h1>
+                        <p className="text-xs text-panel-muted font-medium   mt-1"><T>Paramètres avancés</T></p>
                     </div>
                 </div>
 
                 <Button
                     onClick={handleSave}
                     disabled={formLoading}
-                    className="w-full md:w-auto bg-white text-black hover:bg-gray-200 h-16 px-10 rounded-[1.5rem] font-black tracking-widest gap-3 shadow-2xl"
+                    className="w-full md:w-auto bg-panel-action text-panel-on-action hover:bg-panel-action-hover h-16 px-10 rounded-[1.5rem] font-medium  gap-3"
                 >
                     {formLoading ? <Loader2 size={24} className="animate-spin" /> : <Save size={20} />}
                     ENREGISTRER
                 </Button>
             </div>
 
-            <Card className="bg-[#0a0f18] border-white/5 p-12 rounded-[3.5rem] shadow-3xl">
+            <Card className="bg-panel-surface border-panel-border p-12 rounded-[3.5rem] shadow-3xl">
                 <form className="space-y-10">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                         {/* Clé */}
                         <div className="space-y-4">
-                            <label className="text-[10px] font-black text-[#FCD116] uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
+                            <label className="text-xs font-medium text-panel-accent   ml-1 flex items-center gap-2">
                                 <Database size={14} /> Clé Identifiant
                             </label>
                             <input aria-label="Clé Identifiant"
@@ -121,15 +122,15 @@ export default function SettingsEdit() {
                                 readOnly
                                 title="Clé primaire : non modifiable"
                                 placeholder={t("ex: contact_email")}
-                                className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-5 px-6 text-white text-sm font-bold font-mono focus:outline-none focus:border-[#FCD116]/40 transition-all"
+                                className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-5 px-6 text-panel-heading text-sm font-medium font-mono focus:outline-none focus:border-panel-accent transition-colors"
                             />
-                            <p className="text-[10px] text-gray-500 font-bold ml-1 uppercase"><T>Identifiant utilisé dans le code (minuscules, sans espace)</T></p>
+                            <p className="text-xs text-panel-muted font-medium ml-1 uppercase"><T>Identifiant utilisé dans le code (minuscules, sans espace)</T></p>
                         </div>
                     </div>
 
                     {/* Valeur */}
                     <div className="space-y-4">
-                        <label className="text-[10px] font-black text-[#FCD116] uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
+                        <label className="text-xs font-medium text-panel-accent   ml-1 flex items-center gap-2">
                             <LayoutGrid size={14} /> Valeur
                         </label>
                         <textarea aria-label="Valeur"
@@ -138,21 +139,21 @@ export default function SettingsEdit() {
                             onChange={handleChange}
                             rows={8}
                             placeholder={t("ex: contact@retour-gagnant.com")}
-                            className="w-full bg-white/5 border-2 border-white/5 rounded-3xl py-6 px-8 text-white text-sm font-medium focus:outline-none focus:border-[#FCD116]/40 transition-all font-mono"
+                            className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-6 px-8 text-panel-heading text-sm font-medium focus:outline-none focus:border-panel-accent transition-colors font-mono"
                         />
-                        <p className="text-[10px] text-gray-500 font-bold ml-1 uppercase"><T>La valeur peut être du texte, JSON, ou une URL</T></p>
+                        <p className="text-xs text-panel-muted font-medium ml-1 uppercase"><T>La valeur peut être du texte, JSON, ou une URL</T></p>
                     </div>
                 </form>
             </Card>
 
             {/* Warning block */}
-            <div className="bg-red-500/10 border border-red-500/20 rounded-[2rem] p-6 flex items-start gap-6">
-                <div className="w-12 h-12 rounded-xl bg-red-500/20 text-red-500 flex items-center justify-center shrink-0">
+            <div className="bg-panel-badge border border-panel-border rounded-[2rem] p-6 flex items-start gap-6">
+                <div className="w-12 h-12 rounded-xl bg-panel-badge text-panel-retard flex items-center justify-center shrink-0">
                     <ShieldCheck size={24} />
                 </div>
                 <div>
-                    <h4 className="text-red-500 font-bold text-sm uppercase tracking-widest mb-1"><T>Attention</T></h4>
-                    <p className="text-gray-400 text-xs font-medium leading-relaxed">
+                    <h4 className="text-panel-retard font-medium text-sm   mb-1"><T>Attention</T></h4>
+                    <p className="text-panel-muted text-xs font-medium leading-relaxed">
                         La modification de ces variables système peut altérer le fonctionnement public de l’application. Soyez certain des changements apportés.
                     </p>
                 </div>

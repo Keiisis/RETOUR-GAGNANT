@@ -16,9 +16,9 @@ interface LeadReplyDrawerProps {
 type Status = 'idle' | 'improving' | 'sending' | 'success' | 'error'
 
 const scoreStyle = (score: number) => {
-    if (score >= 80) return { text: 'text-emerald-400', bg: 'bg-emerald-500/15 border-emerald-500/30' }
-    if (score >= 60) return { text: 'text-amber-400', bg: 'bg-amber-500/15 border-amber-500/30' }
-    return { text: 'text-red-400', bg: 'bg-red-500/15 border-red-500/30' }
+    if (score >= 80) return { text: 'text-panel-accent', bg: 'bg-panel-accent-soft border-panel-border-strong' }
+    if (score >= 60) return { text: 'text-panel-muted', bg: 'bg-panel-badge border-panel-border-strong' }
+    return { text: 'text-panel-retard', bg: 'bg-panel-badge border-panel-border' }
 }
 
 export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDrawerProps) {
@@ -151,7 +151,7 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                         exit={{ opacity: 0 }}
                         transition={{ duration: 0.25 }}
                         onClick={() => status !== 'sending' && onClose()}
-                        className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
+                        className="fixed inset-0 z-40 bg-[var(--panel-overlay)] "
                     />
 
                     {/* ── Drawer ── */}
@@ -161,44 +161,44 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                         animate={{ x: 0 }}
                         exit={{ x: '100%' }}
                         transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-                        className="fixed right-0 top-0 h-full z-50 w-full max-w-2xl flex flex-col bg-[#050a12] border-l border-white/10 shadow-2xl shadow-black/50"
+                        className="fixed right-0 top-0 h-full z-50 w-full max-w-2xl flex flex-col bg-panel-surface border-l border-panel-border shadow-2xl shadow-black/50"
                     >
                         {/* ════════════════════════════════════ */}
                         {/* HEADER : Identité du lead           */}
                         {/* ════════════════════════════════════ */}
-                        <div className="relative shrink-0 px-4 pt-5 pb-4 sm:px-8 sm:pt-8 sm:pb-6 border-b border-white/[0.06] bg-[#070d16]">
+                        <div className="relative shrink-0 px-4 pt-5 pb-4 sm:px-8 sm:pt-8 sm:pb-6 border-b border-panel-border bg-panel-surface">
                             {/* Accent gradient top */}
-                            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
+                            <div className="bg-panel-action absolute top-0 left-0 right-0 h-[2px]    " />
 
                             <div className="flex items-start justify-between gap-4">
                                 <div className="space-y-3 flex-1 min-w-0">
                                     {/* Title */}
-                                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
+                                    <div className="flex items-center gap-2 text-xs font-medium text-panel-muted  ">
                                         <Mail size={11} />
                                         Composer un email
                                     </div>
 
                                     {/* Client info */}
                                     <div className="flex items-center gap-3 flex-wrap">
-                                        <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/5 border border-white/10 shrink-0">
-                                            <User size={18} className="text-gray-400" />
+                                        <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-panel-badge border border-panel-border shrink-0">
+                                            <User size={18} className="text-panel-muted" />
                                         </div>
                                         <div className="min-w-0">
-                                            <h2 className="text-lg font-black text-white tracking-tight truncate">{clientName}</h2>
-                                            <p className="text-xs text-gray-500 font-mono truncate">{lead.client_email}</p>
+                                            <h2 className="text-lg font-medium text-panel-heading tracking-tight truncate">{clientName}</h2>
+                                            <p className="text-xs text-panel-muted font-mono truncate">{lead.client_email}</p>
                                         </div>
                                     </div>
 
                                     {/* Meta badges */}
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-black ${score.bg} ${score.text}`}>
+                                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-medium ${score.bg} ${score.text}`}>
                                             {lead.eligibility_score}%
                                         </span>
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold text-gray-400">
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-panel-badge border border-panel-border text-xs font-medium text-panel-muted">
                                             <Briefcase size={10} />
                                             {lead.recommended_service}
                                         </span>
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold text-gray-500">
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-panel-badge border border-panel-border text-xs font-medium text-panel-muted">
                                             <Calendar size={10} />
                                             {new Date(lead.created_at).toLocaleDateString('fr-FR')}
                                         </span>
@@ -211,7 +211,7 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                     onClick={onClose}
                                     title={t("Fermer")}
                                     disabled={status === 'sending'}
-                                    className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-white/5 border border-white/10 text-gray-500 hover:text-white hover:bg-white/10 transition-all disabled:opacity-40"
+                                    className="shrink-0 w-9 h-9 flex items-center justify-center rounded-xl bg-panel-badge border border-panel-border text-panel-muted hover:text-panel-heading hover:bg-panel-hover transition-colors disabled:opacity-40"
                                 >
                                     <X size={16} />
                                 </button>
@@ -235,17 +235,17 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                             initial={{ scale: 0 }}
                                             animate={{ scale: 1 }}
                                             transition={{ type: 'spring', delay: 0.1 }}
-                                            className="w-20 h-20 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center"
+                                            className="w-20 h-20 rounded-2xl bg-panel-accent-soft border border-panel-border-strong flex items-center justify-center"
                                         >
-                                            <CheckCircle2 size={36} className="text-emerald-400" />
+                                            <CheckCircle2 size={36} className="text-panel-accent" />
                                         </motion.div>
                                         <div>
-                                            <h3 className="text-xl font-black text-white"><T>Email envoyé</T></h3>
-                                            <p className="text-sm text-gray-500 mt-1">
-                                                Message transmis à <span className="text-white font-bold">{lead.client_email}</span>
+                                            <h3 className="text-xl font-medium text-panel-heading"><T>Email envoyé</T></h3>
+                                            <p className="text-sm text-panel-muted mt-1">
+                                                Message transmis à <span className="text-panel-heading font-medium">{lead.client_email}</span>
                                             </p>
                                         </div>
-                                        <p className="text-[10px] text-gray-600 uppercase tracking-widest"><T>Fermeture automatique...</T></p>
+                                        <p className="text-xs text-panel-faint  "><T>Fermeture automatique...</T></p>
                                     </motion.div>
                                 )}
                             </AnimatePresence>
@@ -260,15 +260,15 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                                 initial={{ opacity: 0, y: -8 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 exit={{ opacity: 0 }}
-                                                className="flex items-start gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20"
+                                                className="flex items-start gap-3 p-4 rounded-xl bg-panel-surface border border-panel-border"
                                             >
-                                                <AlertCircle size={16} className="text-red-400 shrink-0 mt-0.5" />
-                                                <p className="text-xs text-red-400 font-medium">{errorMsg}</p>
+                                                <AlertCircle size={16} className="text-panel-retard shrink-0 mt-0.5" />
+                                                <p className="text-xs text-panel-retard font-medium">{errorMsg}</p>
                                                 <button
                                                     type="button"
                                                     onClick={() => { setStatus('idle'); setErrorMsg('') }}
                                                     title={t("Fermer")}
-                                                    className="ml-auto shrink-0 text-red-500 hover:text-red-300 transition-colors"
+                                                    className="ml-auto shrink-0 text-panel-retard hover:text-panel-retard transition-colors"
                                                 >
                                                     <X size={14} />
                                                 </button>
@@ -283,14 +283,14 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                                 initial={{ opacity: 0, y: -8 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 exit={{ opacity: 0 }}
-                                                className="flex items-center gap-3 p-3 rounded-xl bg-[#FCD116]/8 border border-[#FCD116]/20"
+                                                className="flex items-center gap-3 p-3 rounded-xl bg-panel-surface border border-panel-border-strong"
                                             >
-                                                <Sparkles size={14} className="text-[#FCD116] shrink-0" />
-                                                <p className="text-xs text-[#FCD116]/80 font-medium"><T>Message amélioré par l&apos;IA : Relisez avant d&apos;envoyer.</T></p>
+                                                <Sparkles size={14} className="text-panel-accent shrink-0" />
+                                                <p className="text-xs text-panel-accent font-medium"><T>Message amélioré par l&apos;IA : Relisez avant d&apos;envoyer.</T></p>
                                                 <button
                                                     type="button"
                                                     onClick={() => { setBody(defaultBody); setAiImproved(false) }}
-                                                    className="ml-auto shrink-0 flex items-center gap-1 text-[10px] text-gray-500 hover:text-white transition-colors"
+                                                    className="ml-auto shrink-0 flex items-center gap-1 text-xs text-panel-muted hover:text-panel-heading transition-colors"
                                                 >
                                                     <RotateCcw size={11} /> Réinitialiser
                                                 </button>
@@ -300,7 +300,7 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
 
                                     {/* SUBJECT FIELD */}
                                     <div className="space-y-2">
-                                        <label className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-[0.35em]">
+                                        <label className="flex items-center gap-2 text-xs font-medium text-panel-muted  ">
                                             <Pencil size={10} /> Objet
                                         </label>
                                         <input
@@ -309,17 +309,17 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                             onChange={(e) => setSubject(e.target.value)}
                                             disabled={status === 'improving' || status === 'sending'}
                                             title={t("Objet de l'email")}
-                                            className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-5 py-3.5 text-sm text-white font-medium placeholder:text-gray-600 focus:outline-none focus:border-white/25 transition-all disabled:opacity-50"
+                                            className="w-full bg-panel-surface border border-panel-border rounded-xl px-5 py-3.5 text-sm text-panel-heading font-medium placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors disabled:opacity-50"
                                         />
                                     </div>
 
                                     {/* MESSAGE FIELD */}
                                     <div className="space-y-2 flex-1">
                                         <div className="flex items-center justify-between">
-                                            <label className="flex items-center gap-2 text-[10px] font-black text-gray-500 uppercase tracking-[0.35em]">
+                                            <label className="flex items-center gap-2 text-xs font-medium text-panel-muted  ">
                                                 <AlignLeft size={10} /> Message
                                             </label>
-                                            <span className="text-[10px] text-gray-600 font-mono tabular-nums">
+                                            <span className="text-xs text-panel-faint font-mono tabular-nums">
                                                 {body.length} car.
                                             </span>
                                         </div>
@@ -334,17 +334,17 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                                         exit={{ opacity: 0 }}
                                                         className="absolute inset-0 z-10 rounded-xl overflow-hidden"
                                                     >
-                                                        <div className="absolute inset-0 bg-[#070d16]/80 backdrop-blur-[2px]" />
+                                                        <div className="absolute inset-0 bg-panel-surface " />
                                                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
                                                             <div className="relative">
-                                                                <Sparkles size={24} className="text-[#FCD116] animate-pulse" />
+                                                                <Sparkles size={24} className="text-panel-accent " />
                                                             </div>
-                                                            <p className="text-xs font-bold text-[#FCD116]/80 uppercase tracking-widest"><T>Amélioration en cours...</T></p>
+                                                            <p className="text-xs font-medium text-panel-accent  "><T>Amélioration en cours...</T></p>
                                                             <div className="flex gap-1">
                                                                 {[0, 1, 2].map(i => (
                                                                     <motion.div
                                                                         key={i}
-                                                                        className="w-1.5 h-1.5 rounded-full bg-[#FCD116]/50"
+                                                                        className="w-1.5 h-1.5 rounded-full bg-panel-badge"
                                                                         animate={{ opacity: [0.3, 1, 0.3] }}
                                                                         transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
                                                                     />
@@ -362,7 +362,7 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                                 disabled={status === 'improving' || status === 'sending'}
                                                 rows={10}
                                                 title={t("Contenu de l'email")}
-                                                className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-5 py-4 text-sm text-white font-mono leading-relaxed placeholder:text-gray-600 focus:outline-none focus:border-white/25 transition-all disabled:opacity-50 resize-none"
+                                                className="w-full bg-panel-surface border border-panel-border rounded-xl px-5 py-4 text-sm text-panel-heading font-mono leading-relaxed placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors disabled:opacity-50 resize-none"
                                                 placeholder={t("Rédigez votre message...")}
                                             />
                                         </div>
@@ -375,14 +375,14 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                         {/* FOOTER : Actions                    */}
                         {/* ════════════════════════════════════ */}
                         {status !== 'success' && (
-                            <div className="shrink-0 px-4 py-4 sm:px-8 sm:py-5 border-t border-white/[0.06] bg-[#070d16]">
+                            <div className="shrink-0 px-4 py-4 sm:px-8 sm:py-5 border-t border-panel-border bg-panel-surface">
                                 <div className="flex items-center gap-3">
                                     {/* Cancel */}
                                     <button
                                         type="button"
                                         onClick={onClose}
                                         disabled={status === 'sending'}
-                                        className="h-11 px-5 rounded-xl border border-white/10 text-gray-500 text-xs font-bold uppercase tracking-wider hover:text-white hover:border-white/20 transition-all disabled:opacity-40"
+                                        className="h-11 px-5 rounded-xl border border-panel-border text-panel-muted text-xs font-medium   hover:text-panel-heading hover:border-panel-border-strong transition-colors disabled:opacity-40"
                                     >
                                         Annuler
                                     </button>
@@ -395,9 +395,9 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                         type="button"
                                         onClick={handleImproveWithAI}
                                         disabled={status !== 'idle' || !body.trim()}
-                                        className="relative h-11 px-5 rounded-xl border border-[#FCD116]/25 bg-[#FCD116]/8 text-[#FCD116] text-xs font-black uppercase tracking-wider hover:bg-[#FCD116]/15 hover:border-[#FCD116]/40 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 overflow-hidden group"
+                                        className="relative h-11 px-5 rounded-xl border border-panel-border-strong bg-panel-surface text-panel-accent text-xs font-medium   hover:bg-panel-hover hover:border-panel-border-strong transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 overflow-hidden group"
                                     >
-                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#FCD116]/5 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
+                                        <div className="absolute inset-0     translate-x-[-100%]  transition-transform duration-700" />
                                         <Sparkles size={13} className="shrink-0" />
                                         Améliorer avec l&apos;IA
                                     </button>
@@ -407,21 +407,21 @@ export default function LeadReplyDrawer({ lead, onClose, onSent }: LeadReplyDraw
                                         type="button"
                                         onClick={handleSend}
                                         disabled={status !== 'idle' || !body.trim() || !subject.trim()}
-                                        className="relative h-11 px-7 rounded-xl bg-[#008751] text-white text-xs font-black uppercase tracking-wider hover:bg-[#009960] transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg shadow-[#008751]/20 overflow-hidden group"
+                                        className="relative h-11 px-7 rounded-xl bg-panel-action text-panel-on-action text-xs font-medium   hover:bg-panel-action-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg  overflow-hidden group"
                                     >
-                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
+                                        <div className="absolute inset-0     translate-x-[-100%]  transition-transform duration-700" />
                                         {status === 'sending' ? (
                                             <Loader2 size={14} className="animate-spin" />
                                         ) : (
                                             <Send size={13} className="shrink-0" />
                                         )}
                                         {status === 'sending' ? 'Envoi...' : 'Envoyer'}
-                                        {status === 'idle' && <ChevronRight size={13} className="-ml-1 group-hover:translate-x-0.5 transition-transform" />}
+                                        {status === 'idle' && <ChevronRight size={13} className="-ml-1  transition-transform" />}
                                     </button>
                                 </div>
 
                                 {/* Keyboard hint */}
-                                <p className="text-[10px] text-gray-700 text-right mt-2.5">
+                                <p className="text-xs text-panel-muted text-right mt-2.5">
                                     Échap pour fermer
                                 </p>
                             </div>

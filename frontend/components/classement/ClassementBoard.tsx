@@ -8,6 +8,8 @@ import {
     SERVICE_CATEGORIES, CLIENT_STATUSES, getCategory, getStatus,
     daysSince, nextMilestone, dueMilestones, RELANCE_MILESTONES, isRelanceEligible,
 } from '@/lib/classement/categories'
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface ClientRow {
     id: string
@@ -128,7 +130,7 @@ export default function ClassementBoard() {
                 body: JSON.stringify({ action: 'backfill' }),
             })
             const json = await res.json()
-            if (res.ok) { setFlash(`${json.imported || 0} client(s) importé(s).`); await load() }
+            if (res.ok) { setFlash(`${json.imported || 0} ${pluriel(json.imported || 0, 'client importé', 'clients importés')}.`); await load() }
             else setError(json.error || 'Import impossible')
         } catch { setError('Erreur de connexion') }
         finally { setBackfilling(false) }
@@ -169,7 +171,7 @@ export default function ClassementBoard() {
 
     // Suppression définitive d'un client du classement (avec confirmation)
     const deleteClient = async (id: string, name: string) => {
-        if (!confirm(`Supprimer définitivement « ${name} » du Classement Client ?\nCette action est irréversible.`)) return
+        if (!await confirmer(`Supprimer définitivement « ${name} » du Classement Client ?\nCette action est irréversible.`)) return
         setSaving(true)
         try {
             const res = await fetch('/api/agent/classement', {
@@ -182,7 +184,7 @@ export default function ClassementBoard() {
                 setEditingId(null)
             } else {
                 const j = await res.json().catch(() => ({}))
-                alert(j.error || 'Suppression impossible.')
+                annoncer(j.error || 'Suppression impossible.')
             }
         } finally { setSaving(false) }
     }
@@ -289,7 +291,7 @@ export default function ClassementBoard() {
         return (
             <motion.div key={c.id} layout className={`rounded-2xl border ${p.card} ${p.cardHover} transition overflow-hidden`}>
                 <button type="button" onClick={() => (isEditing ? setEditingId(null) : openEditor(c))} className="w-full flex items-center gap-4 p-4 text-left">
-                    <div className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-[#fff] shrink-0" style={{ backgroundColor: cat.color }}>
+                    <div className="w-11 h-11 rounded-xl flex items-center justify-center font-medium text-panel-on-action shrink-0" style={{ backgroundColor: cat.color }}>
                         {initials(c.full_name, c.email)}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -301,12 +303,12 @@ export default function ClassementBoard() {
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                         {due && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-red-500/15 text-red-500">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-full bg-panel-badge text-panel-retard">
                                 <BellRing className="w-3 h-3" /> Relance
                             </span>
                         )}
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-full" style={{ backgroundColor: `${st.color}22`, color: st.color }}>{st.label}</span>
-                        <span className="text-[11px] font-black px-2 py-1 rounded-lg" style={{ backgroundColor: `${ageColor(d)}1a`, color: ageColor(d) }}>{d}j</span>
+                        <span className="text-xs font-medium px-2 py-1 rounded-full" style={{ backgroundColor: `${st.color}22`, color: st.color }}>{st.label}</span>
+                        <span className="text-xs font-medium px-2 py-1 rounded-lg" style={{ backgroundColor: `${ageColor(d)}1a`, color: ageColor(d) }}>{d}j</span>
                         <ChevronDown className={`w-4 h-4 ${p.faint} transition-transform ${isEditing ? 'rotate-180' : ''}`} />
                     </div>
                 </button>
@@ -334,8 +336,8 @@ export default function ClassementBoard() {
                                             return (
                                                 <div key={m} className="flex-1 flex flex-col items-center gap-1 min-w-0">
                                                     <span className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} title={done ? 'Relance envoyée' : overdue ? 'Relance due' : 'À venir'} />
-                                                    <span className="text-[10px] font-bold" style={{ color }}>{m}j</span>
-                                                    <span className={`text-[9px] ${p.faint} truncate`}>{fmtDate(date.toISOString())}</span>
+                                                    <span className="text-xs font-medium" style={{ color }}>{m}j</span>
+                                                    <span className={`text-xs ${p.faint} truncate`}>{fmtDate(date.toISOString())}</span>
                                                 </div>
                                             )
                                         })}
@@ -360,14 +362,14 @@ export default function ClassementBoard() {
                                     <label className={`block text-xs font-semibold mb-1.5 ${p.sub}`}>Notes : où en est-on ? problèmes ? possibilités ?</label>
                                     <textarea value={draftNotes} onChange={e => setDraftNotes(e.target.value)} rows={4}
                                         placeholder="Ex. Dossier passeport en attente de l'extrait de naissance. Client relancé le 12. Possibilité d'accélérer via le partenaire X…"
-                                        className={`w-full p-3 rounded-xl border outline-none focus:border-emerald-500 resize-y text-sm ${p.input}`} />
-                                    <p className={`text-[11px] mt-1.5 ${p.faint}`}>Ces notes alimentent les emails de relance et les suggestions de l&apos;assistant IA.</p>
+                                        className={`w-full p-3 rounded-xl border outline-none focus:border-panel-accent resize-y text-sm ${p.input}`} />
+                                    <p className={`text-xs mt-1.5 ${p.faint}`}>Ces notes alimentent les emails de relance et les suggestions de l&apos;assistant IA.</p>
                                 </div>
 
                                 {/* Conseils IA à la demande */}
                                 <div>
                                     <button type="button" onClick={() => askAi(c.id)} disabled={aiLoading}
-                                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-emerald-500/40 text-emerald-500 text-sm font-semibold hover:bg-emerald-500/10 disabled:opacity-60 transition">
+                                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-panel-border-strong text-panel-accent text-sm font-semibold hover:bg-panel-hover disabled:opacity-60 transition">
                                         {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />} Conseils de l&apos;assistant IA
                                     </button>
                                     {aiText && (
@@ -377,13 +379,13 @@ export default function ClassementBoard() {
 
                                 <div className="flex gap-2">
                                     <button type="button" onClick={() => saveEditor(c.id)} disabled={saving}
-                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[#fff] text-sm font-semibold disabled:opacity-60 active:scale-[0.98] transition">
+                                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-semibold disabled:opacity-60  transition">
                                         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Enregistrer
                                     </button>
                                     <button type="button" onClick={() => setEditingId(null)} className={`px-4 py-2 rounded-xl border text-sm font-medium ${p.chip}`}>Fermer</button>
                                     <button type="button" onClick={() => deleteClient(c.id, c.full_name || c.email)} disabled={saving}
                                         title="Supprimer ce client du classement"
-                                        className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-red-500/30 text-red-500 hover:bg-red-500/10 text-sm font-semibold disabled:opacity-60 active:scale-[0.98] transition">
+                                        className="ml-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-panel-border text-panel-retard hover:bg-panel-hover text-sm font-semibold disabled:opacity-60  transition">
                                         <Trash2 className="w-4 h-4" /> Supprimer
                                     </button>
                                 </div>
@@ -400,36 +402,36 @@ export default function ClassementBoard() {
             {/* En-tête */}
             <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
                 <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 flex items-center justify-center"><Users className="w-6 h-6 text-emerald-500" /></div>
+                    <div className="w-11 h-11 rounded-2xl bg-panel-accent-soft flex items-center justify-center"><Users className="w-6 h-6 text-panel-accent" /></div>
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Classement Client</h1>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Classement client</h1>
                         <p className={`text-sm ${p.sub}`}>Suivi intelligent par service · relances automatiques 15 à 90 jours</p>
                     </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <button type="button" onClick={exportXlsx} disabled={exporting}
-                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold disabled:opacity-60 active:scale-[0.98] transition ${p.chip}`}>
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold disabled:opacity-60  transition ${p.chip}`}>
                         {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileSpreadsheet className="w-4 h-4" />} Exporter
                     </button>
                     <button type="button" onClick={() => { setAddForm(emptyAdd); setAddError(''); setAddOpen(true) }}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel-text-heading)] hover:opacity-90 text-[var(--panel-bg)] text-sm font-semibold active:scale-[0.98] transition">
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--panel-text-heading)] hover:opacity-90 text-[var(--panel-bg)] text-sm font-semibold  transition">
                         <UserPlus className="w-4 h-4" /> Ajouter un client
                     </button>
                     <button type="button" onClick={backfill} disabled={backfilling}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[#fff] text-sm font-semibold disabled:opacity-60 active:scale-[0.98] transition">
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-semibold disabled:opacity-60  transition">
                         {backfilling ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />} Importer l&apos;existant
                     </button>
                 </div>
             </header>
 
-            {flash && <p className="mb-4 text-sm text-emerald-500 flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> {flash}</p>}
+            {flash && <p className="mb-4 text-sm text-panel-accent flex items-center gap-2"><CheckCircle2 className="w-4 h-4" /> {flash}</p>}
 
             {/* KPIs */}
             <section className="grid grid-cols-3 gap-3 mb-6">
                 {kpiCards.map(k => (
-                    <div key={k.label} className={`rounded-2xl border p-4 ${p.card}`}>
+                    <div key={k.label} className={`rounded-xl border p-4 ${p.card}`}>
                         <k.icon className="w-5 h-5 mb-2" style={{ color: k.color }} />
-                        <p className="text-2xl font-black" style={{ color: k.color }}>{k.value}</p>
+                        <p className="text-2xl font-medium" style={{ color: k.color }}>{k.value}</p>
                         <p className={`text-xs ${p.sub}`}>{k.label}</p>
                     </div>
                 ))}
@@ -439,9 +441,9 @@ export default function ClassementBoard() {
             <div className="flex items-center gap-2 mb-4">
                 {([['category', 'Par service', LayoutGrid], ['relances', 'Relances à faire', BellRing]] as const).map(([v, label, Icon]) => (
                     <button key={v} type="button" onClick={() => setView(v)}
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-semibold transition ${view === v ? 'bg-emerald-600 border-emerald-600 text-[#fff]' : p.chip}`}>
+                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-semibold transition ${view === v ? 'bg-panel-action border-panel-accent text-panel-on-action' : p.chip}`}>
                         <Icon className="w-4 h-4" /> {label}
-                        {v === 'relances' && kpis.dues > 0 && <span className="ml-1 text-[10px] font-black px-1.5 py-0.5 rounded-full bg-red-500 text-[#fff]">{kpis.dues}</span>}
+                        {v === 'relances' && kpis.dues > 0 && <span className="ml-1 text-xs font-medium px-1.5 py-0.5 rounded-full bg-[var(--panel-danger)] text-panel-on-action">{kpis.dues}</span>}
                     </button>
                 ))}
             </div>
@@ -451,16 +453,16 @@ export default function ClassementBoard() {
                 <div className="relative">
                     <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${p.faint}`} />
                     <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher un client (nom, email, téléphone)…"
-                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl border outline-none focus:border-emerald-500 ${p.input}`} />
+                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl border outline-none focus:border-panel-accent ${p.input}`} />
                 </div>
                 <div className="flex gap-2 overflow-x-auto pb-1">
                     <button type="button" onClick={() => setStatusFilter('all')}
-                        className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${statusFilter === 'all' ? 'bg-emerald-600 border-emerald-600 text-[#fff]' : p.chip}`}>
+                        className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${statusFilter === 'all' ? 'bg-panel-action border-panel-accent text-panel-on-action' : p.chip}`}>
                         Tous statuts
                     </button>
                     {CLIENT_STATUSES.map(s => (
                         <button key={s.value} type="button" onClick={() => setStatusFilter(s.value)}
-                            className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${statusFilter === s.value ? 'text-[#fff]' : p.chip}`}
+                            className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${statusFilter === s.value ? 'text-panel-heading' : p.chip}`}
                             style={statusFilter === s.value ? { backgroundColor: s.color, borderColor: s.color } : undefined}>
                             {s.label}
                         </button>
@@ -469,14 +471,14 @@ export default function ClassementBoard() {
                 {view === 'category' && (
                     <div className="flex gap-2 overflow-x-auto pb-1">
                         <button type="button" onClick={() => setCatFilter('all')}
-                            className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${catFilter === 'all' ? 'bg-emerald-600 border-emerald-600 text-[#fff]' : p.chip}`}>
+                            className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${catFilter === 'all' ? 'bg-panel-action border-panel-accent text-panel-on-action' : p.chip}`}>
                             Tous services
                         </button>
                         {SERVICE_CATEGORIES.map(cat => {
                             const Icon = catIcon(cat.icon)
                             return (
                                 <button key={cat.slug} type="button" onClick={() => setCatFilter(cat.slug)}
-                                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${catFilter === cat.slug ? 'text-[#fff]' : p.chip}`}
+                                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${catFilter === cat.slug ? 'text-panel-heading' : p.chip}`}
                                     style={catFilter === cat.slug ? { backgroundColor: cat.color, borderColor: cat.color } : undefined}>
                                     <Icon className="w-3.5 h-3.5" /> {cat.label}
                                 </button>
@@ -488,34 +490,34 @@ export default function ClassementBoard() {
 
             {/* États */}
             {loading ? (
-                <div className="space-y-3">{[0, 1, 2].map(i => <div key={i} className={`h-24 rounded-2xl border animate-pulse ${p.card}`} />)}</div>
+                <div className="space-y-3">{[0, 1, 2].map(i => <div key={i} className={`h-24 rounded-2xl border  ${p.card}`} />)}</div>
             ) : error ? (
-                <div className={`rounded-2xl border p-8 text-center ${p.card}`}>
-                    <AlertCircle className="w-8 h-8 text-red-500 mx-auto mb-3" />
+                <div className={`rounded-xl border p-8 text-center ${p.card}`}>
+                    <AlertCircle className="w-8 h-8 text-panel-retard mx-auto mb-3" />
                     <p className="font-semibold">{error}</p>
-                    <button type="button" onClick={load} className="mt-4 inline-flex items-center gap-2 text-sm text-emerald-500 hover:underline"><RefreshCw className="w-4 h-4" /> Réessayer</button>
+                    <button type="button" onClick={load} className="mt-4 inline-flex items-center gap-2 text-sm text-panel-accent hover:underline"><RefreshCw className="w-4 h-4" /> Réessayer</button>
                 </div>
             ) : clients.length === 0 ? (
-                <div className={`rounded-2xl border p-10 text-center ${p.card}`}>
+                <div className={`rounded-xl border p-10 text-center ${p.card}`}>
                     <Inbox className={`w-9 h-9 mx-auto mb-3 ${p.faint}`} />
                     <p className="font-semibold mb-1">Aucun client pour l&apos;instant</p>
                     <p className={`text-sm ${p.sub} mb-4`}>Les nouveaux RDV, prospects et messages s&apos;ajouteront automatiquement ici. Vous pouvez aussi importer les clients déjà collectés.</p>
                     <button type="button" onClick={backfill} disabled={backfilling}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[#fff] text-sm font-semibold disabled:opacity-60">
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-semibold disabled:opacity-60">
                         {backfilling ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />} Importer l&apos;existant
                     </button>
                 </div>
             ) : view === 'relances' ? (
                 // ── Vue Relances à faire ──
                 relances.length === 0 ? (
-                    <div className={`rounded-2xl border p-10 text-center ${p.card}`}>
-                        <CheckCircle2 className="w-9 h-9 mx-auto mb-3 text-emerald-500" />
+                    <div className={`rounded-xl border p-10 text-center ${p.card}`}>
+                        <CheckCircle2 className="w-9 h-9 mx-auto mb-3 text-panel-accent" />
                         <p className="font-semibold">Aucune relance à faire pour le moment.</p>
                         <p className={`text-sm ${p.sub}`}>Tous les dossiers sont à jour. Beau travail.</p>
                     </div>
                 ) : (
                     <div className="space-y-3">
-                        <p className={`text-sm ${p.sub}`}>{relances.length} client(s) à relancer, du plus en retard au plus récent.</p>
+                        <p className={`text-sm ${p.sub}`}>{relances.length} {pluriel(relances.length, 'client', 'clients')} à relancer, du plus en retard au plus récent.</p>
                         {relances.map(({ c }) => renderCard(c))}
                     </div>
                 )
@@ -532,13 +534,13 @@ export default function ClassementBoard() {
                                     <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${cat.color}1a` }}>
                                         <Icon className="w-5 h-5" style={{ color: cat.color }} />
                                     </div>
-                                    <h2 className="text-base font-bold">{cat.label}</h2>
+                                    <h2 className="text-base font-medium">{cat.label}</h2>
                                     <span className={`text-xs font-semibold rounded-full px-2.5 py-0.5 border ${p.chip}`}>{rows.length}</span>
                                 </div>
                                 <div className="space-y-3">{visible.map(renderCard)}</div>
                                 {rows.length > PAGE_SIZE && (
                                     <button type="button" onClick={() => setExpandedCats(s => ({ ...s, [cat.slug]: !open }))}
-                                        className={`mt-3 text-sm font-semibold ${p.sub} hover:text-emerald-500`}>
+                                        className={`mt-3 text-sm font-semibold ${p.sub} hover:text-panel-accent`}>
                                         {open ? 'Réduire' : `Afficher les ${rows.length - PAGE_SIZE} autres`}
                                     </button>
                                 )}
@@ -553,13 +555,13 @@ export default function ClassementBoard() {
             <AnimatePresence>
                 {addOpen && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => !adding && setAddOpen(false)}>
+                        className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => !adding && setAddOpen(false)}>
                         <motion.div initial={{ scale: 0.95, y: 12, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.97, opacity: 0 }}
                             transition={{ type: 'spring', stiffness: 220, damping: 22 }} onClick={e => e.stopPropagation()}
                             className={`w-full max-w-lg rounded-2xl border overflow-hidden ${p.modal} ${p.page}`}>
-                            <div className="h-1 w-full bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D]" />
+                            <div className="bg-panel-action h-1 w-full    " />
                             <div className="flex items-center justify-between px-5 py-4">
-                                <h3 className="font-bold flex items-center gap-2"><UserPlus className="w-5 h-5 text-emerald-500" /> Ajouter un client</h3>
+                                <h3 className="font-medium flex items-center gap-2"><UserPlus className="w-5 h-5 text-panel-heading" /> Ajouter un client</h3>
                                 <button type="button" onClick={() => setAddOpen(false)} className={p.faint} title="Fermer"><X className="w-5 h-5" /></button>
                             </div>
                             <div className={`px-5 pb-5 space-y-3 border-t ${p.divider} pt-4`}>
@@ -567,22 +569,22 @@ export default function ClassementBoard() {
                                     <div>
                                         <label className={`block text-xs font-semibold mb-1 ${p.sub}`}>Nom complet</label>
                                         <input value={addForm.full_name} onChange={e => setAddForm(f => ({ ...f, full_name: e.target.value }))} placeholder="Nom et prénom"
-                                            className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-emerald-500 text-sm ${p.input}`} />
+                                            className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-panel-accent text-sm ${p.input}`} />
                                     </div>
                                     <div>
                                         <label className={`block text-xs font-semibold mb-1 ${p.sub}`}>Email *</label>
                                         <input type="email" value={addForm.email} onChange={e => setAddForm(f => ({ ...f, email: e.target.value }))} placeholder="client@exemple.com"
-                                            className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-emerald-500 text-sm ${p.input}`} />
+                                            className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-panel-accent text-sm ${p.input}`} />
                                     </div>
                                     <div>
                                         <label className={`block text-xs font-semibold mb-1 ${p.sub}`}>Téléphone</label>
                                         <input value={addForm.phone} onChange={e => setAddForm(f => ({ ...f, phone: e.target.value }))} placeholder="+229…"
-                                            className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-emerald-500 text-sm ${p.input}`} />
+                                            className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-panel-accent text-sm ${p.input}`} />
                                     </div>
                                     <div>
                                         <label className={`block text-xs font-semibold mb-1 ${p.sub}`}>Premier contact</label>
                                         <input type="date" title="Premier contact" value={addForm.first_contact_at} onChange={e => setAddForm(f => ({ ...f, first_contact_at: e.target.value }))}
-                                            max={new Date().toISOString().split('T')[0]} className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-emerald-500 text-sm ${p.input}`} />
+                                            max={new Date().toISOString().split('T')[0]} className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-panel-accent text-sm ${p.input}`} />
                                     </div>
                                 </div>
                                 <div>
@@ -604,12 +606,12 @@ export default function ClassementBoard() {
                                 <div>
                                     <label className={`block text-xs font-semibold mb-1 ${p.sub}`}>Notes (facultatif)</label>
                                     <textarea value={addForm.notes} onChange={e => setAddForm(f => ({ ...f, notes: e.target.value }))} rows={3} placeholder="Contexte, demande, problèmes…"
-                                        className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-emerald-500 resize-y text-sm ${p.input}`} />
+                                        className={`w-full px-3 py-2 rounded-lg border outline-none focus:border-panel-accent resize-y text-sm ${p.input}`} />
                                 </div>
-                                {addError && <p className="text-sm text-red-500 flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {addError}</p>}
+                                {addError && <p className="text-sm text-panel-retard flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {addError}</p>}
                                 <div className="flex gap-2 pt-1">
                                     <button type="button" onClick={submitAdd} disabled={adding}
-                                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[#fff] text-sm font-semibold disabled:opacity-60 active:scale-[0.98] transition">
+                                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-semibold disabled:opacity-60  transition">
                                         {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Enregistrer le client
                                     </button>
                                     <button type="button" onClick={() => setAddOpen(false)} disabled={adding} className={`px-4 py-2.5 rounded-xl border text-sm font-medium ${p.chip}`}>Annuler</button>

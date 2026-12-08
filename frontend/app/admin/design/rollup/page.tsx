@@ -3,7 +3,7 @@
 import { useState, useRef } from 'react'
 import { toPng } from 'html-to-image'
 import jsPDF from 'jspdf'
-import { CreditCard, Download, FileImage, Plus, Trash as Trash2, CheckCircle, WarningCircle as AlertCircle, CircleNotch as Loader2, Eye, BookOpen, CaretRight as ChevronRight } from '@phosphor-icons/react';
+import { CreditCard, Download, FileImage, CheckCircle, WarningCircle as AlertCircle, CircleNotch as Loader2, Eye, BookOpen, CaretRight as ChevronRight } from '@phosphor-icons/react';
 import Link from 'next/link'
 import { RollUp, type RollUpData } from '@/components/roll-up/RollUp'
 
@@ -119,50 +119,50 @@ export default function RollUpPage() {
             {/* ── Navigation sous-sections ── */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Link href="/admin/design" aria-label="Retour aux supports imprimés"
-                    className="group relative overflow-hidden rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-[#C9A84C]/30 hover:bg-[#C9A84C]/5 p-5 flex items-center gap-4 transition-all">
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:bg-[#C9A84C]/15 group-hover:border-[#C9A84C]/25 flex items-center justify-center flex-shrink-0 transition-all">
-                        <CreditCard size={20} className="text-gray-500 group-hover:text-[#C9A84C] transition-colors" />
+                    className="group relative overflow-hidden rounded-xl bg-panel-surface border border-panel-border hover:border-panel-border-strong hover:bg-panel-hover p-5 flex items-center gap-4 transition-colors">
+                    <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border group-hover:bg-panel-hover group-hover:border-panel-border-strong flex items-center justify-center flex-shrink-0 transition-colors">
+                        <CreditCard size={20} className="text-panel-muted group-hover:text-panel-accent transition-colors" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-gray-300 font-bold text-sm group-hover:text-white transition-colors">Cartes de Visite</p>
-                        <p className="text-gray-600 text-xs">Format 85×55mm : Recto / Verso</p>
+                        <p className="text-panel-text font-medium text-sm group-hover:text-panel-heading transition-colors">Cartes de Visite</p>
+                        <p className="text-panel-faint text-xs">Format 85×55mm : Recto / Verso</p>
                     </div>
-                    <ChevronRight size={16} className="text-gray-600 group-hover:text-[#C9A84C] transition-colors" />
+                    <ChevronRight size={16} className="text-panel-faint group-hover:text-panel-accent transition-colors" />
                 </Link>
                 <Link href="/admin/design/depliant"
-                    className="group relative overflow-hidden rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-[#C9A84C]/30 hover:bg-[#C9A84C]/5 p-5 flex items-center gap-4 transition-all">
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:bg-[#C9A84C]/15 group-hover:border-[#C9A84C]/25 flex items-center justify-center flex-shrink-0 transition-all">
-                        <BookOpen size={20} className="text-gray-500 group-hover:text-[#C9A84C] transition-colors" />
+                    className="group relative overflow-hidden rounded-xl bg-panel-surface border border-panel-border hover:border-panel-border-strong hover:bg-panel-hover p-5 flex items-center gap-4 transition-colors">
+                    <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border group-hover:bg-panel-hover group-hover:border-panel-border-strong flex items-center justify-center flex-shrink-0 transition-colors">
+                        <BookOpen size={20} className="text-panel-muted group-hover:text-panel-accent transition-colors" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-gray-300 font-bold text-sm group-hover:text-white transition-colors">Dépliant A3</p>
-                        <p className="text-gray-600 text-xs">2 volets · Français / English</p>
+                        <p className="text-panel-text font-medium text-sm group-hover:text-panel-heading transition-colors">Dépliant A3</p>
+                        <p className="text-panel-faint text-xs">2 volets · Français / English</p>
                     </div>
-                    <ChevronRight size={16} className="text-gray-600 group-hover:text-[#C9A84C] transition-colors" />
+                    <ChevronRight size={16} className="text-panel-faint group-hover:text-panel-accent transition-colors" />
                 </Link>
-                <div className="relative overflow-hidden rounded-2xl bg-[#C9A84C]/8 border-2 border-[#C9A84C]/30 p-5 flex items-center gap-4">
-                    <div className="w-11 h-11 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/30 flex items-center justify-center flex-shrink-0">
-                        <FileImage size={20} className="text-[#C9A84C]" />
+                <div className="relative overflow-hidden rounded-xl bg-panel-surface border-2 border-panel-border-strong p-5 flex items-center gap-4">
+                    <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border-strong flex items-center justify-center flex-shrink-0">
+                        <FileImage size={20} className="text-panel-accent" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-white font-bold text-sm">Roll-Ups</p>
-                        <p className="text-gray-500 text-xs">85×200cm : Haute Définition</p>
+                        <p className="text-panel-heading font-medium text-sm">Roll-Ups</p>
+                        <p className="text-panel-muted text-xs">85×200cm : Haute Définition</p>
                     </div>
-                    <div className="w-2 h-2 rounded-full bg-[#C9A84C]" />
+                    <div className="w-2 h-2 rounded-full bg-panel-attente" />
                 </div>
             </div>
 
             {/* ── Header ── */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C9A84C]/15 via-[#0f141e] to-[#071525]/80 border border-white/10 p-6">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-[#C9A84C]/5 rounded-full blur-[80px]" />
+            <div className="relative overflow-hidden rounded-xl     border border-panel-border p-6">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-panel-badge rounded-full blur-[80px]" />
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-xl bg-[#C9A84C]/15 border border-[#C9A84C]/30 flex items-center justify-center">
-                            <FileImage size={22} className="text-[#C9A84C]" />
+                        <div className="w-12 h-12 rounded-xl bg-panel-badge border border-panel-border-strong flex items-center justify-center">
+                            <FileImage size={22} className="text-panel-accent" />
                         </div>
                         <div>
-                            <h1 className="text-xl font-bold text-white">Générateur de Roll-Up</h1>
-                            <p className="text-gray-400 text-sm">Format Impression 85x200cm, 150 DPI min, avec marge de sécurité</p>
+                            <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Générateur de roll-up</h1>
+                            <p className="text-panel-muted text-sm">Format Impression 85x200cm, 150 DPI min, avec marge de sécurité</p>
                         </div>
                     </div>
                 </div>
@@ -170,7 +170,7 @@ export default function RollUpPage() {
 
             {status && (
                 <div className={`p-4 rounded-xl flex gap-3 text-sm font-medium ${
-                    status.type === 'error' ? 'bg-red-500/10 text-red-400 border border-red-500/20' : 'bg-green-500/10 text-green-400 border border-green-500/20'
+                    status.type === 'error' ? 'bg-panel-badge text-panel-retard border border-panel-border' : 'bg-panel-accent-soft text-panel-accent border border-panel-border-strong'
                 }`}>
                     {status.type === 'error' ? <AlertCircle size={20} /> : <CheckCircle size={20} />}
                     {status.msg}
@@ -180,39 +180,39 @@ export default function RollUpPage() {
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_500px] gap-8 items-start">
                 {/* ── COLONNE GAUCHE : FORMULAIRE ── */}
                 <div className="space-y-6">
-                    <div className="p-6 rounded-2xl bg-[#0f141e] border border-white/5 space-y-5">
-                        <h2 className="text-sm font-bold text-[#C9A84C] uppercase tracking-wider mb-2">Informations de contact</h2>
+                    <div className="p-6 rounded-xl bg-panel-surface border border-panel-border space-y-5">
+                        <h2 className="text-sm font-medium text-panel-accent   mb-2">Informations de contact</h2>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-1">
-                                <label className="text-xs text-gray-400 ml-1">Téléphone 1</label>
-                                <input aria-label="Téléphone 1" value={data.phone1} onChange={set('phone1')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                <label className="text-xs text-panel-muted ml-1">Téléphone 1</label>
+                                <input aria-label="Téléphone 1" value={data.phone1} onChange={set('phone1')} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors" />
                             </div>
                             <div className="space-y-1">
-                                <label className="text-xs text-gray-400 ml-1">Téléphone 2</label>
-                                <input aria-label="Téléphone 2" value={data.phone2} onChange={set('phone2')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                <label className="text-xs text-panel-muted ml-1">Téléphone 2</label>
+                                <input aria-label="Téléphone 2" value={data.phone2} onChange={set('phone2')} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors" />
                             </div>
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-xs text-gray-400 ml-1">Email</label>
-                            <input aria-label="Email" value={data.email} onChange={set('email')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                            <label className="text-xs text-panel-muted ml-1">Email</label>
+                            <input aria-label="Email" value={data.email} onChange={set('email')} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors" />
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-xs text-gray-400 ml-1">Site Web (Aussi généré en QR Code)</label>
-                            <input aria-label="Site Web (Aussi généré en QR Code)" value={data.website} onChange={set('website')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                            <label className="text-xs text-panel-muted ml-1">Site Web (Aussi généré en QR Code)</label>
+                            <input aria-label="Site Web (Aussi généré en QR Code)" value={data.website} onChange={set('website')} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors" />
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-xs text-gray-400 ml-1">Adresse Complète</label>
-                            <input aria-label="Adresse Complète" value={data.address} onChange={set('address')} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                            <label className="text-xs text-panel-muted ml-1">Adresse Complète</label>
+                            <input aria-label="Adresse Complète" value={data.address} onChange={set('address')} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors" />
                         </div>
                     </div>
 
-                    <div className="p-6 rounded-2xl bg-[#0f141e] border border-white/5 space-y-4">
-                        <h2 className="text-sm font-bold text-[#C9A84C] uppercase tracking-wider mb-2">Exportation Haute Qualité</h2>
+                    <div className="p-6 rounded-xl bg-panel-surface border border-panel-border space-y-4">
+                        <h2 className="text-sm font-medium text-panel-accent   mb-2">Exportation Haute Qualité</h2>
                         
-                        <div className="p-4 bg-[#C9A84C]/10 border border-[#C9A84C]/20 rounded-xl text-sm text-gray-300">
+                        <div className="p-4 bg-panel-surface border border-panel-border-strong rounded-xl text-sm text-panel-text">
                             <strong>Note :</strong> La zone imprimable en bas tient compte des 3 à 5 cm d’enroulement dans le mécanisme du Roll-Up.
                         </div>
 
@@ -220,7 +220,7 @@ export default function RollUpPage() {
                             <button
                                 onClick={() => handleDownload('png')}
                                 disabled={downloading !== null}
-                                className="flex items-center justify-center gap-2 w-full py-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium transition-all"
+                                className="flex items-center justify-center gap-2 w-full py-4 rounded-xl bg-panel-surface hover:bg-panel-hover border border-panel-border text-panel-heading font-medium transition-colors"
                             >
                                 {downloading === 'png' ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
                                 Télécharger PNG
@@ -229,7 +229,7 @@ export default function RollUpPage() {
                             <button
                                 onClick={() => handleDownload('pdf')}
                                 disabled={downloading !== null}
-                                className="flex items-center justify-center gap-2 w-full py-4 rounded-xl bg-[#C9A84C] hover:bg-[#B08D3A] text-[#1A1A2E] font-bold transition-all"
+                                className="flex items-center justify-center gap-2 w-full py-4 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium transition-colors"
                             >
                                 {downloading === 'pdf' ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
                                 Exporter PDF (HD)
@@ -240,7 +240,7 @@ export default function RollUpPage() {
 
                 {/* ── COLONNE DROITE : PREVIEW ── */}
                 <div className="flex flex-col items-center gap-4">
-                    <div className="text-gray-400 text-sm flex items-center gap-2">
+                    <div className="text-panel-muted text-sm flex items-center gap-2">
                         <Eye size={16} /> Aperçu (Échelle 15%)
                     </div>
                     {/* Conteneur caché pour le rendu HD */}
@@ -249,7 +249,7 @@ export default function RollUpPage() {
                     </div>
 
                     {/* Aperçu visible */}
-                    <div className="shadow-2xl rounded-lg overflow-hidden border-4 border-gray-800" style={{ transformOrigin: 'top center' }}>
+                    <div className="shadow-2xl rounded-lg overflow-hidden border-4 border-panel-border" style={{ transformOrigin: 'top center' }}>
                         {/* On affiche le composant à une échelle de 0.15 (15%) pour l'interface */}
                         <div style={{ width: 850 * 0.42, height: 2000 * 0.42, transform: 'scale(0.35)', transformOrigin: 'top left' }}>
                             <RollUp data={data} scale={1} />

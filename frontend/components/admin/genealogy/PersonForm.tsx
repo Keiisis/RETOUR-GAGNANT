@@ -7,6 +7,7 @@ import { ROLE_LABELS } from '@/lib/genealogy/requirements';
 import { useTheme } from '@/lib/theme/ThemeContext';
 import { UserPlus, FloppyDisk as Save, UserCircleCheck as UserCheck, CircleNotch as Loader2, X, Calendar, MapPin, Scroll as ScrollText, GenderMale as Mars, GenderFemale as Venus, UserCircle as CircleUser, Sparkle as Sparkles } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { annoncer } from '@/components/panel/Retours'
 
 interface PersonFormProps {
   treeId: string;
@@ -25,16 +26,16 @@ interface PersonFormProps {
 
 const IC =
   'peer w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl py-2.5 pl-9 pr-3 text-[var(--panel-text)] text-[13px] ' +
-  'focus:outline-none focus:border-emerald-500/60 focus:bg-emerald-500/[0.04] ' +
-  'focus:ring-2 focus:ring-emerald-500/10 placeholder:text-[var(--panel-text-faint)] transition-all duration-300';
+  'focus:outline-none focus:border-panel-accent focus:bg-panel-hover ' +
+  'focus:ring-2 focus:ring-panel-accent-soft placeholder:text-[var(--panel-text-faint)] transition-colors duration-300';
 
 const LC =
-  'text-[10px] font-black mb-1.5 ml-0.5 block uppercase tracking-[0.18em] text-[var(--panel-text-muted)]';
+  'text-xs font-medium mb-1.5 ml-0.5 block   text-[var(--panel-text-muted)]';
 
 const SEL =
   'w-full appearance-none bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-xl py-2.5 pl-3 pr-9 ' +
-  'text-[var(--panel-text)] text-[13px] focus:outline-none focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/10 ' +
-  'transition-all duration-300 cursor-pointer';
+  'text-[var(--panel-text)] text-[13px] focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft ' +
+  'transition-colors duration-300 cursor-pointer';
 
 /* --------------------------------- component -------------------------------- */
 
@@ -595,7 +596,7 @@ export default function PersonForm({
       }
     } catch (e) {
       console.error('Error syncing tree relations:', e);
-      alert(`Liens parents de l'arbre non synchronisés : ${(e as { message?: string })?.message || 'erreur'}`);
+      annoncer(`Liens parents de l'arbre non synchronisés : ${(e as { message?: string })?.message || 'erreur'}`);
     }
   }
 
@@ -750,17 +751,17 @@ export default function PersonForm({
               />
               {uploadingAvatar ? (
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--panel-surface-hover)] border border-[var(--panel-border)]">
-                  <Loader2 size={16} className="animate-spin text-[#008751]" />
+                  <Loader2 size={16} className="animate-spin text-panel-accent" />
                 </div>
               ) : form.avatar_url ? (
                 <img
                   src={form.avatar_url}
                   alt="Avatar"
-                  className="h-14 w-14 rounded-2xl object-cover border border-[var(--panel-border)] shadow-lg ring-1 ring-white/10 group-hover/avatar:opacity-80 transition-opacity"
+                  className="h-14 w-14 rounded-2xl object-cover border border-[var(--panel-border)] shadow-lg ring-1 ring-panel-border group-hover/avatar:opacity-80 transition-opacity"
                 />
               ) : (
                 <div
-                  className="flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-black shadow-lg ring-1 ring-white/10 group-hover/avatar:opacity-80 transition-opacity"
+                  className="flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-medium shadow-lg ring-1 ring-panel-border group-hover/avatar:opacity-80 transition-opacity"
                   style={{
                     color: '#FFFFFF',
                     background: `linear-gradient(135deg, ${accent}, ${accent}55)`,
@@ -774,20 +775,20 @@ export default function PersonForm({
                 style={{ backgroundColor: 'var(--panel-surface)' }}
               >
                 {isEditing ? (
-                  <UserCheck size={13} className="text-[#FCD116]" />
+                  <UserCheck size={13} className="text-panel-heading" />
                 ) : (
-                  <UserPlus size={13} className="text-[#008751]" />
+                  <UserPlus size={13} className="text-panel-accent" />
                 )}
               </span>
             </div>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.25em] text-[var(--panel-text-muted)]">
+              <div className="flex items-center gap-1.5 text-xs font-medium   text-[var(--panel-text-muted)]">
                 <Sparkles size={10} style={{ color: accent }} />
                 {isEditing ? 'Édition' : 'Création'}
               </div>
               <h3 
-                className="truncate text-base font-black font-heading leading-tight"
+                className="truncate text-base font-medium font-heading leading-tight"
                 style={{ color: 'var(--panel-text-heading)' }}
               >
                 {form.first_name || form.last_name
@@ -796,7 +797,7 @@ export default function PersonForm({
                     ? 'Modifier la fiche'
                     : 'Nouveau parent'}
               </h3>
-              <p className="text-[11px] text-[var(--panel-text-muted)]">
+              <p className="text-xs text-[var(--panel-text-muted)]">
                 {ROLE_LABELS[form.relation_role] ?? 'Membre de la lignée'}
               </p>
             </div>
@@ -809,7 +810,7 @@ export default function PersonForm({
               <div className="relative">
                 <CircleUser
                   size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-faint)] peer-focus:text-emerald-400"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-faint)] peer-focus:text-panel-accent"
                 />
                 <input
                   type="text"
@@ -826,7 +827,7 @@ export default function PersonForm({
               <div className="relative">
                 <CircleUser
                   size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-faint)] peer-focus:text-emerald-400"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-faint)] peer-focus:text-panel-accent"
                 />
                 <input
                   type="text"
@@ -851,13 +852,13 @@ export default function PersonForm({
                     type="button"
                     onClick={() => set('gender', v)}
                     className={cn(
-                      'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-[11px] font-bold transition-all duration-300',
+                      'flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-medium transition-colors duration-300',
                       active
-                        ? 'border-emerald-400/40 bg-emerald-500/10 text-[var(--panel-text-heading)] shadow-[0_0_20px_-6px_#008751]'
+                        ? 'border-panel-border-strong bg-panel-accent-soft text-[var(--panel-text-heading)] '
                         : 'border-[var(--panel-border)] bg-[var(--panel-surface-alt)] text-[var(--panel-text-muted)] hover:border-[var(--panel-border-strong)] hover:text-[var(--panel-text-heading)]'
                     )}
                   >
-                    <Icon size={13} className={active ? 'text-emerald-400' : ''} />
+                    <Icon size={13} className={active ? 'text-panel-accent' : ''} />
                     {label}
                   </button>
                 );
@@ -897,7 +898,7 @@ export default function PersonForm({
           {/* ----------------─── Liaisons Parentales Manuelles ───--------------------- */}
           <div className="grid grid-cols-2 gap-3 border-t border-[var(--panel-border)] pt-4">
             <div>
-              <label className={LC}>Père (Lien)</label>
+              <label className={LC}>Père (lien)</label>
               <div className="relative">
                 <select
                   className={SEL}
@@ -928,7 +929,7 @@ export default function PersonForm({
             </div>
 
             <div>
-              <label className={LC}>Mère (Lien)</label>
+              <label className={LC}>Mère (lien)</label>
               <div className="relative">
                 <select
                   className={SEL}
@@ -960,9 +961,9 @@ export default function PersonForm({
           </div>
 
           {/* -------------------------------- Naissance ------------------------------- */}
-          <fieldset className="rounded-2xl border border-emerald-500/10 bg-emerald-500/[0.02] p-3.5 space-y-3">
-            <legend className="flex items-center gap-1.5 px-2 text-[9px] font-black uppercase tracking-[0.2em] text-emerald-400/80">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <fieldset className="rounded-xl border border-panel-border-strong bg-panel-accent-soft p-3.5 space-y-3">
+            <legend className="flex items-center gap-1.5 px-2 text-xs font-medium   text-panel-accent">
+              <span className="h-1.5 w-1.5 rounded-full bg-panel-ok" />
               Naissance
             </legend>
             <div className="grid grid-cols-2 gap-3">
@@ -984,8 +985,8 @@ export default function PersonForm({
           </fieldset>
 
           {/* ---------------------------------- Décès --------------------------------- */}
-          <fieldset className="rounded-2xl border border-[var(--panel-border)] bg-[var(--panel-surface-alt)]/20 p-3.5 space-y-3">
-            <legend className="flex items-center gap-1.5 px-2 text-[9px] font-black uppercase tracking-[0.2em] text-[var(--panel-text-muted)]">
+          <fieldset className="rounded-xl border border-[var(--panel-border)] bg-[var(--panel-surface-alt)]/20 p-3.5 space-y-3">
+            <legend className="flex items-center gap-1.5 px-2 text-xs font-medium   text-[var(--panel-text-muted)]">
               <span className="h-1.5 w-1.5 rounded-full bg-gray-500" />
               Décès <span className="font-medium normal-case tracking-normal text-[var(--panel-text-faint)]">(si applicable)</span>
             </legend>
@@ -1014,7 +1015,7 @@ export default function PersonForm({
               <ScrollText size={14} className="pointer-events-none absolute left-3 top-3 text-[var(--panel-text-faint)]" />
               <textarea
                 rows={2}
-                className="w-full resize-none rounded-xl border py-2.5 pl-9 pr-3 text-[13px] transition-all duration-300 focus:border-emerald-400/60 focus:bg-emerald-500/[0.04] focus:outline-none focus:ring-2 focus:ring-emerald-400/10"
+                className="w-full resize-none rounded-xl border py-2.5 pl-9 pr-3 text-[13px] transition-colors duration-300 focus:border-panel-accent focus:bg-panel-hover focus:outline-none focus:ring-2 focus:ring-panel-accent-soft"
                 placeholder="Habitations, professions, mentions d'affranchissement…"
                 value={form.notes}
                 onChange={(e) => set('notes', e.target.value)}
@@ -1033,7 +1034,7 @@ export default function PersonForm({
               <button
                 type="button"
                 onClick={onCancelEdit}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-3 text-xs font-bold transition-all"
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-3 text-xs font-medium transition-colors"
                 style={{
                   borderColor: 'var(--panel-border)',
                   backgroundColor: 'var(--panel-surface-hover)',
@@ -1049,14 +1050,14 @@ export default function PersonForm({
               onClick={save}
               disabled={saving}
               className={cn(
-                'relative flex flex-[2] items-center justify-center gap-2 overflow-hidden rounded-xl py-3 text-xs font-black uppercase tracking-wider transition-all duration-300 disabled:opacity-70',
+                'relative flex flex-[2] items-center justify-center gap-2 overflow-hidden rounded-xl py-3 text-xs font-medium   transition-colors duration-300 disabled:opacity-70',
                 isEditing
-                  ? 'bg-gradient-to-r from-[#FCD116] to-[#f0b400] text-black shadow-[0_8px_24px_-8px_#FCD116]'
-                  : 'bg-gradient-to-r from-[#008751] to-[#00b56e] text-white shadow-[0_8px_24px_-8px_#008751]'
+                  ? '   text-black shadow-[0_8px_24px_-8px_#FCD116]'
+                  : '   text-panel-heading shadow-[0_8px_24px_-8px_#008751]'
               )}
             >
               {/* reflet animé */}
-              <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+              <span className="absolute inset-0 -translate-x-full     transition-transform duration-700 group-hover:translate-x-full" />
               {saving ? (
                 <Loader2 size={15} className="animate-spin" />
               ) : isEditing ? (
@@ -1073,13 +1074,13 @@ export default function PersonForm({
         {toast && (
           <div
             className={cn(
-              'absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-[11px] font-bold backdrop-blur-md animate-in fade-in slide-in-from-bottom-2',
+              'absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium  animate-in fade-in slide-in-from-bottom-2',
               toast.ok
-                ? 'bg-emerald-500/15 text-emerald-300 [[data-theme=light]_&]:text-emerald-700 ring-1 ring-emerald-400/30'
-                : 'bg-red-500/15 text-red-300 [[data-theme=light]_&]:text-red-700 ring-1 ring-red-400/30'
+                ? 'bg-panel-accent-soft text-panel-accent ring-1 ring-panel-accent-soft'
+                : 'bg-panel-badge text-panel-retard ring-1 ring-panel-border'
             )}
           >
-            <span className={cn('h-1.5 w-1.5 rounded-full', toast.ok ? 'bg-emerald-400' : 'bg-red-400')} />
+            <span className={cn('h-1.5 w-1.5 rounded-full', toast.ok ? 'bg-panel-ok' : 'bg-panel-point-retard')} />
             {toast.msg}
           </div>
         )}

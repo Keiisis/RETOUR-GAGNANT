@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ShieldCheck, Plus, Trash as Trash2, CircleNotch as Loader2, FileText, X, Warning as AlertTriangle } from '@phosphor-icons/react';
 import { supabase } from '@/lib/supabase'
+import { confirmer } from '@/components/panel/Retours'
 
 type Confidence = 'proven' | 'probable' | 'possible' | 'unverified' | 'disputed'
 
@@ -152,7 +153,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
     }
 
     const handleDelete = async (factId: string) => {
-        if (!confirm('Supprimer ce fait ?')) return
+        if (!await confirmer('Supprimer ce fait ?')) return
         const token = await getAuthToken()
         if (!token) return
         const res = await fetch(`/api/genealogie/persons/${personId}/facts/${factId}`, {
@@ -174,13 +175,13 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                     <ShieldCheck size={14} color={subText} />
-                    <h3 className="text-[11px] font-black uppercase tracking-wider" style={{ color: subText }}>
+                    <h3 className="text-xs font-medium  " style={{ color: subText }}>
                         Faits attestés ({facts.length})
                     </h3>
                 </div>
                 <button
                     onClick={() => setShowAdd((v) => !v)}
-                    className="flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider transition-all"
+                    className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium   transition-colors"
                     style={{ background: '#10B981', color: '#FFFFFF' }}
                 >
                     {showAdd ? <X size={10} /> : <Plus size={10} />}
@@ -189,7 +190,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
             </div>
 
             {error && (
-                <div className="p-2 rounded-lg text-[10px]" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+                <div className="p-2 rounded-lg text-xs" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
                     {error}
                 </div>
             )}
@@ -200,7 +201,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                         <select
                             value={newFact.fact_type}
                             onChange={(e) => setNewFact({ ...newFact, fact_type: e.target.value })}
-                            className="px-2 py-1.5 rounded-lg text-[11px] border focus:outline-none"
+                            className="px-2 py-1.5 rounded-lg text-xs border focus:outline-none"
                             style={{ background: inputBg, color: textColor, borderColor: inputBorder }}
                         >
                             {FACT_TYPES.map(t => <option key={t.v} value={t.v}>{t.label}</option>)}
@@ -208,7 +209,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                         <select
                             value={newFact.confidence}
                             onChange={(e) => setNewFact({ ...newFact, confidence: e.target.value as Confidence })}
-                            className="px-2 py-1.5 rounded-lg text-[11px] border focus:outline-none"
+                            className="px-2 py-1.5 rounded-lg text-xs border focus:outline-none"
                             style={{ background: inputBg, color: textColor, borderColor: inputBorder }}
                         >
                             {(['proven','probable','possible','unverified','disputed'] as Confidence[]).map(c => (
@@ -220,14 +221,14 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                         value={newFact.value}
                         onChange={(e) => setNewFact({ ...newFact, value: e.target.value })}
                         placeholder="Valeur (ex: 15 mai 1950)"
-                        className="w-full px-2 py-1.5 rounded-lg text-[11px] border focus:outline-none"
+                        className="w-full px-2 py-1.5 rounded-lg text-xs border focus:outline-none"
                         style={{ background: inputBg, color: textColor, borderColor: inputBorder }}
                     />
                     <input
                         type="date"
                         value={newFact.value_date}
                         onChange={(e) => setNewFact({ ...newFact, value_date: e.target.value })}
-                        className="w-full px-2 py-1.5 rounded-lg text-[11px] border focus:outline-none"
+                        className="w-full px-2 py-1.5 rounded-lg text-xs border focus:outline-none"
                         style={{ background: inputBg, color: textColor, borderColor: inputBorder }}
                     />
                     <textarea
@@ -235,13 +236,13 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                         onChange={(e) => setNewFact({ ...newFact, source_text: e.target.value })}
                         placeholder="Source (témoignage, registre, livre, etc.)"
                         rows={2}
-                        className="w-full px-2 py-1.5 rounded-lg text-[11px] border focus:outline-none resize-none"
+                        className="w-full px-2 py-1.5 rounded-lg text-xs border focus:outline-none resize-none"
                         style={{ background: inputBg, color: textColor, borderColor: inputBorder }}
                     />
                     <button
                         onClick={handleAdd}
                         disabled={saving || !newFact.value.trim()}
-                        className="w-full flex items-center justify-center gap-1 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all disabled:opacity-50"
+                        className="w-full flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium   transition-colors disabled:opacity-50"
                         style={{ background: '#10B981', color: '#FFFFFF' }}
                     >
                         {saving ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
@@ -255,7 +256,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                     <Loader2 size={16} className="animate-spin" color={subText} />
                 </div>
             ) : facts.length === 0 ? (
-                <p className="text-center text-[10px] py-3" style={{ color: subText }}>
+                <p className="text-center text-xs py-3" style={{ color: subText }}>
                     Aucun fait attesté pour cette personne.
                 </p>
             ) : (
@@ -277,19 +278,19 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                                 />
                                 <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="text-[9px] font-mono uppercase tracking-wider font-bold" style={{ color: subText }}>
+                                        <span className="text-xs font-mono   font-medium" style={{ color: subText }}>
                                             {factTypeLabel}
                                         </span>
                                         <span
-                                            className="px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider"
+                                            className="px-1.5 py-0.5 rounded text-xs font-medium  "
                                             style={{ background: CONF_COLOR[f.confidence] + '22', color: CONF_COLOR[f.confidence] }}
                                         >
                                             {CONF_LABEL[f.confidence]}
                                         </span>
                                     </div>
-                                    <p className="text-[11px] mt-0.5 break-words" style={{ color: textColor }}>{f.value}</p>
+                                    <p className="text-xs mt-0.5 break-words" style={{ color: textColor }}>{f.value}</p>
                                     {f.source_text && (
-                                        <p className="text-[9px] mt-0.5 italic" style={{ color: subText }}>
+                                        <p className="text-xs mt-0.5 italic" style={{ color: subText }}>
                                             Source : {f.source_text}
                                         </p>
                                     )}
@@ -298,7 +299,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                                             href={f.source_doc.file_url || '#'}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="flex items-center gap-1 text-[9px] mt-0.5"
+                                            className="flex items-center gap-1 text-xs mt-0.5"
                                             style={{ color: '#3B82F6' }}
                                         >
                                             <FileText size={9} />
@@ -310,7 +311,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                                     <select
                                         value={f.confidence}
                                         onChange={(e) => handleConfidenceChange(f.id, e.target.value as Confidence)}
-                                        className="px-1 py-0.5 rounded text-[9px] border focus:outline-none"
+                                        className="px-1 py-0.5 rounded text-xs border focus:outline-none"
                                         style={{ background: inputBg, color: textColor, borderColor: inputBorder }}
                                     >
                                         {(['proven','probable','possible','unverified','disputed'] as Confidence[]).map(c => (
@@ -319,7 +320,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                                     </select>
                                     <button
                                         onClick={() => handleDelete(f.id)}
-                                        className="p-1 rounded hover:bg-white/10"
+                                        className="p-1 rounded hover:bg-panel-hover"
                                         title="Supprimer"
                                     >
                                         <Trash2 size={10} color="#EF4444" />
@@ -331,7 +332,7 @@ export default function PersonFactsList({ personId, isDark = false }: Props) {
                 </ul>
             )}
 
-            <p className="text-[9px] flex items-start gap-1" style={{ color: subText }}>
+            <p className="text-xs flex items-start gap-1" style={{ color: subText }}>
                 <AlertTriangle size={9} className="mt-0.5 flex-shrink-0" />
                 Seuls les faits <strong>Prouvé</strong> ou <strong>Probable</strong> seront inclus dans le PDF du dossier RGB.
             </p>

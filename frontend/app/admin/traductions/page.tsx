@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Translate as Languages, ArrowClockwise as RefreshCw, Warning as AlertTriangle, CheckCircle, MagnifyingGlass as Search, Pencil, Trash as Trash2, X, FloppyDisk as Save, CaretLeft as ChevronLeft, CaretRight as ChevronRight, Globe, Sparkle as Sparkles, Database, Funnel as Filter, CircleNotch as Loader2, Check } from '@phosphor-icons/react';
+import { ArrowClockwise as RefreshCw, Warning as AlertTriangle, CheckCircle, MagnifyingGlass as Search, Pencil, Trash as Trash2, X, FloppyDisk as Save, CaretLeft as ChevronLeft, CaretRight as ChevronRight, Globe, Sparkle as Sparkles, Database, Funnel as Filter, CircleNotch as Loader2, Check } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button'
 import { SUPPORTED_LANGUAGES, type LangCode } from '@/lib/translation'
 
@@ -30,20 +30,20 @@ interface AdminStats {
 function ContextBadge({ context }: { context: string }) {
     if (context === 'manual') {
         return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/20">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-panel-badge text-panel-muted border border-panel-border">
                 <Pencil size={8} /> Manuel
             </span>
         )
     }
     if (context === 'batch') {
         return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-400 border border-purple-500/20">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-panel-badge text-panel-muted border border-panel-border">
                 <Sparkles size={8} /> Batch
             </span>
         )
     }
     return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#008751]/15 text-[#00c97a] border border-[#008751]/20">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-panel-accent-soft text-panel-muted border border-panel-border-strong">
             <Globe size={8} /> Auto
         </span>
     )
@@ -85,18 +85,18 @@ function EditModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--panel-overlay)]  p-4"
             onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
         >
             <motion.div
                 initial={{ scale: 0.95, y: 10 }}
                 animate={{ scale: 1, y: 0 }}
                 exit={{ scale: 0.95, y: 10 }}
-                className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-6 w-full max-w-xl shadow-2xl space-y-4"
+                className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-xl p-6 w-full max-w-xl shadow-2xl space-y-4"
             >
                 <div className="flex items-center justify-between">
-                    <h3 className="text-[var(--panel-text-heading)] font-bold text-lg flex items-center gap-2">
-                        <Pencil size={18} className="text-blue-400" />
+                    <h3 className="text-[var(--panel-text-heading)] font-medium text-lg flex items-center gap-2">
+                        <Pencil size={18} className="text-panel-muted" />
                         Modifier la traduction
                     </h3>
                     <button type="button" title="Fermer" onClick={onClose} className="text-[var(--panel-text-heading)]/40 hover:text-[var(--panel-text-heading)]/80 transition-colors">
@@ -106,7 +106,7 @@ function EditModal({
 
                 {/* Source */}
                 <div className="space-y-1">
-                    <label className="text-xs text-[var(--panel-text-heading)]/40 uppercase tracking-widest">Texte source (FR)</label>
+                    <label className="text-xs text-[var(--panel-text-heading)]/40  ">Texte source (FR)</label>
                     <p className="text-[var(--panel-text-heading)]/70 text-sm bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl px-4 py-3 leading-relaxed">
                         {item.source_text}
                     </p>
@@ -121,14 +121,14 @@ function EditModal({
 
                 {/* Edit */}
                 <div className="space-y-1">
-                    <label htmlFor="edit-translation-text" className="text-xs text-[var(--panel-text-heading)]/40 uppercase tracking-widest">Traduction</label>
+                    <label htmlFor="edit-translation-text" className="text-xs text-[var(--panel-text-heading)]/40  ">Traduction</label>
                     <textarea
                         id="edit-translation-text"
                         ref={textareaRef}
                         value={value}
                         onChange={e => setValue(e.target.value)}
                         rows={4}
-                        className="w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] focus:border-blue-500/50 text-[var(--panel-text-heading)] rounded-xl px-4 py-3 text-sm resize-none outline-none transition-colors"
+                        className="w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] focus:border-panel-border text-[var(--panel-text-heading)] rounded-xl px-4 py-3 text-sm resize-none outline-none transition-colors"
                     />
                 </div>
 
@@ -139,7 +139,7 @@ function EditModal({
                     <Button
                         onClick={handleSave}
                         disabled={saving || saved || !value.trim()}
-                        className="bg-blue-600 hover:bg-blue-500 text-white px-6 rounded-xl font-bold flex items-center gap-2"
+                        className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action px-6 rounded-xl font-medium flex items-center gap-2"
                     >
                         {saved
                             ? <><Check size={16} /> Sauvegardé</>
@@ -350,9 +350,7 @@ export default function TraductionsAdminPage() {
             {/* ── Header ─────────────────────────────────────────────────── */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-black text-[var(--panel-text-heading)] flex items-center gap-3">
-                        <Languages className="text-[#008751]" size={32} />
-                        Moteur de Traduction IA
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading flex items-center gap-3"> Moteur de traduction IA
                     </h1>
                     <p className="text-[var(--panel-text-heading)]/50 mt-1 text-sm">
                         Gérez le cache DB des traductions : <span className="text-[var(--panel-text-heading)]/80 font-semibold">{totalCount.toLocaleString('fr-FR')}</span> traductions stockées
@@ -362,7 +360,7 @@ export default function TraductionsAdminPage() {
                 <Button
                     onClick={() => handleBatch()}
                     disabled={batchGlobal || batchLang !== null}
-                    className="bg-[#008751] hover:bg-[#006b40] text-white px-6 h-12 rounded-xl font-bold shadow-xl transition-all flex items-center gap-2 shrink-0"
+                    className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action px-6 h-12 rounded-xl font-medium shadow-xl transition-colors flex items-center gap-2 shrink-0"
                 >
                     <RefreshCw className={batchGlobal ? 'animate-spin' : ''} size={18} />
                     {batchGlobal
@@ -380,18 +378,18 @@ export default function TraductionsAdminPage() {
             <AnimatePresence>
                 {batchError && (
                     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                        className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 flex items-center gap-3">
+                        className="p-4 bg-panel-surface border border-panel-border rounded-xl text-panel-retard flex items-center gap-3">
                         <AlertTriangle size={18} /> {batchError}
                     </motion.div>
                 )}
 
                 {batchResult && (
                     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                        className="bg-[#008751]/8 border border-[#008751]/20 rounded-2xl p-5 space-y-4">
+                        className="bg-panel-accent-soft border border-panel-border-strong rounded-xl p-5 space-y-4">
 
                         {/* Summary row */}
                         <div className="flex flex-wrap items-center gap-4">
-                            <div className="flex items-center gap-2 text-[#00c97a]">
+                            <div className="flex items-center gap-2 text-panel-muted">
                                 <CheckCircle size={18} />
                                 <span className="font-semibold text-sm">{batchResult.message}</span>
                             </div>
@@ -407,10 +405,10 @@ export default function TraductionsAdminPage() {
                                     </span>
                                 )}
                                 <span>
-                                    <strong className="text-[#00c97a]">+{batchResult.newTranslations.toLocaleString('fr-FR')}</strong> nouvelles traductions
+                                    <strong className="text-panel-muted">+{batchResult.newTranslations.toLocaleString('fr-FR')}</strong> nouvelles traductions
                                 </span>
                                 {batchResult.errors !== undefined && batchResult.errors > 0 && (
-                                    <span className="text-orange-400">
+                                    <span className="text-panel-muted">
                                         <strong>{batchResult.errors}</strong> erreurs
                                     </span>
                                 )}
@@ -423,14 +421,14 @@ export default function TraductionsAdminPage() {
                                 {Object.entries(batchResult.perLang).map(([code, data]) => {
                                     const lc = SUPPORTED_LANGUAGES.find(l => l.code === code)
                                     return (
-                                        <div key={code} className="bg-[var(--panel-surface-alt)] border border-white/8 rounded-xl px-3 py-2 text-xs">
+                                        <div key={code} className="bg-[var(--panel-surface-alt)] border border-panel-border rounded-xl px-3 py-2 text-xs">
                                             <div className="flex items-center gap-1.5 mb-1">
                                                 <span>{lc?.flag}</span>
                                                 <span className="text-[var(--panel-text-heading)]/60 font-mono">{code}</span>
                                             </div>
-                                            <div className="text-[#00c97a] font-bold">+{data.translated}</div>
+                                            <div className="text-panel-muted font-medium">+{data.translated}</div>
                                             {data.errors > 0 && (
-                                                <div className="text-orange-400 text-[10px]">{data.errors} erreurs</div>
+                                                <div className="text-panel-muted text-xs">{data.errors} erreurs</div>
                                             )}
                                         </div>
                                     )
@@ -450,29 +448,29 @@ export default function TraductionsAdminPage() {
                             setSelectedLang(lang.code)
                             setPage(1)
                         }}
-                        className={`bg-[var(--panel-surface-alt)] border rounded-2xl p-4 cursor-pointer transition-all hover:border-white/20 group relative overflow-hidden
-                            ${selectedLang === lang.code ? 'border-[#008751]/60 bg-[#008751]/8' : 'border-[var(--panel-border)]'}`}
+                        className={`bg-[var(--panel-surface-alt)] border rounded-xl p-4 cursor-pointer transition-colors hover:border-panel-border-strong group relative overflow-hidden
+                            ${selectedLang === lang.code ? 'border-panel-border-strong bg-panel-accent-soft' : 'border-[var(--panel-border)]'}`}
                     >
-                        <div className="absolute -top-4 -right-4 w-16 h-16 bg-white/3 rounded-full blur-2xl" />
+                        <div className="absolute -top-4 -right-4 w-16 h-16 bg-panel-badge rounded-full blur-2xl" />
                         <div className="flex items-center justify-between mb-3">
                             <span className="text-2xl">{lang.flag}</span>
                             {statsLoading ? (
-                                <div className="w-8 h-4 bg-[var(--panel-surface-alt)] rounded animate-pulse" />
+                                <div className="w-8 h-4 bg-[var(--panel-surface-alt)] rounded " />
                             ) : (
-                                <span className="text-[#008751] font-black text-lg">
+                                <span className="text-panel-accent font-medium text-lg">
                                     {(stats[lang.code] ?? 0).toLocaleString('fr-FR')}
                                 </span>
                             )}
                         </div>
                         <p className="text-[var(--panel-text-heading)] font-semibold text-sm">{lang.label}</p>
-                        <p className="text-[var(--panel-text-heading)]/30 text-[10px] font-mono uppercase">{lang.code}</p>
+                        <p className="text-[var(--panel-text-heading)]/30 text-xs font-mono uppercase">{lang.code}</p>
 
                         {/* Per-lang batch button */}
                         <button
                             type="button"
                             onClick={e => { e.stopPropagation(); handleBatch(lang.code) }}
                             disabled={batchLang === lang.code || batchGlobal}
-                            className="mt-3 w-full flex items-center justify-center gap-1 text-[10px] text-[var(--panel-text-heading)]/40 hover:text-[#008751] transition-colors disabled:opacity-40"
+                            className="mt-3 w-full flex items-center justify-center gap-1 text-xs text-[var(--panel-text-heading)]/40 hover:text-panel-accent transition-colors disabled:opacity-40"
                         >
                             <RefreshCw size={10} className={batchLang === lang.code ? 'animate-spin' : ''} />
                             {batchLang === lang.code
@@ -485,21 +483,21 @@ export default function TraductionsAdminPage() {
                 {/* All card */}
                 <div
                     onClick={() => { setSelectedLang('all'); setPage(1) }}
-                    className={`bg-[var(--panel-surface-alt)] border rounded-2xl p-4 cursor-pointer transition-all hover:border-white/20 group relative overflow-hidden
-                        ${selectedLang === 'all' ? 'border-[#FCD116]/60 bg-[#FCD116]/5' : 'border-[var(--panel-border)]'}`}
+                    className={`bg-[var(--panel-surface-alt)] border rounded-xl p-4 cursor-pointer transition-colors hover:border-panel-border-strong group relative overflow-hidden
+                        ${selectedLang === 'all' ? 'border-panel-border-strong bg-panel-badge' : 'border-[var(--panel-border)]'}`}
                 >
                     <div className="flex items-center justify-between mb-3">
-                        <Database size={22} className="text-[#FCD116]" />
+                        <Database size={22} className="text-panel-accent" />
                         {statsLoading ? (
-                            <div className="w-8 h-4 bg-[var(--panel-surface-alt)] rounded animate-pulse" />
+                            <div className="w-8 h-4 bg-[var(--panel-surface-alt)] rounded " />
                         ) : (
-                            <span className="text-[#FCD116] font-black text-lg">
+                            <span className="text-panel-accent font-medium text-lg">
                                 {totalCount.toLocaleString('fr-FR')}
                             </span>
                         )}
                     </div>
                     <p className="text-[var(--panel-text-heading)] font-semibold text-sm">Toutes</p>
-                    <p className="text-[var(--panel-text-heading)]/30 text-[10px] font-mono uppercase">all</p>
+                    <p className="text-[var(--panel-text-heading)]/30 text-xs font-mono uppercase">all</p>
                     <div className="mt-3 h-4" /> {/* spacer */}
                 </div>
             </div>
@@ -513,7 +511,7 @@ export default function TraductionsAdminPage() {
                         placeholder="Rechercher dans les textes sources ou traduits..."
                         value={searchInput}
                         onChange={e => handleSearchChange(e.target.value)}
-                        className="w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] focus:border-white/20 text-[var(--panel-text-heading)] rounded-xl pl-10 pr-4 py-3 text-sm outline-none transition-colors placeholder:text-[var(--panel-text-heading)]/25"
+                        className="w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] focus:border-panel-accent text-[var(--panel-text-heading)] rounded-xl pl-10 pr-4 py-3 text-sm outline-none transition-colors placeholder:text-[var(--panel-text-heading)]/25"
                     />
                     {searchInput && (
                         <button
@@ -544,9 +542,9 @@ export default function TraductionsAdminPage() {
             </div>
 
             {/* ── Translations Table ───────────────────────────────────── */}
-            <div className="bg-white/3 border border-white/8 rounded-2xl overflow-hidden">
+            <div className="bg-panel-badge border border-panel-border rounded-2xl overflow-hidden">
                 {/* Table header */}
-                <div className="grid grid-cols-[1fr_1fr_80px_90px_80px] gap-0 border-b border-white/8 px-5 py-3 text-[11px] uppercase tracking-widest text-[var(--panel-text-heading)]/30 font-semibold">
+                <div className="grid grid-cols-[1fr_1fr_80px_90px_80px] gap-0 border-b border-panel-border px-5 py-3 text-xs   text-[var(--panel-text-heading)]/30 font-semibold">
                     <span>Texte source (FR)</span>
                     <span>Traduction</span>
                     <span>Langue</span>
@@ -570,7 +568,7 @@ export default function TraductionsAdminPage() {
                             <button
                                 type="button"
                                 onClick={() => handleBatch(selectedLang)}
-                                className="mt-3 text-xs text-[#008751] hover:text-[#00c97a] flex items-center gap-1 transition-colors"
+                                className="mt-3 text-xs text-panel-accent hover:text-panel-muted flex items-center gap-1 transition-colors"
                             >
                                 <Sparkles size={12} /> Lancer la traduction pour cette langue
                             </button>
@@ -584,13 +582,13 @@ export default function TraductionsAdminPage() {
                     return (
                         <div
                             key={`${t.source_hash}-${t.lang}`}
-                            className={`grid grid-cols-[1fr_1fr_80px_90px_80px] gap-0 px-5 py-4 items-start transition-colors hover:bg-white/3
+                            className={`grid grid-cols-[1fr_1fr_80px_90px_80px] gap-0 px-5 py-4 items-start transition-colors hover:bg-panel-hover
                                 ${idx < translations.length - 1 ? 'border-b border-[var(--panel-border)]' : ''}`}
                         >
                             {/* Source text */}
                             <div className="pr-4">
                                 <p className="text-[var(--panel-text-heading)]/70 text-xs leading-relaxed line-clamp-3">{t.source_text}</p>
-                                <p className="text-[var(--panel-text-heading)]/20 font-mono text-[9px] mt-1">{t.source_hash.slice(0, 12)}…</p>
+                                <p className="text-[var(--panel-text-heading)]/20 font-mono text-xs mt-1">{t.source_hash.slice(0, 12)}…</p>
                             </div>
 
                             {/* Translated text */}
@@ -614,7 +612,7 @@ export default function TraductionsAdminPage() {
                                 <button
                                     type="button"
                                     onClick={() => setEditItem(t)}
-                                    className="p-1.5 rounded-lg hover:bg-blue-500/20 text-white/30 hover:text-blue-400 transition-all"
+                                    className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-muted hover:text-panel-muted transition-colors"
                                     title="Modifier"
                                 >
                                     <Pencil size={13} />
@@ -626,7 +624,7 @@ export default function TraductionsAdminPage() {
                                         lang: t.lang,
                                         label: t.source_text.slice(0, 40),
                                     })}
-                                    className="p-1.5 rounded-lg hover:bg-red-500/20 text-white/30 hover:text-red-400 transition-all"
+                                    className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-muted hover:text-panel-retard transition-colors"
                                     title="Supprimer"
                                 >
                                     <Trash2 size={13} />
@@ -668,14 +666,14 @@ export default function TraductionsAdminPage() {
             )}
 
             {/* ── Architecture note ─────────────────────────────────────── */}
-            <div className="bg-black/30 border border-[var(--panel-border)] rounded-2xl p-6">
-                <h3 className="text-sm font-bold text-[var(--panel-text-heading)] mb-3 flex items-center gap-2">
-                    <Sparkles size={14} className="text-[#FCD116]" /> Comment fonctionne le moteur ?
+            <div className="bg-panel-bg border border-[var(--panel-border)] rounded-xl p-6">
+                <h3 className="text-sm font-medium text-[var(--panel-text-heading)] mb-3 flex items-center gap-2">
+                    <Sparkles size={14} className="text-panel-accent" /> Comment fonctionne le moteur ?
                 </h3>
                 <ol className="list-decimal list-inside text-[var(--panel-text-heading)]/50 space-y-2 text-sm leading-relaxed">
                     <li>Tout texte affiché en français est haché (djb2) et utilisé comme clé de cache dans Supabase.</li>
                     <li>Au premier affichage par un visiteur étranger, Groq Llama 3.3-70B traduit le texte en moins d&apos;une seconde.</li>
-                    <li>La traduction est <strong className="text-[var(--panel-text-heading)]">sauvegardée définitivement</strong> dans la table <code className="text-[#FCD116] bg-[var(--panel-surface-alt)] px-1 rounded">translations</code>.</li>
+                    <li>La traduction est <strong className="text-[var(--panel-text-heading)]">sauvegardée définitivement</strong> dans la table <code className="text-panel-accent bg-[var(--panel-surface-alt)] px-1 rounded">translations</code>.</li>
                     <li>Les visiteurs suivants reçoivent la traduction depuis le cache : <strong className="text-[var(--panel-text-heading)]">0 latence</strong>.</li>
                     <li>Les traductions <strong className="text-[var(--panel-text-heading)]">manuelles</strong> (modifiées ici) ont priorité sur les traductions IA.</li>
                     <li>Le bouton <em>Forcer la traduction globale</em> pré-traduit tous les textes non encore traduits en une passe.</li>
@@ -700,21 +698,21 @@ export default function TraductionsAdminPage() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--panel-overlay)]  p-4"
                         onClick={e => { if (e.target === e.currentTarget) setDeleteTarget(null) }}
                     >
                         <motion.div
                             initial={{ scale: 0.95 }}
                             animate={{ scale: 1 }}
                             exit={{ scale: 0.95 }}
-                            className="bg-[var(--panel-surface)] border border-red-500/20 rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4"
+                            className="bg-[var(--panel-surface)] border border-panel-border rounded-xl p-6 w-full max-w-sm shadow-2xl space-y-4"
                         >
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-red-500/15 flex items-center justify-center">
-                                    <Trash2 size={18} className="text-red-400" />
+                                <div className="w-10 h-10 rounded-xl bg-panel-badge flex items-center justify-center">
+                                    <Trash2 size={18} className="text-panel-retard" />
                                 </div>
                                 <div>
-                                    <h3 className="text-[var(--panel-text-heading)] font-bold">Supprimer la traduction</h3>
+                                    <h3 className="text-[var(--panel-text-heading)] font-medium">Supprimer la traduction</h3>
                                     <p className="text-[var(--panel-text-heading)]/40 text-xs">Cette action est irréversible</p>
                                 </div>
                             </div>
@@ -732,7 +730,7 @@ export default function TraductionsAdminPage() {
                                 <Button
                                     onClick={handleDelete}
                                     disabled={deleting}
-                                    className="bg-red-600 hover:bg-red-500 text-white px-5 rounded-xl font-bold flex items-center gap-2"
+                                    className="bg-[var(--panel-danger)] hover:bg-[var(--panel-danger)] text-panel-on-action px-5 rounded-xl font-medium flex items-center gap-2"
                                 >
                                     {deleting ? <><Loader2 size={14} className="animate-spin" /> Suppression...</> : <><Trash2 size={14} /> Supprimer</>}
                                 </Button>
@@ -751,8 +749,8 @@ export default function TraductionsAdminPage() {
                         exit={{ opacity: 0, y: 20, scale: 0.95 }}
                         className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold
                             ${notify.type === 'success'
-                                ? 'bg-[#008751] text-white'
-                                : 'bg-red-600 text-white'}`}
+                                ? 'bg-panel-action text-panel-on-action'
+                                : 'bg-[var(--panel-danger)] text-panel-on-action'}`}
                     >
                         {notify.type === 'success' ? <CheckCircle size={16} /> : <AlertTriangle size={16} />}
                         {notify.text}

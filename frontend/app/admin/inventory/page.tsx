@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Package as PackageSearch, Plus, MagnifyingGlass as Search, Funnel as Filter, Warning as AlertTriangle, ArrowUpRight, Pencil as Edit2, Cube as Box, CurrencyEur as Euro, ShoppingBag, CheckCircle, X, CircleNotch as Loader2 } from '@phosphor-icons/react';
 import { formatCurrencySync } from '@/lib/currency'
+import { useTri, ThTri, usePagination, PiedTableau } from '@/components/panel/Tableau'
+import { pluriel } from '@/lib/utils'
 
 async function authHeaders(): Promise<Record<string, string>> {
     const { data: { session } } = await supabase.auth.getSession()
@@ -45,8 +47,8 @@ const MOTIFS: { value: 'in_purchase' | 'in_return' | 'adj_loss' | 'adj_manual'; 
     { value: 'adj_manual', label: 'Correction d\'inventaire (stock réel)', sens: 0 },
 ]
 
-const champCls = 'w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border-strong)] rounded-xl px-3 py-2 text-sm text-[var(--panel-text-heading)] placeholder:text-[var(--panel-text-faint)] focus:outline-none focus:border-emerald-500/60'
-const labelCls = 'block text-[10px] font-bold uppercase tracking-widest text-[var(--panel-text-muted)] mb-1'
+const champCls = 'w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border-strong)] rounded-xl px-3 py-2 text-sm text-[var(--panel-text-heading)] placeholder:text-[var(--panel-text-faint)] focus:outline-none focus:border-panel-accent'
+const labelCls = 'block text-xs font-medium   text-[var(--panel-text-muted)] mb-1'
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -301,6 +303,15 @@ export default function InventoryPage() {
         return matchesSearch
     })
 
+    const { triees, tri, trier } = useTri(filteredItems, {
+        article: i => i.title,
+        type: i => i.source === 'boutique' ? 'boutique' : i.type,
+        stock: i => i.track_inventory ? i.current_stock : null,
+        prix: i => i.base_price,
+        statut: i => i.is_published ? 'publié' : 'masqué',
+    })
+    const { visibles, page, pages, setPage } = usePagination(triees)
+
     // ─── KPIs ─────────────────────────────────────────────────────────────────
     // Boutique items n'ont pas de cost_price → on utilise base_price (prix de vente)
     const totalStockValue = items.reduce((sum, item) => {
@@ -317,26 +328,26 @@ export default function InventoryPage() {
             {/* Header */}
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-black text-[var(--panel-text-heading)] flex items-center gap-3">
-                        <Box className="text-emerald-400" /> Gestion des Stocks & Catalogue
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading flex items-center gap-3">
+                        <Box className="text-panel-accent" /> Gestion des stocks et catalogue
                     </h1>
                     <p className="text-[var(--panel-text-muted)] text-sm mt-1">
                         Catalogue unifié : Boutique + ERP (Devis/Factures). Les articles boutique apparaissent automatiquement ici.
                     </p>
                 </div>
-                <button type="button" onClick={ouvrirCreation} className="bg-emerald-500 hover:bg-emerald-400 text-black px-4 py-2.5 rounded-xl text-sm font-bold transition-all shadow-lg flex items-center gap-2">
+                <button type="button" onClick={ouvrirCreation} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-lg flex items-center gap-2">
                     <Plus size={16} /> Ajouter un Article ERP
                 </button>
             </div>
 
             {pageError && (
-                <div className="flex items-start gap-2 p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-500 text-sm">
+                <div className="flex items-start gap-2 p-3 rounded-xl border border-panel-border bg-panel-surface text-panel-retard text-sm">
                     <AlertTriangle size={16} className="shrink-0 mt-0.5" /> <span className="flex-1">{pageError}</span>
                     <button type="button" onClick={() => setPageError('')} title="Fermer" className="shrink-0"><X size={14} /></button>
                 </div>
             )}
             {flash && (
-                <div className="flex items-start gap-2 p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-500 text-sm">
+                <div className="flex items-start gap-2 p-3 rounded-xl border border-panel-border-strong bg-panel-accent-soft text-panel-accent text-sm">
                     <CheckCircle size={16} className="shrink-0 mt-0.5" /> <span className="flex-1">{flash}</span>
                     <button type="button" onClick={() => setFlash('')} title="Fermer" className="shrink-0"><X size={14} /></button>
                 </div>
@@ -344,54 +355,54 @@ export default function InventoryPage() {
 
             {/* KPIs */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-5 shadow-xl relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-500/10 rounded-bl-full -mr-6 -mt-6 transition-transform group-hover:scale-110" />
+                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-xl p-5 shadow-xl relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 w-28 h-28 bg-panel-accent-soft rounded-bl-full -mr-6 -mt-6 transition-transform " />
                     <div className="flex items-center gap-3 relative z-10">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
-                            <PackageSearch size={18} className="text-emerald-400" />
+                        <div className="w-10 h-10 rounded-xl bg-panel-accent-soft flex items-center justify-center border border-panel-border-strong">
+                            <PackageSearch size={18} className="text-panel-accent" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-bold text-[var(--panel-text-muted)] uppercase tracking-widest">Articles Total</p>
-                            <h3 className="text-2xl font-black text-[var(--panel-text-heading)]">{items.length}</h3>
+                            <p className="text-xs font-medium text-[var(--panel-text-muted)]  ">Articles total</p>
+                            <h3 className="text-2xl font-medium text-[var(--panel-text-heading)]">{items.length}</h3>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-5 shadow-xl relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 w-28 h-28 bg-[#FCD116]/10 rounded-bl-full -mr-6 -mt-6 transition-transform group-hover:scale-110" />
+                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-xl p-5 shadow-xl relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 w-28 h-28 bg-panel-badge rounded-bl-full -mr-6 -mt-6 transition-transform " />
                     <div className="flex items-center gap-3 relative z-10">
-                        <div className="w-10 h-10 rounded-xl bg-[#FCD116]/10 flex items-center justify-center border border-[#FCD116]/20">
-                            <ShoppingBag size={18} className="text-[#FCD116]" />
+                        <div className="w-10 h-10 rounded-xl bg-panel-badge flex items-center justify-center border border-panel-border-strong">
+                            <ShoppingBag size={18} className="text-panel-accent" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-bold text-[var(--panel-text-muted)] uppercase tracking-widest">Produits Boutique</p>
-                            <h3 className="text-2xl font-black text-[var(--panel-text-heading)]">{boutiqueCount}</h3>
+                            <p className="text-xs font-medium text-[var(--panel-text-muted)]  ">Produits boutique</p>
+                            <h3 className="text-2xl font-medium text-[var(--panel-text-heading)]">{boutiqueCount}</h3>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-5 shadow-xl relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 w-28 h-28 bg-red-500/10 rounded-bl-full -mr-6 -mt-6 transition-transform group-hover:scale-110" />
+                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-xl p-5 shadow-xl relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 w-28 h-28 bg-panel-badge rounded-bl-full -mr-6 -mt-6 transition-transform " />
                     <div className="flex items-center gap-3 relative z-10">
-                        <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20">
-                            <AlertTriangle size={18} className="text-red-400" />
+                        <div className="w-10 h-10 rounded-xl bg-panel-badge flex items-center justify-center border border-panel-border">
+                            <AlertTriangle size={18} className="text-panel-retard" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-bold text-[var(--panel-text-muted)] uppercase tracking-widest">Stock Faible</p>
-                            <h3 className="text-2xl font-black text-red-400">{lowStockCount}</h3>
+                            <p className="text-xs font-medium text-[var(--panel-text-muted)]  ">Stock faible</p>
+                            <h3 className="text-2xl font-medium text-panel-retard">{lowStockCount}</h3>
                         </div>
                     </div>
                 </div>
 
-                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl p-5 shadow-xl relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 w-28 h-28 bg-blue-500/10 rounded-bl-full -mr-6 -mt-6 transition-transform group-hover:scale-110" />
+                <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-xl p-5 shadow-xl relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 w-28 h-28 bg-panel-badge rounded-bl-full -mr-6 -mt-6 transition-transform " />
                     <div className="flex items-center gap-3 relative z-10">
-                        <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                            <Euro size={18} className="text-blue-400" />
+                        <div className="w-10 h-10 rounded-xl bg-panel-badge flex items-center justify-center border border-panel-border">
+                            <Euro size={18} className="text-panel-muted" />
                         </div>
                         <div>
-                            <p className="text-[10px] font-bold text-[var(--panel-text-muted)] uppercase tracking-widest">Valeur Stock</p>
-                            <h3 className="text-lg font-black text-blue-400">{formatCurrencySync(totalStockValue, 'XOF')}</h3>
+                            <p className="text-xs font-medium text-[var(--panel-text-muted)]  ">Valeur stock</p>
+                            <h3 className="text-lg font-medium text-panel-muted">{formatCurrencySync(totalStockValue, 'XOF')}</h3>
                         </div>
                     </div>
                 </div>
@@ -400,7 +411,7 @@ export default function InventoryPage() {
             {/* Liste */}
             <div className="bg-[var(--panel-surface)] border border-[var(--panel-border)] rounded-2xl shadow-xl overflow-hidden">
                 {/* Outils */}
-                <div className="p-4 border-b border-[var(--panel-border)] flex flex-col sm:flex-row gap-4 items-center justify-between bg-black/20">
+                <div className="p-4 border-b border-[var(--panel-border)] flex flex-col sm:flex-row gap-4 items-center justify-between bg-panel-bg">
                     <div className="relative w-full sm:w-80">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--panel-text-muted)]" size={16} />
                         <input aria-label="Chercher par nom ou SKU..."
@@ -408,7 +419,7 @@ export default function InventoryPage() {
                             placeholder="Chercher par nom ou SKU..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[var(--panel-text-heading)] focus:outline-none focus:border-emerald-500/50"
+                            className="w-full bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[var(--panel-text-heading)] focus:outline-none focus:border-panel-accent"
                         />
                     </div>
                     <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -417,14 +428,14 @@ export default function InventoryPage() {
                             title="Filtrer"
                             value={typeFilter}
                             onChange={(e) => setTypeFilter(e.target.value)}
-                            className="bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl px-4 py-2.5 text-sm text-[var(--panel-text-heading)] focus:outline-none focus:border-emerald-500/50 appearance-none font-bold w-full sm:w-auto"
+                            className="bg-[var(--panel-surface-alt)] border border-[var(--panel-border)] rounded-xl px-4 py-2.5 text-sm text-[var(--panel-text-heading)] focus:outline-none focus:border-panel-accent appearance-none font-medium w-full sm:w-auto"
                         >
                             <option value="all">Tous les articles</option>
                             <option value="boutique"> Boutique uniquement</option>
                             <option value="inventory"> ERP uniquement</option>
-                            <option value="physical">Produits Physiques</option>
+                            <option value="physical">Produits physiques</option>
                             <option value="service">Services</option>
-                            <option value="digital">Biens Numériques</option>
+                            <option value="digital">Biens numériques</option>
                         </select>
                     </div>
                 </div>
@@ -433,13 +444,13 @@ export default function InventoryPage() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                         <thead>
-                            <tr className="bg-black/40 border-b border-[var(--panel-border)] text-[10px] uppercase tracking-widest text-[var(--panel-text-muted)] font-bold">
-                                <th className="p-4 whitespace-nowrap">Article & Source</th>
-                                <th className="p-4">Type</th>
-                                <th className="p-4">Stock</th>
-                                <th className="p-4">Prix de Vente</th>
-                                <th className="p-4">Statut</th>
-                                <th className="p-4 text-right">Actions</th>
+                            <tr>
+                                <ThTri cle="article" tri={tri} trier={trier} className="px-4">Article et source</ThTri>
+                                <ThTri cle="type" tri={tri} trier={trier} className="px-4">Type</ThTri>
+                                <ThTri cle="stock" tri={tri} trier={trier} className="px-4">Stock</ThTri>
+                                <ThTri cle="prix" tri={tri} trier={trier} className="px-4">Prix de vente</ThTri>
+                                <ThTri cle="statut" tri={tri} trier={trier} className="px-4">Statut</ThTri>
+                                <th scope="col" className="h-9 border-b border-panel-border px-4 text-right text-[13px] font-normal text-panel-faint">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -452,24 +463,24 @@ export default function InventoryPage() {
                                     <td colSpan={6} className="p-8 text-center text-[var(--panel-text-muted)]">Aucun article trouvé.</td>
                                 </tr>
                             ) : (
-                                filteredItems.map((item) => (
+                                visibles.map((item) => (
                                     <tr key={`${item.source}-${item.id}`} className="border-b border-[var(--panel-border)] hover:bg-[var(--panel-surface-alt)] transition-colors group">
                                         {/* Article & Source */}
                                         <td className="p-4">
                                             <div className="flex items-center gap-2">
                                                 <div>
-                                                    <div className="font-bold text-[var(--panel-text-heading)] text-sm">{item.title}</div>
+                                                    <div className="font-medium text-[var(--panel-text-heading)] text-sm">{item.title}</div>
                                                     <div className="flex items-center gap-2 mt-0.5">
                                                         {item.source === 'boutique' ? (
-                                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#FCD116]/10 text-[#FCD116] border border-[#FCD116]/20">
+                                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-panel-badge text-panel-accent border border-panel-border-strong">
                                                                 <ShoppingBag size={9} /> Boutique
                                                             </span>
                                                         ) : (
-                                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-panel-accent-soft text-panel-accent border border-panel-border-strong">
                                                                 <Box size={9} /> ERP
                                                             </span>
                                                         )}
-                                                        <span className="text-[10px] text-[var(--panel-text-muted)] font-mono">
+                                                        <span className="text-xs text-[var(--panel-text-muted)] font-mono">
                                                             {item.sku || (item.source === 'boutique' ? item.category || '-' : 'Sans SKU')}
                                                         </span>
                                                     </div>
@@ -479,10 +490,10 @@ export default function InventoryPage() {
 
                                         {/* Type */}
                                         <td className="p-4">
-                                            <span className={`inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider
-                                                ${item.type === 'physical' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
-                                                  item.type === 'service' ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20' :
-                                                  'bg-gray-500/10 text-[var(--panel-text-muted)] border border-gray-500/20'}`}>
+                                            <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium  
+                                                ${item.type === 'physical' ? 'bg-panel-badge text-panel-muted border border-panel-border' :
+                                                  item.type === 'service' ? 'bg-panel-badge text-panel-muted border border-panel-border' :
+                                                  'bg-panel-badge text-[var(--panel-text-muted)] border border-panel-border'}`}>
                                                 {item.type === 'physical' ? 'Physique' : item.type === 'service' ? 'Service' : 'Digital'}
                                             </span>
                                         </td>
@@ -500,14 +511,14 @@ export default function InventoryPage() {
                                                             value={editStock}
                                                             onChange={e => setEditStock(e.target.value)}
                                                             onKeyDown={e => { if (e.key === 'Enter') saveStock(item.id); if (e.key === 'Escape') setEditingId(null) }}
-                                                            className="w-16 bg-[var(--panel-surface-alt)] border border-emerald-500/40 rounded-md px-2 py-1 text-[var(--panel-text-heading)] text-sm font-mono focus:outline-none"
+                                                            className="w-16 bg-[var(--panel-surface-alt)] border border-panel-border-strong rounded-md px-2 py-1 text-[var(--panel-text-heading)] text-sm font-mono focus:outline-none"
                                                             autoFocus
                                                         />
                                                         <button
                                                             type="button"
                                                             onClick={() => saveStock(item.id)}
                                                             disabled={savingStock}
-                                                            className="w-6 h-6 rounded bg-emerald-500/20 hover:bg-emerald-500/40 flex items-center justify-center text-emerald-400"
+                                                            className="w-6 h-6 rounded bg-panel-accent-soft hover:bg-panel-hover flex items-center justify-center text-panel-accent"
                                                             title="Valider"
                                                         >
                                                             <CheckCircle size={12} />
@@ -523,17 +534,17 @@ export default function InventoryPage() {
                                                     </div>
                                                 ) : (
                                                     <div className="flex items-center gap-2">
-                                                        <span className={`font-mono font-bold text-sm ${item.current_stock <= item.low_stock_threshold ? 'text-red-400' : 'text-emerald-400'}`}>
+                                                        <span className={`font-mono font-medium text-sm ${item.current_stock <= item.low_stock_threshold ? 'text-panel-retard' : 'text-panel-heading'}`}>
                                                             {item.current_stock}
                                                         </span>
                                                         {item.current_stock <= item.low_stock_threshold && (
-                                                            <AlertTriangle size={13} className="text-red-400 animate-pulse" />
+                                                            <AlertTriangle size={13} className="text-panel-retard " />
                                                         )}
                                                         {item.source === 'boutique' && (
                                                             <button
                                                                 type="button"
                                                                 onClick={() => { setEditingId(item.id); setEditStock(String(item.current_stock)) }}
-                                                                className="lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)] flex items-center justify-center text-[var(--panel-text-muted)] hover:text-[var(--panel-text-heading)] transition-all"
+                                                                className="lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100 w-5 h-5 rounded bg-[var(--panel-surface-alt)] hover:bg-[var(--panel-surface-active)] flex items-center justify-center text-[var(--panel-text-muted)] hover:text-[var(--panel-text-heading)] transition-colors"
                                                                 title="Modifier le stock"
                                                             >
                                                                 <Edit2 size={10} />
@@ -548,23 +559,23 @@ export default function InventoryPage() {
 
                                         {/* Prix */}
                                         <td className="p-4">
-                                            <div className="font-mono text-sm font-bold text-[var(--panel-text-heading)]">
+                                            <div className="font-mono text-sm font-medium text-[var(--panel-text-heading)]">
                                                 {formatCurrencySync(item.base_price, 'XOF')}
                                             </div>
                                             {item.source === 'boutique' && (item as BoutiqueItem).sale_price ? (
-                                                <div className="text-[10px] text-[#FCD116] mt-0.5">
+                                                <div className="text-xs text-panel-accent mt-0.5">
                                                     Promo: {formatCurrencySync((item as BoutiqueItem).sale_price!, 'XOF')}
                                                 </div>
                                             ) : (item.cost_price > 0 && item.base_price > 0) ? (
-                                                <div className="text-[10px] text-[var(--panel-text-muted)] mt-0.5">
-                                                    Marge: {Math.round(((item.base_price - item.cost_price) / item.cost_price) * 100)}%
+                                                <div className="text-xs text-[var(--panel-text-muted)] mt-0.5">
+                                                    Marge: {Math.round(((item.base_price - item.cost_price) / item.cost_price) * 100)}&#8239;%
                                                 </div>
                                             ) : null}
                                         </td>
 
                                         {/* Statut */}
                                         <td className="p-4">
-                                            <span className={`inline-flex w-2.5 h-2.5 rounded-full ${item.is_published ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]' : 'bg-gray-600'}`} />
+                                            <span className={`inline-flex w-2.5 h-2.5 rounded-full ${item.is_published ? 'bg-panel-ok ' : 'bg-gray-600'}`} />
                                         </td>
 
                                         {/* Actions */}
@@ -573,7 +584,7 @@ export default function InventoryPage() {
                                                 {item.source === 'boutique' ? (
                                                     <a
                                                         href={`/admin/boutique/edit/${item.id}`}
-                                                        className="w-8 h-8 rounded-lg bg-[#FCD116]/10 hover:bg-[#FCD116]/20 flex items-center justify-center text-[#FCD116] transition-colors"
+                                                        className="w-8 h-8 rounded-lg bg-panel-badge hover:bg-panel-hover flex items-center justify-center text-panel-accent transition-colors"
                                                         title="Modifier dans Boutique"
                                                     >
                                                         <ShoppingBag size={14} />
@@ -593,7 +604,7 @@ export default function InventoryPage() {
                                                         type="button"
                                                         title="Ajuster Stock (+/-)"
                                                         onClick={() => ouvrirStock(item as InventoryItem)}
-                                                        className="w-8 h-8 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center text-emerald-400 transition-colors"
+                                                        className="w-8 h-8 rounded-lg bg-panel-accent-soft hover:bg-panel-hover flex items-center justify-center text-panel-accent transition-colors"
                                                     >
                                                         <ArrowUpRight size={14} />
                                                     </button>
@@ -603,7 +614,7 @@ export default function InventoryPage() {
                                                         type="button"
                                                         title="Modifier le stock"
                                                         onClick={() => { setEditingId(item.id); setEditStock(String(item.current_stock)) }}
-                                                        className="w-8 h-8 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center text-emerald-400 transition-colors"
+                                                        className="w-8 h-8 rounded-lg bg-panel-accent-soft hover:bg-panel-hover flex items-center justify-center text-panel-accent transition-colors"
                                                     >
                                                         <ArrowUpRight size={14} />
                                                     </button>
@@ -616,17 +627,18 @@ export default function InventoryPage() {
                         </tbody>
                     </table>
                 </div>
+                {!loading && triees.length > 0 ? <PiedTableau page={page} pages={pages} setPage={setPage} resume={`${triees.length} ${pluriel(triees.length, 'article', 'articles')}`} /> : null}
             </div>
 
             {/* ── Modal : création / modification d'un article ERP ── */}
             {articleOpen && (
-                <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => !savingArticle && setArticleOpen(false)}>
+                <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => !savingArticle && setArticleOpen(false)}>
                     <div role="dialog" aria-modal="true" aria-label={articleId ? 'Modifier l\'article' : 'Nouvel article ERP'}
                         onClick={e => e.stopPropagation()}
                         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--panel-surface)] text-[var(--panel-text)] shadow-2xl">
                         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--panel-border)]">
-                            <h2 className="font-black text-[var(--panel-text-heading)] flex items-center gap-2">
-                                <Box size={18} className="text-emerald-500" /> {articleId ? 'Modifier l\'article' : 'Nouvel article ERP'}
+                            <h2 className="font-medium text-[var(--panel-text-heading)] flex items-center gap-2">
+                                <Box size={18} className="text-panel-accent" /> {articleId ? 'Modifier l\'article' : 'Nouvel article ERP'}
                             </h2>
                             <button type="button" onClick={() => setArticleOpen(false)} disabled={savingArticle} title="Fermer" className="text-[var(--panel-text-muted)] hover:text-[var(--panel-text-heading)]"><X size={18} /></button>
                         </div>
@@ -697,13 +709,13 @@ export default function InventoryPage() {
                             </label>
                         </div>
                         {articleError && (
-                            <p className="mx-5 mb-3 text-sm text-red-500 flex items-center gap-2"><AlertTriangle size={14} /> {articleError}</p>
+                            <p className="mx-5 mb-3 text-sm text-panel-retard flex items-center gap-2"><AlertTriangle size={14} /> {articleError}</p>
                         )}
                         <div className="flex justify-end gap-2 px-5 py-4 border-t border-[var(--panel-border)]">
                             <button type="button" onClick={() => setArticleOpen(false)} disabled={savingArticle}
                                 className="px-4 py-2 rounded-xl border border-[var(--panel-border-strong)] bg-[var(--panel-surface-alt)] text-[var(--panel-text)] text-sm font-semibold">Annuler</button>
                             <button type="button" onClick={enregistrerArticle} disabled={savingArticle}
-                                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-bold flex items-center gap-2 disabled:opacity-60">
+                                className="px-4 py-2 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium flex items-center gap-2 disabled:opacity-60">
                                 {savingArticle ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />} {articleId ? 'Enregistrer' : 'Créer l\'article'}
                             </button>
                         </div>
@@ -713,12 +725,12 @@ export default function InventoryPage() {
 
             {/* ── Modal : ajustement de stock ERP (mouvement tracé) ── */}
             {stockItem && (
-                <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => !adjusting && setStockItem(null)}>
+                <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => !adjusting && setStockItem(null)}>
                     <div role="dialog" aria-modal="true" aria-label="Ajuster le stock" onClick={e => e.stopPropagation()}
                         className="w-full max-w-md rounded-2xl border border-[var(--panel-border-strong)] bg-[var(--panel-surface)] text-[var(--panel-text)] shadow-2xl">
                         <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--panel-border)]">
                             <div>
-                                <h2 className="font-black text-[var(--panel-text-heading)]">Ajuster le stock</h2>
+                                <h2 className="font-medium text-[var(--panel-text-heading)]">Ajuster le stock</h2>
                                 <p className="text-xs text-[var(--panel-text-muted)]">{stockItem.title} · stock actuel : <strong className="text-[var(--panel-text-heading)]">{stockItem.current_stock}</strong></p>
                             </div>
                             <button type="button" onClick={() => setStockItem(null)} disabled={adjusting} title="Fermer" className="text-[var(--panel-text-muted)] hover:text-[var(--panel-text-heading)]"><X size={18} /></button>
@@ -739,20 +751,20 @@ export default function InventoryPage() {
                                 {quantite !== '' && Number.isInteger(Number(quantite)) && (() => {
                                     const m = MOTIFS.find(x => x.value === motif)!
                                     const apres = m.sens === 0 ? Number(quantite) : stockItem.current_stock + m.sens * Number(quantite)
-                                    return <p className={`text-xs mt-1 ${apres < 0 ? 'text-red-500' : 'text-[var(--panel-text-muted)]'}`}>Stock après : {apres}</p>
+                                    return <p className={`text-xs mt-1 ${apres < 0 ? 'text-panel-retard' : 'text-[var(--panel-text-muted)]'}`}>Stock après : {apres}</p>
                                 })()}
                             </div>
                             <div>
                                 <label className={labelCls} htmlFor="stk-notes">Note (facultatif)</label>
                                 <input id="stk-notes" className={champCls} value={stockNotes} onChange={e => setStockNotes(e.target.value)} placeholder="Ex. Livraison fournisseur du 25/09" />
                             </div>
-                            {stockError && <p className="text-sm text-red-500 flex items-center gap-2"><AlertTriangle size={14} /> {stockError}</p>}
+                            {stockError && <p className="text-sm text-panel-retard flex items-center gap-2"><AlertTriangle size={14} /> {stockError}</p>}
                         </div>
                         <div className="flex justify-end gap-2 px-5 py-4 border-t border-[var(--panel-border)]">
                             <button type="button" onClick={() => setStockItem(null)} disabled={adjusting}
                                 className="px-4 py-2 rounded-xl border border-[var(--panel-border-strong)] bg-[var(--panel-surface-alt)] text-[var(--panel-text)] text-sm font-semibold">Annuler</button>
                             <button type="button" onClick={ajusterStock} disabled={adjusting}
-                                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-bold flex items-center gap-2 disabled:opacity-60">
+                                className="px-4 py-2 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium flex items-center gap-2 disabled:opacity-60">
                                 {adjusting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />} Valider
                             </button>
                         </div>

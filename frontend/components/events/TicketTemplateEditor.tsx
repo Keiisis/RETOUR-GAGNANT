@@ -35,7 +35,7 @@ const EXEMPLE = {
     '{{EMAIL}}': 'aminatou.h@exemple.bj',
     '{{PHONE}}': '+229 01 97 95 50 90',
     '{{TICKET_TYPE}}': 'VIP',
-    '{{EVENT_TITLE}}': 'Soirée Retour aux Sources',
+    '{{EVENT_TITLE}}': 'Soirée Retour aux sources',
     '{{EVENT_DATE}}': 'samedi 6 septembre 2026 à 19:00',
     '{{EVENT_LOCATION}}': 'Haie-Vive Cocotiers, Cotonou',
 }
@@ -137,22 +137,22 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
     return (
         <div className="fixed inset-0 z-[70] flex flex-col bg-[var(--panel-bg)]">
             {/* Barre haute */}
-            <div className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
+            <div className="flex items-center gap-3 border-b border-panel-border px-5 py-3">
                 <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-400">
+                    <p className="text-xs font-medium   text-panel-accent">
                         Design du billet
                     </p>
-                    <p className="truncate text-sm font-bold text-white">
+                    <p className="truncate text-sm font-medium text-panel-heading">
                         {eventId ? `Propre à : ${eventTitle || 'cet événement'}` : 'Modèle global (tous les événements)'}
                     </p>
                 </div>
 
-                <div className="hidden gap-1 rounded-xl bg-white/5 p-1 sm:flex">
+                <div className="hidden gap-1 rounded-xl bg-panel-badge p-1 sm:flex">
                     {([['code', 'Code', Code], ['apercu', 'Aperçu', Eye]] as const).map(([v, label, Icone]) => (
                         <button
                             key={v}
                             onClick={() => setVue(v)}
-                            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${vue === v ? 'bg-emerald-500 text-white' : 'text-gray-400 hover:text-white'
+                            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${vue === v ? 'bg-panel-action text-panel-on-action' : 'text-panel-muted hover:text-panel-heading'
                                 }`}
                         >
                             <Icone size={14} /> {label}
@@ -160,20 +160,20 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
                     ))}
                 </div>
 
-                <button onClick={onClose} className="rounded-xl p-2 text-gray-400 hover:bg-white/5 hover:text-white" aria-label="Fermer">
+                <button onClick={onClose} className="rounded-xl p-2 text-panel-muted hover:bg-panel-hover hover:text-panel-heading" aria-label="Fermer">
                     <X size={20} />
                 </button>
             </div>
 
             {chargement ? (
                 <div className="flex flex-1 items-center justify-center">
-                    <Loader2 size={26} className="animate-spin text-emerald-400" />
+                    <Loader2 size={26} className="animate-spin text-panel-accent" />
                 </div>
             ) : (
                 <>
                     {/* Marqueurs : cliquer les insère au curseur */}
-                    <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 px-5 py-2.5">
-                        <span className="mr-1 text-[10px] font-black uppercase tracking-wider text-gray-500">
+                    <div className="flex flex-wrap items-center gap-1.5 border-b border-panel-border px-5 py-2.5">
+                        <span className="mr-1 text-xs font-medium   text-panel-muted">
                             Insérer :
                         </span>
                         {marqueurs.map(m => (
@@ -181,9 +181,9 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
                                 key={m}
                                 onClick={() => insererMarqueur(m)}
                                 title={m === '{{QR_CODE}}' ? 'Obligatoire : emplacement du QR' : 'Insérer au curseur'}
-                                className={`rounded-lg px-2 py-1 font-mono text-[11px] font-bold transition-colors ${m === '{{QR_CODE}}'
-                                    ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
-                                    : 'bg-white/5 text-gray-300 hover:bg-white/10'
+                                className={`rounded-lg px-2 py-1 font-mono text-xs font-medium transition-colors ${m === '{{QR_CODE}}'
+                                    ? 'bg-panel-accent-soft text-panel-accent hover:bg-panel-hover'
+                                    : 'bg-panel-badge text-panel-text hover:bg-panel-hover'
                                     }`}
                             >
                                 {m}
@@ -206,7 +206,7 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
                             />
                         </div>
 
-                        <div className={`min-h-0 flex-1 border-t border-white/10 lg:border-l lg:border-t-0 ${vue === 'code' ? 'hidden lg:block' : ''}`}>
+                        <div className={`min-h-0 flex-1 border-t border-panel-border lg:border-l lg:border-t-0 ${vue === 'code' ? 'hidden lg:block' : ''}`}>
                             <iframe
                                 title="Aperçu du billet"
                                 srcDoc={apercu}
@@ -217,9 +217,9 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
                     </div>
 
                     {/* Pied : garde-fou + actions */}
-                    <div className="border-t border-white/10 px-5 py-3">
+                    <div className="border-t border-panel-border px-5 py-3">
                         {sansQr && (
-                            <p className="mb-2 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs font-semibold text-amber-300">
+                            <p className="mb-2 flex items-start gap-2 rounded-xl border border-panel-border-strong bg-panel-surface p-2.5 text-xs font-semibold text-panel-muted">
                                 <AlertTriangle size={15} className="mt-px shrink-0" />
                                 Le marqueur <span className="font-mono">{'{{QR_CODE}}'}</span> est absent : sans lui,
                                 le billet ne pourrait pas être scanné à l’entrée. Ajoutez-le pour enregistrer.
@@ -227,7 +227,7 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
                         )}
 
                         {message && (
-                            <p className={`mb-2 flex items-center gap-2 rounded-xl p-2.5 text-xs font-semibold ${message.ok ? 'bg-emerald-500/10 text-emerald-300' : 'bg-red-500/10 text-red-300'
+                            <p className={`mb-2 flex items-center gap-2 rounded-xl p-2.5 text-xs font-semibold ${message.ok ? 'bg-panel-accent-soft text-panel-accent' : 'bg-panel-badge text-panel-retard'
                                 }`}>
                                 {message.ok ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
                                 {message.texte}
@@ -238,7 +238,7 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
                             <button
                                 onClick={enregistrer}
                                 disabled={enregistrement || sansQr}
-                                className="flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-black text-white transition-colors hover:bg-emerald-600 disabled:opacity-50"
+                                className="flex items-center gap-2 rounded-xl bg-panel-action px-5 py-2.5 text-sm font-medium text-panel-on-action transition-colors hover:bg-panel-action-hover disabled:opacity-50"
                             >
                                 {enregistrement ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                                 Enregistrer
@@ -246,7 +246,7 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
 
                             <button
                                 onClick={() => setHtml(defautHtml)}
-                                className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2.5 text-sm font-bold text-gray-300 hover:bg-white/10"
+                                className="flex items-center gap-2 rounded-xl bg-panel-badge px-4 py-2.5 text-sm font-medium text-panel-text hover:bg-panel-hover"
                             >
                                 <Copy size={15} /> Partir du design fourni
                             </button>
@@ -255,13 +255,13 @@ export default function TicketTemplateEditor({ eventId, eventTitle, onClose }: P
                                 <button
                                     onClick={() => setHtml('')}
                                     title="Vider = revenir au modèle global"
-                                    className="flex items-center gap-2 rounded-xl bg-white/5 px-4 py-2.5 text-sm font-bold text-gray-300 hover:bg-white/10"
+                                    className="flex items-center gap-2 rounded-xl bg-panel-badge px-4 py-2.5 text-sm font-medium text-panel-text hover:bg-panel-hover"
                                 >
                                     <Undo2 size={15} /> Utiliser le modèle global
                                 </button>
                             )}
 
-                            <p className="ml-auto text-[11px] text-gray-500">
+                            <p className="ml-auto text-xs text-panel-muted">
                                 {eventId
                                     ? (globalHtml ? 'Un modèle global existe : il s’applique si vous laissez vide.' : 'Aucun modèle global : le design fourni s’applique si vous laissez vide.')
                                     : 'S’applique à tous les événements sans design propre.'}

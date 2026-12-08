@@ -1,14 +1,13 @@
 'use client'
 
 import { useTranslation, T } from '@/lib/translation';
-import { useList, useNavigation, useDelete, useUpdate } from '@refinedev/core'
-import { useState } from 'react'
-import { Plus, Trash as Trash2, Pencil as Edit2, ArrowsDownUp as ArrowUpDown, DotsSixVertical as GripVertical, CircleNotch as Loader2, Sparkle as Sparkles, CheckCircle as CheckCircle2 } from '@phosphor-icons/react';
+import { useList, useNavigation, useDelete } from '@refinedev/core'
+import { Plus, Trash as Trash2, Pencil as Edit2, DotsSixVertical as GripVertical, CircleNotch as Loader2 } from '@phosphor-icons/react';
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { GoldenIcon } from '@/components/ui/GoldenIcon'
-import { cn } from '@/lib/utils'
 import { BaseRecord } from '@refinedev/core'
+import { annoncer, confirmer } from '@/components/panel/Retours'
 
 export interface ProcessStep extends BaseRecord {
     id: string;
@@ -39,7 +38,7 @@ export default function ProcessStepsList() {
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center py-32">
-                <Loader2 className="animate-spin text-[#FCD116]" size={40} />
+                <Loader2 className="animate-spin text-panel-accent" size={40} />
             </div>
         )
     }
@@ -49,18 +48,14 @@ export default function ProcessStepsList() {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-[#FCD116]">
-                        <Sparkles size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.5em]"><T>Section Frontend</T></span>
-                    </div>
-                    <h1 className="text-5xl font-black text-white font-heading tracking-tighter">
-                        VOTRE <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#008751] to-[#FCD116]"><T>PARCOURS</T></span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Votre <span className=" text-panel-heading   "><T>parcours</T></span>
                     </h1>
-                    <p className="text-gray-500 max-w-xl text-sm"><T>Gérez les étapes de la démarche affichées sur le site public.</T></p>
+                    <p className="text-panel-muted max-w-xl text-sm"><T>Gérez les étapes de la démarche affichées sur le site public.</T></p>
                 </div>
                 <Button
                     onClick={() => create('process_steps')}
-                    className="bg-benin-gradient text-white h-14 px-8 rounded-2xl font-black tracking-widest gap-2 shadow-xl"
+                    className="bg-panel-action text-panel-on-action h-14 px-8 rounded-2xl font-medium  gap-2 shadow-xl"
                 >
                     <Plus size={20} /> AJOUTER UNE ÉTAPE
                 </Button>
@@ -71,38 +66,38 @@ export default function ProcessStepsList() {
                 {items.map((step, index: number) => (
                     <Card
                         key={step.id}
-                        className="bg-[#0a0f18] border-white/5 rounded-2xl p-6 flex items-center justify-between hover:border-white/10 transition-all group"
+                        className="bg-panel-surface border-panel-border rounded-xl p-6 flex items-center justify-between hover:border-panel-border transition-colors group"
                     >
                         <div className="flex items-center gap-6">
-                            <div className="text-gray-600">
+                            <div className="text-panel-faint">
                                 <GripVertical size={20} />
                             </div>
-                            <div className="w-12 h-12 rounded-2xl bg-[#FCD116]/10 border border-[#FCD116]/20 flex items-center justify-center">
-                                <span className="text-[#FCD116] font-black text-lg">{index + 1}</span>
+                            <div className="w-12 h-12 rounded-2xl bg-panel-badge border border-panel-border-strong flex items-center justify-center">
+                                <span className="text-panel-accent font-medium text-lg">{index + 1}</span>
                             </div>
-                            <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center">
+                            <div className="w-14 h-14 rounded-2xl bg-panel-badge border border-panel-border flex items-center justify-center">
                                 {/* @ts-ignore */}
                                 <GoldenIcon type={step.icon_type || 'cowrie'} size={24} />
                             </div>
                             <div>
-                                <h3 className="text-white font-bold text-lg">{step.title}</h3>
-                                <p className="text-gray-500 text-sm mt-1">{step.description}</p>
+                                <h3 className="text-panel-heading font-medium text-lg">{step.title}</h3>
+                                <p className="text-panel-muted text-sm mt-1">{step.description}</p>
                             </div>
                         </div>
 
                         <div className="flex items-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
                             <button
                                 onClick={() => edit('process_steps', step.id)}
-                                className="p-3 bg-white/5 text-gray-400 rounded-xl hover:bg-[#FCD116] hover:text-black transition-all"
+                                className="p-3 bg-panel-badge text-panel-muted rounded-xl hover:bg-panel-action-hover hover:text-panel-on-action transition-colors"
                                 title={t("Modifier")}
                             >
                                 <Edit2 size={16} />
                             </button>
                             <button
-                                onClick={() => {
-                                    if (confirm('Supprimer cette étape ?')) deleteItem({ resource: 'process_steps', id: step.id }, { onError: (err: unknown) => alert(`Suppression impossible : ${(err as { message?: string })?.message || 'erreur'}`) })
+                                onClick={async () => {
+                                    if (await confirmer('Supprimer cette étape ?')) deleteItem({ resource: 'process_steps', id: step.id }, { onError: (err: unknown) => annoncer(`Suppression impossible : ${(err as { message?: string })?.message || 'erreur'}`) })
                                 }}
-                                className="p-3 bg-white/5 text-gray-400 rounded-xl hover:bg-red-500 hover:text-white transition-all"
+                                className="p-3 bg-panel-badge text-panel-muted rounded-xl hover:bg-[var(--panel-danger)] hover:text-panel-heading transition-colors"
                                 title={t("Supprimer")}
                             >
                                 <Trash2 size={16} />

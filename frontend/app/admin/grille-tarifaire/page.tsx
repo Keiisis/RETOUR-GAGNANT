@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { FileText, FloppyDisk as Save, CircleNotch as Loader2, Plus, Trash as Trash2, ArrowUp, ArrowDown, Download, Printer, WarningCircle as AlertCircle, CheckCircle as CheckCircle2, Bank as Landmark, ArrowClockwise as RefreshCw } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils'
+import { annoncer, confirmer } from '@/components/panel/Retours'
 
 interface TariffRowOption {
     label: string
@@ -98,10 +99,10 @@ export default function AdminGrilleTarifaire() {
                         title: 'DOCUMENTS & IDENTITÉ',
                         rows: [
                             { no: '1', service: 'Acte de naissance béninois (sécurisé)', details: 'Copie intégrale certifiée conforme', price_fcfa: '15 000 FCFA', price_eur: '23 €' },
-                            { no: '2', service: 'Passeport Biométrique Béninois', details: 'Inclus dans la demande de nationalité, remis par l\'État lors de la cérémonie officielle', price_fcfa: 'Gratuit', price_eur: 'Gratuit' },
+                            { no: '2', service: 'Passeport biométrique béninois', details: 'Inclus dans la demande de nationalité, remis par l\'État lors de la cérémonie officielle', price_fcfa: 'Gratuit', price_eur: 'Gratuit' },
                             { no: '3', service: 'Carte Nationale d\'Identité (CNIB)', details: 'Inscription, prise d\'empreintes, retrait', price_fcfa: '30 000 FCFA', price_eur: '46 €' },
                             { no: '4', service: 'Certificat d\'Identification Personnelle (CIP)', details: 'Vérification d\'identité officielle', price_fcfa: '10 000 FCFA', price_eur: '15 €' },
-                            { no: '5', service: 'Casier Judiciaire Béninois', details: 'Extrait de casier judiciaire B3', price_fcfa: '12 000 FCFA', price_eur: '18 €' }
+                            { no: '5', service: 'Casier judiciaire béninois', details: 'Extrait de casier judiciaire B3', price_fcfa: '12 000 FCFA', price_eur: '18 €' }
                         ]
                     }
                 ]
@@ -177,13 +178,13 @@ export default function AdminGrilleTarifaire() {
     }
 
     // Delete active grid
-    const handleDeleteGrid = () => {
+    const handleDeleteGrid = async () => {
         if (!activeGrid) return
         if (grids.length <= 1) {
-            alert(t('Vous devez conserver au moins une grille tarifaire.'))
+            annoncer(t('Vous devez conserver au moins une grille tarifaire.'))
             return
         }
-        if (!confirm(t(`Êtes-vous sûr de vouloir supprimer la grille "${activeGrid.title}" ?`))) return
+        if (!await confirmer(t(`Êtes-vous sûr de vouloir supprimer la grille "${activeGrid.title}" ?`))) return
 
         const updated = grids.filter(g => g.id !== activeGrid.id)
         setGrids(updated)
@@ -324,8 +325,8 @@ export default function AdminGrilleTarifaire() {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
                             className={cn(
-                                'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-bold pointer-events-auto border',
-                                t.type === 'success' ? 'bg-[#0a1a0f] border-[#008751]/30 text-[#00c870]' : 'bg-[#1a0a0a] border-[#E8112D]/30 text-[#ff4d4d]'
+                                'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-medium pointer-events-auto border',
+                                t.type === 'success' ? 'bg-panel-surface border-panel-border-strong text-panel-accent' : 'bg-panel-surface border-panel-border text-panel-muted'
                             )}
                         >
                             {t.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -338,14 +339,10 @@ export default function AdminGrilleTarifaire() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                 <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-[#008751]">
-                        <Landmark size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.4em]"><T>Gestion de Contenu</T></span>
-                    </div>
-                    <h1 className="text-3xl font-black text-white font-heading tracking-tighter">
-                        GRILLES <span className="text-[#FCD116]"><T>TARIFAIRES</T></span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Grilles <span className="text-panel-accent"><T>tarifaires</T></span>
                     </h1>
-                    <p className="text-gray-500 text-xs">
+                    <p className="text-panel-muted text-xs">
                         Configurez les grilles de tarifs et téléchargez des versions PDF officielles très bien structurées.
                     </p>
                 </div>
@@ -353,14 +350,14 @@ export default function AdminGrilleTarifaire() {
                     <button
                         onClick={fetchGrids}
                         disabled={loading}
-                        className="p-3 bg-white/5 border border-white/10 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl transition-all"
+                        className="p-3 bg-panel-surface border border-panel-border hover:bg-panel-hover text-panel-muted hover:text-panel-heading rounded-xl transition-colors"
                         title={t("Rafraîchir")}
                     >
                         <RefreshCw size={16} className={cn(loading && "animate-spin")} />
                     </button>
                     <button
                         onClick={() => handlePrintGrid(false)}
-                        className="flex items-center gap-2 bg-[#FCD116]/10 border border-[#FCD116]/20 hover:bg-[#FCD116]/20 text-[#FCD116] font-bold text-xs px-4 py-3 rounded-xl transition-all"
+                        className="flex items-center gap-2 bg-panel-surface border border-panel-border-strong hover:bg-panel-hover text-panel-accent font-medium text-xs px-4 py-3 rounded-xl transition-colors"
                     >
                         <Download size={14} />
                         <T>Télécharger toutes les grilles</T>
@@ -368,7 +365,7 @@ export default function AdminGrilleTarifaire() {
                     <button
                         onClick={() => saveAllGrids()}
                         disabled={saving || loading}
-                        className="flex items-center gap-2 bg-[#008751] hover:bg-[#006b40] text-white font-bold text-xs px-5 py-3 rounded-xl transition-all shadow-md shadow-[#008751]/10 disabled:opacity-40"
+                        className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-5 py-3 rounded-xl transition-colors shadow-md  disabled:opacity-40"
                     >
                         {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                         <T>Sauvegarder les modifications</T>
@@ -377,34 +374,34 @@ export default function AdminGrilleTarifaire() {
             </div>
 
             {error && (
-                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                <div className="p-4 rounded-xl bg-panel-surface border border-panel-border text-panel-retard text-sm">
                     {error}
                 </div>
             )}
 
             {loading ? (
-                <div className="flex justify-center items-center py-20 bg-white/[0.02] border border-white/5 rounded-2xl">
-                    <Loader2 className="animate-spin text-[#008751]" size={36} />
+                <div className="flex justify-center items-center py-20 bg-panel-surface border border-panel-border rounded-xl">
+                    <Loader2 className="animate-spin text-panel-accent" size={36} />
                 </div>
             ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     {/* Sidebar Tabs */}
                     <div className="lg:col-span-3 space-y-3">
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest px-2"><T>Vos grilles tarifaires</T></p>
+                        <p className="text-xs font-medium text-panel-muted   px-2"><T>Vos grilles tarifaires</T></p>
                         <div className="space-y-1">
                             {grids.map(g => (
                                 <button
                                     key={g.id}
                                     onClick={() => setActiveGridId(g.id)}
                                     className={cn(
-                                        "w-full text-left flex items-center justify-between p-3.5 rounded-xl text-xs font-bold transition-all border",
+                                        "w-full text-left flex items-center justify-between p-3.5 rounded-xl text-xs font-medium transition-colors border",
                                         g.id === activeGridId
-                                            ? "bg-[#008751]/15 text-[#008751] border-[#008751]/30"
-                                            : "bg-white/[0.02] text-gray-400 hover:text-white hover:bg-white/[0.04] border-white/5"
+                                            ? "bg-panel-accent-soft text-panel-accent border-panel-border-strong"
+                                            : "bg-panel-badge text-panel-muted hover:text-panel-heading hover:bg-panel-hover border-panel-border"
                                     )}
                                 >
                                     <span className="truncate pr-2">{g.title}</span>
-                                    <span className="text-[10px] border border-white/10 px-2 py-0.5 rounded-full shrink-0">
+                                    <span className="text-xs border border-panel-border px-2 py-0.5 rounded-full shrink-0">
                                         {g.rows.length} {t('lignes')}
                                     </span>
                                 </button>
@@ -412,7 +409,7 @@ export default function AdminGrilleTarifaire() {
                         </div>
                         <button
                             onClick={handleAddGrid}
-                            className="w-full flex items-center justify-center gap-2 p-3 border border-dashed border-white/10 hover:border-white/20 hover:bg-white/[0.01] rounded-xl text-xs font-bold text-gray-400 hover:text-white transition-all"
+                            className="w-full flex items-center justify-center gap-2 p-3 border border-dashed border-panel-border hover:border-panel-border-strong hover:bg-panel-hover rounded-xl text-xs font-medium text-panel-muted hover:text-panel-heading transition-colors"
                         >
                             <Plus size={14} />
                             <T>Ajouter une grille</T>
@@ -422,33 +419,33 @@ export default function AdminGrilleTarifaire() {
                     {/* Active Grid Editor */}
                     <div className="lg:col-span-9">
                         {activeGrid ? (
-                            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl overflow-hidden">
+                            <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
                                 {/* Tab Header Controls */}
-                                <div className="p-5 bg-white/[0.01] border-b border-white/5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                                <div className="p-5 bg-panel-badge border-b border-panel-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                                     <div>
-                                        <h3 className="font-bold text-white text-base flex items-center gap-2">
-                                            <FileText size={18} className="text-[#008751]" />
+                                        <h3 className="font-medium text-panel-heading text-base flex items-center gap-2">
+                                            <FileText size={18} className="text-panel-accent" />
                                             {activeGrid.title}
                                         </h3>
-                                        <p className="text-[10px] text-gray-500 mt-1">ID : {activeGrid.id}</p>
+                                        <p className="text-xs text-panel-muted mt-1">ID : {activeGrid.id}</p>
                                     </div>
                                     <div className="flex gap-2">
                                         <button
                                             onClick={handleRenameGrid}
-                                            className="text-xs font-bold px-3.5 py-2 bg-white/5 border border-white/5 hover:border-white/15 hover:bg-white/10 text-gray-300 hover:text-white rounded-lg transition-all"
+                                            className="text-xs font-medium px-3.5 py-2 bg-panel-badge border border-panel-border hover:border-panel-border hover:bg-panel-hover text-panel-text hover:text-panel-heading rounded-lg transition-colors"
                                         >
                                             <T>Renommer</T>
                                         </button>
                                         <button
                                             onClick={() => handlePrintGrid(true)}
-                                            className="flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 bg-[#008751]/10 border border-[#008751]/20 hover:bg-[#008751]/20 text-[#008751] rounded-lg transition-all"
+                                            className="flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 bg-panel-accent-soft border border-panel-border-strong hover:bg-panel-hover text-panel-accent rounded-lg transition-colors"
                                         >
                                             <Printer size={13} />
-                                            <T>Imprimer Grille</T>
+                                            <T>Imprimer grille</T>
                                         </button>
                                         <button
                                             onClick={handleDeleteGrid}
-                                            className="text-xs font-bold px-3.5 py-2 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 text-red-400 rounded-lg transition-all"
+                                            className="text-xs font-medium px-3.5 py-2 bg-panel-badge border border-panel-border hover:bg-panel-hover text-panel-retard rounded-lg transition-colors"
                                         >
                                             <T>Supprimer la grille</T>
                                         </button>
@@ -459,7 +456,7 @@ export default function AdminGrilleTarifaire() {
                                 <div className="overflow-x-auto">
                                     <table className="w-full min-w-[900px] border-collapse">
                                         <thead>
-                                            <tr className="border-b border-white/5 text-[9px] font-black text-gray-500 uppercase tracking-widest bg-white/[0.005]">
+                                            <tr className="border-b border-panel-border text-xs font-medium text-panel-muted   bg-panel-badge">
                                                 <th className="p-4 text-center w-14">N°</th>
                                                 <th className="p-4 text-left">Service / Prestation</th>
                                                 <th className="p-4 text-left">Détails inclus</th>
@@ -468,16 +465,16 @@ export default function AdminGrilleTarifaire() {
                                                 <th className="p-4 text-center w-28">Actions</th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-white/5">
+                                        <tbody className="divide-y divide-panel-border">
                                             {activeGrid.rows.map((row, idx) => (
-                                                <tr key={idx} className="hover:bg-white/[0.01] transition-colors group">
+                                                <tr key={idx} className="hover:bg-panel-hover transition-colors group">
                                                     {/* Row No */}
                                                     <td className="p-3 text-center">
                                                         <input
                                                             type="text"
                                                             value={row.no}
                                                             onChange={e => handleRowChange(idx, 'no', e.target.value)}
-                                                            className="w-11 bg-transparent border-0 text-center text-xs font-bold text-gray-400 focus:outline-none focus:ring-0 focus:text-white"
+                                                            className="w-11 bg-transparent border-0 text-center text-xs font-medium text-panel-muted focus:outline-none focus:ring-0 focus:text-panel-heading"
                                                             title={t("N°")}
                                                         />
                                                     </td>
@@ -489,12 +486,12 @@ export default function AdminGrilleTarifaire() {
                                                             value={row.service}
                                                             onChange={e => handleRowChange(idx, 'service', e.target.value)}
                                                             placeholder={t("ex: Acte de naissance béninois sécurisé")}
-                                                            className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#008751]/50 focus:bg-white/[0.08] transition-all"
+                                                            className="w-full bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-xs text-panel-heading focus:outline-none focus:border-panel-accent focus:bg-panel-hover transition-colors"
                                                             title={t("Service")}
                                                         />
                                                         <button
                                                             onClick={() => handleAddOption(idx)}
-                                                            className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-[#008751] hover:text-[#006b40] transition-colors"
+                                                            className="mt-1.5 flex items-center gap-1 text-xs font-medium text-panel-accent hover:text-panel-muted transition-colors"
                                                         >
                                                             <Plus size={10} />
                                                             {row.options && row.options.length > 0 ? t("Ajouter une option") : t("Créer des options multiples")}
@@ -512,7 +509,7 @@ export default function AdminGrilleTarifaire() {
                                                                         value={opt.label}
                                                                         onChange={e => handleOptionChange(idx, oIdx, 'label', e.target.value)}
                                                                         placeholder={t("ex: Entrée Unique 30 jours")}
-                                                                        className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-gray-300 italic focus:outline-none focus:border-[#008751]/50 focus:bg-white/[0.08] transition-all"
+                                                                        className="w-full bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-xs text-panel-text italic focus:outline-none focus:border-panel-accent focus:bg-panel-hover transition-colors"
                                                                         title={t("Détail de l'option")}
                                                                     />
                                                                 ))}
@@ -523,7 +520,7 @@ export default function AdminGrilleTarifaire() {
                                                                 value={row.details || ''}
                                                                 onChange={e => handleRowChange(idx, 'details', e.target.value)}
                                                                 placeholder={t("ex: Copie intégrale certifiée")}
-                                                                className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-gray-300 italic focus:outline-none focus:border-[#008751]/50 focus:bg-white/[0.08] transition-all"
+                                                                className="w-full bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-xs text-panel-text italic focus:outline-none focus:border-panel-accent focus:bg-panel-hover transition-colors"
                                                                 title={t("Détails inclus")}
                                                             />
                                                         )}
@@ -540,7 +537,7 @@ export default function AdminGrilleTarifaire() {
                                                                         value={opt.price_fcfa}
                                                                         onChange={e => handleOptionChange(idx, oIdx, 'price_fcfa', e.target.value)}
                                                                         placeholder={t("ex: 15 000 FCFA")}
-                                                                        className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-[#00c870] font-bold focus:outline-none focus:border-[#008751]/50 focus:bg-white/[0.08] transition-all"
+                                                                        className="w-full bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-xs text-panel-accent font-medium focus:outline-none focus:border-panel-accent focus:bg-panel-hover transition-colors"
                                                                         title={t("Tarif (FCFA)")}
                                                                     />
                                                                 ))}
@@ -551,7 +548,7 @@ export default function AdminGrilleTarifaire() {
                                                                 value={row.price_fcfa}
                                                                 onChange={e => handleRowChange(idx, 'price_fcfa', e.target.value)}
                                                                 placeholder={t("ex: 15 000 FCFA")}
-                                                                className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-[#00c870] font-bold focus:outline-none focus:border-[#008751]/50 focus:bg-white/[0.08] transition-all"
+                                                                className="w-full bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-xs text-panel-accent font-medium focus:outline-none focus:border-panel-accent focus:bg-panel-hover transition-colors"
                                                                 title={t("Tarif (FCFA)")}
                                                             />
                                                         )}
@@ -568,12 +565,12 @@ export default function AdminGrilleTarifaire() {
                                                                             value={opt.price_eur}
                                                                             onChange={e => handleOptionChange(idx, oIdx, 'price_eur', e.target.value)}
                                                                             placeholder={t("ex: 23 €")}
-                                                                            className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#008751]/50 focus:bg-white/[0.08] transition-all"
+                                                                            className="w-full bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-xs text-panel-heading focus:outline-none focus:border-panel-accent focus:bg-panel-hover transition-colors"
                                                                             title={t("Tarif (EUR)")}
                                                                         />
                                                                         <button
                                                                             onClick={() => handleDeleteOption(idx, oIdx)}
-                                                                            className="p-1.5 hover:bg-red-500/10 text-gray-500 hover:text-red-400 rounded-md transition-all shrink-0"
+                                                                            className="p-1.5 hover:bg-panel-hover text-panel-muted hover:text-panel-retard rounded-md transition-colors shrink-0"
                                                                             title={t("Supprimer l'option")}
                                                                         >
                                                                             <Trash2 size={12} />
@@ -587,7 +584,7 @@ export default function AdminGrilleTarifaire() {
                                                                 value={row.price_eur}
                                                                 onChange={e => handleRowChange(idx, 'price_eur', e.target.value)}
                                                                 placeholder={t("ex: 23 €")}
-                                                                className="w-full bg-white/5 border border-white/5 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#008751]/50 focus:bg-white/[0.08] transition-all"
+                                                                className="w-full bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-xs text-panel-heading focus:outline-none focus:border-panel-accent focus:bg-panel-hover transition-colors"
                                                                 title={t("Tarif (EUR)")}
                                                             />
                                                         )}
@@ -600,7 +597,7 @@ export default function AdminGrilleTarifaire() {
                                                                 onClick={() => handleMoveRow(idx, 'up')}
                                                                 disabled={idx === 0}
                                                                 title={t("Monter")}
-                                                                className="p-1.5 hover:bg-white/5 hover:text-white text-gray-500 rounded-md transition-all disabled:opacity-20"
+                                                                className="p-1.5 hover:bg-panel-hover hover:text-panel-heading text-panel-muted rounded-md transition-colors disabled:opacity-20"
                                                             >
                                                                 <ArrowUp size={12} />
                                                             </button>
@@ -608,14 +605,14 @@ export default function AdminGrilleTarifaire() {
                                                                 onClick={() => handleMoveRow(idx, 'down')}
                                                                 disabled={idx === activeGrid.rows.length - 1}
                                                                 title={t("Descendre")}
-                                                                className="p-1.5 hover:bg-white/5 hover:text-white text-gray-500 rounded-md transition-all disabled:opacity-20"
+                                                                className="p-1.5 hover:bg-panel-hover hover:text-panel-heading text-panel-muted rounded-md transition-colors disabled:opacity-20"
                                                             >
                                                                 <ArrowDown size={12} />
                                                             </button>
                                                             <button
                                                                 onClick={() => handleDeleteRow(idx)}
                                                                 title={t("Supprimer")}
-                                                                className="p-1.5 hover:bg-red-500/10 hover:text-red-400 text-gray-500 rounded-md transition-all"
+                                                                className="p-1.5 hover:bg-panel-hover hover:text-panel-retard text-panel-muted rounded-md transition-colors"
                                                             >
                                                                 <Trash2 size={12} />
                                                             </button>
@@ -628,10 +625,10 @@ export default function AdminGrilleTarifaire() {
                                 </div>
 
                                 {/* Table footer control */}
-                                <div className="p-4 bg-white/[0.005] border-t border-white/5">
+                                <div className="p-4 bg-panel-badge border-t border-panel-border">
                                     <button
                                         onClick={handleAddRow}
-                                        className="flex items-center justify-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 px-4 py-2.5 rounded-xl border border-white/5 transition-all"
+                                        className="flex items-center justify-center gap-1.5 text-xs font-medium text-panel-muted hover:text-panel-heading bg-panel-surface hover:bg-panel-hover px-4 py-2.5 rounded-xl border border-panel-border transition-colors"
                                     >
                                         <Plus size={14} />
                                         <T>Ajouter une ligne de tarif</T>
@@ -639,8 +636,8 @@ export default function AdminGrilleTarifaire() {
                                 </div>
                             </div>
                         ) : (
-                            <div className="p-12 text-center bg-white/[0.02] border border-white/5 rounded-2xl text-gray-500">
-                                <Landmark size={32} className="mx-auto mb-3 text-gray-700" />
+                            <div className="p-12 text-center bg-panel-surface border border-panel-border rounded-xl text-panel-muted">
+                                <Landmark size={32} className="mx-auto mb-3 text-panel-muted" />
                                 <T>Veuillez sélectionner ou créer une grille tarifaire.</T>
                             </div>
                         )}

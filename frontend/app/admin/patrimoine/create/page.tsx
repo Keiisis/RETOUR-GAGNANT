@@ -10,6 +10,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Patrimoine } from "../page";
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 export default function PatrimonioCreate() {
     const { t } = useTranslation();
@@ -20,7 +22,7 @@ export default function PatrimonioCreate() {
         redirect: "list",
         action: "create",
         // Aucun notificationProvider Refine : sans ceci un refus restait muet.
-        onMutationError: (err) => alert(`Enregistrement impossible : ${err?.message || 'erreur'}`),
+        onMutationError: (err) => annoncer(`Enregistrement impossible : ${err?.message || 'erreur'}`),
     });
 
     const { query: galleryQuery } = useList<{ id: string, url?: string, image_url?: string }>({
@@ -89,20 +91,20 @@ export default function PatrimonioCreate() {
     return (
         <div className="max-w-7xl mx-auto space-y-12 animate-in slide-in-from-bottom-4 duration-700 pb-20">
             {/* Navigation Header */}
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 bg-[#0a0f18]/40 p-6 rounded-[2.5rem] border border-white/5 backdrop-blur-xl">
+            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 bg-panel-surface p-6 rounded-[2.5rem] border border-panel-border ">
                 <div className="flex items-center gap-6">
                     <button
                         onClick={() => list("patrimoine")}
                         title={t("Retour à la liste")}
-                        className="p-4 bg-white/5 border border-white/5 rounded-2xl text-gray-400 hover:text-[#FCD116] hover:bg-white/10 transition-all shadow-2xl group"
+                        className="p-4 bg-panel-surface border border-panel-border rounded-xl text-panel-muted hover:text-panel-accent hover:bg-panel-hover transition-colors shadow-2xl group"
                     >
-                        <ArrowLeft size={24} className="group-hover:-translate-x-1 transition-transform" />
+                        <ArrowLeft size={24} className=" transition-transform" />
                     </button>
                     <div>
-                        <h1 className="text-3xl font-black font-heading text-white tracking-tight"><T>Nouvelle Archive</T></h1>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Nouvelle archive</T></h1>
                         <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[10px] text-gray-500 font-black uppercase tracking-[0.3em]"><T>Module:</T></span>
-                            <span className="text-[#FCD116] font-mono text-xs italic"><T>Initiation de Séquence</T></span>
+                            <span className="text-xs text-panel-muted font-medium  "><T>Module:</T></span>
+                            <span className="text-panel-heading font-mono text-xs italic"><T>Initiation de séquence</T></span>
                         </div>
                     </div>
                 </div>
@@ -111,7 +113,7 @@ export default function PatrimonioCreate() {
                     <Button
                         onClick={handleSave}
                         disabled={formLoading}
-                        className="flex-1 lg:flex-none bg-benin-gradient text-white font-black tracking-[0.2em] gap-3 px-10 h-16 rounded-[1.5rem] shadow-[0_20px_40px_-10px_rgba(252,209,22,0.3)] hover:scale-[1.02] transition-all border-none"
+                        className="flex-1 lg:flex-none bg-panel-action text-panel-on-action font-medium  gap-3 px-10 h-16 rounded-[1.5rem]   transition-colors border-none"
                     >
                         {formLoading ? <Loader2 size={24} className="animate-spin" /> : <Plus size={20} />}
                         CRÉER L&apos;ARCHIVE
@@ -122,11 +124,11 @@ export default function PatrimonioCreate() {
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-12">
                 {/* Form Section */}
                 <div className="xl:col-span-8 space-y-8">
-                    <Card className="bg-[#0a0f18] border-white/5 p-10 rounded-[3rem] shadow-3xl overflow-hidden relative">
-                        <div className="absolute top-0 left-0 w-full h-1 bg-benin-gradient opacity-30" />
+                    <Card className="bg-panel-surface border-panel-border p-10 rounded-[3rem] shadow-3xl overflow-hidden relative">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-panel-action opacity-30" />
                         <form className="space-y-10">
                             <div className="space-y-3">
-                                <label className="text-xs font-black text-[#FCD116] uppercase tracking-[0.3em] ml-1 flex items-center gap-2">
+                                <label className="text-xs font-medium text-panel-heading   ml-1 flex items-center gap-2">
                                     <FilePlus size={14} /> Désignation Officielle
                                 </label>
                                 <input aria-label="Désignation Officielle"
@@ -134,39 +136,39 @@ export default function PatrimonioCreate() {
                                     value={formData.title || ''}
                                     onChange={handleChange}
                                     placeholder={t("Ex: Palais Royaux d'Abomey")}
-                                    className="w-full bg-white/5 border-2 border-white/5 rounded-[1.5rem] py-5 px-8 text-white focus:outline-none focus:border-[#FCD116]/30 transition-all text-2xl font-black font-heading placeholder:text-gray-700"
+                                    className="w-full bg-panel-badge border-2 border-panel-border rounded-[1.5rem] py-5 px-8 text-panel-heading focus:outline-none focus:border-panel-accent transition-colors text-2xl font-medium font-heading placeholder:text-panel-muted"
                                 />
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                 <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
-                                        <MapPin size={14} className="text-[#008751]" /> Emplacement Stratégique
+                                    <label className="text-xs font-medium text-panel-muted   ml-1 flex items-center gap-2">
+                                        <MapPin size={14} className="text-panel-accent" /> Emplacement Stratégique
                                     </label>
                                     <input aria-label="Emplacement Stratégique"
                                         name="location"
                                         value={formData.location || ''}
                                         onChange={handleChange}
-                                        placeholder={t("Ex: Abomey, Sud Bénin")}
-                                        className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-sm font-bold focus:outline-none focus:border-[#008751]/40 transition-all"
+                                        placeholder={t("Ex: Abomey, sud Bénin")}
+                                        className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading text-sm font-medium focus:outline-none focus:border-panel-accent transition-colors"
                                     />
                                 </div>
                                 <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1 flex items-center gap-2">
-                                        <ImageIcon size={14} className="text-[#3b82f6]" /> Image de Couverture (URL)
+                                    <label className="text-xs font-medium text-panel-muted   ml-1 flex items-center gap-2">
+                                        <ImageIcon size={14} className="text-panel-muted" /> Image de Couverture (URL)
                                     </label>
                                     <input aria-label="Image de Couverture (URL)"
                                         name="imagename"
                                         value={formData.imagename || ''}
                                         onChange={handleChange}
                                         placeholder="image.jpg ou https://..."
-                                        className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-xs font-mono focus:outline-none focus:border-[#3b82f6]/40 transition-all"
+                                        className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading text-xs font-mono focus:outline-none focus:border-panel-border transition-colors"
                                     />
                                 </div>
                             </div>
 
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1">
+                                <label className="text-xs font-medium text-panel-muted   ml-1">
                                     Récit Historique & Description Immersive
                                 </label>
                                 <textarea aria-label="Récit Historique & Description Immersive"
@@ -175,21 +177,21 @@ export default function PatrimonioCreate() {
                                     onChange={handleChange}
                                     rows={8}
                                     placeholder={t("Déployez l'histoire captivante de ce lieu...")}
-                                    className="w-full bg-white/5 border-2 border-white/5 rounded-[2rem] py-6 px-8 text-white focus:outline-none focus:border-[#FCD116]/20 transition-all resize-none leading-relaxed text-sm font-medium"
+                                    className="w-full bg-panel-badge border-2 border-panel-border rounded-[2rem] py-6 px-8 text-panel-heading focus:outline-none focus:border-panel-accent transition-colors resize-none leading-relaxed text-sm font-medium"
                                 />
                             </div>
                         </form>
                     </Card>
 
-                    <Card className="bg-[#0a0f18] border-white/5 p-10 rounded-[3rem] shadow-3xl overflow-hidden group">
+                    <Card className="bg-panel-surface border-panel-border p-10 rounded-[3rem] shadow-3xl overflow-hidden group">
                         <div className="flex justify-between items-center mb-8">
                             <div className="space-y-1">
-                                <h3 className="text-2xl font-black text-white font-heading"><T>Galerie Média</T></h3>
-                                <p className="text-[10px] text-gray-500 font-black uppercase tracking-widest"><T>Gérez l&apos;immersion visuelle</T></p>
+                                <h3 className="text-2xl font-medium text-panel-heading font-heading"><T>Galerie média</T></h3>
+                                <p className="text-xs text-panel-muted font-medium  "><T>Gérez l&apos;immersion visuelle</T></p>
                             </div>
                             <Button
                                 onClick={() => setIsGalleryModalOpen(true)}
-                                className="bg-white/5 border border-white/10 hover:bg-[#FCD116] hover:text-black rounded-2xl h-12 px-6 text-[10px] font-black uppercase tracking-widest transition-all shadow-xl"
+                                className="bg-panel-surface border border-panel-border hover:bg-panel-action-hover hover:text-panel-on-action rounded-xl h-12 px-6 text-xs font-medium   transition-colors shadow-xl"
                             >
                                 <Plus size={16} className="mr-2" /> AJOUTER DES PHOTOS
                             </Button>
@@ -202,14 +204,14 @@ export default function PatrimonioCreate() {
                                         key={idx}
                                         initial={{ opacity: 0, scale: 0.9 }}
                                         animate={{ opacity: 1, scale: 1 }}
-                                        className="aspect-square relative rounded-2xl overflow-hidden border border-white/5 group/img shadow-2xl"
+                                        className="aspect-square relative rounded-2xl overflow-hidden border border-panel-border group/img shadow-2xl"
                                     >
                                         <Image src={url} alt={`Gallery ${idx}`} fill className="object-cover transition-transform group-hover/img:scale-110" />
-                                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                        <div className="absolute inset-0 bg-panel-bg opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-2">
                                             <button
                                                 onClick={() => toggleGalleryImage(url)}
                                                 title={t("Supprimer l'image")}
-                                                className="p-2 bg-red-500 text-white rounded-lg hover:scale-110 transition-transform"
+                                                className="p-2 bg-[var(--panel-danger)] text-panel-on-action rounded-lg  transition-transform"
                                             >
                                                 <Trash2 size={16} />
                                             </button>
@@ -219,11 +221,11 @@ export default function PatrimonioCreate() {
                             ) : (
                                 <div
                                     onClick={() => setIsGalleryModalOpen(true)}
-                                    className="col-span-full py-16 border-2 border-dashed border-white/5 rounded-[2rem] flex flex-col items-center justify-center cursor-pointer hover:bg-white/[0.02] hover:border-[#FCD116]/30 transition-all"
+                                    className="col-span-full py-16 border-2 border-dashed border-panel-border rounded-[2rem] flex flex-col items-center justify-center cursor-pointer hover:bg-panel-hover hover:border-panel-border-strong transition-colors"
                                 >
                                     <Grid size={32} className="text-gray-800 mb-4" />
-                                    <p className="text-gray-600 font-black uppercase tracking-widest text-[10px]"><T>La galerie est vide.</T></p>
-                                    <p className="text-gray-700 text-[8px] mt-2 uppercase"><T>Cliquez pour synchroniser des médias</T></p>
+                                    <p className="text-panel-faint font-medium   text-xs"><T>La galerie est vide.</T></p>
+                                    <p className="text-panel-muted text-xs mt-2 uppercase"><T>Cliquez pour synchroniser des médias</T></p>
                                 </div>
                             )}
                         </div>
@@ -235,39 +237,39 @@ export default function PatrimonioCreate() {
                     <div className="sticky top-10 space-y-8">
                         {/* Real-time Card Preview */}
                         <div className="space-y-4">
-                            <span className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em] ml-1"><T>Rendu Final Temps Réel</T></span>
-                            <div className="relative aspect-[3/4] rounded-[3rem] overflow-hidden shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)] border-4 border-white/5 group">
+                            <span className="text-xs font-medium text-panel-muted   ml-1"><T>Rendu final temps réel</T></span>
+                            <div className="relative aspect-[3/4] rounded-[3rem] overflow-hidden shadow-[0_40px_80px_-20px_rgba(0,0,0,0.8)] border-4 border-panel-border group">
                                 <Image
                                     src={formData.imagename ? (formData.imagename.startsWith('http') ? formData.imagename : `/assets/patrimoine/${formData.imagename}`) : '/images/placeholder.jpg'}
                                     alt={t("Preview")}
                                     fill
-                                    className="object-cover group-hover:scale-105 transition-transform duration-1000"
+                                    className="object-cover  transition-transform duration-1000"
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+                                <div className="absolute inset-0    " />
                                 <div className="absolute bottom-0 left-0 w-full p-10">
                                     <div className="flex items-center gap-2 mb-3">
-                                        <MapPin size={16} className="text-[#FCD116]" />
-                                        <span className="text-[#FCD116] text-[10px] font-black uppercase tracking-[0.3em]">{formData.location || "BÉNIN"}</span>
+                                        <MapPin size={16} className="text-panel-accent" />
+                                        <span className="text-panel-accent text-xs font-medium  ">{formData.location || "BÉNIN"}</span>
                                     </div>
-                                    <h2 className="text-4xl font-black text-white font-heading leading-[0.9] mb-4">{formData.title || "Nom du Site"}</h2>
-                                    <div className="h-1.5 w-20 bg-benin-gradient rounded-full" />
+                                    <h2 className="text-4xl font-medium text-panel-heading font-heading leading-[0.9] mb-4">{formData.title || "Nom du site"}</h2>
+                                    <div className="h-1.5 w-20 bg-panel-action rounded-full" />
                                 </div>
                             </div>
                         </div>
 
-                        <Card className="bg-[#0a0f18] border-[#FCD116]/20 p-8 rounded-[2.5rem]">
-                            <h4 className="text-white font-black text-sm uppercase tracking-widest mb-4"><T>Directives de Curateur</T></h4>
+                        <Card className="bg-panel-surface border-panel-border-strong p-8 rounded-[2.5rem]">
+                            <h4 className="text-panel-heading font-medium text-sm   mb-4"><T>Directives de curateur</T></h4>
                             <ul className="space-y-4 mb-8">
-                                <li className="flex gap-3 text-xs text-gray-500">
-                                    <Check size={14} className="text-[#008751] shrink-0" />
+                                <li className="flex gap-3 text-xs text-panel-muted">
+                                    <Check size={14} className="text-panel-accent shrink-0" />
                                     Titre clair et évocateur
                                 </li>
-                                <li className="flex gap-3 text-xs text-gray-500">
-                                    <Check size={14} className="text-[#008751] shrink-0" />
+                                <li className="flex gap-3 text-xs text-panel-muted">
+                                    <Check size={14} className="text-panel-accent shrink-0" />
                                     Localisation précise
                                 </li>
-                                <li className="flex gap-3 text-xs text-gray-500">
-                                    <Check size={14} className="text-[#008751] shrink-0" />
+                                <li className="flex gap-3 text-xs text-panel-muted">
+                                    <Check size={14} className="text-panel-accent shrink-0" />
                                     Minimum 3 photos de galerie
                                 </li>
                             </ul>
@@ -277,12 +279,12 @@ export default function PatrimonioCreate() {
                                 onClick={handleOptimize}
                                 disabled={isOptimizing}
                                 className={cn(
-                                    "w-full bg-white/5 border border-[#FCD116]/20 py-4 rounded-2xl flex items-center justify-center gap-3 group hover:bg-[#FCD116]/10 transition-all",
+                                    "w-full bg-panel-surface border border-panel-border-strong py-4 rounded-xl flex items-center justify-center gap-3 group hover:bg-panel-hover transition-colors",
                                     isOptimizing && "opacity-50 cursor-not-allowed"
                                 )}
                             >
-                                {isOptimizing ? <Loader2 size={16} className="animate-spin text-[#FCD116]" /> : <Sparkles size={16} className="text-[#FCD116]" />}
-                                <span className="text-white font-bold text-[10px] uppercase tracking-widest"><T>Optimiser par IA</T></span>
+                                {isOptimizing ? <Loader2 size={16} className="animate-spin text-panel-accent" /> : <Sparkles size={16} className="text-panel-accent" />}
+                                <span className="text-panel-heading font-medium text-xs  "><T>Optimiser par IA</T></span>
                             </motion.button>
                         </Card>
                     </div>
@@ -297,24 +299,24 @@ export default function PatrimonioCreate() {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 bg-black/90 backdrop-blur-3xl"
+                            className="absolute inset-0 bg-panel-bg "
                             onClick={() => setIsGalleryModalOpen(false)}
                         />
                         <motion.div
                             initial={{ opacity: 0, scale: 0.9, y: 40 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.9, y: 40 }}
-                            className="relative w-full max-w-6xl max-h-[85vh] bg-[#0a0f18] border border-white/10 rounded-[4rem] shadow-3xl overflow-hidden flex flex-col"
+                            className="relative w-full max-w-6xl max-h-[85vh] bg-panel-surface border border-panel-border rounded-[4rem] shadow-3xl overflow-hidden flex flex-col"
                         >
-                            <div className="p-10 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+                            <div className="p-10 border-b border-panel-border flex justify-between items-center bg-panel-badge">
                                 <div className="space-y-1">
-                                    <h2 className="text-3xl font-black text-white font-heading"><T>Archives Média</T></h2>
-                                    <p className="text-[10px] text-gray-500 font-black uppercase tracking-[0.4em]"><T>Sélectionnez les visuels pour cette archive</T></p>
+                                    <h2 className="text-3xl font-medium text-panel-heading font-heading"><T>Archives média</T></h2>
+                                    <p className="text-xs text-panel-muted font-medium  "><T>Sélectionnez les visuels pour cette archive</T></p>
                                 </div>
                                 <button
                                     onClick={() => setIsGalleryModalOpen(false)}
                                     title={t("Fermer")}
-                                    className="p-4 bg-white/5 rounded-2xl text-gray-500 hover:text-white transition-colors"
+                                    className="p-4 bg-panel-badge rounded-2xl text-panel-muted hover:text-panel-heading transition-colors"
                                 >
                                     <X size={24} />
                                 </button>
@@ -328,17 +330,17 @@ export default function PatrimonioCreate() {
                                             key={img.id}
                                             onClick={() => toggleGalleryImage(img.url || img.image_url || "")}
                                             className={cn(
-                                                "aspect-square relative rounded-[2rem] overflow-hidden cursor-pointer transition-all duration-500 group border-2",
-                                                isSelected ? "border-[#FCD116] scale-95 shadow-[0_0_30px_rgba(252,209,22,0.3)]" : "border-transparent group-hover:border-white/20"
+                                                "aspect-square relative rounded-[2rem] overflow-hidden cursor-pointer transition-colors duration-500 group border-2",
+                                                isSelected ? "border-panel-accent scale-95 " : "border-transparent group-hover:border-panel-border-strong"
                                             )}
                                         >
                                             <Image src={img.url || img.image_url || ''} alt={t("Gallery")} fill className="object-cover" />
                                             <div className={cn(
-                                                "absolute inset-0 transition-all duration-500",
-                                                isSelected ? "bg-[#FCD116]/20" : "bg-black/40 group-hover:bg-black/0"
+                                                "absolute inset-0 transition-colors duration-500",
+                                                isSelected ? "bg-panel-badge" : "bg-panel-bg group-hover:bg-panel-bg"
                                             )} />
                                             {isSelected && (
-                                                <div className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-[#FCD116] text-black flex items-center justify-center shadow-2xl animate-in zoom-in">
+                                                <div className="absolute top-4 right-4 w-8 h-8 rounded-xl bg-panel-action text-panel-on-action flex items-center justify-center shadow-2xl animate-in zoom-in">
                                                     <Check size={18} />
                                                 </div>
                                             )}
@@ -347,11 +349,11 @@ export default function PatrimonioCreate() {
                                 })}
                             </div>
 
-                            <div className="p-10 border-t border-white/5 bg-white/[0.02] flex justify-between items-center">
-                                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{formData.gallery?.length || 0} éléments sélectionnés</span>
+                            <div className="p-10 border-t border-panel-border bg-panel-badge flex justify-between items-center">
+                                <span className="text-xs font-medium text-panel-muted  ">{formData.gallery?.length || 0} {pluriel(formData.gallery?.length || 0, 'élément sélectionné', 'éléments sélectionnés')}</span>
                                 <Button
                                     onClick={() => setIsGalleryModalOpen(false)}
-                                    className="bg-white text-black h-14 px-10 rounded-2xl font-black tracking-widest"
+                                    className="bg-panel-action text-panel-on-action h-14 px-10 rounded-2xl font-medium "
                                 >
                                     CONFIRMER LA SÉLECTION
                                 </Button>

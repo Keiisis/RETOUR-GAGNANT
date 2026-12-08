@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Image from 'next/image'
-import { Plus, Trash as Trash2, Pencil as Edit2, User, Star, Quotes as Quote, CheckCircle, MagnifyingGlass as Search, CircleNotch as Loader2, Quotes as MessageSquareQuote, MapPin, X, FloppyDisk as Save, Eye, EyeSlash as EyeOff, ArrowClockwise as RefreshCw, ThumbsUp, ThumbsDown, Warning as AlertTriangle, Briefcase, Link as Link2 } from '@phosphor-icons/react';
+import { Plus, Trash as Trash2, Pencil as Edit2, User, Star, Quotes as Quote, MagnifyingGlass as Search, CircleNotch as Loader2, Quotes as MessageSquareQuote, MapPin, X, FloppyDisk as Save, Eye, ArrowClockwise as RefreshCw, ThumbsUp, Warning as AlertTriangle, Briefcase, Link as Link2 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -33,8 +33,8 @@ function Toasts({ toasts }: { toasts: Toast[] }) {
                 {toasts.map(t => (
                     <motion.div key={t.id}
                         initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }}
-                        className={cn('px-4 py-3 rounded-2xl text-sm font-bold shadow-2xl',
-                            t.type === 'success' ? 'bg-[#008751] text-white' : 'bg-red-500 text-white')}
+                        className={cn('px-4 py-3 rounded-2xl text-sm font-medium shadow-2xl',
+                            t.type === 'success' ? 'bg-panel-action text-panel-on-action' : 'bg-[var(--panel-danger)] text-panel-on-action')}
                     >
                         {t.msg}
                     </motion.div>
@@ -55,10 +55,10 @@ function StarRating({ value, onChange }: { value: number; onChange: (v: number) 
                     title={`${n} étoile${n > 1 ? 's' : ''}`}
                     onMouseEnter={() => setHover(n)} onMouseLeave={() => setHover(0)}
                     onClick={() => onChange(n)}
-                    className="p-0.5 transition-transform hover:scale-110"
+                    className="p-0.5 transition-transform "
                 >
                     <Star size={18}
-                        className={(hover || value) >= n ? 'fill-[#FCD116] text-[#FCD116]' : 'text-gray-700'}
+                        className={(hover || value) >= n ? 'fill-[#FCD116] text-panel-accent' : 'text-panel-muted'}
                     />
                 </button>
             ))}
@@ -102,7 +102,7 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
             <motion.div
                 key="backdrop"
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[200] bg-black/75 backdrop-blur-sm"
+                className="fixed inset-0 z-[200] bg-[var(--panel-overlay)] "
                 onClick={onClose}
             />
             <motion.div
@@ -114,21 +114,21 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                 className="fixed inset-0 z-[201] flex items-center justify-center p-4 pointer-events-none"
             >
                 <div
-                    className="relative w-full max-w-lg bg-[#0d1220] border border-white/10 rounded-[28px] shadow-2xl pointer-events-auto overflow-hidden"
+                    className="relative w-full max-w-lg bg-panel-surface border border-panel-border rounded-[28px] shadow-2xl pointer-events-auto overflow-hidden"
                     onClick={e => e.stopPropagation()}
                 >
                     {/* Header */}
-                    <div className="flex items-center justify-between px-6 py-5 border-b border-white/[0.06]">
+                    <div className="flex items-center justify-between px-6 py-5 border-b border-panel-border">
                         <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-[#3b82f6]/20 flex items-center justify-center">
-                                <MessageSquareQuote size={15} className="text-[#3b82f6]" />
+                            <div className="w-8 h-8 rounded-xl bg-panel-badge flex items-center justify-center">
+                                <MessageSquareQuote size={15} className="text-panel-muted" />
                             </div>
-                            <h3 className="text-white font-black text-[15px]">
+                            <h3 className="text-panel-heading font-medium text-[15px]">
                                 {isNew ? 'Nouveau témoignage' : 'Modifier le témoignage'}
                             </h3>
                         </div>
                         <button type="button" onClick={onClose} title="Fermer"
-                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-all">
+                            className="w-8 h-8 flex items-center justify-center rounded-xl bg-panel-badge text-panel-muted hover:text-panel-heading hover:bg-panel-hover transition-colors">
                             <X size={15} />
                         </button>
                     </div>
@@ -137,75 +137,75 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                     <div className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
                         {/* Name */}
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Nom *</label>
+                            <label className="text-xs font-medium text-panel-muted  ">Nom *</label>
                             <input aria-label="Nom" value={form.name} onChange={e => set('name', e.target.value)}
                                 placeholder="Jean-Baptiste K." maxLength={80}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                             />
                         </div>
 
                         {/* Location + Role */}
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                                <label className="text-xs font-medium text-panel-muted   flex items-center gap-1.5">
                                     <MapPin size={10} /> Localisation
                                 </label>
                                 <input aria-label="Localisation" value={form.location} onChange={e => set('location', e.target.value)}
                                     placeholder="Paris, France" maxLength={80}
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
+                                    className="w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                                <label className="text-xs font-medium text-panel-muted  ">
                                     Rôle (Profession)
                                 </label>
                                 <input aria-label="Rôle (Profession)" value={form.role} onChange={e => set('role', e.target.value)}
                                     placeholder="Entrepreneur" maxLength={80}
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
+                                    className="w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                                 />
                             </div>
                         </div>
 
                         {/* Text */}
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Témoignage *</label>
+                            <label className="text-xs font-medium text-panel-muted  ">Témoignage *</label>
                             <textarea aria-label="Témoignage" value={form.text} onChange={e => set('text', e.target.value)}
                                 rows={4} maxLength={1000}
                                 placeholder="Décrivez votre expérience avec Retour Gagnant..."
-                                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all resize-none"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors resize-none"
                             />
-                            <p className="text-[10px] text-gray-600 text-right">{form.text.length}/1000</p>
+                            <p className="text-xs text-panel-faint text-right">{form.text.length}/1000</p>
                         </div>
 
                         {/* Service + Rating */}
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                                <label className="text-xs font-medium text-panel-muted   flex items-center gap-1.5">
                                     <Briefcase size={10} /> Service
                                 </label>
                                 <input aria-label="Service" value={form.service} onChange={e => set('service', e.target.value)}
                                     placeholder="Nationalité Béninoise" maxLength={80}
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
+                                    className="w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Note</label>
+                                <label className="text-xs font-medium text-panel-muted  ">Note</label>
                                 <StarRating value={form.rating} onChange={v => set('rating', v)} />
                             </div>
                         </div>
 
                         {/* Photo URL */}
                         <div className="space-y-1.5">
-                            <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                            <label className="text-xs font-medium text-panel-muted   flex items-center gap-1.5">
                                 <Link2 size={10} /> URL Photo (optionnel)
                             </label>
                             <div className="flex gap-2 items-center">
                                 <input aria-label="https://..." value={form.photo} onChange={e => set('photo', e.target.value)}
                                     placeholder="https://..." type="url"
-                                    className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-[#3b82f6]/50 transition-all"
+                                    className="flex-1 bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border transition-colors"
                                 />
                                 {form.photo && (
-                                    <div className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 border border-white/10">
+                                    <div className="relative w-10 h-10 rounded-xl overflow-hidden flex-shrink-0 border border-panel-border">
                                         <Image src={form.photo} alt="preview" fill className="object-cover" unoptimized />
                                     </div>
                                 )}
@@ -213,21 +213,21 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                         </div>
 
                         {/* Approved toggle */}
-                        <div className="flex items-center justify-between p-4 bg-white/[0.03] border border-white/[0.06] rounded-2xl">
+                        <div className="flex items-center justify-between p-4 bg-panel-surface border border-panel-border rounded-xl">
                             <div>
-                                <p className="text-white font-bold text-sm">Publier immédiatement</p>
-                                <p className="text-[11px] text-gray-500 mt-0.5">
+                                <p className="text-panel-heading font-medium text-sm">Publier immédiatement</p>
+                                <p className="text-xs text-panel-muted mt-0.5">
                                     {form.approved ? 'Visible sur le site public' : 'En attente de modération'}
                                 </p>
                             </div>
                             <button type="button" onClick={() => set('approved', !form.approved)}
                                 title={form.approved ? 'Dépublier' : 'Publier'}
                                 className={cn(
-                                    'relative w-12 h-6 rounded-full transition-all duration-300',
-                                    form.approved ? 'bg-[#008751]' : 'bg-white/10'
+                                    'relative w-12 h-6 rounded-full transition-colors duration-300',
+                                    form.approved ? 'bg-panel-action' : 'bg-panel-active'
                                 )}>
                                 <div className={cn(
-                                    'absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-md transition-all duration-300',
+                                    'absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-md transition-colors duration-300',
                                     form.approved ? 'left-6' : 'left-0.5'
                                 )} />
                             </button>
@@ -235,13 +235,13 @@ function TestimonialModal({ item, onClose, onSave, saving }: ModalProps) {
                     </div>
 
                     {/* Footer */}
-                    <div className="px-6 py-4 border-t border-white/[0.06] flex gap-3">
+                    <div className="px-6 py-4 border-t border-panel-border flex gap-3">
                         <button type="button" onClick={onClose}
-                            className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 hover:text-white hover:bg-white/5 transition-all text-sm font-bold">
+                            className="flex-1 py-2.5 rounded-xl border border-panel-border text-panel-muted hover:text-panel-heading hover:bg-panel-hover transition-colors text-sm font-medium">
                             Annuler
                         </button>
                         <button type="button" onClick={() => onSave(form)} disabled={saving || !valid}
-                            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#3b82f6] text-white font-bold text-sm hover:bg-blue-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-[#3b82f6]/20">
+                            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-panel-action text-panel-on-action font-medium text-sm hover:bg-panel-action-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-lg ">
                             {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
                             {isNew ? 'Créer' : 'Enregistrer'}
                         </button>
@@ -260,28 +260,28 @@ function ConfirmDelete({ name, onConfirm, onCancel, loading }: { name: string; o
             <motion.div
                 key="del-backdrop"
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[300] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+                className="fixed inset-0 z-[300] bg-[var(--panel-overlay)]  flex items-center justify-center p-4"
                 onClick={onCancel}
             >
                 <motion.div
                     initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
-                    className="bg-[#0d1220] border border-red-500/20 rounded-[22px] p-6 max-w-sm w-full shadow-2xl"
+                    className="bg-panel-surface border border-panel-border rounded-[22px] p-6 max-w-sm w-full shadow-2xl"
                     onClick={e => e.stopPropagation()}
                 >
-                    <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-4">
-                        <AlertTriangle size={22} className="text-red-500" />
+                    <div className="w-12 h-12 rounded-2xl bg-panel-badge border border-panel-border flex items-center justify-center mx-auto mb-4">
+                        <AlertTriangle size={22} className="text-panel-retard" />
                     </div>
-                    <h3 className="text-white font-black text-center text-base mb-1.5">Supprimer ce témoignage ?</h3>
-                    <p className="text-gray-500 text-center text-[13px] mb-6">
-                        Le témoignage de <span className="text-white font-bold">{name}</span> sera définitivement supprimé.
+                    <h3 className="text-panel-heading font-medium text-center text-base mb-1.5">Supprimer ce témoignage ?</h3>
+                    <p className="text-panel-muted text-center text-[13px] mb-6">
+                        Le témoignage de <span className="text-panel-heading font-medium">{name}</span> sera définitivement supprimé.
                     </p>
                     <div className="flex gap-3">
                         <button type="button" onClick={onCancel}
-                            className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 hover:text-white transition-all text-sm font-bold">
+                            className="flex-1 py-2.5 rounded-xl border border-panel-border text-panel-muted hover:text-panel-heading transition-colors text-sm font-medium">
                             Annuler
                         </button>
                         <button type="button" onClick={onConfirm} disabled={loading}
-                            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-500 text-white font-bold text-sm hover:bg-red-600 transition-all disabled:opacity-40">
+                            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[var(--panel-danger)] text-panel-on-action font-medium text-sm hover:bg-[var(--panel-danger)] transition-colors disabled:opacity-40">
                             {loading ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                             Supprimer
                         </button>
@@ -439,36 +439,32 @@ export default function AdminTestimonialsPage() {
             {/* ── HEADER ── */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-[#3b82f6]">
-                        <Quote size={16} />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.4em]">Preuve Sociale & Impact</span>
-                    </div>
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white font-heading tracking-tighter">
-                        LES <span className="text-[#3b82f6]">VOIX</span> DE LA DIASPORA
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Les <span className="text-panel-muted">voix</span> de la diaspora
                     </h1>
-                    <p className="text-gray-500 text-sm">Gérez les témoignages et la réputation de Retour Gagnant.</p>
+                    <p className="text-panel-muted text-sm">Gérez les témoignages et la réputation de Retour Gagnant.</p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
                     {/* Search */}
                     <div className="relative flex-1 sm:w-72">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" size={16} />
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-panel-muted pointer-events-none" size={16} />
                         <input aria-label="Rechercher..."
                             type="search"
                             placeholder="Rechercher..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
-                            className="w-full bg-[#0a0f18] border-2 border-white/5 rounded-2xl py-3 pl-11 pr-4 text-white focus:outline-none focus:border-[#3b82f6]/40 transition-all text-sm"
+                            className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-3 pl-11 pr-4 text-panel-heading focus:outline-none focus:border-panel-border transition-colors text-sm"
                         />
                     </div>
                     {/* Refresh */}
                     <button type="button" onClick={fetchAll} title="Actualiser"
-                        className="p-3 rounded-2xl bg-white/5 border border-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-all">
+                        className="p-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-heading hover:bg-panel-hover transition-colors">
                         <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
                     </button>
                     {/* New */}
                     <button type="button" onClick={() => setEditItem({})}
-                        className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white text-black font-black text-sm tracking-wider hover:bg-[#FCD116] transition-all shadow-lg active:scale-95">
+                        className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-panel-action text-panel-on-action font-medium text-sm  hover:bg-panel-action-hover transition-colors ">
                         <Plus size={18} /> AJOUTER
                     </button>
                 </div>
@@ -477,12 +473,12 @@ export default function AdminTestimonialsPage() {
             {/* ── STATS + FILTERS ── */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                 {/* Filter pills */}
-                <div className="flex bg-[#0a0f18] p-1.5 rounded-2xl border border-white/5 gap-1">
+                <div className="flex bg-panel-surface p-1.5 rounded-xl border border-panel-border gap-1">
                     {(['all', 'approved', 'pending'] as const).map(s => (
                         <button key={s} type="button" onClick={() => setStatusFilter(s)}
                             className={cn(
-                                'px-4 sm:px-6 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all whitespace-nowrap',
-                                statusFilter === s ? 'bg-[#3b82f6] text-white shadow-lg' : 'text-gray-500 hover:text-white'
+                                'px-4 sm:px-6 py-2.5 rounded-xl text-xs font-medium   transition-colors whitespace-nowrap',
+                                statusFilter === s ? 'bg-panel-action text-panel-on-action shadow-lg' : 'text-panel-muted hover:text-panel-heading'
                             )}>
                             {s === 'all' ? `Tous (${items.length})` : s === 'approved' ? `Approuvés (${countApproved})` : `En attente (${countPending})`}
                         </button>
@@ -492,12 +488,12 @@ export default function AdminTestimonialsPage() {
                 {/* Stats pills */}
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_10px_#22c55e]" />
-                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">{countApproved} Live</span>
+                        <div className="w-2 h-2 rounded-full bg-panel-ok " />
+                        <span className="text-xs text-panel-muted font-medium  ">{countApproved} Live</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_10px_#f97316] animate-pulse" />
-                        <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">{countPending} À modérer</span>
+                        <div className="w-2 h-2 rounded-full bg-panel-attente  " />
+                        <span className="text-xs text-panel-muted font-medium  ">{countPending} À modérer</span>
                     </div>
                 </div>
             </div>
@@ -505,8 +501,8 @@ export default function AdminTestimonialsPage() {
             {/* ── GRID ── */}
             {loading ? (
                 <div className="flex flex-col items-center justify-center py-32">
-                    <Loader2 className="animate-spin text-[#3b82f6] opacity-60 mb-4" size={40} />
-                    <p className="text-gray-600 font-bold uppercase tracking-[0.3em] text-[10px]">Chargement...</p>
+                    <Loader2 className="animate-spin text-panel-muted opacity-60 mb-4" size={40} />
+                    <p className="text-panel-faint font-medium   text-xs">Chargement...</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -517,43 +513,43 @@ export default function AdminTestimonialsPage() {
                                 transition={{ duration: 0.35, delay: (idx % 9) * 0.04 }}
                             >
                                 <div className={cn(
-                                    'relative bg-[#0a0f18] border rounded-[2rem] p-6 sm:p-7 overflow-hidden group transition-all duration-500 h-full flex flex-col',
+                                    'relative bg-panel-surface border rounded-[2rem] p-6 sm:p-7 overflow-hidden group transition-colors duration-500 h-full flex flex-col',
                                     item.approved
-                                        ? 'border-white/5 hover:border-[#3b82f6]/30'
-                                        : 'border-orange-500/25 hover:border-orange-500/40'
+                                        ? 'border-panel-border hover:border-panel-border'
+                                        : 'border-panel-border hover:border-panel-border'
                                 )}>
                                     {/* Ambient glow */}
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-[#3b82f6]/[0.04] rounded-full blur-[60px] pointer-events-none group-hover:scale-150 transition-transform duration-700" />
+                                    <div className="absolute top-0 right-0 w-32 h-32 bg-panel-badge rounded-full blur-[60px] pointer-events-none  transition-transform duration-700" />
 
                                     {/* Status ribbon */}
                                     {!item.approved && (
-                                        <div className="absolute top-4 right-4 flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-500/15 border border-orange-500/25">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse" />
-                                            <span className="text-[9px] font-black text-orange-400 uppercase tracking-wider">En attente</span>
+                                        <div className="absolute top-4 right-4 flex items-center gap-1 px-2.5 py-1 rounded-full bg-panel-badge border border-panel-border">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-panel-attente " />
+                                            <span className="text-xs font-medium text-panel-heading  ">En attente</span>
                                         </div>
                                     )}
                                     {item.approved && (
-                                        <div className="absolute top-4 right-4 flex items-center gap-1 px-2.5 py-1 rounded-full bg-green-500/10 border border-green-500/20">
-                                            <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                                            <span className="text-[9px] font-black text-green-400 uppercase tracking-wider">Live</span>
+                                        <div className="absolute top-4 right-4 flex items-center gap-1 px-2.5 py-1 rounded-full bg-panel-accent-soft border border-panel-border-strong">
+                                            <div className="w-1.5 h-1.5 rounded-full bg-panel-ok" />
+                                            <span className="text-xs font-medium text-panel-heading  ">Live</span>
                                         </div>
                                     )}
 
                                     <div className="relative z-10 flex-1 flex flex-col gap-4">
                                         {/* Avatar + info */}
                                         <div className="flex items-center gap-3.5 pr-20">
-                                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#008751] to-[#FCD116] p-[1.5px] shadow-lg flex-shrink-0">
-                                                <div className="w-full h-full bg-[#0a0f18] rounded-[14px] flex items-center justify-center overflow-hidden relative">
+                                            <div className="bg-panel-action w-12 h-12 rounded-2xl    p-[1.5px] shadow-lg flex-shrink-0">
+                                                <div className="w-full h-full bg-panel-surface rounded-[14px] flex items-center justify-center overflow-hidden relative">
                                                     {item.photo_url || item.photo
                                                         ? <Image src={item.photo_url || item.photo || ''} alt={item.name} fill className="object-cover" unoptimized />
-                                                        : <User size={20} className="text-gray-600" />
+                                                        : <User size={20} className="text-panel-faint" />
                                                     }
                                                 </div>
                                             </div>
                                             <div className="min-w-0">
-                                                <h4 className="text-white font-bold text-[15px] leading-tight truncate">{item.name}</h4>
-                                                <div className="flex items-center gap-1 mt-0.5 text-[10px] text-gray-500 font-bold uppercase tracking-wider">
-                                                    {item.location && <MapPin size={9} className="text-[#3b82f6] flex-shrink-0" />}
+                                                <h4 className="text-panel-heading font-medium text-[15px] leading-tight truncate">{item.name}</h4>
+                                                <div className="flex items-center gap-1 mt-0.5 text-xs text-panel-muted font-medium  ">
+                                                    {item.location && <MapPin size={9} className="text-panel-muted flex-shrink-0" />}
                                                     <span className="truncate">{item.location || 'Diaspora'}</span>
                                                 </div>
                                             </div>
@@ -563,36 +559,36 @@ export default function AdminTestimonialsPage() {
                                         <div className="flex gap-0.5">
                                             {[1, 2, 3, 4, 5].map(n => (
                                                 <Star key={n} size={11}
-                                                    className={(item.rating || 5) >= n ? 'fill-[#FCD116] text-[#FCD116]' : 'text-gray-700'} />
+                                                    className={(item.rating || 5) >= n ? 'fill-[#FCD116] text-panel-accent' : 'text-panel-muted'} />
                                             ))}
                                         </div>
 
                                         {/* Quote */}
                                         <div className="relative">
-                                            <Quote size={32} className="absolute -top-1 -left-2 text-white/[0.04] pointer-events-none" />
-                                            <p className="text-gray-400 text-[13px] leading-relaxed line-clamp-4 italic">
+                                            <Quote size={32} className="absolute -top-1 -left-2 text-panel-muted pointer-events-none" />
+                                            <p className="text-panel-muted text-[13px] leading-relaxed line-clamp-4 italic">
                                                 &ldquo;{item.text}&rdquo;
                                             </p>
                                         </div>
 
                                         {/* Service badge */}
                                         {item.service && (
-                                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/[0.04] border border-white/[0.05] rounded-full w-fit">
-                                                <div className="w-1.5 h-1.5 rounded-full bg-[#FCD116]" />
-                                                <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{item.service}</span>
+                                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-panel-badge border border-panel-border rounded-full w-fit">
+                                                <div className="w-1.5 h-1.5 rounded-full bg-panel-attente" />
+                                                <span className="text-xs font-medium text-panel-muted  ">{item.service}</span>
                                             </div>
                                         )}
                                     </div>
 
                                     {/* Actions footer */}
-                                    <div className="mt-5 pt-4 border-t border-white/[0.05] flex items-center justify-between gap-2">
+                                    <div className="mt-5 pt-4 border-t border-panel-border flex items-center justify-between gap-2">
                                         <div className="flex gap-2">
                                             <button type="button" onClick={() => setEditItem(item)}
-                                                title="Modifier" className="p-2.5 bg-white/5 text-gray-400 rounded-xl hover:bg-white/10 hover:text-white transition-all">
+                                                title="Modifier" className="p-2.5 bg-panel-badge text-panel-muted rounded-xl hover:bg-panel-hover hover:text-panel-heading transition-colors">
                                                 <Edit2 size={14} />
                                             </button>
                                             <button type="button" onClick={() => setToDeleteId(item.id)}
-                                                title="Supprimer" className="p-2.5 bg-red-500/10 text-red-500 rounded-xl hover:bg-red-500 hover:text-white transition-all">
+                                                title="Supprimer" className="p-2.5 bg-panel-badge text-panel-retard rounded-xl hover:bg-[var(--panel-danger)] hover:text-panel-heading transition-colors">
                                                 <Trash2 size={14} />
                                             </button>
                                         </div>
@@ -602,10 +598,10 @@ export default function AdminTestimonialsPage() {
                                             onClick={() => handleToggle(item)}
                                             disabled={toggling === item.id}
                                             className={cn(
-                                                'flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all disabled:opacity-50',
+                                                'flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-xs   transition-colors disabled:opacity-50',
                                                 item.approved
-                                                    ? 'bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20'
-                                                    : 'bg-orange-500 text-white hover:bg-green-500 shadow-lg shadow-orange-500/20'
+                                                    ? 'bg-panel-accent-soft text-panel-accent border border-panel-border-strong hover:bg-panel-hover hover:text-panel-retard hover:border-panel-border'
+                                                    : 'bg-panel-action text-panel-on-action hover:bg-panel-action-hover shadow-lg '
                                             )}
                                         >
                                             {toggling === item.id
@@ -622,14 +618,14 @@ export default function AdminTestimonialsPage() {
                     </AnimatePresence>
 
                     {filtered.length === 0 && !loading && (
-                        <div className="col-span-full py-24 text-center bg-white/[0.02] rounded-3xl border-2 border-dashed border-white/5">
-                            <MessageSquareQuote size={40} className="mx-auto text-gray-800 mb-3" />
-                            <p className="text-gray-600 font-bold uppercase tracking-widest text-[10px]">
+                        <div className="col-span-full py-24 text-center bg-panel-surface rounded-xl border-2 border-dashed border-panel-border">
+                            <MessageSquareQuote size={40} className="mx-auto text-panel-faint mb-3" />
+                            <p className="text-panel-faint font-medium   text-xs">
                                 Aucun témoignage trouvé
                             </p>
                             {searchTerm && (
                                 <button type="button" onClick={() => setSearchTerm('')}
-                                    className="mt-3 text-[#3b82f6] text-xs hover:underline">
+                                    className="mt-3 text-panel-muted text-xs hover:underline">
                                     Réinitialiser la recherche
                                 </button>
                             )}

@@ -19,6 +19,7 @@ import { LANGUES_DOC, langueDoc, libellesDoc, messageEnvoi, type LangueDoc } fro
 import { montant } from '@/lib/document-pdf'
 import { segmentsDocument } from '@/lib/document-traduction'
 import { donneesDepuisDocument, traductionsDocument, telechargerDocumentPdf, documentPdfBase64, type DocumentSource } from '@/lib/document-pdf-navigateur'
+import { pluriel } from '@/lib/utils'
 
 type Doc = DocumentSource & { id: string; total?: number | null }
 
@@ -44,7 +45,7 @@ export default function TraductionDocument({ doc, onEnvoye, langueInitiale }: { 
             setSaisies(Object.fromEntries(segs.map(s => [s, tr[s] || ''])))
             const manquants = segs.filter(s => !tr[s]).length
             setMessage(manquants
-                ? { ok: false, texte: `${manquants} texte(s) sans traduction fiable : ils resteront en français si vous ne les complétez pas.` }
+                ? { ok: false, texte: `${manquants} ${pluriel(manquants, 'texte sans traduction fiable : il restera en français si vous ne le complétez pas.', 'textes sans traduction fiable : ils resteront en français si vous ne les complétez pas.')}` }
                 : { ok: true, texte: 'Tous les textes sont traduits. Relisez puis validez.' })
         } catch (e) {
             setMessage({ ok: false, texte: `Traduction impossible : ${e instanceof Error ? e.message : 'erreur inconnue'}` })
@@ -64,8 +65,8 @@ export default function TraductionDocument({ doc, onEnvoye, langueInitiale }: { 
             const refusees: string[] = j.refusees || []
             setProposees(p => ({ ...p, ...Object.fromEntries(Object.entries(corrections).filter(([s]) => !refusees.includes(s))) }))
             setMessage(refusees.length
-                ? { ok: false, texte: `${refusees.length} correction(s) refusée(s) : un nombre, un e-mail, une référence ou un nom de marque y a été modifié. Recopiez-les à l'identique.` }
-                : { ok: true, texte: `${j.ok} correction(s) enregistrée(s).` })
+                ? { ok: false, texte: `${refusees.length} ${pluriel(refusees.length, 'correction refusée', 'corrections refusées')} : un nombre, un e-mail, une référence ou un nom de marque y a été modifié. Recopiez à l'identique.` }
+                : { ok: true, texte: `${j.ok} ${pluriel(j.ok, 'correction enregistrée', 'corrections enregistrées')}.` })
             return !refusees.length
         } catch (e) {
             setMessage({ ok: false, texte: `Enregistrement impossible : ${e instanceof Error ? e.message : 'erreur inconnue'}` })
@@ -113,17 +114,17 @@ export default function TraductionDocument({ doc, onEnvoye, langueInitiale }: { 
 
     const occupe = etat !== ''
     return (
-        <div className="bg-white/[0.03] border border-white/10 rounded-xl p-4 space-y-3">
+        <div className="bg-panel-badge border border-panel-border rounded-xl p-4 space-y-3">
             <div className="flex items-center gap-2 flex-wrap">
-                <Translate size={16} className="text-emerald-400" />
-                <p className="text-sm font-bold text-white mr-auto">Traduire ce document</p>
+                <Translate size={16} className="text-panel-accent" />
+                <p className="text-sm font-medium text-panel-heading mr-auto">Traduire ce document</p>
                 <select value={langue} disabled={occupe}
                     onChange={e => { const l = langueDoc(e.target.value); setLangue(l); setSegments(null); setMessage(null); if (l !== 'fr') void traduire(l) }}
-                    className="bg-[#0c1420] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white">
+                    className="bg-panel-surface border border-panel-border rounded-lg px-2 py-1.5 text-xs text-panel-heading">
                     {LANGUES_DOC.filter(l => l.code !== 'fr').map(l => <option key={l.code} value={l.code}>{l.drapeau} {l.libelle}</option>)}
                 </select>
                 <button onClick={() => traduire(langue)} disabled={occupe}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50">
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-panel-action hover:bg-panel-action-hover text-panel-on-action disabled:opacity-50">
                     {etat === 'traduction' ? <CircleNotch size={13} className="animate-spin" /> : <Translate size={13} />}
                     {segments ? 'Retraduire' : 'Traduire'}
                 </button>
@@ -134,27 +135,27 @@ export default function TraductionDocument({ doc, onEnvoye, langueInitiale }: { 
                     <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                         {segments.map(s => (
                             <div key={s} className="grid md:grid-cols-2 gap-2 items-start">
-                                <p className="text-xs text-gray-400 whitespace-pre-wrap pt-1.5">{s}</p>
+                                <p className="text-xs text-panel-muted whitespace-pre-wrap pt-1.5">{s}</p>
                                 <textarea value={saisies[s] || ''} rows={Math.min(4, Math.max(1, Math.ceil(s.length / 48)))}
                                     onChange={e => setSaisies(v => ({ ...v, [s]: e.target.value }))}
                                     placeholder="Pas de traduction fiable : saisissez-la, sinon le texte reste en français"
-                                    className={`w-full bg-[#0c1420] border rounded-lg px-2 py-1.5 text-xs text-white resize-y ${saisies[s]?.trim() ? 'border-white/10' : 'border-amber-500/40'}`} />
+                                    className={`w-full bg-panel-surface border rounded-lg px-2 py-1.5 text-xs text-panel-heading resize-y ${saisies[s]?.trim() ? 'border-panel-border' : 'border-panel-border-strong'}`} />
                             </div>
                         ))}
                     </div>
-                    <p className="text-[11px] text-gray-500">Montants, quantités, dates, numéros et coordonnées ne sont jamais traduits. Les libellés du document (titre, colonnes, totaux, mentions) sont fixes dans chaque langue, et la version traduite indique que l’original français fait foi.</p>
+                    <p className="text-xs text-panel-muted">Montants, quantités, dates, numéros et coordonnées ne sont jamais traduits. Les libellés du document (titre, colonnes, totaux, mentions) sont fixes dans chaque langue, et la version traduite indique que l’original français fait foi.</p>
                     <div className="flex items-center gap-2 flex-wrap">
                         <button onClick={() => valider()} disabled={occupe}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white/5 border border-white/10 text-white hover:bg-white/10 disabled:opacity-50">
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-panel-badge border border-panel-border text-panel-heading hover:bg-panel-hover disabled:opacity-50">
                             {etat === 'validation' ? <CircleNotch size={13} className="animate-spin" /> : <CheckCircle size={13} />} Valider les corrections
                         </button>
                         <button onClick={telecharger} disabled={occupe}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white/5 border border-white/10 text-white hover:bg-white/10 disabled:opacity-50">
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-panel-badge border border-panel-border text-panel-heading hover:bg-panel-hover disabled:opacity-50">
                             {etat === 'pdf' ? <CircleNotch size={13} className="animate-spin" /> : <Download size={13} />} Télécharger le PDF
                         </button>
                         <button onClick={envoyer} disabled={occupe || !doc.client_email}
                             title={doc.client_email ? `Envoyer à ${doc.client_email}` : 'Email client manquant'}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black disabled:opacity-40">
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-panel-action hover:bg-panel-action-hover text-panel-on-action disabled:opacity-40">
                             {etat === 'envoi' ? <CircleNotch size={13} className="animate-spin" /> : <PaperPlaneTilt size={13} />} Envoyer au client
                         </button>
                     </div>
@@ -162,7 +163,7 @@ export default function TraductionDocument({ doc, onEnvoye, langueInitiale }: { 
             )}
 
             {message && (
-                <p className={`text-xs flex items-start gap-1.5 ${message.ok ? 'text-emerald-400' : 'text-amber-400'}`}>
+                <p className={`text-xs flex items-start gap-1.5 ${message.ok ? 'text-panel-accent' : 'text-panel-muted'}`}>
                     {message.ok ? <CheckCircle size={14} className="shrink-0 mt-px" /> : <WarningCircle size={14} className="shrink-0 mt-px" />}{message.texte}
                 </p>
             )}

@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { deposerPieceNationalite } from '@/lib/nationality-upload'
-import { Globe as Globe2, CheckCircle as CheckCircle2, Clock, Download, Envelope as Mail, MagnifyingGlass as Search, CaretDown as ChevronDown, CaretUp as ChevronUp, MapPin, CreditCard, ArrowSquareOut as ExternalLink, Check, CircleNotch as Loader2, Eye, Pencil, Trash as Trash2, X, FileText, Image as ImageIcon, ArrowCounterClockwise as RotateCcw, Copy, FilePlus, PaperPlaneTilt as Send, Plus, CloudArrowUp as UploadCloud, ClipboardText as ClipboardList, MagicWand as Wand2, PencilLine as PenLine, ArrowLeft, Bank as Landmark, Swap as Replace, Certificate, Path } from '@phosphor-icons/react';
+import { Globe as Globe2, CheckCircle as CheckCircle2, Download, Envelope as Mail, MagnifyingGlass as Search, CaretDown as ChevronDown, CaretUp as ChevronUp, MapPin, ArrowSquareOut as ExternalLink, Check, CircleNotch as Loader2, Eye, Pencil, Trash as Trash2, X, FileText, Image as ImageIcon, ArrowCounterClockwise as RotateCcw, Copy, FilePlus, PaperPlaneTilt as Send, Plus, CloudArrowUp as UploadCloud, ClipboardText as ClipboardList, MagicWand as Wand2, PencilLine as PenLine, ArrowLeft, Bank as Landmark, Swap as Replace, Certificate, Path } from '@phosphor-icons/react';
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { chargerDocSlots, DOC_SLOTS_DEFAUT, type DocSlot } from '@/lib/nationality-docs'
@@ -15,6 +15,8 @@ import { formatMontant } from '@/lib/currency-format'
 import PreuveAfroEditeur from '@/components/admin/PreuveAfroEditeur'
 import SuiviClientPanneau from '@/components/admin/SuiviClientPanneau'
 import { statutNationalite, nationalitePayee, NATIONALITE_STATUTS_EDITABLES } from '@/lib/constants/statuts'
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface Application {
     id: string; application_ref: string; status: string
@@ -53,11 +55,11 @@ function ChampCreation({
     form: Record<string, string>
     maj: (champ: string, valeur: string) => void
 }) {
-    const classe = 'mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors'
+    const classe = 'mt-1 w-full bg-panel-alt border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors'
     return (
         <label className="block">
-            <span className="text-[11px] font-bold text-slate-500">
-                {l}{requis && <span className="text-red-500"> *</span>}
+            <span className="text-xs font-medium text-panel-muted">
+                {l}{requis && <span className="text-panel-retard"> *</span>}
             </span>
             {options ? (
                 <select value={form[c] ?? ''} onChange={e => maj(c, e.target.value)} className={classe}>
@@ -76,17 +78,17 @@ function ChampCreation({
 // Libellés/pastilles : référence unique lib/constants/statuts. `solid` reste
 // local (boutons d'action pleins, lisibles en thème clair ET sombre).
 const SOLID: Record<string, string> = {
-    brouillon: 'bg-slate-500 hover:bg-slate-600 text-white',
-    soumis: 'bg-blue-600 hover:bg-blue-700 text-white',
-    en_traitement: 'bg-amber-500 hover:bg-amber-600 text-white',
-    verification: 'bg-purple-600 hover:bg-purple-700 text-white',
-    approuve: 'bg-emerald-600 hover:bg-emerald-700 text-white',
-    rejete: 'bg-red-600 hover:bg-red-700 text-white',
+    brouillon: 'bg-panel-badge hover:bg-panel-hover text-panel-heading',
+    soumis: 'bg-panel-action hover:bg-panel-action-hover text-panel-on-action',
+    en_traitement: 'bg-panel-action hover:bg-panel-action-hover text-panel-on-action',
+    verification: 'bg-panel-action hover:bg-panel-action-hover text-panel-on-action',
+    approuve: 'bg-panel-action hover:bg-panel-action-hover text-panel-on-action',
+    rejete: 'bg-[var(--panel-danger)] hover:bg-[var(--panel-danger)] text-panel-on-action',
 }
 // Avant : un statut hors liste (revue_myafro, valeur inattendue) s'affichait « Soumis ».
 const statut = (v?: string | null) => {
     const d = statutNationalite(v)
-    return { label: d.label, color: d.badge, solid: SOLID[d.value] || 'bg-slate-500 hover:bg-slate-600 text-white' }
+    return { label: d.label, color: d.badge, solid: SOLID[d.value] || 'bg-panel-badge hover:bg-panel-hover text-panel-heading' }
 }
 
 // Statut de paiement « payé » : référence unique (tolère accents/webhooks).
@@ -121,9 +123,9 @@ export default function AdminNationalitePage() {
         else q = q.neq('status', 'revue_myafro')
         // Virgule/parenthèses cassent la syntaxe du filtre .or() PostgREST (liste vide, sans message).
         const s = search.replace(/[,()%*]/g, ' ').trim()
-        if (s) q = q.or(`nom.ilike.%${s}%,prenom.ilike.%${s}%,email.ilike.%${s}%,application_ref.ilike.%${s}%`)
+        if (s) q = q.or(`nom.ilike.%${s}\u202f%,prenom.ilike.%${s}\u202f%,email.ilike.%${s}\u202f%,application_ref.ilike.%${s}\u202f%`)
         const { data, error } = await q
-        if (error) alert(`Chargement des dossiers impossible : ${error.message}`)
+        if (error) annoncer(`Chargement des dossiers impossible : ${error.message}`)
         const liste = (data || []) as Application[]
         setApps(liste)
         setLoading(false)
@@ -161,12 +163,12 @@ export default function AdminNationalitePage() {
 
     const detacherJustificatif = async (a: Application) => {
         const j = justifs[a.application_ref]
-        if (!j || !confirm(`Détacher la facture ${j.numero} du dossier ${a.application_ref} ? Le paiement redeviendra « à justifier ».`)) return
+        if (!j || !await confirmer(`Détacher la facture ${j.numero} du dossier ${a.application_ref} ? Le paiement redeviendra « à justifier ».`)) return
         setDetachEnCours(a.id)
         try {
             const res = await fetch(`/api/admin/rattacher-facture?nature=nationalite&id=${encodeURIComponent(a.id)}`, { method: 'DELETE' })
             const json = await res.json().catch(() => ({}))
-            if (!res.ok) { alert(json.error || 'Détachement impossible.'); return }
+            if (!res.ok) { annoncer(json.error || 'Détachement impossible.'); return }
             setJustifs(prev => { const n = { ...prev }; delete n[a.application_ref]; return n })
         } finally { setDetachEnCours(null) }
     }
@@ -180,14 +182,14 @@ export default function AdminNationalitePage() {
             body: JSON.stringify({ id, status }),
         })
         const json = await res.json().catch(() => ({}))
-        if (!res.ok) alert(`Statut non enregistré : ${json.error || `erreur ${res.status}`}`)
+        if (!res.ok) annoncer(`Statut non enregistré : ${json.error || `erreur ${res.status}`}`)
         fetchApps()
     }
 
     const updateNotes = async (id: string, notes: string) => {
         // Sauvegarde au blur : sans ce contrôle, la note restait affichée comme enregistrée.
         const { error } = await supabase.from('nationality_applications').update({ agent_notes: notes }).eq('id', id)
-        if (error) alert(`Note non enregistrée : ${error.message}`)
+        if (error) annoncer(`Note non enregistrée : ${error.message}`)
     }
 
     const [relanceState, setRelanceState] = useState<Record<string, 'sending' | 'sent' | 'error'>>({})
@@ -209,11 +211,11 @@ export default function AdminNationalitePage() {
                 setRelanceState(prev => ({ ...prev, [stateKey]: 'sent' }))
             } else {
                 setRelanceState(prev => ({ ...prev, [stateKey]: 'error' }))
-                alert(data.error || 'Échec de l\'envoi de la relance.')
+                annoncer(data.error || 'Échec de l\'envoi de la relance.')
             }
         } catch {
             setRelanceState(prev => ({ ...prev, [stateKey]: 'error' }))
-            alert('Erreur réseau lors de l\'envoi de la relance.')
+            annoncer('Erreur réseau lors de l\'envoi de la relance.')
         }
     }
 
@@ -238,10 +240,10 @@ export default function AdminNationalitePage() {
                     prompt('Copiez le lien de reprise :', data.link)
                 }
             } else {
-                alert(data.error || 'Impossible de générer le lien.')
+                annoncer(data.error || 'Impossible de générer le lien.')
             }
         } catch {
-            alert('Erreur réseau.')
+            annoncer('Erreur réseau.')
         }
     }
 
@@ -279,13 +281,13 @@ export default function AdminNationalitePage() {
                     const j = await res.json()
                     if (j?.error) detail = j.detail ? `${j.error} : ${j.detail}` : j.error
                 } catch { /* réponse non JSON : le code HTTP suffit */ }
-                alert(`Téléchargement impossible : ${detail}`)
+                annoncer(`Téléchargement impossible : ${detail}`)
                 return
             }
 
             const blob = await res.blob()
             if (blob.size === 0) {
-                alert('Le dossier généré est vide. Signalez-le à la technique.')
+                annoncer('Le dossier généré est vide. Signalez-le à la technique.')
                 return
             }
 
@@ -299,7 +301,7 @@ export default function AdminNationalitePage() {
             document.body.removeChild(a)
             setTimeout(() => URL.revokeObjectURL(url), 60_000)
         } catch (e) {
-            alert(`Téléchargement impossible : ${e instanceof Error ? e.message : 'erreur réseau'}`)
+            annoncer(`Téléchargement impossible : ${e instanceof Error ? e.message : 'erreur réseau'}`)
         } finally {
             setZipEnCours(null)
         }
@@ -308,31 +310,31 @@ export default function AdminNationalitePage() {
     // ── Suppression d'une demande (+ fichiers storage) ──
     const [deletingId, setDeletingId] = useState<string | null>(null)
     const deleteApp = async (a: Application) => {
-        if (!confirm(`Supprimer définitivement la demande de ${a.prenom} ${a.nom} (${a.application_ref}) ?\nLes documents déposés seront aussi supprimés. Action irréversible.`)) return
+        if (!await confirmer(`Supprimer définitivement la demande de ${a.prenom} ${a.nom} (${a.application_ref}) ?\nLes documents déposés seront aussi supprimés. Action irréversible.`)) return
         setDeletingId(a.id)
         try {
             const res = await fetch(`/api/admin/nationalite/${a.id}`, { method: 'DELETE' })
             if (res.ok) setApps(prev => prev.filter(x => x.id !== a.id))
-            else { const j = await res.json().catch(() => ({})); alert(j.error || 'Suppression impossible.') }
+            else { const j = await res.json().catch(() => ({})); annoncer(j.error || 'Suppression impossible.') }
         } finally { setDeletingId(null) }
     }
 
     // ── Réinitialisation des pièces (efface les fichiers, garde le dossier) ──
     const [resettingId, setResettingId] = useState<string | null>(null)
     const resetDocs = async (a: Application) => {
-        if (!confirm(`Effacer TOUTES les pièces jointes de ${a.prenom} ${a.nom} (${a.application_ref}) ?\nLe dossier et le paiement sont conservés. Le client pourra re-déposer via une nouvelle relance. Les fichiers partent en corbeille (récupérables).`)) return
+        if (!await confirmer(`Effacer TOUTES les pièces jointes de ${a.prenom} ${a.nom} (${a.application_ref}) ?\nLe dossier et le paiement sont conservés. Le client pourra re-déposer via une nouvelle relance. Les fichiers partent en corbeille (récupérables).`)) return
         setResettingId(a.id)
         try {
             const res = await fetch(`/api/admin/nationalite/${a.id}/reset-documents`, { method: 'POST' })
             const j = await res.json().catch(() => ({}))
             if (res.ok && j.success) {
                 setApps(prev => prev.map(x => x.id === a.id ? { ...x, documents_uploaded: [] } : x))
-                alert(`Pièces retirées (${j.filesRemoved} fichier(s) placé(s) en corbeille, récupérables). Vous pouvez maintenant relancer le client.`)
+                annoncer(`Pièces retirées (${j.filesRemoved} ${pluriel(j.filesRemoved, 'fichier placé', 'fichiers placés')} en corbeille, récupérables). Vous pouvez maintenant relancer le client.`)
             } else {
-                alert(j.error || 'Réinitialisation impossible.')
+                annoncer(j.error || 'Réinitialisation impossible.')
             }
         } catch {
-            alert('Erreur réseau.')
+            annoncer('Erreur réseau.')
         } finally { setResettingId(null) }
     }
 
@@ -361,7 +363,7 @@ export default function AdminNationalitePage() {
     const submitAddDocs = async () => {
         if (!addDocsApp) return
         const ready = docRows.filter(r => r.file && r.label.trim())
-        if (ready.length === 0) { alert('Ajoutez au moins un fichier avec un nom.'); return }
+        if (ready.length === 0) { annoncer('Ajoutez au moins un fichier avec un nom.'); return }
         setAddingDocs(true)
         try {
             const docs: { label: string; path: string }[] = []
@@ -378,9 +380,9 @@ export default function AdminNationalitePage() {
             if (!res.ok || !j.success) throw new Error(j.error || 'Enregistrement impossible.')
             setAddDocsApp(null)
             await fetchApps()
-            alert(`${docs.length} document(s) ajouté(s) au dossier.`)
+            annoncer(`${docs.length} ${pluriel(docs.length, 'document ajouté', 'documents ajoutés')} au dossier.`)
         } catch (e) {
-            alert(e instanceof Error ? e.message : 'Erreur.')
+            annoncer(e instanceof Error ? e.message : 'Erreur.')
         } finally { setAddingDocs(false) }
     }
 
@@ -396,8 +398,8 @@ export default function AdminNationalitePage() {
             if (res.ok && data.link) {
                 try { await navigator.clipboard.writeText(data.link); setDepotCopiedId(id); setTimeout(() => setDepotCopiedId(null), 2500) }
                 catch { prompt('Lien de dépôt client :', data.link) }
-            } else alert(data.error || 'Impossible de générer le lien.')
-        } catch { alert('Erreur réseau.') }
+            } else annoncer(data.error || 'Impossible de générer le lien.')
+        } catch { annoncer('Erreur réseau.') }
     }
 
     // Recherche ancestrale payée ? (pilote l'option 250 € de la fiche d'analyse)
@@ -419,7 +421,7 @@ export default function AdminNationalitePage() {
                 .eq('id', a.id)
             // Les colonnes existent en base (vérifié) : l'ancien message « exécutez les
             // migrations » masquait la vraie cause (droits, contrainte…).
-            if (error) { alert(`Recherche ancestrale non enregistrée : ${error.message}`); return }
+            if (error) { annoncer(`Recherche ancestrale non enregistrée : ${error.message}`); return }
             setApps(prev => prev.map(x => x.id === a.id ? { ...x, recherche_ancestrale_payee: next, recherche_ancestrale_montant: montant, recherche_ancestrale_devise: devise } : x))
         } finally { setAncestralBusy(null) }
     }
@@ -455,7 +457,7 @@ export default function AdminNationalitePage() {
         civilite: (a.genre || '').toLowerCase().startsWith('f') ? 'Mme' : 'M.',
         date: new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
         objet: "Preuve d'Afro-descendance & Conformité",
-        gestionnaire: 'Pôle Instruction RGB',
+        gestionnaire: 'Pôle instruction RGB',
         statutBadge: 'NON CONFORME - ACTION REQUISE',
         formatWarning: '',
         diagnostic: '',
@@ -477,7 +479,7 @@ export default function AdminNationalitePage() {
         piecesTitle: 'INVENTAIRE DES PIÈCES MANQUANTES',
         piecesColMode: 'filiation',
         pieces: [
-            { document: "Extrait d'acte de naissance", filiation: 'Titulaire du dossier (Client)', statut: 'Manquant', motif: '' },
+            { document: "Extrait d'acte de naissance", filiation: 'Titulaire du dossier (client)', statut: 'Manquant', motif: '' },
             { document: "Extrait d'acte de naissance", filiation: "Père de l'intéressé", statut: 'Manquant', motif: '' },
             { document: "Extrait d'acte de naissance", filiation: "Mère de l'intéressé", statut: 'Manquant', motif: '' },
             { document: "Extraits d'acte de naissance", filiation: 'Grands-parents paternels (grand-père & grand-mère)', statut: 'Manquants', motif: '' },
@@ -505,7 +507,7 @@ export default function AdminNationalitePage() {
         try {
             const j = await callFiche({ action: 'preview', mode: 'auto' })
             setFicheData(j.fiche); setFichePdf(j.pdfBase64); setFicheEmail(j.email); setFicheStep('preview')
-        } catch (e) { alert(e instanceof Error ? e.message : 'Erreur.') } finally { setFicheBusy(false) }
+        } catch (e) { annoncer(e instanceof Error ? e.message : 'Erreur.') } finally { setFicheBusy(false) }
     }
     const startManual = () => { setFicheData(defaultFiche(ficheApp!)); setFicheStep('form') }
     const previewManual = async () => {
@@ -514,18 +516,18 @@ export default function AdminNationalitePage() {
         try {
             const j = await callFiche({ action: 'preview', mode: 'manual', data: ficheData })
             setFichePdf(j.pdfBase64); setFicheEmail(j.email); setFicheStep('preview')
-        } catch (e) { alert(e instanceof Error ? e.message : 'Erreur.') } finally { setFicheBusy(false) }
+        } catch (e) { annoncer(e instanceof Error ? e.message : 'Erreur.') } finally { setFicheBusy(false) }
     }
     const sendFiche = async () => {
         if (!ficheData) return
-        if (!ficheApp?.email) { alert('Ce dossier n\'a pas d\'e-mail client.'); return }
-        if (!confirm(`Envoyer la fiche d'analyse à ${ficheApp.email} ?`)) return
+        if (!ficheApp?.email) { annoncer('Ce dossier n\'a pas d\'e-mail client.'); return }
+        if (!await confirmer(`Envoyer la fiche d'analyse à ${ficheApp.email} ?`)) return
         setFicheBusy(true)
         try {
             await callFiche({ action: 'send', mode: 'manual', data: ficheData, email: ficheEmail })
             setFicheApp(null)
-            alert('Fiche d\'analyse envoyée au client.')
-        } catch (e) { alert(e instanceof Error ? e.message : 'Envoi impossible.') } finally { setFicheBusy(false) }
+            annoncer('Fiche d\'analyse envoyée au client.')
+        } catch (e) { annoncer(e instanceof Error ? e.message : 'Envoi impossible.') } finally { setFicheBusy(false) }
     }
     const setF = (patch: Partial<FData>) => setFicheData(d => d ? { ...d, ...patch } : d)
 
@@ -664,7 +666,7 @@ export default function AdminNationalitePage() {
                 reference: json.reference,
                 pieces: deposees,
                 avertissement: json.avertissement || (deposees < aDeposer.length
-                    ? `${aDeposer.length - deposees} pièce(s) n'ont pas pu être déposées. Ajoutez-les depuis la fiche du dossier.`
+                    ? `${aDeposer.length - deposees} ${pluriel(aDeposer.length - deposees, "pièce n'a pas pu être déposée", "pièces n'ont pas pu être déposées")}. Ajoutez-les depuis la fiche du dossier.`
                     : null),
             })
             await fetchApps()
@@ -778,12 +780,12 @@ export default function AdminNationalitePage() {
         } catch { setEditDocs([]) } finally { setEditDocsLoading(false) }
     }
     const deleteEditDoc = async (path: string) => {
-        if (!editApp || !confirm('Supprimer ce fichier définitivement ?')) return
+        if (!editApp || !await confirmer('Supprimer ce fichier définitivement ?')) return
         setEditDocBusy(true)
         try {
             const res = await fetch(`/api/admin/nationalite/${editApp.id}/documents?path=${encodeURIComponent(path)}`, { method: 'DELETE' })
             if (res.ok) await loadEditDocs(editApp.id)
-            else { const j = await res.json().catch(() => ({})); alert(j.error || 'Suppression impossible.') }
+            else { const j = await res.json().catch(() => ({})); annoncer(j.error || 'Suppression impossible.') }
         } finally { setEditDocBusy(false) }
     }
     const addEditDoc = async (file: File) => {
@@ -797,7 +799,7 @@ export default function AdminNationalitePage() {
             })
             if (!add.ok) throw new Error('Enregistrement impossible.')
             await loadEditDocs(editApp.id)
-        } catch (e) { alert(e instanceof Error ? e.message : 'Erreur.') } finally { setEditDocBusy(false) }
+        } catch (e) { annoncer(e instanceof Error ? e.message : 'Erreur.') } finally { setEditDocBusy(false) }
     }
     // Remplace le fichier d'une pièce existante (même libellé, même place).
     const replaceEditDoc = async (oldPath: string, file: File) => {
@@ -810,7 +812,7 @@ export default function AdminNationalitePage() {
             })
             if (!res.ok) throw new Error('Remplacement impossible.')
             await loadEditDocs(editApp.id)
-        } catch (e) { alert(e instanceof Error ? e.message : 'Erreur.') } finally { setEditDocBusy(false) }
+        } catch (e) { annoncer(e instanceof Error ? e.message : 'Erreur.') } finally { setEditDocBusy(false) }
     }
     const openEdit = (a: Application) => {
         setEditApp(a)
@@ -838,17 +840,17 @@ export default function AdminNationalitePage() {
             if (res.ok && data.success) {
                 setApps(prev => prev.map(x => x.id === editApp.id ? { ...x, ...data.application } : x))
                 setEditApp(null)
-            } else alert(data.error || 'Enregistrement impossible.')
+            } else annoncer(data.error || 'Enregistrement impossible.')
         } finally { setSavingEdit(false) }
     }
 
     return (
-        <div className="min-h-screen bg-[#0a0f14] py-8 px-4">
-            <div className="max-w-6xl mx-auto">
-                <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+        <div>
+            <div>
+                <div className="flex items-end justify-between mb-6 flex-wrap gap-3">
                     <div>
-                        <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.3em]"><T>Gestion</T></span>
-                        <h1 className="text-2xl font-black text-white flex items-center gap-2"><Globe2 size={22} className="text-emerald-400" /> <T>Demandes de Nationalité</T></h1>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Demandes de nationalité</T></h1>
+                        <p className="mt-1 text-sm text-panel-muted"><T>Demandes reçues, dossiers saisis par l’équipe et preuves d’afro-descendance</T></p>
                     </div>
                     <div className="flex gap-2 flex-wrap">
                         {/* Ouvre la saisie d'un dossier réglé hors passerelle :
@@ -857,13 +859,13 @@ export default function AdminNationalitePage() {
                             nulle part ailleurs. */}
                         <button
                             onClick={() => setPreuve({ source: null })}
-                            className="text-xs font-bold text-[#0F2350] bg-[#E2AE22] hover:bg-[#d29f17] px-4 py-2 rounded-xl flex items-center gap-2 transition-all"
+                            className="inline-flex h-9 items-center gap-2 rounded-lg border border-panel-border-strong bg-panel-surface px-4 text-sm font-medium text-panel-heading transition-colors hover:bg-panel-hover"
                         >
                             <Certificate size={14} /> <T>Preuve d&apos;afro-descendance</T>
                         </button>
                         <button
                             onClick={() => setCreationOuverte(true)}
-                            className="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 px-4 py-2 rounded-xl border border-emerald-500/30 flex items-center gap-2 transition-all"
+                            className="inline-flex h-9 items-center gap-2 rounded-lg bg-panel-action px-4 text-sm font-medium text-panel-on-action transition-colors hover:bg-panel-action-hover"
                         >
                             <Plus size={14} /> <T>Nouveau dossier</T>
                         </button>
@@ -872,18 +874,18 @@ export default function AdminNationalitePage() {
                             le remplisse à sa place. */}
                         <button
                             onClick={() => { setInvitationsOuvert(true); chargerInvitations() }}
-                            className="text-xs font-bold text-amber-300 [[data-theme=light]_&]:text-amber-700 bg-amber-500/10 px-4 py-2 rounded-xl border border-amber-500/25 flex items-center gap-2 hover:bg-amber-500/20 transition-all"
+                            className="inline-flex h-9 items-center gap-2 rounded-lg border border-panel-border-strong bg-panel-surface px-4 text-sm font-medium text-panel-heading transition-colors hover:bg-panel-hover"
                         >
                             <Copy size={14} /> <T>Code d&apos;invitation</T>
                         </button>
                         {/* Pages de réglages réservées aux admins : masquées quand
                             l'agent désigné ouvre cet écran depuis /agent/nationalite. */}
                         {!depuisAgent && <>
-                        <Link href="/admin/nationalite/settings" className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-4 py-2 rounded-xl border border-emerald-500/20 flex items-center gap-2 hover:bg-emerald-500/20 transition-all">
-                            <Globe2 size={14} /> <T>Paramètres formulaire</T> <ExternalLink size={12} />
+                        <Link href="/admin/nationalite/settings" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-panel-muted transition-colors hover:bg-panel-hover hover:text-panel-heading">
+                            <T>Réglages du formulaire</T>
                         </Link>
-                        <Link href="/admin/settings/payment" className="text-xs font-bold text-amber-400 bg-amber-500/10 px-4 py-2 rounded-xl border border-amber-500/20 flex items-center gap-2 hover:bg-amber-500/20 transition-all">
-                            <CreditCard size={14} /> <T>Passerelles paiement</T> <ExternalLink size={12} />
+                        <Link href="/admin/settings/payment" className="inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium text-panel-muted transition-colors hover:bg-panel-hover hover:text-panel-heading">
+                            <T>Moyens de paiement</T>
                         </Link>
                         </>}
                     </div>
@@ -891,20 +893,17 @@ export default function AdminNationalitePage() {
 
                 {/* Filters */}
                 <div className="flex flex-wrap gap-2 mb-6">
+                    <div role="group" aria-label={t('Statut')} className="flex flex-wrap gap-0.5 rounded-lg bg-panel-alt p-0.5">
                     {['all', ...NATIONALITE_STATUTS_EDITABLES].map(f => (
-                        <button key={f} onClick={() => setFilter(f)} className={`text-xs font-bold px-4 py-2 rounded-xl transition-all ${filter === f ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-white/5 text-gray-500 border border-white/5 hover:text-white'}`}>
-                            {f === 'all' ? 'Toutes' : statut(f).label}
+                        <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={`inline-flex h-7 items-center gap-2 rounded-md px-3 text-sm transition-colors ${filter === f ? 'bg-panel-surface text-panel-heading ring-1 ring-panel-border-strong' : 'text-panel-muted hover:text-panel-heading'}`}>
+                            {f === 'all' ? t('Toutes') : statut(f).label}
+                            {f === 'all' && <span className="font-mono text-xs text-panel-faint">{apps.length}</span>}
                         </button>
                     ))}
-                    <div className="relative ml-auto"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder={t("Rechercher...")} className="bg-white/5 border border-white/10 rounded-xl py-2 pl-9 pr-4 text-white text-xs focus:outline-none w-48" /></div>
+                    </div>
+                    <div className="relative ml-auto"><Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" /><input value={search} onChange={e => setSearch(e.target.value)} aria-label={t("Rechercher une demande")} placeholder={t("Nom, e-mail ou référence")} className="h-8 w-64 rounded-lg border border-panel-border-strong bg-panel-surface pl-9 pr-4 text-sm text-panel-heading placeholder:text-panel-faint focus:border-panel-accent focus:outline-none" /></div>
                 </div>
 
-                {/* Stats */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
-                    {[{ l: 'Total', v: apps.length, c: 'text-white' }, { l: 'Soumises', v: apps.filter(a => a.status === 'soumis').length, c: 'text-blue-400' }, { l: 'Approuvées', v: apps.filter(a => a.status === 'approuve').length, c: 'text-emerald-400' }, { l: 'Rejetées', v: apps.filter(a => a.status === 'rejete').length, c: 'text-red-400' }].map((s, i) => (
-                        <div key={i} className="bg-white/[0.03] border border-white/5 rounded-xl p-4 text-center"><p className={`text-2xl font-black ${s.c}`}>{s.v}</p><p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{s.l}</p></div>
-                    ))}
-                </div>
 
                 {/* Dossiers « payés » sans pièce : invitation ou saisie manuelle
                     sans facture. Visibles d'un coup d'œil, pas enfouis dans
@@ -913,15 +912,15 @@ export default function AdminNationalitePage() {
                     const n = apps.filter(a => justificatif(a) === false).length
                     if (!justifsCharges || (n === 0 && !seulementAJustifier)) return null
                     return (
-                        <div className="mb-6 flex items-center justify-between gap-3 flex-wrap rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-                            <p className="text-xs text-amber-300 [[data-theme=light]_&]:text-amber-700">
-                                <strong className="font-black">{n}</strong>{' '}
+                        <div className="mb-6 flex items-center justify-between gap-3 flex-wrap rounded-xl border border-panel-border-strong bg-panel-surface px-4 py-3">
+                            <p className="text-xs text-panel-muted">
+                                <strong className="font-medium">{n}</strong>{' '}
                                 {n > 1 ? <T>dossiers ouverts par code d’invitation (ou saisis sans pièce) n’ont aucune facture : leur paiement reste à justifier et n’est pas compté comme encaissé.</T>
                                     : <T>dossier ouvert par code d’invitation (ou saisi sans pièce) n’a aucune facture : son paiement reste à justifier et n’est pas compté comme encaissé.</T>}
                             </p>
                             <button
                                 onClick={() => setSeulementAJustifier(v => !v)}
-                                className="text-[11px] font-black px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white shrink-0"
+                                className="inline-flex h-7 shrink-0 items-center rounded-lg border border-panel-border-strong bg-panel-surface px-3 text-[13px] font-medium text-panel-heading hover:bg-panel-hover"
                             >
                                 {seulementAJustifier ? <T>Voir tous les dossiers</T> : <T>Afficher uniquement ceux-là</T>}
                             </button>
@@ -929,7 +928,7 @@ export default function AdminNationalitePage() {
                     )
                 })()}
 
-                {loading ? <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" /></div> : apps.length === 0 ? <div className="text-center py-20 text-gray-500"><Globe2 className="mx-auto mb-3 text-gray-700" size={40} /><p className="text-sm"><T>Aucune demande</T></p></div> : (
+                {loading ? <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin" /></div> : apps.length === 0 ? <div className="text-center py-20 text-panel-muted"><Globe2 className="mx-auto mb-3 text-panel-muted" size={40} /><p className="text-sm"><T>Aucune demande</T></p></div> : (
                     <div className="space-y-3">
                         <FiltreMyafroChips valeur={filtreMyafro} onChange={setFiltreMyafro}
                             aTransmettre={apps.filter(aTransmettreMyafro).length} transmis={apps.filter(a => !!myafro.parDossier[a.id]).length} />
@@ -940,77 +939,77 @@ export default function AdminNationalitePage() {
                         const isOpen = expanded === a.id
                         const justif = justificatif(a)
                         return (
-                            <motion.div key={a.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }} className="bg-white/[0.03] border border-white/5 rounded-xl overflow-hidden hover:border-white/10 transition-all">
+                            <motion.div key={a.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }} className="bg-panel-badge border border-panel-border rounded-xl overflow-hidden hover:border-panel-border transition-colors">
                                 <div className="p-5 cursor-pointer" onClick={() => setExpanded(isOpen ? null : a.id)}>
                                     <div className="flex items-center justify-between flex-wrap gap-3">
                                         <div>
-                                            <div className="flex items-center gap-3 mb-1 flex-wrap"><span className="text-xs font-mono font-bold text-[#FCD116]">{a.application_ref}</span><span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${st.color}`}>{st.label}</span>
+                                            <div className="flex items-center gap-3 mb-1 flex-wrap"><span className="text-xs font-mono font-medium text-panel-heading">{a.application_ref}</span><span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${st.color}`}>{st.label}</span>
                                                 {justif === false && (
-                                                    <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-500 text-white">{a.payment_method === 'invitation' ? <T>Invitation · paiement à justifier</T> : <T>Paiement à justifier</T>}</span>
+                                                    <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-panel-badge text-panel-heading">{a.payment_method === 'invitation' ? <T>Invitation · paiement à justifier</T> : <T>Paiement à justifier</T>}</span>
                                                 )}
                                                 {justif && (
-                                                    <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">
+                                                    <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-panel-action text-panel-on-action">
                                                         <T>Payé</T> · {justif.numero}
                                                     </span>
                                                 )}
                                                 <BadgeMyafro e={myafro.parDossier[a.id]} />
                                                 {!myafro.parDossier[a.id] && myafro.charge && aTransmettreMyafro(a) && (
-                                                    <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full border border-cyan-500/40 text-cyan-400">À transmettre sur MyAfroOrigins</span>
+                                                    <span className="text-xs font-medium px-2.5 py-0.5 rounded-full border border-panel-border text-panel-muted">À transmettre sur MyAfroOrigins</span>
                                                 )}
                                             </div>
-                                            <p className="text-sm font-bold text-white">{a.prenom} {a.nom}</p>
-                                            <div className="flex items-center gap-4 mt-1 text-[10px] text-gray-500 flex-wrap">
+                                            <p className="text-sm font-medium text-panel-heading">{a.prenom} {a.nom}</p>
+                                            <div className="flex items-center gap-4 mt-1 text-xs text-panel-muted flex-wrap">
                                                 <span className="flex items-center gap-1"><Mail size={10} /> {a.email}</span>
                                                 <span className="flex items-center gap-1"><MapPin size={10} /> {a.pays_residence}</span>
                                                 <span>{!a.created_at || isNaN(new Date(a.created_at).getTime()) ? '-' : new Date(a.created_at).toLocaleDateString('fr-FR')}</span>
                                             </div>
                                         </div>
-                                        {isOpen ? <ChevronUp size={18} className="text-gray-500" /> : <ChevronDown size={18} className="text-gray-500" />}
+                                        {isOpen ? <ChevronUp size={18} className="text-panel-muted" /> : <ChevronDown size={18} className="text-panel-muted" />}
                                     </div>
                                 </div>
                                 {isOpen && (
-                                    <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} className="border-t border-white/5 p-5 space-y-5">
+                                    <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} className="border-t border-panel-border p-5 space-y-5">
                                         {/* Identité */}
                                         <div>
-                                            <h4 className="text-[9px] font-black text-emerald-400 uppercase tracking-[0.2em] mb-2"><T>Identité</T></h4>
+                                            <h4 className="text-xs font-medium text-panel-accent   mb-2"><T>Identité</T></h4>
                                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                                                 {[['Genre', a.genre], ['Date de naissance', a.date_naissance], ['Pays naissance', a.pays_naissance], ['Ville naissance', a.ville_naissance], ['Nationalité', a.nationalite], ['Pays résidence', a.pays_residence], ['Adresse', a.adresse_residence], ['Téléphone', a.telephone], ['Profession', a.profession], ['Depuis le Bénin', a.demande_depuis_benin ? 'Oui' : 'Non']].map(([k, v], j) => v && (
-                                                    <div key={j}><span className="text-gray-600 block text-[10px]">{k}</span><span className="text-white font-bold">{v}</span></div>
+                                                    <div key={j}><span className="text-panel-faint block text-xs">{k}</span><span className="text-panel-heading font-medium">{v}</span></div>
                                                 ))}
                                             </div>
                                         </div>
                                         {/* Document d'identité */}
                                         <div>
-                                            <h4 className="text-[9px] font-black text-blue-400 uppercase tracking-[0.2em] mb-2"><T>Document d&apos;identité</T></h4>
+                                            <h4 className="text-xs font-medium text-panel-muted   mb-2"><T>Document d&apos;identité</T></h4>
                                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                                                 {[['Type', a.type_document_identite], ['Numéro', a.numero_document], ['Expiration', a.date_expiration_document], ['Pays délivrance', a.pays_delivrance], ['Lieu délivrance', a.lieu_delivrance], ['Autorité', a.autorite_delivrance]].map(([k, v], j) => v && (
-                                                    <div key={j}><span className="text-gray-600 block text-[10px]">{k}</span><span className="text-white font-bold">{v}</span></div>
+                                                    <div key={j}><span className="text-panel-faint block text-xs">{k}</span><span className="text-panel-heading font-medium">{v}</span></div>
                                                 ))}
                                             </div>
                                         </div>
                                         {/* Parents */}
                                         <div>
-                                            <h4 className="text-[9px] font-black text-purple-400 uppercase tracking-[0.2em] mb-2"><T>Parents</T></h4>
+                                            <h4 className="text-xs font-medium text-panel-muted   mb-2"><T>Parents</T></h4>
                                             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-xs">
                                                 {[['Père : Nom', a.pere_nom], ['Père : Prénom', a.pere_prenom], ['Père : Naissance', a.pere_date_naissance], ['Mère : Nom', a.mere_nom], ['Mère : Prénom', a.mere_prenom], ['Mère : Naissance', a.mere_date_naissance]].map(([k, v], j) => v && (
-                                                    <div key={j}><span className="text-gray-600 block text-[10px]">{k}</span><span className="text-white font-bold">{v}</span></div>
+                                                    <div key={j}><span className="text-panel-faint block text-xs">{k}</span><span className="text-panel-heading font-medium">{v}</span></div>
                                                 ))}
                                             </div>
                                         </div>
                                         {/* Ancêtres */}
                                         <div>
-                                            <h4 className="text-[9px] font-black text-amber-400 uppercase tracking-[0.2em] mb-2"><T>Ancêtres</T></h4>
+                                            <h4 className="text-xs font-medium text-panel-muted   mb-2"><T>Ancêtres</T></h4>
                                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                                                 {[['Ancêtre 1 : Nom', a.ancestor1_nom], ['Ancêtre 1 : Prénom', a.ancestor1_prenom], ['Ancêtre 1 : Lien', a.ancestor1_lien_parente], ['Ancêtre 1 : Nationalité', a.ancestor1_nationalite], ['Ancêtre 1 : Pays résidence', a.ancestor1_pays_residence], ['Ancêtre 1 : Vivant', a.ancestor1_vivant === true ? 'Oui' : a.ancestor1_vivant === false ? 'Non' : null], ['Ancêtre 2 : Nom', a.ancestor2_nom], ['Ancêtre 2 : Prénom', a.ancestor2_prenom], ['Ancêtre 2 : Lien', a.ancestor2_lien_parente], ['Ancêtre 2 : Nationalité', a.ancestor2_nationalite]].map(([k, v], j) => v && (
-                                                    <div key={j}><span className="text-gray-600 block text-[10px]">{k}</span><span className="text-white font-bold">{v}</span></div>
+                                                    <div key={j}><span className="text-panel-faint block text-xs">{k}</span><span className="text-panel-heading font-medium">{v}</span></div>
                                                 ))}
                                             </div>
                                         </div>
                                         {/* Afro-descendance */}
-                                        {a.afro_descendant_description && <div><span className="text-[9px] font-black text-emerald-400 uppercase tracking-[0.2em] block mb-1"><T>Description afro-descendance</T></span><p className="text-xs text-gray-400 bg-white/[0.02] rounded-lg p-3">{a.afro_descendant_description}</p></div>}
+                                        {a.afro_descendant_description && <div><span className="text-xs font-medium text-panel-accent   block mb-1"><T>Description afro-descendance</T></span><p className="text-xs text-panel-muted bg-panel-badge rounded-lg p-3">{a.afro_descendant_description}</p></div>}
                                         {/* Paiement : scindé : nationalité / recherche ancestrale + total */}
                                         <div>
-                                            <h4 className="text-[9px] font-black text-[#FCD116] uppercase tracking-[0.2em] mb-2"><T>Paiement</T></h4>
+                                            <h4 className="text-xs font-medium text-panel-accent   mb-2"><T>Paiement</T></h4>
                                             {(() => {
                                                 /* « Encaissé » exige une pièce : un dossier par invitation
                                                    sans facture rattachée n'entre pas dans le total. */
@@ -1028,50 +1027,50 @@ export default function AdminNationalitePage() {
                                                     <div className="space-y-2">
                                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                                             {/* Nationalité */}
-                                                            <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
+                                                            <div className="bg-panel-surface border border-panel-border rounded-xl p-3">
                                                                 <div className="flex items-center justify-between mb-1.5">
-                                                                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider"><T>Demande de nationalité</T></span>
-                                                                    <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${natPaid ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>{justif === false ? 'À JUSTIFIER' : a.payment_status === 'gratuit' ? 'GRATUIT' : natPaid ? 'PAYÉ' : (a.payment_status || 'EN ATTENTE')}</span>
+                                                                    <span className="text-xs font-medium text-panel-muted  "><T>Demande de nationalité</T></span>
+                                                                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${natPaid ? 'bg-panel-accent-soft text-panel-accent' : 'bg-panel-badge text-panel-muted'}`}>{justif === false ? 'À JUSTIFIER' : a.payment_status === 'gratuit' ? 'GRATUIT' : natPaid ? 'PAYÉ' : (a.payment_status || 'EN ATTENTE')}</span>
                                                                 </div>
-                                                                <p className="text-lg font-black text-white">{a.payment_status === 'gratuit' ? 'Gratuit' : `${natAmt} ${natCur}`}</p>
-                                                                <p className="text-[10px] text-gray-500">{[a.payment_method, a.payment_ref].filter(Boolean).join(' · ') || '-'}</p>
+                                                                <p className="text-lg font-medium text-panel-heading">{a.payment_status === 'gratuit' ? 'Gratuit' : `${natAmt} ${natCur}`}</p>
+                                                                <p className="text-xs text-panel-muted">{[a.payment_method, a.payment_ref].filter(Boolean).join(' · ') || '-'}</p>
                                                                 {justif === false && (
-                                                                    <div className="mt-2.5 pt-2.5 border-t border-white/10">
-                                                                        <p className="text-[10px] text-amber-400 mb-2">
+                                                                    <div className="mt-2.5 pt-2.5 border-t border-panel-border">
+                                                                        <p className="text-xs text-panel-muted mb-2">
                                                                             <T>Aucune facture ne prouve encore ce règlement. Dès que le client a payé, rattachez la facture émise.</T>
                                                                         </p>
                                                                         <button onClick={() => setJustifApp(a)}
-                                                                            className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                                                                            className="bg-panel-badge hover:bg-panel-hover text-panel-heading font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5">
                                                                             <FileText size={13} /> <T>Justifier le paiement</T>
                                                                         </button>
                                                                     </div>
                                                                 )}
                                                                 {justif && (
-                                                                    <div className="mt-2.5 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap">
-                                                                        <p className="text-[10px] text-emerald-400">
+                                                                    <div className="mt-2.5 pt-2.5 border-t border-panel-border flex items-center justify-between gap-2 flex-wrap">
+                                                                        <p className="text-xs text-panel-accent">
                                                                             <T>Justifié par la facture</T> <strong className="font-mono">{justif.numero}</strong> · {formatMontant(Number(justif.total) || 0, justif.currency)}
                                                                         </p>
                                                                         <button onClick={() => detacherJustificatif(a)} disabled={detachEnCours === a.id}
-                                                                            className="text-[10px] font-bold text-gray-400 hover:text-red-400 underline underline-offset-2 disabled:opacity-50">
+                                                                            className="text-xs font-medium text-panel-muted hover:text-panel-retard underline underline-offset-2 disabled:opacity-50">
                                                                             {detachEnCours === a.id ? <T>Détachement…</T> : <T>Détacher</T>}
                                                                         </button>
                                                                     </div>
                                                                 )}
                                                             </div>
                                                             {/* Recherche ancestrale */}
-                                                            <div className="bg-white/[0.03] border border-white/10 rounded-xl p-3">
+                                                            <div className="bg-panel-surface border border-panel-border rounded-xl p-3">
                                                                 <div className="flex items-center justify-between mb-1.5">
-                                                                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider"><T>Recherche ancestrale</T></span>
-                                                                    <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${ancPaid ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-500/20 text-slate-400'}`}>{ancPaid ? 'PAYÉE' : 'NON PAYÉE'}</span>
+                                                                    <span className="text-xs font-medium text-panel-muted  "><T>Recherche ancestrale</T></span>
+                                                                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${ancPaid ? 'bg-panel-accent-soft text-panel-accent' : 'bg-panel-badge text-panel-muted'}`}>{ancPaid ? 'PAYÉE' : 'NON PAYÉE'}</span>
                                                                 </div>
-                                                                <p className={`text-lg font-black ${ancPaid ? 'text-white' : 'text-gray-600'}`}>{ancPaid ? `${ancAmt} ${ancCur}` : '-'}</p>
-                                                                <p className="text-[10px] text-gray-500"><T>Forfait recherche généalogique</T></p>
+                                                                <p className={`text-lg font-medium ${ancPaid ? 'text-panel-heading' : 'text-panel-faint'}`}>{ancPaid ? `${ancAmt} ${ancCur}` : '-'}</p>
+                                                                <p className="text-xs text-panel-muted"><T>Forfait recherche généalogique</T></p>
                                                             </div>
                                                         </div>
                                                         {/* Total */}
-                                                        <div className="flex items-center justify-between bg-[#008751]/10 border border-[#008751]/25 rounded-xl px-3 py-2">
-                                                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-wider"><T>Total encaissé</T></span>
-                                                            <span className="text-base font-black text-[#008751]">{totalStr}</span>
+                                                        <div className="flex items-center justify-between bg-panel-accent-soft border border-panel-border-strong rounded-xl px-3 py-2">
+                                                            <span className="text-xs font-medium text-panel-muted  "><T>Total encaissé</T></span>
+                                                            <span className="text-base font-medium text-panel-accent">{totalStr}</span>
                                                         </div>
                                                     </div>
                                                 )
@@ -1080,10 +1079,10 @@ export default function AdminNationalitePage() {
                                         {/* Pièces jointes */}
                                         {a.documents_uploaded && (a.documents_uploaded as string[]).length > 0 && (
                                             <div>
-                                                <h4 className="text-[9px] font-black text-cyan-400 uppercase tracking-[0.2em] mb-2">Pièces jointes ({(a.documents_uploaded as string[]).length})</h4>
+                                                <h4 className="text-xs font-medium text-panel-muted   mb-2">Pièces jointes ({(a.documents_uploaded as string[]).length})</h4>
                                                 <div className="flex flex-wrap gap-2">
                                                     {(a.documents_uploaded as string[]).map((doc, j) => (
-                                                        <span key={j} className="text-[10px] bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg text-gray-400">{typeof doc === 'string' ? doc : JSON.stringify(doc)}</span>
+                                                        <span key={j} className="text-xs bg-panel-badge border border-panel-border px-3 py-1.5 rounded-lg text-panel-muted">{typeof doc === 'string' ? doc : JSON.stringify(doc)}</span>
                                                     ))}
                                                 </div>
                                             </div>
@@ -1092,36 +1091,36 @@ export default function AdminNationalitePage() {
                                         <PanneauMyafro nature="nationalite" dossierId={a.id} resume={myafro.parDossier[a.id]} statutDossier={a.status}
                                             onChange={() => { void myafro.rafraichir(); void fetchApps() }} />
                                         {/* Notes agent */}
-                                        <div><span className="text-[10px] text-gray-600 block mb-1"><T>Notes agent</T></span><textarea defaultValue={a.agent_notes || ''} onBlur={e => updateNotes(a.id, e.target.value)} className="w-full bg-white/[0.03] border border-white/5 rounded-lg p-3 text-xs text-white focus:outline-none resize-none" rows={2} placeholder={t("Notes...")} /></div>
+                                        <div><span className="text-xs text-panel-faint block mb-1"><T>Notes agent</T></span><textarea defaultValue={a.agent_notes || ''} onBlur={e => updateNotes(a.id, e.target.value)} className="w-full bg-panel-badge border border-panel-border rounded-lg p-3 text-xs text-panel-heading focus:outline-none resize-none" rows={2} placeholder={t("Notes...")} /></div>
                                         {/* Actions : boutons PLEINS, fort contraste (lisibles en clair ET sombre) */}
                                         <div className="flex gap-2 flex-wrap">
                                             {a.documents_uploaded && (a.documents_uploaded as string[]).length > 0 && (
-                                                <button onClick={() => openPreview(a)} className="bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5"><Eye size={13} /> <T>Prévisualiser</T></button>
+                                                <button onClick={() => openPreview(a)} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5"><Eye size={13} /> <T>Prévisualiser</T></button>
                                             )}
-                                            <button onClick={() => openEdit(a)} className="bg-violet-600 hover:bg-violet-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5"><Pencil size={13} /> <T>Éditer</T></button>
-                                            <button onClick={() => openAddDocs(a)} className="bg-[#008751] hover:bg-[#00643C] text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5"><FilePlus size={13} /> <T>Ajouter des documents</T></button>
-                                            <button onClick={() => openFiche(a)} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5"><ClipboardList size={13} /> <T>Fiche d&apos;analyse</T></button>
-                                            <button onClick={() => setPreuve({ source: a })} className="bg-[#0F2350] hover:bg-[#0A1838] text-[#F3DE9C] font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5"><Certificate size={13} /> <T>Preuve d&apos;afro-descendance</T></button>
-                                            <button onClick={() => setSuiviApp(a)} className="bg-[#C99400] hover:bg-[#A97C00] text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5"><Path size={13} /> <T>Suivi client</T></button>
+                                            <button onClick={() => openEdit(a)} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5"><Pencil size={13} /> <T>Éditer</T></button>
+                                            <button onClick={() => openAddDocs(a)} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5"><FilePlus size={13} /> <T>Ajouter des documents</T></button>
+                                            <button onClick={() => openFiche(a)} className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5"><ClipboardList size={13} /> <T>Fiche d&apos;analyse</T></button>
+                                            <button onClick={() => setPreuve({ source: a })} className="bg-panel-surface hover:bg-panel-surface text-panel-muted font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5"><Certificate size={13} /> <T>Preuve d&apos;afro-descendance</T></button>
+                                            <button onClick={() => setSuiviApp(a)} className="bg-panel-badge hover:bg-panel-hover text-panel-heading font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5"><Path size={13} /> <T>Suivi client</T></button>
                                             <button onClick={() => toggleAncestral(a)} disabled={ancestralBusy === a.id}
                                                 title={t('Recherche ancestrale (généalogie) payée par le client ? Pilote l\'option 250 € de la fiche.')}
-                                                className={`font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50 ${a.recherche_ancestrale_payee ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-300 text-slate-700 hover:bg-slate-400'}`}>
+                                                className={`font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-50 ${a.recherche_ancestrale_payee ? 'bg-panel-action text-panel-on-action hover:bg-panel-action-hover' : 'bg-panel-badge text-panel-heading hover:bg-panel-hover'}`}>
                                                 {ancestralBusy === a.id ? <Loader2 size={13} className="animate-spin" /> : a.recherche_ancestrale_payee ? <Check size={13} /> : <Landmark size={13} />}
                                                 {a.recherche_ancestrale_payee ? <T>Recherche ancestrale : payée</T> : <T>Recherche ancestrale : non payée</T>}
                                             </button>
                                             <button onClick={() => downloadZip(a.id, a.application_ref)} disabled={zipEnCours === a.id}
-                                                className="bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                                                className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action disabled:opacity-50 font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5">
                                                 {zipEnCours === a.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} <T>Télécharger ZIP</T></button>
                                             <button onClick={() => resetDocs(a)} disabled={resettingId === a.id}
                                                 title={t('Efface toutes les pièces jointes (garde le dossier + paiement) pour permettre un nouveau dépôt propre via relance')}
-                                                className="bg-orange-600 hover:bg-orange-700 text-white disabled:opacity-50 font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+                                                className="bg-panel-action hover:bg-panel-action-hover text-panel-on-action disabled:opacity-50 font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5">
                                                 {resettingId === a.id ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />} <T>Réinitialiser les pièces</T>
                                             </button>
                                             <button
                                                 onClick={() => sendRelance(a.id, 'docs')}
                                                 disabled={relanceState[`${a.id}:docs`] === 'sending'}
                                                 title={t('Écran léger : le client re-dépose uniquement les pièces manquantes (sans nouveau paiement)')}
-                                                className={`font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-white transition-colors ${relanceState[`${a.id}:docs`] === 'sent' ? 'bg-emerald-600' : 'bg-amber-500 hover:bg-amber-600'}`}
+                                                className={`font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-panel-on-action transition-colors ${relanceState[`${a.id}:docs`] === 'sent' ? 'bg-panel-action' : 'bg-panel-action hover:bg-panel-action-hover'}`}
                                             >
                                                 {relanceState[`${a.id}:docs`] === 'sending'
                                                     ? <><Loader2 size={13} className="animate-spin" /> <T>Envoi…</T></>
@@ -1132,7 +1131,7 @@ export default function AdminNationalitePage() {
                                             <button
                                                 onClick={() => copyResumeLink(a.id)}
                                                 title={t('Copie le lien de reprise (pièces) pour l\'envoyer par WhatsApp si l\'email ne passe pas')}
-                                                className={`font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-white transition-colors ${copiedId === a.id ? 'bg-emerald-600' : 'bg-teal-600 hover:bg-teal-700'}`}
+                                                className={`font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-panel-on-action transition-colors ${copiedId === a.id ? 'bg-panel-action' : 'bg-panel-action hover:bg-panel-action-hover'}`}
                                             >
                                                 {copiedId === a.id ? <><Check size={13} /> <T>Lien copié</T></> : <><Copy size={13} /> <T>Copier le lien</T></>}
                                             </button>
@@ -1141,7 +1140,7 @@ export default function AdminNationalitePage() {
                                                 <button
                                                     onClick={() => copyDepotLink(a.id)}
                                                     title={t('Envoie au client un lien pour déposer LUI-MÊME des pièces qu\'il nomme (dossier payé)')}
-                                                    className={`font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-white transition-colors ${depotCopiedId === a.id ? 'bg-emerald-600' : 'bg-[#008751] hover:bg-[#00643C]'}`}
+                                                    className={`font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-panel-on-action transition-colors ${depotCopiedId === a.id ? 'bg-panel-action' : 'bg-panel-action hover:bg-panel-action-hover'}`}
                                                 >
                                                     {depotCopiedId === a.id ? <><Check size={13} /> <T>Lien dépôt copié</T></> : <><Send size={13} /> <T>Demander des pièces au client</T></>}
                                                 </button>
@@ -1150,7 +1149,7 @@ export default function AdminNationalitePage() {
                                                 onClick={() => sendRelance(a.id, 'full')}
                                                 disabled={relanceState[`${a.id}:full`] === 'sending'}
                                                 title={t('Formulaire complet pré-rempli : à utiliser si des informations aussi doivent être corrigées (sans nouveau paiement)')}
-                                                className={`font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-white transition-colors ${relanceState[`${a.id}:full`] === 'sent' ? 'bg-emerald-600' : 'bg-slate-600 hover:bg-slate-700'}`}
+                                                className={`font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-panel-on-action transition-colors ${relanceState[`${a.id}:full`] === 'sent' ? 'bg-panel-action' : 'bg-panel-action hover:bg-panel-action-hover'}`}
                                             >
                                                 {relanceState[`${a.id}:full`] === 'sending'
                                                     ? <><Loader2 size={13} className="animate-spin" /> <T>Envoi…</T></>
@@ -1159,9 +1158,9 @@ export default function AdminNationalitePage() {
                                                         : <><Mail size={13} /> <T>Relancer (dossier complet)</T></>}
                                             </button>
                                             {NATIONALITE_STATUTS_EDITABLES.filter(s => s !== a.status).map(s => (
-                                                <button key={s} onClick={() => updateStatus(a.id, s)} className={`text-[11px] font-bold px-3 py-1.5 rounded-lg transition-colors ${statut(s).solid}`}>{statut(s).label}</button>
+                                                <button key={s} onClick={() => updateStatus(a.id, s)} className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${statut(s).solid}`}>{statut(s).label}</button>
                                             ))}
-                                            <button onClick={() => deleteApp(a)} disabled={deletingId === a.id} className="ml-auto bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
+                                            <button onClick={() => deleteApp(a)} disabled={deletingId === a.id} className="ml-auto bg-[var(--panel-danger)] hover:bg-[var(--panel-danger)] text-panel-on-action font-medium text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5 disabled:opacity-50">
                                                 {deletingId === a.id ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />} <T>Supprimer</T>
                                             </button>
                                         </div>
@@ -1175,34 +1174,34 @@ export default function AdminNationalitePage() {
 
             {/* ═══ MODAL PRÉVISUALISATION DOCUMENTS ═══ */}
             {previewApp && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onClick={() => setPreviewApp(null)}>
-                    <div className="w-full max-w-4xl max-h-[88vh] overflow-hidden flex flex-col bg-[#0d1424] border border-white/10 rounded-2xl shadow-2xl" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => setPreviewApp(null)}>
+                    <div className="w-full max-w-4xl max-h-[88vh] overflow-hidden flex flex-col bg-panel-surface border border-panel-border rounded-2xl shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-panel-border">
                             <div>
-                                <h3 className="text-lg font-black text-white">Pièces jointes : {previewApp.prenom} {previewApp.nom}</h3>
-                                <p className="text-[11px] text-gray-500">{previewApp.application_ref}</p>
+                                <h3 className="text-lg font-medium text-panel-heading">Pièces jointes : {previewApp.prenom} {previewApp.nom}</h3>
+                                <p className="text-xs text-panel-muted">{previewApp.application_ref}</p>
                             </div>
-                            <button onClick={() => setPreviewApp(null)} title="Fermer" className="p-2 rounded-full hover:bg-white/5 text-gray-400"><X size={18} /></button>
+                            <button onClick={() => setPreviewApp(null)} title="Fermer" className="p-2 rounded-full hover:bg-panel-hover text-panel-muted"><X size={18} /></button>
                         </div>
                         <div className="flex-1 overflow-y-auto p-6">
                             {previewLoading ? (
-                                <div className="flex flex-col items-center py-16 text-gray-500"><Loader2 size={28} className="animate-spin mb-3" />Chargement des documents…</div>
+                                <div className="flex flex-col items-center py-16 text-panel-muted"><Loader2 size={28} className="animate-spin mb-3" />Chargement des documents…</div>
                             ) : previewDocs.length === 0 ? (
-                                <div className="text-center py-16 text-gray-500 text-sm">Aucun document exploitable pour ce dossier.</div>
+                                <div className="text-center py-16 text-panel-muted text-sm">Aucun document exploitable pour ce dossier.</div>
                             ) : (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                     {previewDocs.map((d, i) => (
-                                        <div key={i} className="bg-white/[0.03] border border-white/10 rounded-xl overflow-hidden flex flex-col">
-                                            <div className="h-40 bg-black/40 flex items-center justify-center overflow-hidden">
+                                        <div key={i} className="bg-panel-badge border border-panel-border rounded-xl overflow-hidden flex flex-col">
+                                            <div className="h-40 bg-panel-bg flex items-center justify-center overflow-hidden">
                                                 {d.url && d.type === 'image'
                                                     ? <img src={d.url} alt={d.label} className="w-full h-full object-cover" />
-                                                    : <div className="flex flex-col items-center text-gray-500">{d.type === 'pdf' ? <FileText size={34} /> : <ImageIcon size={34} />}<span className="text-[10px] mt-2 uppercase">{d.type}</span></div>}
+                                                    : <div className="flex flex-col items-center text-panel-muted">{d.type === 'pdf' ? <FileText size={34} /> : <ImageIcon size={34} />}<span className="text-xs mt-2 uppercase">{d.type}</span></div>}
                                             </div>
                                             <div className="p-3 flex-1 flex flex-col gap-2">
-                                                <p className="text-xs font-bold text-white leading-snug line-clamp-2">{d.label}</p>
+                                                <p className="text-xs font-medium text-panel-heading leading-snug line-clamp-2">{d.label}</p>
                                                 {d.url
-                                                    ? <a href={d.url} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex items-center gap-1 text-[11px] font-bold text-cyan-400 hover:text-cyan-300"><ExternalLink size={12} /> Ouvrir en plein écran</a>
-                                                    : <span className="mt-auto text-[10px] text-red-400">Fichier indisponible</span>}
+                                                    ? <a href={d.url} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-panel-muted hover:text-panel-muted"><ExternalLink size={12} /> Ouvrir en plein écran</a>
+                                                    : <span className="mt-auto text-xs text-panel-retard">Fichier indisponible</span>}
                                             </div>
                                         </div>
                                     ))}
@@ -1215,11 +1214,11 @@ export default function AdminNationalitePage() {
 
             {/* ═══ MODAL ÉDITION DEMANDE ═══ */}
             {editApp && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onClick={() => setEditApp(null)}>
-                    <div className="w-full max-w-2xl max-h-[88vh] overflow-hidden flex flex-col bg-[#0d1424] border border-white/10 rounded-2xl shadow-2xl" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-                            <h3 className="text-lg font-black text-white flex items-center gap-2"><Pencil size={16} className="text-violet-400" /> Éditer la demande : {editApp.application_ref}</h3>
-                            <button onClick={() => setEditApp(null)} title="Fermer" className="p-2 rounded-full hover:bg-white/5 text-gray-400"><X size={18} /></button>
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => setEditApp(null)}>
+                    <div className="w-full max-w-2xl max-h-[88vh] overflow-hidden flex flex-col bg-panel-surface border border-panel-border rounded-2xl shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-panel-border">
+                            <h3 className="text-lg font-medium text-panel-heading flex items-center gap-2"><Pencil size={16} className="text-panel-muted" /> Éditer la demande : {editApp.application_ref}</h3>
+                            <button onClick={() => setEditApp(null)} title="Fermer" className="p-2 rounded-full hover:bg-panel-hover text-panel-muted"><X size={18} /></button>
                         </div>
                         <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {([
@@ -1233,17 +1232,17 @@ export default function AdminNationalitePage() {
                                 ['amount', 'Montant'], ['currency', 'Devise'],
                             ] as Array<[keyof Application, string]>).map(([key, label]) => (
                                 <div key={key as string}>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">{label}</label>
+                                    <label className="block text-xs font-medium text-panel-muted   mb-1.5">{label}</label>
                                     <input
                                         value={String(editForm[key] ?? '')}
                                         onChange={e => setEditForm(f => ({ ...f, [key]: e.target.value }))}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/50"
+                                        className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border"
                                     />
                                 </div>
                             ))}
                             <div className="sm:col-span-2">
-                                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Statut du paiement</label>
-                                <select aria-label="Statut du paiement" value={String(editForm.payment_status ?? '')} onChange={e => setEditForm(f => ({ ...f, payment_status: e.target.value }))} title="Statut paiement" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/50">
+                                <label className="block text-xs font-medium text-panel-muted   mb-1.5">Statut du paiement</label>
+                                <select aria-label="Statut du paiement" value={String(editForm.payment_status ?? '')} onChange={e => setEditForm(f => ({ ...f, payment_status: e.target.value }))} title="Statut paiement" className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border">
                                     <option value="payé">payé</option>
                                     <option value="gratuit">gratuit</option>
                                     <option value="en_attente">en_attente</option>
@@ -1251,31 +1250,31 @@ export default function AdminNationalitePage() {
                                 </select>
                             </div>
                             <div className="sm:col-span-2">
-                                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Description afro-descendance</label>
-                                <textarea aria-label="Description afro-descendance" rows={3} value={String(editForm.afro_descendant_description ?? '')} onChange={e => setEditForm(f => ({ ...f, afro_descendant_description: e.target.value }))} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-violet-500/50 resize-none" />
+                                <label className="block text-xs font-medium text-panel-muted   mb-1.5">Description afro-descendance</label>
+                                <textarea aria-label="Description afro-descendance" rows={3} value={String(editForm.afro_descendant_description ?? '')} onChange={e => setEditForm(f => ({ ...f, afro_descendant_description: e.target.value }))} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-2.5 text-panel-heading text-sm focus:outline-none focus:border-panel-border resize-none" />
                             </div>
                             {/* Gestionnaire de fichiers : voir / supprimer / ajouter (couleurs slate immunisées) */}
                             <div className="sm:col-span-2">
-                                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Documents du client ({editDocs.length})</label>
-                                <div className="rounded-xl border border-white/10 bg-slate-900/50 p-3 space-y-2">
+                                <label className="block text-xs font-medium text-panel-muted   mb-1.5">Documents du client ({editDocs.length})</label>
+                                <div className="rounded-xl border border-panel-border bg-panel-surface p-3 space-y-2">
                                     {editDocsLoading ? (
-                                        <div className="flex items-center gap-2 text-slate-400 text-xs py-2"><Loader2 size={14} className="animate-spin" /> Chargement des fichiers…</div>
+                                        <div className="flex items-center gap-2 text-panel-muted text-xs py-2"><Loader2 size={14} className="animate-spin" /> Chargement des fichiers…</div>
                                     ) : editDocs.length === 0 ? (
-                                        <p className="text-xs text-slate-500 py-2">Aucun fichier pour ce dossier.</p>
+                                        <p className="text-xs text-panel-muted py-2">Aucun fichier pour ce dossier.</p>
                                     ) : editDocs.map(d => (
-                                        <div key={d.path} className="flex items-center gap-3 bg-slate-800/60 border border-white/5 rounded-lg px-3 py-2">
-                                            <div className="w-8 h-8 rounded-lg bg-slate-700/60 flex items-center justify-center text-slate-300 shrink-0">{d.type === 'image' ? <ImageIcon size={15} /> : <FileText size={15} />}</div>
-                                            <div className="flex-1 min-w-0"><p className="text-[13px] font-semibold text-slate-100 truncate">{d.label}</p><p className="text-[10px] text-slate-400 uppercase tracking-wide">{d.ext || 'fichier'}</p></div>
-                                            {d.url && <a href={d.url} target="_blank" rel="noreferrer" title="Voir" className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 transition-colors"><Eye size={15} /></a>}
-                                            <label title="Modifier / remplacer ce fichier" className={`p-1.5 rounded-lg text-[#008751] hover:bg-[#008751]/10 transition-colors ${editDocBusy ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
+                                        <div key={d.path} className="flex items-center gap-3 bg-panel-surface border border-panel-border rounded-lg px-3 py-2">
+                                            <div className="w-8 h-8 rounded-lg bg-panel-surface flex items-center justify-center text-panel-text shrink-0">{d.type === 'image' ? <ImageIcon size={15} /> : <FileText size={15} />}</div>
+                                            <div className="flex-1 min-w-0"><p className="text-[13px] font-semibold text-panel-text truncate">{d.label}</p><p className="text-xs text-panel-muted  ">{d.ext || 'fichier'}</p></div>
+                                            {d.url && <a href={d.url} target="_blank" rel="noreferrer" title="Voir" className="p-1.5 rounded-lg text-panel-text hover:bg-panel-hover transition-colors"><Eye size={15} /></a>}
+                                            <label title="Modifier / remplacer ce fichier" className={`p-1.5 rounded-lg text-panel-accent hover:bg-panel-hover transition-colors ${editDocBusy ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
                                                 <Replace size={15} />
                                                 <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.ods,.odt,.rtf,.txt" className="hidden" disabled={editDocBusy}
                                                     onChange={e => { const f = e.target.files?.[0]; if (f) replaceEditDoc(d.path, f); e.currentTarget.value = '' }} />
                                             </label>
-                                            <button onClick={() => deleteEditDoc(d.path)} disabled={editDocBusy} title="Supprimer" className="p-1.5 rounded-lg text-[#E8112D] hover:bg-[#E8112D]/10 disabled:opacity-50 transition-colors"><Trash2 size={15} /></button>
+                                            <button onClick={() => deleteEditDoc(d.path)} disabled={editDocBusy} title="Supprimer" className="p-1.5 rounded-lg text-panel-retard hover:bg-panel-hover disabled:opacity-50 transition-colors"><Trash2 size={15} /></button>
                                         </div>
                                     ))}
-                                    <label className="mt-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-dashed border-white/20 text-slate-300 text-xs font-bold cursor-pointer hover:border-[#008751] hover:text-[#008751] transition-colors">
+                                    <label className="mt-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border border-dashed border-panel-border-strong text-panel-text text-xs font-medium cursor-pointer hover:border-panel-accent hover:text-panel-accent transition-colors">
                                         {editDocBusy ? <Loader2 size={14} className="animate-spin" /> : <UploadCloud size={15} />} Ajouter un fichier depuis l&apos;ordinateur
                                         <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.ods,.odt,.rtf,.txt" className="hidden" disabled={editDocBusy}
                                             onChange={e => { const f = e.target.files?.[0]; if (f) addEditDoc(f); e.currentTarget.value = '' }} />
@@ -1283,9 +1282,9 @@ export default function AdminNationalitePage() {
                                 </div>
                             </div>
                         </div>
-                        <div className="px-6 py-4 border-t border-white/10 flex justify-end gap-3">
-                            <button onClick={() => setEditApp(null)} className="px-4 py-2 rounded-xl border border-white/10 text-gray-400 text-sm font-bold hover:bg-white/5">Annuler</button>
-                            <button onClick={saveEdit} disabled={savingEdit} className="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-black flex items-center gap-2 disabled:opacity-60">
+                        <div className="px-6 py-4 border-t border-panel-border flex justify-end gap-3">
+                            <button onClick={() => setEditApp(null)} className="px-4 py-2 rounded-xl border border-panel-border text-panel-muted text-sm font-medium hover:bg-panel-hover">Annuler</button>
+                            <button onClick={saveEdit} disabled={savingEdit} className="px-5 py-2 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium flex items-center gap-2 disabled:opacity-60">
                                 {savingEdit ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Enregistrer
                             </button>
                         </div>
@@ -1295,41 +1294,41 @@ export default function AdminNationalitePage() {
 
             {/* ═══ MODAL AJOUT DE DOCUMENTS (admin, nommage libre) ═══ */}
             {addDocsApp && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm" onClick={() => !addingDocs && setAddDocsApp(null)}>
-                    <div className="w-full max-w-2xl max-h-[88vh] overflow-hidden flex flex-col bg-[#0d1424] border border-white/10 rounded-2xl shadow-2xl" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => !addingDocs && setAddDocsApp(null)}>
+                    <div className="w-full max-w-2xl max-h-[88vh] overflow-hidden flex flex-col bg-panel-surface border border-panel-border rounded-2xl shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-panel-border">
                             <div>
-                                <h3 className="text-lg font-black text-white flex items-center gap-2"><FilePlus size={18} className="text-[#008751]" /> Ajouter des documents</h3>
-                                <p className="text-[11px] text-gray-500">{addDocsApp.prenom} {addDocsApp.nom} : {addDocsApp.application_ref}</p>
+                                <h3 className="text-lg font-medium text-panel-heading flex items-center gap-2"><FilePlus size={18} className="text-panel-accent" /> Ajouter des documents</h3>
+                                <p className="text-xs text-panel-muted">{addDocsApp.prenom} {addDocsApp.nom} : {addDocsApp.application_ref}</p>
                             </div>
-                            <button onClick={() => !addingDocs && setAddDocsApp(null)} title="Fermer" className="p-2 rounded-full hover:bg-white/5 text-gray-400"><X size={18} /></button>
+                            <button onClick={() => !addingDocs && setAddDocsApp(null)} title="Fermer" className="p-2 rounded-full hover:bg-panel-hover text-panel-muted"><X size={18} /></button>
                         </div>
                         <div className="flex-1 overflow-y-auto p-6 space-y-3">
-                            <p className="text-xs text-gray-400">Nommez chaque pièce vous-même, puis choisissez le fichier. Formats : PDF, image, Word.</p>
+                            <p className="text-xs text-panel-muted">Nommez chaque pièce vous-même, puis choisissez le fichier. Formats : PDF, image, Word.</p>
                             {docRows.map((r, i) => (
-                                <div key={r.id} className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center bg-white/[0.03] border border-white/10 rounded-xl p-3">
+                                <div key={r.id} className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center bg-panel-surface border border-panel-border rounded-xl p-3">
                                     <input aria-label="Nom de la pièce (ex : Acte de naissance)"
                                         type="text" value={r.label}
                                         onChange={e => setDocRows(prev => prev.map(x => x.id === r.id ? { ...x, label: e.target.value } : x))}
                                         placeholder="Nom de la pièce (ex : Acte de naissance)"
-                                        className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#008751]/60"
+                                        className="flex-1 bg-panel-badge border border-panel-border rounded-lg px-3 py-2 text-sm text-panel-heading focus:outline-none focus:border-panel-accent"
                                     />
-                                    <label className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-300 cursor-pointer hover:bg-white/10 whitespace-nowrap">
-                                        <UploadCloud size={14} className="text-[#008751]" />
+                                    <label className="flex items-center gap-2 px-3 py-2 rounded-lg bg-panel-badge border border-panel-border text-xs text-panel-text cursor-pointer hover:bg-panel-hover whitespace-nowrap">
+                                        <UploadCloud size={14} className="text-panel-accent" />
                                         <span className="truncate max-w-[150px]">{r.file ? r.file.name : 'Choisir un fichier'}</span>
                                         <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif,.doc,.docx" className="hidden"
                                             onChange={e => { const f = e.target.files?.[0] || null; setDocRows(prev => prev.map(x => x.id === r.id ? { ...x, file: f } : x)) }} />
                                     </label>
                                     {docRows.length > 1 && (
-                                        <button onClick={() => setDocRows(prev => prev.filter(x => x.id !== r.id))} title="Retirer" className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 self-center"><Trash2 size={15} /></button>
+                                        <button onClick={() => setDocRows(prev => prev.filter(x => x.id !== r.id))} title="Retirer" className="p-2 rounded-lg text-panel-retard hover:bg-panel-hover self-center"><Trash2 size={15} /></button>
                                     )}
                                 </div>
                             ))}
-                            <button onClick={() => setDocRows(prev => [...prev, newRow()])} className="flex items-center gap-1.5 text-xs font-bold text-[#008751] hover:text-[#00643C]"><Plus size={14} /> Ajouter une autre pièce</button>
+                            <button onClick={() => setDocRows(prev => [...prev, newRow()])} className="flex items-center gap-1.5 text-xs font-medium text-panel-accent hover:text-panel-accent"><Plus size={14} /> Ajouter une autre pièce</button>
                         </div>
-                        <div className="px-6 py-4 border-t border-white/10 flex justify-end gap-3">
-                            <button onClick={() => setAddDocsApp(null)} disabled={addingDocs} className="px-4 py-2 rounded-xl border border-white/10 text-gray-400 text-sm font-bold hover:bg-white/5 disabled:opacity-50">Annuler</button>
-                            <button onClick={submitAddDocs} disabled={addingDocs} className="px-5 py-2 rounded-xl bg-[#008751] hover:bg-[#00643C] text-white text-sm font-black flex items-center gap-2 disabled:opacity-60">
+                        <div className="px-6 py-4 border-t border-panel-border flex justify-end gap-3">
+                            <button onClick={() => setAddDocsApp(null)} disabled={addingDocs} className="px-4 py-2 rounded-xl border border-panel-border text-panel-muted text-sm font-medium hover:bg-panel-hover disabled:opacity-50">Annuler</button>
+                            <button onClick={submitAddDocs} disabled={addingDocs} className="px-5 py-2 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium flex items-center gap-2 disabled:opacity-60">
                                 {addingDocs ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Enregistrer les pièces
                             </button>
                         </div>
@@ -1339,36 +1338,34 @@ export default function AdminNationalitePage() {
 
             {/* ═══ MODAL FICHE D'ANALYSE (light premium) ═══ */}
             {ficheApp && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md" onClick={() => !ficheBusy && setFicheApp(null)}>
-                    <div className="w-full max-w-5xl max-h-[93vh] overflow-hidden flex flex-col bg-white rounded-3xl border border-slate-200 shadow-[0_30px_80px_-20px_rgba(15,23,42,0.45)]" onClick={e => e.stopPropagation()}>
-                        {/* Liseré tricolore + header */}
-                        <div className="h-1 flex"><span className="flex-[46] bg-[#008751]" /><span className="flex-[27] bg-[#FCD116]" /><span className="flex-[27] bg-[#E8112D]" /></div>
-                        <div className="flex items-center justify-between px-7 py-5 border-b border-slate-100">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => !ficheBusy && setFicheApp(null)}>
+                    <div className="w-full max-w-5xl max-h-[93vh] overflow-hidden flex flex-col bg-panel-surface rounded-3xl border border-panel-border shadow-[0_30px_80px_-20px_rgba(15,23,42,0.45)]" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center justify-between px-7 py-5 border-b border-panel-border">
                             <div className="flex items-center gap-3">
                                 {ficheStep !== 'choose' && (
-                                    <button onClick={() => setFicheStep(ficheData ? 'form' : 'choose')} title="Retour" className="p-2 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors"><ArrowLeft size={17} /></button>
+                                    <button onClick={() => setFicheStep(ficheData ? 'form' : 'choose')} title="Retour" className="p-2 rounded-xl hover:bg-panel-hover text-panel-muted transition-colors"><ArrowLeft size={17} /></button>
                                 )}
-                                <div className="w-10 h-10 rounded-2xl bg-[#E6F3ED] flex items-center justify-center text-[#008751]"><ClipboardList size={19} /></div>
+                                <div className="w-10 h-10 rounded-2xl bg-panel-accent-soft flex items-center justify-center text-panel-accent"><ClipboardList size={19} /></div>
                                 <div>
-                                    <h3 className="text-[17px] font-extrabold text-slate-900 tracking-tight">Fiche d&apos;analyse</h3>
-                                    <p className="text-[12px] text-slate-500 font-medium">{ficheApp.prenom} {ficheApp.nom} · <span className="font-mono text-slate-400">{ficheApp.application_ref}</span></p>
+                                    <h3 className="text-[17px] font-medium text-panel-heading tracking-tight">Fiche d&apos;analyse</h3>
+                                    <p className="text-[12px] text-panel-muted font-medium">{ficheApp.prenom} {ficheApp.nom} · <span className="font-mono text-panel-muted">{ficheApp.application_ref}</span></p>
                                 </div>
                             </div>
-                            <button onClick={() => !ficheBusy && setFicheApp(null)} title="Fermer" className="p-2 rounded-xl hover:bg-slate-100 text-slate-400 transition-colors"><X size={18} /></button>
+                            <button onClick={() => !ficheBusy && setFicheApp(null)} title="Fermer" className="p-2 rounded-xl hover:bg-panel-hover text-panel-muted transition-colors"><X size={18} /></button>
                         </div>
 
                         {/* STEP CHOOSE */}
                         {ficheStep === 'choose' && (
                             <div className="p-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <button onClick={runAuto} disabled={ficheBusy} className="text-left p-6 rounded-2xl border border-slate-200 hover:border-[#008751] hover:shadow-[0_12px_30px_-12px_rgba(0,135,81,0.4)] transition-all disabled:opacity-60 group">
-                                    <div className="w-12 h-12 rounded-2xl bg-[#E6F3ED] flex items-center justify-center mb-4 text-[#008751] group-hover:scale-105 transition-transform">{ficheBusy ? <Loader2 size={22} className="animate-spin" /> : <Wand2 size={22} />}</div>
-                                    <h4 className="text-slate-900 font-extrabold text-[15px] mb-1.5">Automatique</h4>
-                                    <p className="text-[13px] text-slate-500 leading-relaxed">Le système détecte les pièces manquantes et les formats non conformes, génère la fiche et rédige l&apos;e-mail par IA.</p>
+                                <button onClick={runAuto} disabled={ficheBusy} className="text-left p-6 rounded-xl border border-panel-border hover:border-panel-accent  transition-colors disabled:opacity-60 group">
+                                    <div className="w-12 h-12 rounded-2xl bg-panel-accent-soft flex items-center justify-center mb-4 text-panel-accent  transition-transform">{ficheBusy ? <Loader2 size={22} className="animate-spin" /> : <Wand2 size={22} />}</div>
+                                    <h4 className="text-panel-heading font-medium text-[15px] mb-1.5">Automatique</h4>
+                                    <p className="text-[13px] text-panel-muted leading-relaxed">Le système détecte les pièces manquantes et les formats non conformes, génère la fiche et rédige l&apos;e-mail par IA.</p>
                                 </button>
-                                <button onClick={startManual} disabled={ficheBusy} className="text-left p-6 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:shadow-[0_12px_30px_-12px_rgba(79,70,229,0.4)] transition-all disabled:opacity-60 group">
-                                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center mb-4 text-indigo-600 group-hover:scale-105 transition-transform"><PenLine size={22} /></div>
-                                    <h4 className="text-slate-900 font-extrabold text-[15px] mb-1.5">Manuelle</h4>
-                                    <p className="text-[13px] text-slate-500 leading-relaxed">Vous composez la fiche champ par champ (diagnostic, pièces, statuts, prochaines étapes), puis prévisualisez avant l&apos;envoi.</p>
+                                <button onClick={startManual} disabled={ficheBusy} className="text-left p-6 rounded-xl border border-panel-border hover:border-panel-border-strong  transition-colors disabled:opacity-60 group">
+                                    <div className="w-12 h-12 rounded-2xl bg-panel-badge flex items-center justify-center mb-4 text-panel-muted  transition-transform"><PenLine size={22} /></div>
+                                    <h4 className="text-panel-heading font-medium text-[15px] mb-1.5">Manuelle</h4>
+                                    <p className="text-[13px] text-panel-muted leading-relaxed">Vous composez la fiche champ par champ (diagnostic, pièces, statuts, prochaines étapes), puis prévisualisez avant l&apos;envoi.</p>
                                 </button>
                             </div>
                         )}
@@ -1378,66 +1375,66 @@ export default function AdminNationalitePage() {
                             <>
                                 <div className="flex-1 overflow-y-auto px-7 py-6 space-y-5">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Statut (badge)</label>
-                                            <select aria-label="Statut (badge)" value={ficheData.statutBadge} onChange={e => setF({ statutBadge: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15">
-                                                <option>NON CONFORME - ACTION REQUISE</option><option>DOSSIER INCOMPLET</option><option>DOSSIER A VERIFIER</option><option>DOSSIER COMPLET</option>
+                                        <div><label className="block text-xs font-medium text-panel-muted   mb-1.5">Statut (badge)</label>
+                                            <select aria-label="Statut (badge)" value={ficheData.statutBadge} onChange={e => setF({ statutBadge: e.target.value })} className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft">
+                                                <option>Non conforme - action requise</option><option>Dossier incomplet</option><option>Dossier a verifier</option><option>Dossier complet</option>
                                             </select></div>
-                                        <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Type de tableau</label>
-                                            <select aria-label="Type de tableau" value={ficheData.piecesColMode || 'motif'} onChange={e => setF({ piecesColMode: e.target.value as 'motif' | 'filiation' })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15">
-                                                <option value="motif">Conformité (Document · Statut · Motif)</option><option value="filiation">Généalogie (Pièce · Filiation · Statut)</option>
+                                        <div><label className="block text-xs font-medium text-panel-muted   mb-1.5">Type de tableau</label>
+                                            <select aria-label="Type de tableau" value={ficheData.piecesColMode || 'motif'} onChange={e => setF({ piecesColMode: e.target.value as 'motif' | 'filiation' })} className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft">
+                                                <option value="motif">Conformité (document · statut · motif)</option><option value="filiation">Généalogie (pièce · filiation · statut)</option>
                                             </select></div>
                                     </div>
-                                    <button type="button" onClick={fillGenealogie} className="inline-flex items-center gap-1.5 text-[12px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors"><Wand2 size={13} /> Pré-remplir « Modalités de régularisation » (généalogie, 2 options)</button>
-                                    <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Objet</label>
-                                        <input aria-label="Objet" value={ficheData.objet} onChange={e => setF({ objet: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" /></div>
-                                    <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Encadré exigence de format <span className="text-slate-400 normal-case font-medium">(vide = masqué)</span></label>
-                                        <textarea aria-label="Encadré exigence de format (vide = masqué)" rows={2} value={ficheData.formatWarning || ''} onChange={e => setF({ formatWarning: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" placeholder="Ex : Tout document en mode photo n'est pas utilisable : format PDF obligatoire." /></div>
-                                    <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Diagnostic général</label>
-                                        <textarea aria-label="Diagnostic général" rows={3} value={ficheData.diagnostic} onChange={e => setF({ diagnostic: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" /></div>
+                                    <button type="button" onClick={fillGenealogie} className="inline-flex items-center gap-1.5 text-[12px] font-medium text-panel-muted hover:text-panel-heading bg-panel-badge hover:bg-panel-hover px-3 py-1.5 rounded-lg transition-colors"><Wand2 size={13} /> Pré-remplir « Modalités de régularisation » (généalogie, 2 options)</button>
+                                    <div><label className="block text-xs font-medium text-panel-muted   mb-1.5">Objet</label>
+                                        <input aria-label="Objet" value={ficheData.objet} onChange={e => setF({ objet: e.target.value })} className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft" /></div>
+                                    <div><label className="block text-xs font-medium text-panel-muted   mb-1.5">Encadré exigence de format <span className="text-panel-muted normal-case font-medium">(vide = masqué)</span></label>
+                                        <textarea aria-label="Encadré exigence de format (vide = masqué)" rows={2} value={ficheData.formatWarning || ''} onChange={e => setF({ formatWarning: e.target.value })} className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft resize-none" placeholder="Ex : Tout document en mode photo n'est pas utilisable : format PDF obligatoire." /></div>
+                                    <div><label className="block text-xs font-medium text-panel-muted   mb-1.5">Diagnostic général</label>
+                                        <textarea aria-label="Diagnostic général" rows={3} value={ficheData.diagnostic} onChange={e => setF({ diagnostic: e.target.value })} className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft resize-none" /></div>
                                     <div>
-                                        <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">{(ficheData.piecesColMode === 'filiation') ? 'Pièces manquantes' : 'Pièces à régulariser'}</label>
+                                        <label className="block text-xs font-medium text-panel-muted   mb-2">{(ficheData.piecesColMode === 'filiation') ? 'Pièces manquantes' : 'Pièces à régulariser'}</label>
                                         <div className="space-y-2">
                                             {ficheData.pieces.map((p, i) => (
                                                 <div key={i} className="grid grid-cols-12 gap-2 items-center">
-                                                    <input value={p.document} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, document: e.target.value } : x) })} placeholder={ficheData.piecesColMode === 'filiation' ? 'Pièce requise' : 'Document'} className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />
+                                                    <input value={p.document} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, document: e.target.value } : x) })} placeholder={ficheData.piecesColMode === 'filiation' ? 'Pièce requise' : 'Document'} className="col-span-4 bg-panel-alt border border-panel-border rounded-lg px-2.5 py-2 text-[13px] text-panel-heading focus:outline-none focus:border-panel-accent" />
                                                     {ficheData.piecesColMode === 'filiation'
-                                                        ? <input aria-label="Lien de filiation" value={p.filiation || ''} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, filiation: e.target.value } : x) })} placeholder="Lien de filiation" className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />
-                                                        : <input aria-label="Motif / exigence" value={p.motif} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, motif: e.target.value } : x) })} placeholder="Motif / exigence" className="col-span-4 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />}
-                                                    <select value={p.statut} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, statut: e.target.value } : x) })} className="col-span-3 bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]">
-                                                        <option>Manquant</option><option>Manquants</option><option>Absent</option><option>Absents</option><option>Format Photo</option><option>Non conforme</option><option>Illisible</option><option>À vérifier</option>
+                                                        ? <input aria-label="Lien de filiation" value={p.filiation || ''} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, filiation: e.target.value } : x) })} placeholder="Lien de filiation" className="col-span-4 bg-panel-alt border border-panel-border rounded-lg px-2.5 py-2 text-[13px] text-panel-heading focus:outline-none focus:border-panel-accent" />
+                                                        : <input aria-label="Motif / exigence" value={p.motif} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, motif: e.target.value } : x) })} placeholder="Motif / exigence" className="col-span-4 bg-panel-alt border border-panel-border rounded-lg px-2.5 py-2 text-[13px] text-panel-heading focus:outline-none focus:border-panel-accent" />}
+                                                    <select value={p.statut} onChange={e => setF({ pieces: ficheData.pieces.map((x, k) => k === i ? { ...x, statut: e.target.value } : x) })} className="col-span-3 bg-panel-alt border border-panel-border rounded-lg px-2 py-2 text-[13px] text-panel-heading focus:outline-none focus:border-panel-accent">
+                                                        <option>Manquant</option><option>Manquants</option><option>Absent</option><option>Absents</option><option>Format photo</option><option>Non conforme</option><option>Illisible</option><option>À vérifier</option>
                                                     </select>
-                                                    <button onClick={() => setF({ pieces: ficheData.pieces.filter((_, k) => k !== i) })} title="Retirer" className="col-span-1 p-2 rounded-lg text-[#E8112D] hover:bg-[#FDECEA] justify-self-center transition-colors"><Trash2 size={15} /></button>
+                                                    <button onClick={() => setF({ pieces: ficheData.pieces.filter((_, k) => k !== i) })} title="Retirer" className="col-span-1 p-2 rounded-lg text-panel-retard hover:bg-[#FDECEA] justify-self-center transition-colors"><Trash2 size={15} /></button>
                                                 </div>
                                             ))}
                                         </div>
-                                        <button onClick={() => setF({ pieces: [...ficheData.pieces, { document: '', statut: 'Manquant', motif: '', filiation: '' }] })} className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#008751] hover:text-[#00643C] transition-colors"><Plus size={15} /> Ajouter une pièce</button>
+                                        <button onClick={() => setF({ pieces: [...ficheData.pieces, { document: '', statut: 'Manquant', motif: '', filiation: '' }] })} className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-panel-accent hover:text-panel-accent transition-colors"><Plus size={15} /> Ajouter une pièce</button>
                                     </div>
-                                    <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Intro « prochaines étapes »</label>
-                                        <input aria-label="Intro « prochaines étapes »" value={ficheData.nextStepsIntro || ''} onChange={e => setF({ nextStepsIntro: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" /></div>
+                                    <div><label className="block text-xs font-medium text-panel-muted   mb-1.5">Intro « prochaines étapes »</label>
+                                        <input aria-label="Intro « prochaines étapes »" value={ficheData.nextStepsIntro || ''} onChange={e => setF({ nextStepsIntro: e.target.value })} className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft" /></div>
                                     <div>
-                                        <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Encadrés (options / RDV)</label>
+                                        <label className="block text-xs font-medium text-panel-muted   mb-2">Encadrés (options / RDV)</label>
                                         <div className="space-y-2.5">
                                             {(ficheData.nextStepsBoxes || []).map((b, i) => (
-                                                <div key={i} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2">
+                                                <div key={i} className="rounded-xl border border-panel-border bg-panel-surface p-3 space-y-2">
                                                     <div className="flex gap-2">
-                                                        <input aria-label="Titre de l'encadré" value={b.title} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, title: e.target.value } : x) })} placeholder="Titre de l'encadré" className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]" />
-                                                        <select value={b.tone || 'blue'} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, tone: e.target.value as 'blue' | 'yellow' } : x) })} className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751]"><option value="blue">Bleu</option><option value="yellow">Jaune</option></select>
-                                                        <button onClick={() => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).filter((_, k) => k !== i) })} title="Retirer" className="p-1.5 rounded-lg text-[#E8112D] hover:bg-[#FDECEA] transition-colors"><Trash2 size={15} /></button>
+                                                        <input aria-label="Titre de l'encadré" value={b.title} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, title: e.target.value } : x) })} placeholder="Titre de l'encadré" className="flex-1 bg-panel-surface border border-panel-border rounded-lg px-2.5 py-1.5 text-[13px] text-panel-heading focus:outline-none focus:border-panel-accent" />
+                                                        <select value={b.tone || 'blue'} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, tone: e.target.value as 'blue' | 'yellow' } : x) })} className="bg-panel-surface border border-panel-border rounded-lg px-2 py-1.5 text-[13px] text-panel-heading focus:outline-none focus:border-panel-accent"><option value="blue">Bleu</option><option value="yellow">Jaune</option></select>
+                                                        <button onClick={() => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).filter((_, k) => k !== i) })} title="Retirer" className="p-1.5 rounded-lg text-panel-retard hover:bg-[#FDECEA] transition-colors"><Trash2 size={15} /></button>
                                                     </div>
-                                                    <textarea aria-label="Contenu (ex : Forfait recherche généalogique 250 €)" rows={2} value={b.body} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, body: e.target.value } : x) })} placeholder="Contenu (ex : Forfait recherche généalogique 250 €)" className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-[13px] text-slate-900 focus:outline-none focus:border-[#008751] resize-none" />
+                                                    <textarea aria-label="Contenu (ex : Forfait recherche généalogique 250 €)" rows={2} value={b.body} onChange={e => setF({ nextStepsBoxes: (ficheData.nextStepsBoxes || []).map((x, k) => k === i ? { ...x, body: e.target.value } : x) })} placeholder="Contenu (ex : Forfait recherche généalogique 250 €)" className="w-full bg-panel-surface border border-panel-border rounded-lg px-2.5 py-1.5 text-[13px] text-panel-heading focus:outline-none focus:border-panel-accent resize-none" />
                                                 </div>
                                             ))}
                                         </div>
                                         {(ficheData.nextStepsBoxes || []).length < 2 && (
-                                            <button onClick={() => setF({ nextStepsBoxes: [...(ficheData.nextStepsBoxes || []), { title: '', body: '', tone: 'yellow' }] })} className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#008751] hover:text-[#00643C] transition-colors"><Plus size={15} /> Ajouter un encadré</button>
+                                            <button onClick={() => setF({ nextStepsBoxes: [...(ficheData.nextStepsBoxes || []), { title: '', body: '', tone: 'yellow' }] })} className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] font-medium text-panel-accent hover:text-panel-accent transition-colors"><Plus size={15} /> Ajouter un encadré</button>
                                         )}
                                     </div>
-                                    <div><label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Note finale épinglée <span className="text-slate-400 normal-case font-medium">(vide = masquée)</span></label>
-                                        <textarea aria-label="Note finale épinglée (vide = masquée)" rows={2} value={ficheData.finalNote || ''} onChange={e => setF({ finalNote: e.target.value })} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none" placeholder="Ex : Merci d'informer l'équipe RGB de l'option retenue…" /></div>
+                                    <div><label className="block text-xs font-medium text-panel-muted   mb-1.5">Note finale épinglée <span className="text-panel-muted normal-case font-medium">(vide = masquée)</span></label>
+                                        <textarea aria-label="Note finale épinglée (vide = masquée)" rows={2} value={ficheData.finalNote || ''} onChange={e => setF({ finalNote: e.target.value })} className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft resize-none" placeholder="Ex : Merci d'informer l'équipe RGB de l'option retenue…" /></div>
                                 </div>
-                                <div className="px-7 py-4 border-t border-slate-100 flex justify-end gap-3">
-                                    <button onClick={() => setFicheStep('choose')} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition-colors">Retour</button>
-                                    <button onClick={previewManual} disabled={ficheBusy} className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-2 disabled:opacity-60 transition-colors shadow-[0_10px_24px_-10px_rgba(79,70,229,0.6)]">
+                                <div className="px-7 py-4 border-t border-panel-border flex justify-end gap-3">
+                                    <button onClick={() => setFicheStep('choose')} className="px-4 py-2.5 rounded-xl border border-panel-border text-panel-faint text-sm font-medium hover:bg-panel-hover transition-colors">Retour</button>
+                                    <button onClick={previewManual} disabled={ficheBusy} className="px-5 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium flex items-center gap-2 disabled:opacity-60 transition-colors ">
                                         {ficheBusy ? <Loader2 size={15} className="animate-spin" /> : <Eye size={15} />} Prévisualiser
                                     </button>
                                 </div>
@@ -1448,22 +1445,22 @@ export default function AdminNationalitePage() {
                         {ficheStep === 'preview' && (
                             <>
                                 <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-2 min-h-[320px]">
-                                    <div className="p-5 border-b lg:border-b-0 lg:border-r border-slate-100 bg-slate-50/50">
-                                        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2.5">Aperçu de la fiche</p>
+                                    <div className="p-5 border-b lg:border-b-0 lg:border-r border-panel-border bg-panel-badge">
+                                        <p className="text-xs font-medium text-panel-muted   mb-2.5">Aperçu de la fiche</p>
                                         {fichePdfUrl
                                             ? <iframe title="Aperçu fiche" src={fichePdfUrl} className="w-full h-[460px] rounded-xl bg-white border border-slate-200 shadow-sm" />
-                                            : <div className="h-[460px] flex items-center justify-center text-slate-400"><Loader2 className="animate-spin" /></div>}
+                                            : <div className="h-[460px] flex items-center justify-center text-panel-muted"><Loader2 className="animate-spin" /></div>}
                                     </div>
                                     <div className="p-5 space-y-3">
-                                        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">E-mail au client {ficheApp.email ? <span className="text-slate-400 normal-case font-medium">→ {ficheApp.email}</span> : <span className="text-[#E8112D] normal-case font-semibold">(aucun e-mail !)</span>}</p>
-                                        <input aria-label="Objet de l'e-mail" value={ficheEmail.subject} onChange={e => setFicheEmail(v => ({ ...v, subject: e.target.value }))} placeholder="Objet de l'e-mail" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15" />
-                                        <textarea aria-label="Message (rédigé par l'IA, modifiable)" rows={15} value={ficheEmail.body} onChange={e => setFicheEmail(v => ({ ...v, body: e.target.value }))} placeholder="Message (rédigé par l'IA, modifiable)" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 resize-none leading-relaxed" />
-                                        <p className="inline-flex items-center gap-1.5 text-[12px] text-slate-500"><Wand2 size={13} className="text-indigo-500" /> Message rédigé par l&apos;assistant IA : ajustable avant l&apos;envoi.</p>
+                                        <p className="text-xs font-medium text-panel-muted  ">E-mail au client {ficheApp.email ? <span className="text-panel-muted normal-case font-medium">→ {ficheApp.email}</span> : <span className="text-panel-retard normal-case font-semibold">(aucun e-mail !)</span>}</p>
+                                        <input aria-label="Objet de l'e-mail" value={ficheEmail.subject} onChange={e => setFicheEmail(v => ({ ...v, subject: e.target.value }))} placeholder="Objet de l'e-mail" className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft" />
+                                        <textarea aria-label="Message (rédigé par l'IA, modifiable)" rows={15} value={ficheEmail.body} onChange={e => setFicheEmail(v => ({ ...v, body: e.target.value }))} placeholder="Message (rédigé par l'IA, modifiable)" className="w-full bg-panel-alt border border-panel-border rounded-xl px-3.5 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft resize-none leading-relaxed" />
+                                        <p className="inline-flex items-center gap-1.5 text-[12px] text-panel-muted"><Wand2 size={13} className="text-panel-muted" /> Message rédigé par l&apos;assistant IA : ajustable avant l&apos;envoi.</p>
                                     </div>
                                 </div>
-                                <div className="px-7 py-4 border-t border-slate-100 flex justify-between gap-3">
-                                    <a href={fichePdfUrl || '#'} download={`Fiche-Analyse-${ficheApp.nom || 'client'}.pdf`} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 flex items-center gap-2 transition-colors"><Download size={15} /> Télécharger</a>
-                                    <button onClick={sendFiche} disabled={ficheBusy || !ficheApp.email} className="px-5 py-2.5 rounded-xl bg-[#008751] hover:bg-[#00643C] text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50 transition-colors shadow-[0_10px_24px_-10px_rgba(0,135,81,0.65)]">
+                                <div className="px-7 py-4 border-t border-panel-border flex justify-between gap-3">
+                                    <a href={fichePdfUrl || '#'} download={`Fiche-Analyse-${ficheApp.nom || 'client'}.pdf`} className="px-4 py-2.5 rounded-xl border border-panel-border text-panel-faint text-sm font-medium hover:bg-panel-hover flex items-center gap-2 transition-colors"><Download size={15} /> Télécharger</a>
+                                    <button onClick={sendFiche} disabled={ficheBusy || !ficheApp.email} className="px-5 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium flex items-center gap-2 disabled:opacity-50 transition-colors ">
                                         {ficheBusy ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} Envoyer au client
                                     </button>
                                 </div>
@@ -1477,19 +1474,19 @@ export default function AdminNationalitePage() {
                 CODES D'INVITATION
                 ═══════════════════════════════════════════════════════ */}
             {invitationsOuvert && (
-                <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
-                    <div className="bg-white rounded-2xl w-full max-w-3xl my-8 shadow-2xl overflow-hidden">
+                <div className="fixed inset-0 z-[70] bg-[var(--panel-overlay)]  flex items-start justify-center p-4 overflow-y-auto">
+                    <div className="bg-panel-surface rounded-2xl w-full max-w-3xl my-8 shadow-2xl overflow-hidden">
 
-                        <div className="px-7 py-5 border-b border-slate-100 flex items-center justify-between">
+                        <div className="px-7 py-5 border-b border-panel-border flex items-center justify-between">
                             <div>
-                                <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                                    <Copy size={18} className="text-amber-600" /> Codes d’invitation
+                                <h3 className="text-lg font-medium text-panel-heading flex items-center gap-2">
+                                    <Copy size={18} className="text-panel-muted" /> Codes d’invitation
                                 </h3>
-                                <p className="text-[12px] text-slate-500 mt-0.5">
+                                <p className="text-[12px] text-panel-muted mt-0.5">
                                     Le client remplit lui-même le formulaire ; le code remplace le règlement.
                                 </p>
                             </div>
-                            <button onClick={() => setInvitationsOuvert(false)} className="text-slate-400 hover:text-slate-700 transition-colors" aria-label="Fermer">
+                            <button onClick={() => setInvitationsOuvert(false)} className="text-panel-muted hover:text-panel-heading transition-colors" aria-label="Fermer">
                                 <X size={20} />
                             </button>
                         </div>
@@ -1497,8 +1494,8 @@ export default function AdminNationalitePage() {
                         <div className="px-7 py-6 max-h-[70vh] overflow-y-auto space-y-6">
 
                             {/* ── Génération ── */}
-                            <section className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                                <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-3">Générer un code</p>
+                            <section className="bg-panel-alt border border-panel-border rounded-xl p-4">
+                                <p className="text-xs font-medium   text-panel-muted mb-3">Générer un code</p>
 
                                 <div className="flex flex-wrap gap-2 mb-3">
                                     {([
@@ -1511,46 +1508,46 @@ export default function AdminNationalitePage() {
                                                 key={o.c}
                                                 type="button"
                                                 onClick={() => setNouvelleInvit(n => ({ ...n, [o.c]: !n[o.c] }))}
-                                                className={`px-4 py-2.5 rounded-xl text-[12px] font-bold border transition-all flex items-center gap-2 ${actif
-                                                    ? 'bg-[#008751] text-white border-[#008751]'
-                                                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}
+                                                className={`px-4 py-2.5 rounded-xl text-[12px] font-medium border transition-colors flex items-center gap-2 ${actif
+                                                    ? 'bg-panel-action text-panel-on-action border-panel-accent'
+                                                    : 'bg-panel-surface text-panel-faint border-panel-border hover:border-panel-border-strong'}`}
                                             >
                                                 {actif ? <Check size={13} /> : <X size={13} />} {o.l}
                                             </button>
                                         )
                                     })}
                                 </div>
-                                <p className="text-[11px] text-slate-400 mb-3">
+                                <p className="text-xs text-panel-muted mb-3">
                                     Cochez « Recherche ancestrale » pour que le même code couvre aussi ce forfait
                                     s’il est proposé au client après sa demande.
                                 </p>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <label className="block sm:col-span-2">
-                                        <span className="text-[11px] font-bold text-slate-500">Réserver à un email (facultatif)</span>
+                                        <span className="text-xs font-medium text-panel-muted">Réserver à un email (facultatif)</span>
                                         <input aria-label="Le code n’acceptera que cette adresse"
                                             value={nouvelleInvit.email_cible}
                                             onChange={e => setNouvelleInvit(n => ({ ...n, email_cible: e.target.value }))}
                                             placeholder="Le code n’acceptera que cette adresse"
-                                            className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors"
+                                            className="mt-1 w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                                         />
                                     </label>
                                     <label className="block">
-                                        <span className="text-[11px] font-bold text-slate-500">Validité (jours)</span>
+                                        <span className="text-xs font-medium text-panel-muted">Validité (jours)</span>
                                         <input
                                             type="number" min="1" max="365"
                                             value={nouvelleInvit.jours_validite}
                                             onChange={e => setNouvelleInvit(n => ({ ...n, jours_validite: e.target.value }))}
-                                            className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors"
+                                            className="mt-1 w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                                         />
                                     </label>
                                     <label className="block sm:col-span-3">
-                                        <span className="text-[11px] font-bold text-slate-500">Motif</span>
+                                        <span className="text-xs font-medium text-panel-muted">Motif</span>
                                         <input aria-label="Ex. carte refusée par sa banque, réglé par virement le 29/08"
                                             value={nouvelleInvit.note}
                                             onChange={e => setNouvelleInvit(n => ({ ...n, note: e.target.value }))}
                                             placeholder="Ex. carte refusée par sa banque, réglé par virement le 29/08"
-                                            className="mt-1 w-full bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors"
+                                            className="mt-1 w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                                         />
                                     </label>
                                 </div>
@@ -1558,14 +1555,14 @@ export default function AdminNationalitePage() {
                                 <button
                                     onClick={genererInvitation}
                                     disabled={invitationsBusy}
-                                    className="mt-3 px-5 py-2.5 rounded-xl bg-[#008751] hover:bg-[#00643C] text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50 transition-colors"
+                                    className="mt-3 px-5 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium flex items-center gap-2 disabled:opacity-50 transition-colors"
                                 >
                                     {invitationsBusy ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
                                     Générer le code
                                 </button>
 
                                 {invitationErreur && (
-                                    <p className="text-[13px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3 mt-3">
+                                    <p className="text-[13px] text-panel-retard bg-panel-badge border border-panel-border-strong rounded-xl px-4 py-3 mt-3">
                                         {invitationErreur}
                                     </p>
                                 )}
@@ -1573,37 +1570,37 @@ export default function AdminNationalitePage() {
 
                             {/* ── Liste ── */}
                             <section>
-                                <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-3">
+                                <p className="text-xs font-medium   text-panel-muted mb-3">
                                     Codes émis
                                 </p>
                                 {invitations.length === 0 ? (
-                                    <p className="text-[12px] text-slate-400">Aucun code pour l’instant.</p>
+                                    <p className="text-[12px] text-panel-muted">Aucun code pour l’instant.</p>
                                 ) : (
                                     <div className="space-y-2">
                                         {invitations.map(inv => {
                                             const perime = !!inv.expire_le && new Date(inv.expire_le).getTime() < Date.now()
-                                            const etat = inv.statut === 'utilise' ? { l: 'Utilisé', c: 'bg-slate-100 text-slate-500' }
-                                                : inv.statut === 'revoque' ? { l: 'Révoqué', c: 'bg-red-50 text-red-600' }
-                                                    : perime ? { l: 'Expiré', c: 'bg-amber-50 text-amber-700' }
-                                                        : { l: 'Actif', c: 'bg-emerald-50 text-emerald-700' }
+                                            const etat = inv.statut === 'utilise' ? { l: 'Utilisé', c: 'bg-panel-badge text-panel-muted' }
+                                                : inv.statut === 'revoque' ? { l: 'Révoqué', c: 'bg-panel-badge text-panel-retard' }
+                                                    : perime ? { l: 'Expiré', c: 'bg-panel-badge text-panel-muted' }
+                                                        : { l: 'Actif', c: 'bg-panel-badge text-panel-accent' }
                                             return (
-                                                <div key={inv.id} className="border border-slate-200 rounded-xl px-4 py-3">
+                                                <div key={inv.id} className="border border-panel-border rounded-xl px-4 py-3">
                                                     <div className="flex items-center justify-between gap-3 flex-wrap">
                                                         <div className="min-w-0">
                                                             <div className="flex items-center gap-2 flex-wrap">
-                                                                <span className="font-mono font-bold text-[13px] text-slate-900 tracking-wider">{inv.code}</span>
-                                                                <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${etat.c}`}>{etat.l}</span>
+                                                                <span className="font-mono font-medium text-[13px] text-panel-heading ">{inv.code}</span>
+                                                                <span className={`text-xs font-medium   px-2 py-0.5 rounded-full ${etat.c}`}>{etat.l}</span>
                                                             </div>
-                                                            <p className="text-[11px] text-slate-500 mt-1">
+                                                            <p className="text-xs text-panel-muted mt-1">
                                                                 {inv.couvre_dossier && 'Frais de dossier'}
                                                                 {inv.couvre_dossier && inv.couvre_ancestrale && ' + '}
                                                                 {inv.couvre_ancestrale && 'Recherche ancestrale'}
                                                                 {inv.email_cible && ` · réservé à ${inv.email_cible}`}
                                                                 {inv.expire_le && ` · expire le ${new Date(inv.expire_le).toLocaleDateString('fr-FR')}`}
                                                             </p>
-                                                            {inv.note && <p className="text-[11px] text-slate-400 mt-0.5 italic">{inv.note}</p>}
+                                                            {inv.note && <p className="text-xs text-panel-muted mt-0.5 italic">{inv.note}</p>}
                                                             {inv.statut === 'utilise' && (
-                                                                <p className="text-[11px] text-slate-500 mt-0.5">
+                                                                <p className="text-xs text-panel-muted mt-0.5">
                                                                     Consommé par {inv.utilise_par_ref || '—'}
                                                                     {inv.utilise_par_email && ` (${inv.utilise_par_email})`}
                                                                     {inv.utilise_le && ` le ${new Date(inv.utilise_le).toLocaleDateString('fr-FR')}`}
@@ -1613,15 +1610,15 @@ export default function AdminNationalitePage() {
                                                         <div className="flex items-center gap-2 shrink-0">
                                                             <button
                                                                 onClick={() => { navigator.clipboard.writeText(inv.code); setInvitCopie(inv.code); setTimeout(() => setInvitCopie(null), 1800) }}
-                                                                className="px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 text-[12px] font-bold hover:bg-slate-50 flex items-center gap-1.5 transition-colors"
+                                                                className="px-3 py-1.5 rounded-lg border border-panel-border text-panel-faint text-[12px] font-medium hover:bg-panel-hover flex items-center gap-1.5 transition-colors"
                                                             >
-                                                                {invitCopie === inv.code ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                                                                {invitCopie === inv.code ? <Check size={12} className="text-panel-accent" /> : <Copy size={12} />}
                                                                 {invitCopie === inv.code ? 'Copié' : 'Copier'}
                                                             </button>
                                                             {inv.statut === 'actif' && (
                                                                 <button
                                                                     onClick={() => revoquerInvitation(inv.code)}
-                                                                    className="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-[12px] font-bold hover:bg-red-50 transition-colors"
+                                                                    className="px-3 py-1.5 rounded-lg border border-panel-border-strong text-panel-retard text-[12px] font-medium hover:bg-[var(--panel-danger)] transition-colors"
                                                                 >
                                                                     Révoquer
                                                                 </button>
@@ -1635,7 +1632,7 @@ export default function AdminNationalitePage() {
                                 )}
                             </section>
 
-                            <p className="text-[11px] text-slate-400 border-t border-slate-100 pt-4">
+                            <p className="text-xs text-panel-muted border-t border-panel-border pt-4">
                                 Un dossier ouvert par code d’invitation ne génère <strong>aucune facture</strong> :
                                 rien n’est encaissé, et inscrire des frais au compte de résultat créerait une recette
                                 que la banque ne verra jamais. Le dossier reste tracé par son moyen de paiement
@@ -1651,19 +1648,19 @@ export default function AdminNationalitePage() {
                 NOUVEAU DOSSIER — saisie d'un règlement hors passerelle
                 ═══════════════════════════════════════════════════════ */}
             {creationOuverte && (
-                <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto">
-                    <div className="bg-white rounded-2xl w-full max-w-3xl my-8 shadow-2xl overflow-hidden">
+                <div className="fixed inset-0 z-[70] bg-[var(--panel-overlay)]  flex items-start justify-center p-4 overflow-y-auto">
+                    <div className="bg-panel-surface rounded-2xl w-full max-w-3xl my-8 shadow-2xl overflow-hidden">
 
-                        <div className="px-7 py-5 border-b border-slate-100 flex items-center justify-between">
+                        <div className="px-7 py-5 border-b border-panel-border flex items-center justify-between">
                             <div>
-                                <h3 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                                    <FilePlus size={18} className="text-[#008751]" /> Nouveau dossier de nationalité
+                                <h3 className="text-lg font-medium text-panel-heading flex items-center gap-2">
+                                    <FilePlus size={18} className="text-panel-accent" /> Nouveau dossier de nationalité
                                 </h3>
-                                <p className="text-[12px] text-slate-500 mt-0.5">
+                                <p className="text-[12px] text-panel-muted mt-0.5">
                                     Pour un client qui a réglé hors du site : Mobile Money, virement, TapTap Send, espèces.
                                 </p>
                             </div>
-                            <button onClick={fermerCreation} className="text-slate-400 hover:text-slate-700 transition-colors" aria-label="Fermer">
+                            <button onClick={fermerCreation} className="text-panel-muted hover:text-panel-heading transition-colors" aria-label="Fermer">
                                 <X size={20} />
                             </button>
                         </div>
@@ -1671,29 +1668,29 @@ export default function AdminNationalitePage() {
                         {creationBilan ? (
                             /* ── Bilan : ce qui a réellement été créé ── */
                             <div className="px-7 py-8 text-center">
-                                <CheckCircle2 size={44} className="mx-auto text-[#008751] mb-3" />
-                                <p className="text-slate-900 font-black text-lg">Dossier créé</p>
-                                <p className="text-sm text-slate-600 mt-1">
-                                    Référence <span className="font-mono font-bold text-slate-900">{creationBilan.reference}</span>
+                                <CheckCircle2 size={44} className="mx-auto text-panel-accent mb-3" />
+                                <p className="text-panel-heading font-medium text-lg">Dossier créé</p>
+                                <p className="text-sm text-panel-faint mt-1">
+                                    Référence <span className="font-mono font-medium text-panel-heading">{creationBilan.reference}</span>
                                 </p>
-                                <p className="text-sm text-slate-600 mt-1">
+                                <p className="text-sm text-panel-faint mt-1">
                                     {creationBilan.pieces > 0
-                                        ? `${creationBilan.pieces} pièce(s) jointe(s) déposée(s).`
+                                        ? `${creationBilan.pieces} ${pluriel(creationBilan.pieces, 'pièce jointe déposée', 'pièces jointes déposées')}.`
                                         : 'Aucune pièce jointe pour l’instant — elles s’ajoutent depuis la fiche du dossier.'}
                                 </p>
                                 {creationBilan.avertissement && (
-                                    <p className="mt-4 text-[13px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-left">
+                                    <p className="mt-4 text-[13px] text-panel-muted bg-panel-badge border border-panel-border rounded-xl px-4 py-3 text-left">
                                         {creationBilan.avertissement}
                                     </p>
                                 )}
                                 <div className="mt-7 flex justify-center gap-3">
                                     <button
                                         onClick={() => { setCreationBilan(null); setCreationForm({ ...CREATION_VIDE }); setCreationFichiers({}) }}
-                                        className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition-colors"
+                                        className="px-4 py-2.5 rounded-xl border border-panel-border text-panel-faint text-sm font-medium hover:bg-panel-hover transition-colors"
                                     >
                                         Saisir un autre dossier
                                     </button>
-                                    <button onClick={fermerCreation} className="px-5 py-2.5 rounded-xl bg-[#008751] hover:bg-[#00643C] text-white text-sm font-bold transition-colors">
+                                    <button onClick={fermerCreation} className="px-5 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium transition-colors">
                                         Terminer
                                     </button>
                                 </div>
@@ -1704,7 +1701,7 @@ export default function AdminNationalitePage() {
 
                                     {/* ── Identité ── */}
                                     <section>
-                                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-3">Identité du demandeur</p>
+                                        <p className="text-xs font-medium   text-panel-muted mb-3">Identité du demandeur</p>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                             <ChampCreation c="prenom" l="Prénom" requis form={creationForm} maj={majCreation} />
                                             <ChampCreation c="nom" l="Nom" requis form={creationForm} maj={majCreation} />
@@ -1726,7 +1723,7 @@ export default function AdminNationalitePage() {
 
                                     {/* ── Pièce d'identité ── */}
                                     <section>
-                                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-3">Pièce d’identité présentée</p>
+                                        <p className="text-xs font-medium   text-panel-muted mb-3">Pièce d’identité présentée</p>
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                             <ChampCreation c="type_document_identite" l="Type de document" options={['', 'Passeport', "Carte nationale d'identité", 'Titre de séjour', 'Autre']} form={creationForm} maj={majCreation} />
                                             <ChampCreation c="numero_document" l="Numéro du document" form={creationForm} maj={majCreation} />
@@ -1739,7 +1736,7 @@ export default function AdminNationalitePage() {
 
                                     {/* ── Parents ── */}
                                     <section>
-                                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-3">Parents</p>
+                                        <p className="text-xs font-medium   text-panel-muted mb-3">Parents</p>
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                             <ChampCreation c="pere_prenom" l="Prénom du père" form={creationForm} maj={majCreation} />
                                             <ChampCreation c="pere_nom" l="Nom du père" form={creationForm} maj={majCreation} />
@@ -1752,16 +1749,16 @@ export default function AdminNationalitePage() {
 
                                     {/* ── Règlement ── */}
                                     <section>
-                                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-3">Règlement</p>
+                                        <p className="text-xs font-medium   text-panel-muted mb-3">Règlement</p>
                                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
                                             {Object.entries(MOYENS_PAIEMENT).map(([cle, libelle]) => (
                                                 <button
                                                     key={cle}
                                                     type="button"
                                                     onClick={() => majCreation('payment_method', cle)}
-                                                    className={`px-3 py-2.5 rounded-xl text-[12px] font-bold border transition-all ${creationForm.payment_method === cle
-                                                        ? 'bg-[#008751] text-white border-[#008751]'
-                                                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'}`}
+                                                    className={`px-3 py-2.5 rounded-xl text-[12px] font-medium border transition-colors ${creationForm.payment_method === cle
+                                                        ? 'bg-panel-action text-panel-on-action border-panel-accent'
+                                                        : 'bg-panel-alt text-panel-faint border-panel-border hover:border-panel-border-strong'}`}
                                                 >
                                                     {libelle}
                                                 </button>
@@ -1769,70 +1766,70 @@ export default function AdminNationalitePage() {
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                             <label className="block sm:col-span-2">
-                                                <span className="text-[11px] font-bold text-slate-500">
+                                                <span className="text-xs font-medium text-panel-muted">
                                                     Référence du règlement
-                                                    {creationForm.payment_method === 'autre' && <span className="text-red-500"> *</span>}
+                                                    {creationForm.payment_method === 'autre' && <span className="text-panel-retard"> *</span>}
                                                 </span>
                                                 <input aria-label="N° de transaction, de virement, ou nature du règlement"
                                                     value={creationForm.payment_ref}
                                                     onChange={e => majCreation('payment_ref', e.target.value)}
                                                     placeholder="N° de transaction, de virement, ou nature du règlement"
-                                                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors"
+                                                    className="mt-1 w-full bg-panel-alt border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                                                 />
                                             </label>
                                             <label className="block">
-                                                <span className="text-[11px] font-bold text-slate-500">État</span>
+                                                <span className="text-xs font-medium text-panel-muted">État</span>
                                                 <select
                                                     value={creationForm.payment_status}
                                                     onChange={e => majCreation('payment_status', e.target.value)}
-                                                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors"
+                                                    className="mt-1 w-full bg-panel-alt border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                                                 >
                                                     <option value="paye">Payé</option>
                                                     <option value="en_attente">En attente</option>
                                                 </select>
                                             </label>
                                             <label className="block">
-                                                <span className="text-[11px] font-bold text-slate-500">Montant</span>
+                                                <span className="text-xs font-medium text-panel-muted">Montant</span>
                                                 <input aria-label="tarif en vigueur"
                                                     type="number" min="0" step="0.01"
                                                     value={creationForm.amount}
                                                     onChange={e => majCreation('amount', e.target.value)}
                                                     placeholder="tarif en vigueur"
-                                                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors"
+                                                    className="mt-1 w-full bg-panel-alt border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                                                 />
                                             </label>
                                             <label className="block">
-                                                <span className="text-[11px] font-bold text-slate-500">Devise</span>
+                                                <span className="text-xs font-medium text-panel-muted">Devise</span>
                                                 <input aria-label="EUR"
                                                     value={creationForm.currency}
                                                     onChange={e => majCreation('currency', e.target.value.toUpperCase())}
                                                     placeholder="EUR"
-                                                    className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors"
+                                                    className="mt-1 w-full bg-panel-alt border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                                                 />
                                             </label>
                                         </div>
-                                        <p className="text-[11px] text-slate-400 mt-2">
+                                        <p className="text-xs text-panel-muted mt-2">
                                             Montant et devise laissés vides : le tarif configuré s’applique.
                                         </p>
                                     </section>
 
                                     {/* ── Ascendance ── */}
                                     <section>
-                                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-3">Ascendance béninoise</p>
+                                        <p className="text-xs font-medium   text-panel-muted mb-3">Ascendance béninoise</p>
                                         <label className="block mb-4">
-                                            <span className="text-[11px] font-bold text-slate-500">Preuve d’afro-descendance déclarée</span>
+                                            <span className="text-xs font-medium text-panel-muted">Preuve d’afro-descendance déclarée</span>
                                             <textarea
                                                 rows={2}
                                                 value={creationForm.afro_descendant_description}
                                                 onChange={e => majCreation('afro_descendant_description', e.target.value)}
-                                                className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors resize-none"
+                                                className="mt-1 w-full bg-panel-alt border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors resize-none"
                                             />
                                         </label>
 
                                         {[1, 2].map(n => (
                                             <div key={n} className="mb-4 last:mb-0">
-                                                <p className="text-[12px] font-bold text-slate-600 mb-2">
-                                                    Ascendant {n}{n === 2 && <span className="font-normal text-slate-400"> — facultatif</span>}
+                                                <p className="text-[12px] font-medium text-panel-faint mb-2">
+                                                    Ascendant {n}{n === 2 && <span className="font-normal text-panel-muted"> — facultatif</span>}
                                                 </p>
                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                                     <ChampCreation c={`ancestor${n}_prenom`} l="Prénom" form={creationForm} maj={majCreation} />
@@ -1852,22 +1849,22 @@ export default function AdminNationalitePage() {
 
                                     {/* ── Motivation ── */}
                                     <label className="block">
-                                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Lettre de motivation</span>
+                                        <span className="text-xs font-medium   text-panel-muted">Lettre de motivation</span>
                                         <textarea aria-label="Texte transmis par le client, ou résumé de ses motivations."
                                             rows={3}
                                             value={creationForm.motivation_lettre}
                                             onChange={e => majCreation('motivation_lettre', e.target.value)}
                                             placeholder="Texte transmis par le client, ou résumé de ses motivations."
-                                            className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors resize-none"
+                                            className="mt-1 w-full bg-panel-alt border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors resize-none"
                                         />
                                     </label>
 
                                     {/* ── Pièces : un emplacement par document officiel ── */}
                                     <section>
-                                        <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1">
+                                        <p className="text-xs font-medium   text-panel-muted mb-1">
                                             Pièces du dossier
                                         </p>
-                                        <p className="text-[12px] text-slate-400 mb-3">
+                                        <p className="text-[12px] text-panel-muted mb-3">
                                             Les mêmes emplacements que le formulaire du site. Facultatif à la création :
                                             chaque pièce peut être ajoutée plus tard, à sa place, depuis la fiche du dossier.
                                         </p>
@@ -1875,17 +1872,17 @@ export default function AdminNationalitePage() {
                                             {docSlots.map(slot => {
                                                 const fichiers = creationFichiers[slot.key] || []
                                                 return (
-                                                    <div key={slot.key} className="border border-slate-150 bg-slate-50/60 rounded-xl px-3.5 py-3">
+                                                    <div key={slot.key} className="border border-panel-border bg-panel-surface rounded-xl px-3.5 py-3">
                                                         <div className="flex items-start justify-between gap-3 flex-wrap">
                                                             <div className="min-w-0 flex-1">
-                                                                <p className="text-[13px] font-bold text-slate-700">
+                                                                <p className="text-[13px] font-medium text-panel-text">
                                                                     {slot.label}
                                                                     {slot.required
-                                                                        ? <span className="ml-2 text-[10px] font-black uppercase tracking-wider text-red-500">obligatoire</span>
-                                                                        : <span className="ml-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">facultatif</span>}
-                                                                    {slot.multi && <span className="ml-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">plusieurs fichiers</span>}
+                                                                        ? <span className="ml-2 text-xs font-medium   text-panel-retard">obligatoire</span>
+                                                                        : <span className="ml-2 text-xs font-medium   text-panel-muted">facultatif</span>}
+                                                                    {slot.multi && <span className="ml-2 text-xs font-medium   text-panel-muted">plusieurs fichiers</span>}
                                                                 </p>
-                                                                {slot.hint && <p className="text-[11px] text-slate-400 mt-0.5">{slot.hint}</p>}
+                                                                {slot.hint && <p className="text-xs text-panel-muted mt-0.5">{slot.hint}</p>}
                                                             </div>
                                                             <input
                                                                 type="file"
@@ -1897,19 +1894,19 @@ export default function AdminNationalitePage() {
                                                                         [slot.key]: slot.multi ? [...(m[slot.key] || []), ...choisis] : choisis.slice(0, 1),
                                                                     }))
                                                                 }}
-                                                                className="text-[11px] text-slate-500 w-52 shrink-0 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-white file:border file:border-slate-200 file:text-slate-700"
+                                                                className="text-xs text-panel-muted w-52 shrink-0 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-panel-surface file:border file:border-panel-border file:text-panel-text"
                                                             />
                                                         </div>
                                                         {fichiers.length > 0 && (
                                                             <div className="mt-2 flex flex-wrap gap-1.5">
                                                                 {fichiers.map((f, i) => (
-                                                                    <span key={`${slot.key}-${i}`} className="inline-flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg pl-2.5 pr-1.5 py-1 text-[11px] text-slate-600">
-                                                                        <FileText size={11} className="text-[#008751]" />
+                                                                    <span key={`${slot.key}-${i}`} className="inline-flex items-center gap-1.5 bg-panel-surface border border-panel-border rounded-lg pl-2.5 pr-1.5 py-1 text-xs text-panel-faint">
+                                                                        <FileText size={11} className="text-panel-accent" />
                                                                         <span className="max-w-[180px] truncate">{f.name}</span>
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => setCreationFichiers(m => ({ ...m, [slot.key]: (m[slot.key] || []).filter((_, j) => j !== i) }))}
-                                                                            className="text-slate-400 hover:text-red-500 transition-colors"
+                                                                            className="text-panel-muted hover:text-panel-retard transition-colors"
                                                                             aria-label={`Retirer ${f.name}`}
                                                                         >
                                                                             <X size={12} />
@@ -1926,35 +1923,35 @@ export default function AdminNationalitePage() {
 
                                     {/* ── Note interne ── */}
                                     <label className="block">
-                                        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">Note interne</span>
+                                        <span className="text-xs font-medium   text-panel-muted">Note interne</span>
                                         <textarea aria-label="Contexte du règlement, interlocuteur, ce qui reste à obtenir…"
                                             rows={2}
                                             value={creationForm.agent_notes}
                                             onChange={e => majCreation('agent_notes', e.target.value)}
                                             placeholder="Contexte du règlement, interlocuteur, ce qui reste à obtenir…"
-                                            className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:border-[#008751] transition-colors resize-none"
+                                            className="mt-1 w-full bg-panel-alt border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors resize-none"
                                         />
                                     </label>
 
                                     {creationErreur && (
-                                        <p className="text-[13px] text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+                                        <p className="text-[13px] text-panel-retard bg-panel-badge border border-panel-border-strong rounded-xl px-4 py-3">
                                             {creationErreur}
                                         </p>
                                     )}
                                 </div>
 
-                                <div className="px-7 py-4 border-t border-slate-100 flex justify-between items-center gap-3">
-                                    <p className="text-[11px] text-slate-400">
+                                <div className="px-7 py-4 border-t border-panel-border flex justify-between items-center gap-3">
+                                    <p className="text-xs text-panel-muted">
                                         Le dossier entre aussitôt dans le suivi, côté équipe comme côté client.
                                     </p>
                                     <div className="flex gap-3">
-                                        <button onClick={fermerCreation} className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition-colors">
+                                        <button onClick={fermerCreation} className="px-4 py-2.5 rounded-xl border border-panel-border text-panel-faint text-sm font-medium hover:bg-panel-hover transition-colors">
                                             Annuler
                                         </button>
                                         <button
                                             onClick={creerDossier}
                                             disabled={creationBusy}
-                                            className="px-5 py-2.5 rounded-xl bg-[#008751] hover:bg-[#00643C] text-white text-sm font-bold flex items-center gap-2 disabled:opacity-50 transition-colors shadow-[0_10px_24px_-10px_rgba(0,135,81,0.65)]"
+                                            className="px-5 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action text-sm font-medium flex items-center gap-2 disabled:opacity-50 transition-colors "
                                         >
                                             {creationBusy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
                                             Créer le dossier

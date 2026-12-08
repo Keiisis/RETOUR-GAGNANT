@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { FloppyDisk as Save, CircleNotch as Loader2, CheckCircle as CheckCircle2, ArrowLeft, Plus, Trash as Trash2, Layout, FileText } from '@phosphor-icons/react';
+import { FloppyDisk as Save, CircleNotch as Loader2, CheckCircle as CheckCircle2, ArrowLeft, Plus, Trash as Trash2, FileText } from '@phosphor-icons/react';
 import Link from 'next/link'
+import { annoncer } from '@/components/panel/Retours'
 
 interface PageContent {
     hero_title: string
@@ -19,7 +20,7 @@ interface PageContent {
 }
 
 const DEFAULT_CONTENT: PageContent = {
-    hero_title: "Recherche Ancestrale",
+    hero_title: "Recherche ancestrale",
     hero_subtitle: "Retrouvez la trace de ceux que l'histoire a effacés. Reconstruire sa lignée, c'est se réapproprier ce qui nous a été pris.",
     description: "Pour des millions de descendants de la diaspora africaine, une partie de l'arbre généalogique a été délibérément effacée par la traite transatlantique. Retrouver l'ancêtre réduit en esclavage, c'est un acte de mémoire, de dignité et d'identité. Nous mobilisons des bases de données spécialisées, des archives officielles et des associations expertes pour reconstituer votre lignée jusqu'aux racines béninoises ou africaines : avec méthode, rigueur et profond respect pour l'histoire de votre famille.",
     documents: [
@@ -35,9 +36,9 @@ const DEFAULT_CONTENT: PageContent = {
     cta_button_text: "Prendre rendez-vous",
 }
 
-const IC = 'w-full bg-white/[0.04] border border-white/10 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 placeholder:text-gray-600 transition-all'
-const TA = 'w-full bg-white/[0.04] border border-white/10 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 placeholder:text-gray-600 transition-all resize-none'
-const LC = 'text-xs font-bold text-gray-400 mb-1.5 block'
+const IC = 'w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent focus:ring-1 focus:ring-panel-accent-soft placeholder:text-panel-faint transition-colors'
+const TA = 'w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent focus:ring-1 focus:ring-panel-accent-soft placeholder:text-panel-faint transition-colors resize-none'
+const LC = 'text-xs font-medium text-panel-muted mb-1.5 block'
 
 export default function RechercheAncestraleAdminPage() {
     const [loading, setLoading] = useState(true)
@@ -102,7 +103,7 @@ export default function RechercheAncestraleAdminPage() {
                 .insert({
                     page: 'recherche-ancestrale',
                     section_key: 'page_content',
-                    title: 'Contenu page Recherche Ancestrale',
+                    title: 'Contenu page recherche ancestrale',
                     content,
                     sort_order: 1,
                     is_active: true,
@@ -113,7 +114,7 @@ export default function RechercheAncestraleAdminPage() {
             erreur = error?.message || null
         }
         setSaving(false)
-        if (erreur) { alert(`Enregistrement impossible : ${erreur}`); return }
+        if (erreur) { annoncer(`Enregistrement impossible : ${erreur}`); return }
         setSaved(true)
         setTimeout(() => setSaved(false), 2500)
     }
@@ -121,7 +122,7 @@ export default function RechercheAncestraleAdminPage() {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[400px]">
-                <Loader2 className="animate-spin text-[#008751]" size={32} />
+                <Loader2 className="animate-spin text-panel-accent" size={32} />
             </div>
         )
     }
@@ -133,16 +134,12 @@ export default function RechercheAncestraleAdminPage() {
                 <div className="flex items-center gap-4">
                     <Link aria-label="Retour"
                         href="/admin/services"
-                        className="p-2 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-all"
+                        className="p-2 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-heading hover:bg-panel-hover transition-colors"
                     >
                         <ArrowLeft size={16} />
                     </Link>
                     <div>
-                        <div className="flex items-center gap-2 text-[#FCD116]">
-                            <Layout size={14} />
-                            <span className="text-[10px] font-bold uppercase tracking-widest">Page Recherche Ancestrale</span>
-                        </div>
-                        <h1 className="text-2xl font-black text-white">Éditer le contenu</h1>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Éditer le contenu</h1>
                     </div>
                 </div>
                 <div className="flex items-center gap-3">
@@ -150,7 +147,7 @@ export default function RechercheAncestraleAdminPage() {
                         href="/services/recherche-ancestrale"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center min-h-11 text-xs text-gray-400 hover:text-white transition-colors underline underline-offset-4"
+                        className="inline-flex items-center min-h-11 text-xs text-panel-muted hover:text-panel-heading transition-colors underline underline-offset-4"
                     >
                         Voir la page →
                     </a>
@@ -158,7 +155,7 @@ export default function RechercheAncestraleAdminPage() {
                         type="button"
                         onClick={handleSave}
                         disabled={saving}
-                        className="flex items-center gap-2 bg-[#008751] hover:bg-[#00a36b] disabled:opacity-50 text-white font-black text-xs tracking-widest px-5 py-3 rounded-xl transition-all shadow-lg"
+                        className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover disabled:opacity-50 text-panel-on-action font-medium text-xs  px-5 py-3 rounded-xl transition-colors shadow-lg"
                     >
                         {saving ? <Loader2 size={14} className="animate-spin" /> : saved ? <CheckCircle2 size={14} /> : <Save size={14} />}
                         {saved ? 'SAUVEGARDÉ' : 'SAUVEGARDER'}
@@ -167,8 +164,8 @@ export default function RechercheAncestraleAdminPage() {
             </div>
 
             {/* Héro */}
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Héro</p>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
+                <p className="text-xs font-medium text-panel-muted  ">Héro</p>
                 <div>
                     <label className={LC}>Titre principal</label>
                     <input aria-label="Titre principal" type="text" className={IC} value={content.hero_title} onChange={e => update('hero_title', e.target.value)} />
@@ -180,14 +177,14 @@ export default function RechercheAncestraleAdminPage() {
             </div>
 
             {/* Description */}
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-4">Description</p>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <p className="text-xs font-medium text-panel-muted   mb-4">Description</p>
                 <textarea aria-label="Description" rows={6} className={TA} value={content.description} onChange={e => update('description', e.target.value)} />
             </div>
 
             {/* Documents */}
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Documents requis</p>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
+                <p className="text-xs font-medium text-panel-muted  ">Documents requis</p>
                 <div className="space-y-2">
                     {content.documents.map((doc, i) => (
                         <div key={i} className="flex gap-2">
@@ -201,7 +198,7 @@ export default function RechercheAncestraleAdminPage() {
                             <button aria-label="Supprimer"
                                 type="button"
                                 onClick={() => removeDoc(i)}
-                                className="shrink-0 p-2.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/10 hover:bg-red-500/20 transition-colors"
+                                className="shrink-0 p-2.5 rounded-xl bg-panel-surface text-panel-retard border border-panel-border hover:bg-panel-hover transition-colors"
                             >
                                 <Trash2 size={14} />
                             </button>
@@ -220,7 +217,7 @@ export default function RechercheAncestraleAdminPage() {
                     <button aria-label="Ajouter"
                         type="button"
                         onClick={addDoc}
-                        className="shrink-0 px-4 py-2 rounded-xl bg-[#008751]/20 text-[#008751] border border-[#008751]/20 hover:bg-[#008751]/30 transition-colors"
+                        className="shrink-0 px-4 py-2 rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong hover:bg-panel-hover transition-colors"
                     >
                         <Plus size={16} />
                     </button>
@@ -232,8 +229,8 @@ export default function RechercheAncestraleAdminPage() {
             </div>
 
             {/* Tarif */}
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Tarif</p>
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
+                <p className="text-xs font-medium text-panel-muted  ">Tarif</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label className={LC}>Montant affiché</label>
@@ -247,10 +244,10 @@ export default function RechercheAncestraleAdminPage() {
             </div>
 
             {/* CTA */}
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
                 <div className="flex items-center gap-2">
-                    <FileText size={14} className="text-[#FCD116]" />
-                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Appel à l’action</p>
+                    <FileText size={14} className="text-panel-accent" />
+                    <p className="text-xs font-medium text-panel-muted  ">Appel à l’action</p>
                 </div>
                 <div>
                     <label className={LC}>Titre</label>

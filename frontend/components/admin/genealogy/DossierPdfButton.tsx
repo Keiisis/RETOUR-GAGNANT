@@ -99,7 +99,7 @@ export default function DossierPdfButton({
             <button
                 onClick={() => setOpenMenu((v) => !v)}
                 disabled={generating}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium disabled:opacity-50"
                 style={{
                     background: isDark ? 'rgba(220,165,64,0.18)' : 'rgba(220,165,64,0.10)',
                     color: isDark ? '#DCA540' : '#A68B3C',
@@ -113,7 +113,7 @@ export default function DossierPdfButton({
 
             {openMenu && !generating && (
                 <div
-                    className="absolute right-0 mt-1 w-60 rounded-2xl shadow-2xl p-2 z-[999] backdrop-blur-xl"
+                    className="absolute right-0 mt-1 w-60 rounded-2xl shadow-2xl p-2 z-[999] "
                     style={{
                         background: isDark ? 'rgba(7,11,19,0.98)' : 'rgba(255,255,255,0.98)',
                         border: '1px solid rgba(220,165,64,0.3)',
@@ -121,26 +121,26 @@ export default function DossierPdfButton({
                 >
                     <button
                         onClick={() => handleGenerate('both')}
-                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-bold transition-all hover:bg-white/10"
+                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs font-medium transition-colors hover:bg-panel-hover"
                         style={{ color: textColor }}
                     >
                         Dossier complet (2 procédures)
                     </button>
                     <button
                         onClick={() => handleGenerate('afro_descendance')}
-                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all hover:bg-white/10"
+                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs transition-colors hover:bg-panel-hover"
                         style={{ color: textColor }}
                     >
                         Afro-descendance uniquement
                     </button>
                     <button
                         onClick={() => handleGenerate('ancetre_esclavage')}
-                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs transition-all hover:bg-white/10"
+                        className="w-full text-left px-3 py-2.5 rounded-lg text-xs transition-colors hover:bg-panel-hover"
                         style={{ color: textColor }}
                     >
                         Recherche ancestrale uniquement
                     </button>
-                    <p className="text-[9px] px-3 pt-2 pb-1" style={{ color: subText }}>
+                    <p className="text-xs px-3 pt-2 pb-1" style={{ color: subText }}>
                         L&apos;arbre actuellement affiché sera capturé et inséré dans le PDF.
                     </p>
                 </div>
@@ -160,7 +160,7 @@ export default function DossierPdfButton({
                         <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: 'rgba(239,68,68,0.2)' }}>
                             <div className="flex items-center gap-2">
                                 <AlertTriangle size={16} color="#EF4444" />
-                                <h3 className="text-xs font-black uppercase tracking-wide" style={{ color: textColor }}>Échec génération</h3>
+                                <h3 className="text-xs font-medium  " style={{ color: textColor }}>Échec génération</h3>
                             </div>
                             <button onClick={() => setError(null)}><X size={14} color={subText} /></button>
                         </div>

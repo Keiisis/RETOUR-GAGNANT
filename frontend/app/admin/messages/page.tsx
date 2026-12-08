@@ -7,6 +7,7 @@ import { ChatText as MessageSquare, Trash as Trash2, MagnifyingGlass as Search, 
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { annoncer, confirmer } from '@/components/panel/Retours'
 
 interface MessageItem {
     id: string
@@ -36,7 +37,7 @@ export default function MessagesList() {
     const { mutate: updateItem } = useUpdate();
     // Aucun notificationProvider Refine : sans onError, un échec était muet.
     const echec = (quoi: string) => (err: unknown) =>
-        alert(`${quoi} : ${(err as { message?: string })?.message || 'erreur'}`);
+        annoncer(`${quoi} : ${(err as { message?: string })?.message || 'erreur'}`);
     const [searchTerm, setSearchTerm] = useState("");
     const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all');
 
@@ -60,33 +61,32 @@ export default function MessagesList() {
             {/* ═══════════════════════════════════════════ */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div className="space-y-1">
-                    <h1 className="text-3xl font-black text-white font-heading tracking-tight flex items-center gap-3">
-                        <Inbox size={24} className="text-[#E8112D]" /> <T>Messages</T>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading flex items-center gap-3"> <T>Messages</T>
                     </h1>
-                    <p className="text-sm text-gray-400"><T>Messages reçus par le formulaire de contact et les demandes de rendez-vous.</T></p>
+                    <p className="text-sm text-panel-muted"><T>Messages reçus par le formulaire de contact et les demandes de rendez-vous.</T></p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 w-full lg:w-auto">
                     <div className="relative w-full lg:w-80">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-panel-muted" size={16} />
                         <input
                             type="text"
                             placeholder={t("Rechercher un nom ou un sujet")}
                             aria-label={t("Rechercher un nom ou un sujet")}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-[#0a0f18] border border-white/5 rounded-2xl py-3.5 pl-12 pr-4 text-white text-xs font-bold focus:outline-none focus:border-[#E8112D]/40 transition-all"
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3.5 pl-12 pr-4 text-panel-heading text-xs font-medium focus:outline-none focus:border-panel-border transition-colors"
                         />
                     </div>
 
-                    <div className="flex bg-white/5 p-1 rounded-xl border border-white/5">
+                    <div className="flex bg-panel-surface p-1 rounded-xl border border-panel-border">
                         {(['all', 'unread', 'read'] as const).map((f) => (
                             <button
                                 key={f}
                                 onClick={() => setFilter(f)}
                                 className={cn(
-                                    "px-4 py-2 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
-                                    filter === f ? "bg-white text-black shadow-lg" : "text-gray-500 hover:text-white"
+                                    "px-4 py-2 rounded-lg text-xs font-medium   transition-colors",
+                                    filter === f ? "bg-panel-alt text-panel-heading border border-panel-border" : "text-panel-muted hover:text-panel-heading"
                                 )}
                             >
                                 {f === 'all' ? 'Tous' : f === 'unread' ? 'Non lus' : 'Lus'}
@@ -99,12 +99,12 @@ export default function MessagesList() {
             {/* ═══════════════════════════════════════════ */}
             {/* MESSAGES LISTING */}
             {/* ═══════════════════════════════════════════ */}
-            <Card className="bg-[#0a0f18] border-white/5 rounded-[2.5rem] overflow-hidden shadow-3xl">
-                <div className="grid grid-cols-1 divide-y divide-white/5">
+            <Card className="bg-panel-surface border-panel-border rounded-[2.5rem] overflow-hidden shadow-3xl">
+                <div className="grid grid-cols-1 divide-y divide-panel-border">
                     {isLoading ? (
                         <div className="flex flex-col items-center justify-center py-40">
-                            <Loader2 className="animate-spin text-[#E8112D] mb-4" size={40} />
-                            <p className="text-sm text-gray-400 text-center"><T>Chargement des messages…</T></p>
+                            <Loader2 className="animate-spin text-panel-retard mb-4" size={40} />
+                            <p className="text-sm text-panel-muted text-center"><T>Chargement des messages…</T></p>
                         </div>
                     ) : filteredItems.length > 0 ? (
                         <AnimatePresence mode="popLayout">
@@ -117,8 +117,8 @@ export default function MessagesList() {
                                     exit={{ opacity: 0, x: 20 }}
                                     transition={{ duration: 0.3, delay: index * 0.03 }}
                                     className={cn(
-                                        "group flex flex-col md:flex-row items-start md:items-center gap-6 p-8 hover:bg-white/[0.03] transition-all cursor-pointer relative",
-                                        !item.lu && "bg-white/[0.01]"
+                                        "group flex flex-col md:flex-row items-start md:items-center gap-6 p-8 hover:bg-panel-hover transition-colors cursor-pointer relative",
+                                        !item.lu && "bg-panel-badge"
                                     )}
                                     onClick={() => {
                                         if (!item.lu) updateItem({ resource: "messages", id: item.id, values: { lu: true } }, { onError: echec("Message non marqué comme lu") });
@@ -127,34 +127,34 @@ export default function MessagesList() {
                                 >
                                     {/* Status Indicator */}
                                     <div className={cn(
-                                        "absolute left-0 top-0 bottom-0 w-1 transition-all opacity-0 group-hover:opacity-100",
-                                        !item.lu ? "bg-[#E8112D]" : "bg-gray-700"
+                                        "absolute left-0 top-0 bottom-0 w-1 transition-colors opacity-0 group-hover:opacity-100",
+                                        !item.lu ? "bg-[var(--panel-danger)]" : "bg-panel-alt"
                                     )} />
 
                                     {/* Sender Avatar */}
                                     <div className="relative">
                                         <div className={cn(
-                                            "w-14 h-14 rounded-2xl flex items-center justify-center border transition-all duration-500 group-hover:rotate-3",
-                                            !item.lu ? "bg-[#E8112D]/10 border-[#E8112D]/30" : "bg-white/5 border-white/5"
+                                            "w-14 h-14 rounded-2xl flex items-center justify-center border transition-colors duration-500 group-hover:rotate-3",
+                                            !item.lu ? "bg-panel-badge border-panel-border" : "bg-panel-badge border-panel-border"
                                         )}>
-                                            <User size={24} className={!item.lu ? "text-[#E8112D]" : "text-gray-500"} />
+                                            <User size={24} className={!item.lu ? "text-panel-retard" : "text-panel-muted"} />
                                         </div>
                                         {!item.lu && (
-                                            <div className="absolute -top-1 -right-1 w-4 h-4 bg-[#E8112D] border-3 border-[#0a0f18] rounded-full animate-pulse shadow-[0_0_10px_#E8112D]" />
+                                            <div className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--panel-danger)] border-3 border-panel-border rounded-full  " />
                                         )}
                                     </div>
 
                                     {/* Sender Info */}
                                     <div className="w-full md:w-56 overflow-hidden">
                                         <h4 className={cn(
-                                            "text-sm font-bold truncate tracking-tight transition-colors",
-                                            !item.lu ? "text-white" : "text-gray-400 group-hover:text-white"
+                                            "text-sm font-medium truncate tracking-tight transition-colors",
+                                            !item.lu ? "text-panel-heading" : "text-panel-muted group-hover:text-panel-heading"
                                         )}>
                                             {item.nom} {item.prenom}
                                         </h4>
                                         <div className="flex items-center gap-2 mt-1">
-                                            <Mail size={10} className="text-gray-600" />
-                                            <p className="text-[10px] text-gray-500 truncate lowercase">{item.email}</p>
+                                            <Mail size={10} className="text-panel-faint" />
+                                            <p className="text-xs text-panel-muted truncate lowercase">{item.email}</p>
                                         </div>
                                     </div>
 
@@ -162,23 +162,23 @@ export default function MessagesList() {
                                     <div className="flex-1 overflow-hidden">
                                         <div className="flex items-center gap-2 mb-1">
                                             {item.type === 'rdv' && (
-                                                <span className="px-2 py-0.5 rounded-full bg-[#3b82f6]/10 text-[#3b82f6] text-[8px] font-black uppercase tracking-tighter border border-[#3b82f6]/20">
+                                                <span className="px-2 py-0.5 rounded-full bg-panel-badge text-panel-muted text-xs font-medium border border-panel-border">
                                                     RDV
                                                 </span>
                                             )}
                                             {item.type === 'support' && (
-                                                <span className="px-2 py-0.5 rounded-full bg-[#FCD116]/10 text-[#FCD116] text-[8px] font-black uppercase tracking-tighter border border-[#FCD116]/20 shadow-[0_0_10px_rgba(252,209,22,0.2)]">
+                                                <span className="px-2 py-0.5 rounded-full bg-panel-badge text-panel-accent text-xs font-medium border border-panel-border-strong ">
                                                     Assistant
                                                 </span>
                                             )}
                                             <h5 className={cn(
-                                                "text-xs font-bold truncate transition-colors",
-                                                !item.lu ? "text-[#FCD116]" : "text-gray-400 group-hover:text-[#FCD116]"
+                                                "text-xs font-medium truncate transition-colors",
+                                                !item.lu ? "text-panel-accent" : "text-panel-muted group-hover:text-panel-accent"
                                             )}>
                                                 {item.sujet || (item.type === 'rdv' ? 'Demande de Rendez-vous' : item.type === 'support' ? "Assistance Client" : 'Prise de contact')}
                                             </h5>
                                         </div>
-                                        <p className="text-xs text-gray-500 line-clamp-1 italic font-medium group-hover:text-gray-400">
+                                        <p className="text-xs text-panel-muted line-clamp-1 italic font-medium group-hover:text-panel-muted">
                                             &ldquo;{item.message}&rdquo;
                                         </p>
                                     </div>
@@ -186,27 +186,27 @@ export default function MessagesList() {
                                     {/* Metadata & Actions */}
                                     <div className="flex items-center gap-8 flex-shrink-0">
                                         <div className="text-right hidden sm:block">
-                                            <div className="flex items-center justify-end gap-2 text-gray-600 mb-0.5">
+                                            <div className="flex items-center justify-end gap-2 text-panel-faint mb-0.5">
                                                 <Clock size={10} />
-                                                <span className="text-[9px] font-bold uppercase tracking-widest">{!item.created_at || isNaN(new Date(item.created_at).getTime()) ? '-' : new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                                <span className="text-xs font-medium  ">{!item.created_at || isNaN(new Date(item.created_at).getTime()) ? '-' : new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                             </div>
-                                            <div className="text-[9px] text-gray-700 font-mono tracking-tighter">
+                                            <div className="text-xs text-panel-muted font-mono tracking-tighter">
                                                 {!item.created_at || isNaN(new Date(item.created_at).getTime()) ? '-' : new Date(item.created_at).toLocaleDateString()}
                                             </div>
                                         </div>
 
                                         <div className="flex gap-2">
                                             <button
-                                                onClick={(e) => {
+                                                onClick={async (e) => {
                                                     e.stopPropagation();
-                                                    if (confirm("Supprimer ce message ?")) deleteItem({ resource: "messages", id: item.id }, { onError: echec("Suppression impossible") });
+                                                    if (await confirmer("Supprimer ce message ?")) deleteItem({ resource: "messages", id: item.id }, { onError: echec("Suppression impossible") });
                                                 }}
                                                 title="Supprimer ce message"
-                                                className="p-3 rounded-xl bg-white/5 text-gray-600 hover:bg-red-500/10 hover:text-red-500 transition-all opacity-0 group-hover:opacity-100"
+                                                className="p-3 rounded-xl bg-panel-badge text-panel-faint hover:bg-panel-hover hover:text-panel-retard transition-colors opacity-0 group-hover:opacity-100"
                                             >
                                                 <Trash2 size={16} />
                                             </button>
-                                            <div className="p-3 rounded-xl bg-white/5 text-gray-600 group-hover:bg-[#FCD116] group-hover:text-black transition-all">
+                                            <div className="p-3 rounded-xl bg-panel-badge text-panel-faint group-hover:bg-panel-action-hover group-hover:text-panel-on-action transition-colors">
                                                 <ChevronRight size={18} />
                                             </div>
                                         </div>
@@ -216,9 +216,9 @@ export default function MessagesList() {
                         </AnimatePresence>
                     ) : (
                         <div className="py-24 px-6 flex flex-col items-center justify-center text-center">
-                            <Inbox size={40} className="text-gray-400 mb-4" />
-                            <p className="text-white font-bold text-base"><T>Aucun message</T></p>
-                            <p className="text-sm text-gray-400 mt-1"><T>Les messages envoyés depuis le site s’afficheront ici.</T></p>
+                            <Inbox size={40} className="text-panel-muted mb-4" />
+                            <p className="text-panel-heading font-medium text-base"><T>Aucun message</T></p>
+                            <p className="text-sm text-panel-muted mt-1"><T>Les messages envoyés depuis le site s’afficheront ici.</T></p>
                         </div>
                     )}
                 </div>
@@ -243,18 +243,18 @@ interface QuickStatProps {
 
 function QuickStat({ value, label, icon: Icon, color = "gray" }: QuickStatProps) {
     return (
-        <Card className="bg-[#0a0f18] border-white/5 p-6 rounded-3xl flex items-center justify-between">
+        <Card className="bg-panel-surface border-panel-border p-6 rounded-xl flex items-center justify-between">
             <div className="flex items-center gap-4">
-                <div className="p-3 rounded-2xl bg-white/5">
+                <div className="p-3 rounded-2xl bg-panel-badge">
                     <Icon size={20} style={{ color }} />
                 </div>
                 <div>
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">{label}</p>
-                    <h5 className="text-2xl font-black text-white font-heading leading-tight">{value}</h5>
+                    <p className="text-xs font-medium text-panel-muted  ">{label}</p>
+                    <h5 className="text-2xl font-medium text-panel-heading font-heading leading-tight">{value}</h5>
                 </div>
             </div>
-            <div className="w-12 h-1 bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-benin-gradient w-1/2" />
+            <div className="w-12 h-1 bg-panel-badge rounded-full overflow-hidden">
+                <div className="h-full bg-panel-action w-1/2" />
             </div>
         </Card>
     );

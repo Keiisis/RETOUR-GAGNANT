@@ -201,42 +201,42 @@ export function AgentCallCenter() {
         <>
             <audio ref={audioRef} autoPlay className="hidden" />
 
-            <div className="fixed bottom-6 right-6 z-[200] w-[330px] rounded-2xl overflow-hidden shadow-2xl border border-[#008751]/25 bg-white">
+            <div className="fixed bottom-6 right-6 z-[200] w-[330px] rounded-2xl overflow-hidden shadow-2xl border border-panel-border-strong bg-white">
                 {/* Liseré tricolore : signature de la marque */}
                 <div className="flex h-1.5">
-                    <div className="flex-[46] bg-[#008751]" />
-                    <div className="flex-[27] bg-[#FCD116]" />
-                    <div className="flex-[27] bg-[#E8112D]" />
+                    <div className="flex-[46] bg-panel-action" />
+                    <div className="flex-[27] bg-panel-action" />
+                    <div className="flex-[27] bg-[var(--panel-danger)]" />
                 </div>
 
                 <div className="p-4">
                     <div className="flex items-center gap-3">
                         <div className="w-12 h-12 rounded-full bg-[#E6F3ED] flex items-center justify-center shrink-0">
-                            <User size={22} className="text-[#008751]" />
+                            <User size={22} className="text-panel-accent" />
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-bold tracking-widest text-[#8A8A8A] uppercase">
+                            <p className="text-xs font-medium  text-panel-muted ">
                                 {enCours ? 'Appel en cours' : 'Appel entrant'}
                             </p>
-                            <p className="text-[15px] font-bold text-[#3C3C3C] truncate">
+                            <p className="text-[15px] font-medium text-[#3C3C3C] truncate">
                                 {call.client_nom || call.client_email || 'Client'}
                             </p>
                             {call.sujet && (
-                                <p className="text-[12px] text-[#8A8A8A] truncate">{call.sujet}</p>
+                                <p className="text-[12px] text-panel-muted truncate">{call.sujet}</p>
                             )}
                         </div>
                         {enCours && (
-                            <span className="text-[13px] font-bold text-[#008751] tabular-nums">
+                            <span className="text-[13px] font-medium text-panel-accent tabular-nums">
                                 {formatDuree(secondes)}
                             </span>
                         )}
                     </div>
 
                     {enCours && connexion !== 'connected' && (
-                        <p className="mt-3 text-[12px] text-[#8A8A8A]">Connexion audio…</p>
+                        <p className="mt-3 text-[12px] text-panel-muted">Connexion audio…</p>
                     )}
                     {erreur && (
-                        <p className="mt-3 text-[12px] text-[#E8112D]">{erreur}</p>
+                        <p className="mt-3 text-[12px] text-panel-retard">{erreur}</p>
                     )}
 
                     <div className="mt-4 flex items-center gap-2">
@@ -244,14 +244,14 @@ export function AgentCallCenter() {
                             <>
                                 <button
                                     onClick={decrocher}
-                                    className="flex-1 h-11 rounded-full bg-[#008751] text-white font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#00643C] transition-colors"
+                                    className="flex-1 h-11 rounded-full bg-panel-action text-panel-on-action font-medium text-sm flex items-center justify-center gap-2 hover:bg-panel-action-hover transition-colors"
                                 >
                                     <Phone size={17} /> Décrocher
                                 </button>
                                 <button
                                     onClick={() => raccrocher(true)}
                                     aria-label="Refuser l'appel"
-                                    className="w-11 h-11 rounded-full bg-[#FDECEA] text-[#E8112D] flex items-center justify-center hover:bg-[#E8112D] hover:text-white transition-colors"
+                                    className="w-11 h-11 rounded-full bg-[#FDECEA] text-panel-retard flex items-center justify-center hover:bg-[var(--panel-danger)] hover:text-panel-heading transition-colors"
                                 >
                                     <PhoneOff size={17} />
                                 </button>
@@ -262,14 +262,14 @@ export function AgentCallCenter() {
                                     onClick={basculerMicro}
                                     aria-label={muet ? 'Réactiver le micro' : 'Couper le micro'}
                                     className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors ${
-                                        muet ? 'bg-[#FDECEA] text-[#E8112D]' : 'bg-[#F5F5F5] text-[#3C3C3C]'
+                                        muet ? 'bg-[#FDECEA] text-panel-retard' : 'bg-[#F5F5F5] text-[#3C3C3C]'
                                     }`}
                                 >
                                     {muet ? <MicOff size={17} /> : <Mic size={17} />}
                                 </button>
                                 <button
                                     onClick={() => raccrocher(false)}
-                                    className="flex-1 h-11 rounded-full bg-[#E8112D] text-white font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+                                    className="flex-1 h-11 rounded-full bg-[var(--panel-danger)] text-panel-on-action font-medium text-sm flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
                                 >
                                     <PhoneOff size={17} /> Raccrocher
                                 </button>

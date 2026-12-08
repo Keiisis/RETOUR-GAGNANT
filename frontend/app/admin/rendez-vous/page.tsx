@@ -15,6 +15,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Calendar, Clock, User, Phone, Envelope as Mail, VideoCamera as Video, MapPin, CheckCircle, XCircle, Checks as CheckCheck, CircleNotch as Loader2, MagnifyingGlass as Search } from '@phosphor-icons/react';
 import { RDV_STATUTS } from '@/lib/constants/statuts'
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface RDV {
     id: string
@@ -80,7 +82,7 @@ export default function AdminRendezVousPage() {
                 body: JSON.stringify({ statut }),
             })
             const data = await res.json().catch(() => ({}))
-            if (!res.ok) { alert(data.error || 'Action impossible'); return }
+            if (!res.ok) { annoncer(data.error || 'Action impossible'); return }
             setRdvs(prev => prev.map(r => r.id === rdv.id ? { ...r, statut } : r))
         } finally {
             setBusy(null)
@@ -106,14 +108,14 @@ export default function AdminRendezVousPage() {
     return (
         <div className="p-4 md:p-8 max-w-5xl mx-auto">
             <div className="flex items-center gap-3 mb-6">
-                <div className="w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center">
-                    <Calendar className="text-blue-500" size={22} />
+                <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border flex items-center justify-center">
+                    <Calendar className="text-panel-muted" size={22} />
                 </div>
                 <div>
-                    <h1 className="text-2xl font-black text-gray-900 dark:text-white">Rendez-vous</h1>
-                    <p className="text-sm text-gray-500">
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Rendez-vous</h1>
+                    <p className="text-sm text-panel-muted">
                         {compteurAttente > 0
-                            ? `${compteurAttente} demande(s) en attente de traitement`
+                            ? `${compteurAttente} ${pluriel(compteurAttente, 'demande', 'demandes')} en attente de traitement`
                             : 'Toutes les demandes sont traitées'}
                     </p>
                 </div>
@@ -122,26 +124,26 @@ export default function AdminRendezVousPage() {
             <div className="flex flex-wrap items-center gap-2 mb-5">
                 {([['a_venir', 'À venir'], ['en_attente', 'En attente'], ['passes', 'Passés'], ['tous', 'Tous']] as [Filtre, string][]).map(([f, lbl]) => (
                     <button key={f} onClick={() => setFiltre(f)}
-                        className={`px-3.5 py-1.5 rounded-lg text-sm font-bold border transition-colors ${filtre === f
-                            ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-transparent text-gray-500 border-gray-200 dark:border-white/10 hover:border-blue-500/40'}`}>
+                        className={`px-3.5 py-1.5 rounded-lg text-sm font-medium border transition-colors ${filtre === f
+                            ? 'bg-panel-action text-panel-on-action border-panel-border-strong'
+                            : 'bg-transparent text-panel-muted border-panel-border hover:border-panel-border'}`}>
                         {lbl}
                     </button>
                 ))}
                 <div className="relative ml-auto">
-                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" />
                     <input aria-label="Rechercher un client…" value={recherche} onChange={e => setRecherche(e.target.value)}
                         placeholder="Rechercher un client…"
-                        className="pl-9 pr-3 py-1.5 rounded-lg text-sm bg-[var(--panel-surface)] border border-[var(--panel-border)] focus:border-blue-500/50 outline-none w-52" />
+                        className="pl-9 pr-3 py-1.5 rounded-lg text-sm bg-[var(--panel-surface)] border border-[var(--panel-border)] focus:border-panel-border outline-none w-52" />
                 </div>
             </div>
 
             {loading ? (
-                <div className="flex items-center justify-center py-20 text-gray-400">
+                <div className="flex items-center justify-center py-20 text-panel-muted">
                     <Loader2 className="animate-spin" size={22} />
                 </div>
             ) : filtres.length === 0 ? (
-                <div className="text-center py-20 text-gray-400 text-sm">Aucun rendez-vous dans cette vue.</div>
+                <div className="text-center py-20 text-panel-muted text-sm">Aucun rendez-vous dans cette vue.</div>
             ) : (
                 <div className="space-y-3">
                     {filtres.map(rdv => {
@@ -151,46 +153,46 @@ export default function AdminRendezVousPage() {
                             || rdv.client_email
                         const d = new Date(rdv.date)
                         return (
-                            <div key={rdv.id} className="bg-white dark:bg-white/[0.03] border border-gray-200 dark:border-white/10 rounded-2xl p-4">
+                            <div key={rdv.id} className=" bg-panel-badge border border-panel-border rounded-xl p-4">
                                 <div className="flex items-start justify-between gap-3 flex-wrap">
                                     <div className="flex items-start gap-3">
-                                        <div className="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex flex-col items-center justify-center flex-shrink-0">
-                                            <span className="text-lg font-black text-blue-500 leading-none">{d.getDate()}</span>
-                                            <span className="text-[9px] font-bold uppercase text-blue-500/70">{d.toLocaleDateString('fr-FR', { month: 'short' })}</span>
+                                        <div className="w-12 h-12 rounded-xl bg-panel-badge border border-panel-border flex flex-col items-center justify-center flex-shrink-0">
+                                            <span className="text-lg font-medium text-panel-muted leading-none">{d.getDate()}</span>
+                                            <span className="text-xs font-medium uppercase text-panel-muted">{d.toLocaleDateString('fr-FR', { month: 'short' })}</span>
                                         </div>
                                         <div>
-                                            <p className="font-bold text-gray-900 dark:text-white text-sm">{rdv.motif}</p>
-                                            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] text-gray-500">
+                                            <p className="font-medium text-panel-heading text-sm">{rdv.motif}</p>
+                                            <div className="flex items-center flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-panel-muted">
                                                 <span className="flex items-center gap-1"><Clock size={11} /> {rdv.heure}</span>
                                                 <span className="flex items-center gap-1"><Icon size={11} /> {rdv.type}</span>
                                                 <span className="flex items-center gap-1"><User size={11} /> {nomClient}</span>
                                                 {rdv.client_profiles?.phone && <span className="flex items-center gap-1"><Phone size={11} /> {rdv.client_profiles.phone}</span>}
                                                 <span className="flex items-center gap-1"><Mail size={11} /> {rdv.client_email}</span>
                                             </div>
-                                            {rdv.notes && <p className="text-[11px] text-gray-400 mt-1">{rdv.notes}</p>}
+                                            {rdv.notes && <p className="text-xs text-panel-muted mt-1">{rdv.notes}</p>}
                                         </div>
                                     </div>
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${st.cls}`}>{st.label}</span>
+                                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${st.cls}`}>{st.label}</span>
                                 </div>
 
                                 {/* Actions : masquées si déjà annulé/terminé */}
                                 {rdv.statut !== 'annule' && rdv.statut !== 'termine' && (
-                                    <div className="flex items-center gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-white/5">
+                                    <div className="flex items-center gap-2 mt-3 pt-3 border-t border-panel-border">
                                         {rdv.statut !== 'confirme' && (
                                             <button disabled={busy === rdv.id} onClick={() => changerStatut(rdv, 'confirme')}
-                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors disabled:opacity-50">
+                                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-panel-on-action bg-panel-action hover:bg-panel-action-hover border border-panel-action transition-colors disabled:opacity-50">
                                                 <CheckCircle size={13} /> Confirmer
                                             </button>
                                         )}
                                         <button disabled={busy === rdv.id} onClick={() => changerStatut(rdv, 'termine')}
-                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 border border-gray-200 transition-colors disabled:opacity-50">
+                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-panel-muted bg-panel-badge hover:bg-panel-hover border border-panel-border transition-colors disabled:opacity-50">
                                             <CheckCheck size={13} /> Terminer
                                         </button>
                                         <button disabled={busy === rdv.id} onClick={() => changerStatut(rdv, 'annule')}
-                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition-colors disabled:opacity-50">
+                                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-panel-retard bg-panel-badge hover:bg-panel-hover border border-panel-border-strong transition-colors disabled:opacity-50">
                                             <XCircle size={13} /> Annuler
                                         </button>
-                                        {busy === rdv.id && <Loader2 size={14} className="animate-spin text-gray-400" />}
+                                        {busy === rdv.id && <Loader2 size={14} className="animate-spin text-panel-muted" />}
                                     </div>
                                 )}
                             </div>

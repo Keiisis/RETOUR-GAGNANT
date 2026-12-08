@@ -20,6 +20,8 @@ import {
 import RecapMyafroAjout from './RecapMyafroAjout'
 import RattacherFacture from './RattacherFacture'
 import { BadgeMyafro, FichesLibresMyafro, PanneauMyafro, useEnregistrementsMyafro } from './EnregistrementMyafro'
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { nombreFr } from '@/lib/utils'
 
 interface Recap {
     id: string
@@ -52,10 +54,10 @@ interface Recap {
 const estGratuit = (d: Recap) => d.paiement_statut === 'gratuit' || d.paiement_moyen === 'gratuit'
 
 const STATUTS: Record<string, { label: string; classe: string; Icone: typeof Clock }> = {
-    nouveau: { label: 'Nouveau', classe: 'text-amber-400 bg-amber-500/10 border-amber-500/30', Icone: Clock },
-    en_analyse: { label: 'En analyse', classe: 'text-blue-400 bg-blue-500/10 border-blue-500/30', Icone: FileMagnifyingGlass },
-    recap_livre: { label: 'Récap livré', classe: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30', Icone: CheckCircle },
-    clos: { label: 'Clos', classe: 'text-gray-400 bg-white/5 border-white/10', Icone: Archive },
+    nouveau: { label: 'Nouveau', classe: 'text-panel-muted bg-panel-badge border-panel-border-strong', Icone: Clock },
+    en_analyse: { label: 'En analyse', classe: 'text-panel-muted bg-panel-badge border-panel-border', Icone: FileMagnifyingGlass },
+    recap_livre: { label: 'Récap livré', classe: 'text-panel-accent bg-panel-accent-soft border-panel-border-strong', Icone: CheckCircle },
+    clos: { label: 'Clos', classe: 'text-panel-muted bg-panel-badge border-panel-border', Icone: Archive },
 }
 
 interface Piece {
@@ -72,7 +74,7 @@ interface Piece {
 
 const poids = (o: number | null) => {
     const n = Number(o) || 0
-    return n > 1048576 ? `${(n / 1048576).toFixed(1)} Mo` : `${Math.round(n / 1024)} Ko`
+    return n > 1048576 ? `${nombreFr(n / 1048576, 1)}\u202fMo` : `${Math.round(n / 1024)} Ko`
 }
 
 const dateFr = (iso: string | null) => {
@@ -172,9 +174,9 @@ export default function RecapMyafroSection() {
         try {
             const res = await fetch(`/api/admin/myafro-recap/pieces?piece=${encodeURIComponent(pieceId)}`)
             const json = await res.json().catch(() => ({}))
-            if (!res.ok || !json.url) { alert(json.error || 'Ouverture impossible.'); return }
+            if (!res.ok || !json.url) { annoncer(json.error || 'Ouverture impossible.'); return }
             window.open(json.url, '_blank', 'noopener,noreferrer')
-        } catch { alert('Ouverture impossible.') }
+        } catch { annoncer('Ouverture impossible.') }
     }
 
     const majStatut = async (id: string, statut: string) => {
@@ -184,7 +186,7 @@ export default function RecapMyafroSection() {
             body: JSON.stringify({ id, statut }),
         }).catch(() => null)
         // Statut affiché seulement s'il a été enregistré.
-        if (!res?.ok) { alert((await res?.json().catch(() => ({})))?.error || 'Changement de statut impossible.'); return }
+        if (!res?.ok) { annoncer((await res?.json().catch(() => ({})))?.error || 'Changement de statut impossible.'); return }
         setDemandes(l => l.map(d => (d.id === id ? { ...d, statut } : d)))
         setOuverte(o => (o && o.id === id ? { ...o, statut } : o))
     }
@@ -198,7 +200,7 @@ export default function RecapMyafroSection() {
             body: JSON.stringify({ id: ouverte.id, recap_ia: brouillon, notes_agent: notes }),
         }).catch(() => null)
         // Pas de « Enregistré » si le serveur a refusé : le brouillon reste à l'écran.
-        if (!res?.ok) { alert((await res?.json().catch(() => ({})))?.error || 'Enregistrement impossible.'); return }
+        if (!res?.ok) { annoncer((await res?.json().catch(() => ({})))?.error || 'Enregistrement impossible.'); return }
         setDemandes(l => l.map(d => (d.id === ouverte.id ? { ...d, recap_ia: brouillon, notes_agent: notes } : d)))
         setEnregistre(true)
         setTimeout(() => setEnregistre(false), 2500)
@@ -206,7 +208,7 @@ export default function RecapMyafroSection() {
 
     const effacer = async (d: Recap) => {
         // Droit à l'effacement : irréversible, donc confirmé explicitement.
-        if (!confirm(`Effacer définitivement la demande ${d.reference} et toutes les données de ${d.prenom} ${d.nom} ?`)) return
+        if (!await confirmer(`Effacer définitivement la demande ${d.reference} et toutes les données de ${d.prenom} ${d.nom} ?`)) return
         const res = await fetch(`/api/admin/myafro-recap?id=${encodeURIComponent(d.id)}`, { method: 'DELETE' })
         if (res.ok) {
             setDemandes(l => l.filter(x => x.id !== d.id))
@@ -236,22 +238,22 @@ export default function RecapMyafroSection() {
             />
             <div className="mb-6 flex items-end justify-between gap-4 flex-wrap">
                 <div>
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.3em]">Service en ligne</span>
-                    <h2 className="text-2xl font-black text-white flex items-center gap-2">
-                        <FileMagnifyingGlass size={22} className="text-emerald-400" />
-                        Récaps de dossier <span className="text-gray-500 font-bold text-lg">({demandes.length})</span>
+                    <span className="text-xs font-medium text-panel-accent  ">Service en ligne</span>
+                    <h2 className="text-2xl font-medium text-panel-heading flex items-center gap-2">
+                        <FileMagnifyingGlass size={22} className="text-panel-accent" />
+                        Récaps de dossier <span className="text-panel-muted font-medium text-lg">({demandes.length})</span>
                     </h2>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-panel-muted mt-1">
                         Demandes déposées et réglées directement depuis la page du service — aucun lien à envoyer.
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <button onClick={charger} className="text-xs font-bold text-emerald-400 hover:text-emerald-300">Actualiser</button>
+                    <button onClick={charger} className="text-xs font-medium text-panel-accent hover:text-panel-accent">Actualiser</button>
                     {/* La file ne se remplissait QUE par le formulaire public : un
                         client recu au telephone ou en agence n'existait nulle part. */}
                     <button
                         onClick={() => setAjoutOuvert(true)}
-                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-black hover:bg-emerald-400"
+                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-panel-action text-panel-on-action text-xs font-medium hover:bg-panel-action-hover"
                     >
                         <Plus size={13} weight="bold" /> Ajouter un client
                     </button>
@@ -262,9 +264,9 @@ export default function RecapMyafroSection() {
             <div className="mb-6"><FichesLibresMyafro /></div>
 
             {migration && (
-                <div className="mb-4 flex items-start gap-3 bg-amber-500/10 border border-amber-500/30 rounded-xl p-4">
-                    <WarningCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-amber-200 [[data-theme=light]_&]:text-amber-700">
+                <div className="mb-4 flex items-start gap-3 bg-panel-surface border border-panel-border-strong rounded-xl p-4">
+                    <WarningCircle size={18} className="text-panel-muted shrink-0 mt-0.5" />
+                    <p className="text-xs text-panel-muted">
                         La table <code className="font-mono">myafro_recap_requests</code> n’existe pas encore :
                         exécutez la migration <code className="font-mono">20260820_recap_myafroorigins.sql</code> dans Supabase.
                     </p>
@@ -273,15 +275,15 @@ export default function RecapMyafroSection() {
 
             {chargement ? (
                 <div className="flex justify-center py-14">
-                    <CircleNotch size={26} className="text-emerald-500 animate-spin" />
+                    <CircleNotch size={26} className="text-panel-accent animate-spin" />
                 </div>
             ) : erreur && !migration ? (
-                <p className="text-center py-10 text-sm text-gray-500">{erreur}</p>
+                <p className="text-center py-10 text-sm text-panel-muted">{erreur}</p>
             ) : demandes.length === 0 ? (
-                <div className="text-center py-14 text-gray-500 bg-white/[0.02] border border-white/5 rounded-2xl">
-                    <FileMagnifyingGlass className="mx-auto mb-3 text-gray-700" size={40} />
+                <div className="text-center py-14 text-panel-muted bg-panel-surface border border-panel-border rounded-xl">
+                    <FileMagnifyingGlass className="mx-auto mb-3 text-panel-muted" size={40} />
                     <p className="text-sm">Aucun récap demandé pour l’instant.</p>
-                    <p className="text-xs text-gray-600 mt-1">Les demandes payées depuis le site apparaîtront ici.</p>
+                    <p className="text-xs text-panel-faint mt-1">Les demandes payées depuis le site apparaîtront ici.</p>
                 </div>
             ) : (
                 <div className="space-y-3">
@@ -291,35 +293,35 @@ export default function RecapMyafroSection() {
                             <motion.div
                                 key={d.id}
                                 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
-                                className="bg-white/[0.03] border border-white/5 rounded-xl p-5 hover:border-emerald-500/20 transition-all"
+                                className="bg-panel-surface border border-panel-border rounded-xl p-5 hover:border-panel-border-strong transition-colors"
                             >
                                 <div className="flex items-start justify-between gap-4 flex-wrap">
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${cfg.classe}`}>
+                                            <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${cfg.classe}`}>
                                                 {cfg.label}
                                             </span>
-                                            <span className="font-mono text-[11px] text-gray-500">{d.reference}</span>
-                                            <span className="text-[11px] text-emerald-400 font-bold">
+                                            <span className="font-mono text-xs text-panel-muted">{d.reference}</span>
+                                            <span className="text-xs text-panel-accent font-medium">
                                                 {estGratuit(d) ? 'Gratuit' : `${d.montant} ${d.devise === 'XOF' ? 'FCFA' : d.devise}`}
                                             </span>
                                             <BadgeMyafro e={myafro.parDossier[d.id]} />
                                         </div>
-                                        <h3 className="text-white font-black mt-2 flex items-center gap-2">
-                                            <User size={15} className="text-gray-500" /> {d.prenom} {d.nom}
+                                        <h3 className="text-panel-heading font-medium mt-2 flex items-center gap-2">
+                                            <User size={15} className="text-panel-muted" /> {d.prenom} {d.nom}
                                         </h3>
-                                        <div className="flex items-center gap-4 mt-1 flex-wrap text-[11px] text-gray-500">
+                                        <div className="flex items-center gap-4 mt-1 flex-wrap text-xs text-panel-muted">
                                             <span className="flex items-center gap-1"><Envelope size={12} /> {d.email}</span>
                                             <span className="flex items-center gap-1"><Phone size={12} /> {d.telephone}</span>
                                             {!!d.depuis_quand && <span>Bloqué depuis : {d.depuis_quand}</span>}
                                         </div>
-                                        <p className="text-xs text-gray-400 mt-3 line-clamp-2 max-w-2xl">{d.situation}</p>
+                                        <p className="text-xs text-panel-muted mt-3 line-clamp-2 max-w-2xl">{d.situation}</p>
                                     </div>
 
                                     <div className="flex items-center gap-2 shrink-0">
                                         <button
                                             onClick={() => ouvrir(d)}
-                                            className="text-xs font-bold px-4 py-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all"
+                                            className="text-xs font-medium px-4 py-2 rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong hover:bg-panel-hover transition-colors"
                                         >
                                             Ouvrir la fiche
                                         </button>
@@ -333,20 +335,20 @@ export default function RecapMyafroSection() {
 
             {/* ── Fiche détaillée ── */}
             {ouverte && (
-                <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm flex items-start justify-center overflow-y-auto p-4 sm:p-8">
+                <div className="fixed inset-0 z-[100] bg-[var(--panel-overlay)]  flex items-start justify-center overflow-y-auto p-4 sm:p-8">
                     <motion.div
                         initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                        className="bg-[#0b0f14] border border-white/10 rounded-2xl w-full max-w-3xl my-8"
+                        className="bg-panel-surface border border-panel-border rounded-2xl w-full max-w-3xl my-8"
                     >
-                        <div className="flex items-start justify-between gap-4 p-6 border-b border-white/5">
+                        <div className="flex items-start justify-between gap-4 p-6 border-b border-panel-border">
                             <div>
-                                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.3em]">
+                                <span className="text-xs font-medium text-panel-accent  ">
                                     Récap de dossier MyAfroOrigins
                                 </span>
-                                <h3 className="text-xl font-black text-white mt-1">{ouverte.prenom} {ouverte.nom}</h3>
-                                <p className="font-mono text-[11px] text-gray-500 mt-1">{ouverte.reference}</p>
+                                <h3 className="text-xl font-medium text-panel-heading mt-1">{ouverte.prenom} {ouverte.nom}</h3>
+                                <p className="font-mono text-xs text-panel-muted mt-1">{ouverte.reference}</p>
                             </div>
-                            <button onClick={() => setOuverte(null)} className="w-9 h-9 rounded-full bg-white/5 text-gray-400 hover:text-white flex items-center justify-center">
+                            <button onClick={() => setOuverte(null)} className="w-9 h-9 rounded-full bg-panel-badge text-panel-muted hover:text-panel-heading flex items-center justify-center">
                                 <X size={16} />
                             </button>
                         </div>
@@ -357,20 +359,20 @@ export default function RecapMyafroSection() {
                                 onChange={() => void myafro.rafraichir()} />
                             {/* Ce que le client a écrit */}
                             <div>
-                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Situation décrite</p>
-                                <p className="text-sm text-gray-200 whitespace-pre-wrap bg-white/[0.03] border border-white/5 rounded-xl p-4">
+                                <p className="text-xs font-medium text-panel-muted   mb-2">Situation décrite</p>
+                                <p className="text-sm text-panel-text whitespace-pre-wrap bg-panel-surface border border-panel-border rounded-xl p-4">
                                     {ouverte.situation}
                                 </p>
                                 {!!ouverte.attentes && (
                                     <>
-                                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mt-4 mb-2">Attentes</p>
-                                        <p className="text-sm text-gray-300 whitespace-pre-wrap">{ouverte.attentes}</p>
+                                        <p className="text-xs font-medium text-panel-muted   mt-4 mb-2">Attentes</p>
+                                        <p className="text-sm text-panel-text whitespace-pre-wrap">{ouverte.attentes}</p>
                                     </>
                                 )}
                             </div>
 
                             {/* Traçabilité */}
-                            <div className="grid grid-cols-2 gap-3 text-[11px]">
+                            <div className="grid grid-cols-2 gap-3 text-xs">
                                 {[
                                     ['Déposé le', dateFr(ouverte.created_at)],
                                     ['Réf. MyAfroOrigins', ouverte.myafro_reference || 'non communiquée'],
@@ -379,9 +381,9 @@ export default function RecapMyafroSection() {
                                     ['Consentement', dateFr(ouverte.consentement_le)],
                                     ['Conservation jusqu’au', ouverte.purge_apres || '—'],
                                 ].map(([k, v]) => (
-                                    <div key={k} className="bg-white/[0.02] border border-white/5 rounded-lg px-3 py-2">
-                                        <span className="block text-gray-600">{k}</span>
-                                        <span className="text-gray-300 font-semibold break-words">{v}</span>
+                                    <div key={k} className="bg-panel-badge border border-panel-border rounded-lg px-3 py-2">
+                                        <span className="block text-panel-faint">{k}</span>
+                                        <span className="text-panel-text font-semibold break-words">{v}</span>
                                     </div>
                                 ))}
                             </div>
@@ -400,31 +402,31 @@ export default function RecapMyafroSection() {
                                 }}>
                                 {ouverte.facture_id ? (
                                     <>
-                                        <CheckCircle size={16} className="text-emerald-500 shrink-0" />
+                                        <CheckCircle size={16} className="text-panel-accent shrink-0" />
                                         <p className="text-xs flex-1 min-w-[12rem]" style={{ color: 'var(--panel-text)' }}>
                                             Paiement confirmé — rattaché à une facture émise.
                                         </p>
                                         <button type="button" onClick={() => detacherFacture(ouverte.id)}
-                                            className="text-[11px] font-bold text-gray-400 hover:text-red-400 underline">
+                                            className="text-xs font-medium text-panel-muted hover:text-panel-retard underline">
                                             Détacher
                                         </button>
                                     </>
                                 ) : estGratuit(ouverte) ? (
                                     <>
-                                        <CheckCircle size={16} className="text-emerald-500 shrink-0" />
+                                        <CheckCircle size={16} className="text-panel-accent shrink-0" />
                                         <p className="text-xs flex-1 min-w-[12rem]" style={{ color: 'var(--panel-text)' }}>
                                             Gratuit — agence agréée, aucune facture à rattacher.
                                         </p>
                                     </>
                                 ) : (
                                     <>
-                                        <WarningCircle size={16} className="text-amber-400 shrink-0" />
+                                        <WarningCircle size={16} className="text-panel-muted shrink-0" />
                                         <p className="text-xs flex-1 min-w-[12rem]" style={{ color: 'var(--panel-text)' }}>
                                             Aucune facture rattachée : ce dossier <strong>n’entre pas</strong> dans les
                                             recettes, quel que soit le montant déclaré.
                                         </p>
                                         <button type="button" onClick={() => setRattachement(ouverte)}
-                                            className="px-3.5 py-2 rounded-lg bg-emerald-500 text-black text-[11px] font-black hover:bg-emerald-400">
+                                            className="px-3.5 py-2 rounded-lg bg-panel-action text-panel-on-action text-xs font-medium hover:bg-panel-action-hover">
                                             Confirmer le paiement
                                         </button>
                                     </>
@@ -433,14 +435,14 @@ export default function RecapMyafroSection() {
 
                             {/* Pièces déposées par le client */}
                             <div>
-                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 flex items-center gap-2">
+                                <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-2">
                                     <Paperclip size={13} /> Pièces déposées par le client
-                                    <span className="text-gray-600">({pieces.length})</span>
+                                    <span className="text-panel-faint">({pieces.length})</span>
                                 </p>
                                 {!piecesChargees ? (
-                                    <p className="text-xs text-gray-600">Chargement…</p>
+                                    <p className="text-xs text-panel-faint">Chargement…</p>
                                 ) : pieces.length === 0 ? (
-                                    <p className="text-xs text-gray-600 bg-white/[0.02] border border-white/5 rounded-xl p-4">
+                                    <p className="text-xs text-panel-faint bg-panel-surface border border-panel-border rounded-xl p-4">
                                         Aucune pièce déposée. Le client peut en ajouter depuis la page du service
                                         ou depuis l’application, avec sa référence.
                                     </p>
@@ -450,17 +452,17 @@ export default function RecapMyafroSection() {
                                             <button
                                                 key={p.id}
                                                 onClick={() => ouvrirPiece(p.id)}
-                                                className="w-full flex items-center gap-3 bg-white/[0.03] border border-white/5 hover:border-emerald-500/30 rounded-xl px-4 py-3 text-left transition-all"
+                                                className="w-full flex items-center gap-3 bg-panel-surface border border-panel-border hover:border-panel-border-strong rounded-xl px-4 py-3 text-left transition-colors"
                                             >
                                                 {p.source === 'mobile'
-                                                    ? <DeviceMobile size={15} className="text-emerald-400 shrink-0" />
-                                                    : <Globe size={15} className="text-blue-400 shrink-0" />}
+                                                    ? <DeviceMobile size={15} className="text-panel-accent shrink-0" />
+                                                    : <Globe size={15} className="text-panel-muted shrink-0" />}
                                                 <span className="flex-1 min-w-0 truncate">
-                                                    <span className="block text-xs font-semibold text-white truncate">{p.titre || p.file_name}</span>
-                                                    {p.titre && <span className="block text-[10px] text-gray-500 truncate">{p.file_name}</span>}
+                                                    <span className="block text-xs font-semibold text-panel-heading truncate">{p.titre || p.file_name}</span>
+                                                    {p.titre && <span className="block text-xs text-panel-muted truncate">{p.file_name}</span>}
                                                 </span>
-                                                <span className="text-[10px] text-gray-500 shrink-0">{poids(p.file_size)}</span>
-                                                <span className="text-[10px] text-gray-600 shrink-0">{dateFr(p.created_at)}</span>
+                                                <span className="text-xs text-panel-muted shrink-0">{poids(p.file_size)}</span>
+                                                <span className="text-xs text-panel-faint shrink-0">{dateFr(p.created_at)}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -470,7 +472,7 @@ export default function RecapMyafroSection() {
                             {/* La fiche, modifiable avant remise */}
                             <div>
                                 <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
-                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                                    <p className="text-xs font-medium text-panel-muted  ">
                                         Fiche d’analyse — relisez avant de la remettre
                                     </p>
                                     {/* La fiche n'etait produite qu'UNE FOIS, a la seconde du
@@ -481,7 +483,7 @@ export default function RecapMyafroSection() {
                                         type="button"
                                         onClick={() => genererFiche(ouverte.id)}
                                         disabled={generation}
-                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 [[data-theme=light]_&]:text-emerald-700 text-[11px] font-black hover:bg-emerald-500/25 disabled:opacity-50"
+                                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-panel-accent-soft border border-panel-border-strong text-panel-accent text-xs font-medium hover:bg-panel-hover disabled:opacity-50"
                                     >
                                         {generation
                                             ? <CircleNotch size={12} className="animate-spin" />
@@ -490,24 +492,24 @@ export default function RecapMyafroSection() {
                                     </button>
                                 </div>
                                 {erreurGen && (
-                                    <p className="mb-2 text-[11px] text-amber-400">{erreurGen}</p>
+                                    <p className="mb-2 text-xs text-panel-muted">{erreurGen}</p>
                                 )}
                                 <textarea
                                     value={brouillon}
                                     onChange={e => setBrouillon(e.target.value)}
                                     rows={14}
                                     placeholder="La fiche générée apparaît ici. Vous pouvez la corriger, la compléter, ou la rédiger entièrement."
-                                    className="w-full bg-white/[0.03] border border-white/10 rounded-xl p-4 text-sm text-gray-200 font-mono leading-relaxed focus:outline-none focus:border-emerald-500/40"
+                                    className="w-full bg-panel-surface border border-panel-border rounded-xl p-4 text-sm text-panel-text font-mono leading-relaxed focus:outline-none focus:border-panel-accent"
                                 />
                             </div>
 
                             <div>
-                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Notes internes</p>
+                                <p className="text-xs font-medium text-panel-muted   mb-2">Notes internes</p>
                                 <textarea
                                     value={notes}
                                     onChange={e => setNotes(e.target.value)}
                                     rows={3}
-                                    className="w-full bg-white/[0.03] border border-white/10 rounded-xl p-3 text-sm text-gray-300 focus:outline-none focus:border-emerald-500/40"
+                                    className="w-full bg-panel-surface border border-panel-border rounded-xl p-3 text-sm text-panel-text focus:outline-none focus:border-panel-accent"
                                 />
                             </div>
 
@@ -517,7 +519,7 @@ export default function RecapMyafroSection() {
                                     <button
                                         key={cle}
                                         onClick={() => majStatut(ouverte.id, cle)}
-                                        className={`text-[11px] font-bold px-3 py-2 rounded-xl border transition-all ${ouverte.statut === cle ? cfg.classe : 'bg-white/5 text-gray-500 border-white/5 hover:text-white'}`}
+                                        className={`text-xs font-medium px-3 py-2 rounded-xl border transition-colors ${ouverte.statut === cle ? cfg.classe : 'bg-panel-surface text-panel-muted border-panel-border hover:text-panel-heading'}`}
                                     >
                                         {cfg.label}
                                     </button>
@@ -525,17 +527,17 @@ export default function RecapMyafroSection() {
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 p-6 border-t border-white/5">
+                        <div className="flex items-center justify-between gap-3 p-6 border-t border-panel-border">
                             <button
                                 onClick={() => effacer(ouverte)}
-                                className="flex items-center gap-2 text-xs font-bold text-red-400 hover:text-red-300"
+                                className="flex items-center gap-2 text-xs font-medium text-panel-retard hover:text-panel-retard"
                                 title="Droit à l’effacement"
                             >
                                 <Trash size={15} /> Effacer les données
                             </button>
                             <button
                                 onClick={enregistrer}
-                                className="flex items-center gap-2 text-xs font-bold px-5 py-3 rounded-xl bg-emerald-500 text-black hover:bg-emerald-400 transition-all"
+                                className="flex items-center gap-2 text-xs font-medium px-5 py-3 rounded-xl bg-panel-action text-panel-on-action hover:bg-panel-action-hover transition-colors"
                             >
                                 <FloppyDisk size={15} /> {enregistre ? 'Enregistré' : 'Enregistrer'}
                             </button>

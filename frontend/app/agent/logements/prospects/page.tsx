@@ -28,7 +28,7 @@ export default function AgentLogementProspectsPage() {
     }, [router])
 
     if (allowed === null) {
-        return <div className="flex justify-center py-24"><div className="w-8 h-8 border-2 border-[#008751]/25 border-t-[#008751] rounded-full animate-spin" /></div>
+        return <div className="flex justify-center py-24"><div className="w-8 h-8 border-2 border-panel-border-strong border-t-[#008751] rounded-full animate-spin" /></div>
     }
     if (!allowed) return null
 

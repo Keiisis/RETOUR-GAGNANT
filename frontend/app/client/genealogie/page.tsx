@@ -8,7 +8,8 @@ import { ROLE_LABELS } from '@/lib/genealogy/requirements';
 import { findSiblings, buildTreeStats } from '@/lib/genealogy/siblings';
 import { buildFamilyTimeline, getUpcomingAnniversaries } from '@/lib/genealogy/timeline';
 import { useTheme } from '@/lib/theme/ThemeContext';
-import { GitFork, MagnifyingGlassPlus as ZoomIn, MagnifyingGlassMinus as ZoomOut, ArrowsOut as Maximize2, CircleNotch as Loader2, User, FileText, X, ShieldCheck, Clock, Calendar, MagnifyingGlass as Search, MapTrifold as Map, ChartBar as BarChart3, Tree as TreeDeciduous, Users } from '@phosphor-icons/react';
+import { GitFork, MagnifyingGlassPlus as ZoomIn, MagnifyingGlassMinus as ZoomOut, ArrowsOut as Maximize2, CircleNotch as Loader2, FileText, X, ShieldCheck, Clock, Calendar, MagnifyingGlass as Search, MapTrifold as Map, ChartBar as BarChart3, Tree as TreeDeciduous, Users } from '@phosphor-icons/react';
+import { annoncer } from '@/components/panel/Retours'
 
 // Lazy load the map component (Leaflet is heavy)
 const FamilyMap = lazy(() => import('@/components/admin/genealogy/FamilyMap'));
@@ -71,7 +72,7 @@ export default function ClientGenealogyPage() {
       setDocuments(docsRes.data || []);
     } catch (err: any) {
       console.error(err);
-      alert('Erreur chargement de votre arbre : ' + err.message);
+      annoncer('Erreur chargement de votre arbre : ' + err.message);
     } finally {
       setLoading(false);
     }
@@ -123,10 +124,10 @@ export default function ClientGenealogyPage() {
 
   if (!tree) {
     return (
-      <div className="bg-[#0a0f18]/80 border border-white/5 p-8 rounded-[2.5rem] backdrop-blur-md text-center max-w-xl mx-auto py-16">
-        <GitFork size={36} className="text-gray-500 mx-auto mb-4" />
-        <h3 className="text-lg font-black text-white uppercase tracking-wider">Arbre en cours de création</h3>
-        <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+      <div className="bg-panel-surface border border-panel-border p-8 rounded-[2.5rem]  text-center max-w-xl mx-auto py-16">
+        <GitFork size={36} className="text-panel-muted mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-panel-heading  ">Arbre en cours de création</h3>
+        <p className="text-xs text-panel-muted mt-2 leading-relaxed">
           {"Votre expert n'a pas encore initialisé votre plan de composition de famille ou n'a pas encore lié ce plan à votre compte. "}
           {"Dès que le plan sera prêt, vous pourrez suivre son évolution en temps réel d'ici."}
         </p>
@@ -142,28 +143,28 @@ export default function ClientGenealogyPage() {
         <div>
           <div className="flex items-center gap-2 text-[var(--panel-accent)]">
             <GitFork size={16} />
-            <span className="text-[10px] font-bold uppercase tracking-[0.3em]">Mon Espace Plan de composition de Famille</span>
+            <span className="text-xs font-medium  ">Mon Espace Plan de composition de Famille</span>
           </div>
-          <h2 className="text-2xl md:text-3xl font-black text-white font-heading mt-1">
-            MON <span className="text-[var(--panel-accent)]">PLAN DE COMPOSITION DE FAMILLE</span>
+          <h2 className="text-2xl md:text-3xl font-medium text-panel-heading font-heading mt-1">
+            MON <span className="text-[var(--panel-accent)]">Plan de composition de famille</span>
           </h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Search Box */}
           <div className="relative mr-2 hidden md:block">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" size={14} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" size={14} />
             <input aria-label="Rechercher un parent..."
               type="text"
               placeholder="Rechercher un parent..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 pr-8 py-1.5 w-44 rounded-xl text-xs border bg-[#0c1322] text-white border-white/5 focus:outline-none focus:border-[var(--panel-accent)]/60 focus:w-60 transition-all duration-300"
+              className="pl-9 pr-8 py-1.5 w-44 rounded-xl text-xs border bg-panel-surface text-panel-heading border-panel-border focus:outline-none focus:border-[var(--panel-accent)]/60 focus:w-60 transition-colors duration-300"
             />
             {searchQuery && (
               <button aria-label="Fermer"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-panel-muted hover:text-panel-heading"
               >
                 <X size={12} />
               </button>
@@ -171,7 +172,7 @@ export default function ClientGenealogyPage() {
             {/* Search Dropdown Results */}
             {searchQuery && (
               <div 
-                className="absolute top-full right-0 mt-2 w-72 rounded-2xl border shadow-2xl p-2 max-h-[300px] overflow-y-auto z-[999] backdrop-blur-xl"
+                className="absolute top-full right-0 mt-2 w-72 rounded-xl border shadow-2xl p-2 max-h-[300px] overflow-y-auto z-[999] "
                 style={{
                   background: isDark ? 'rgba(7, 11, 19, 0.98)' : 'rgba(255, 255, 255, 0.98)',
                   borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.1)',
@@ -190,22 +191,22 @@ export default function ClientGenealogyPage() {
                         handleSelectPerson(p);
                         setSearchQuery('');
                       }}
-                      className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-white/5 transition-all"
+                      className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-panel-hover transition-colors"
                     >
                       {p.avatar_url ? (
                         <img src={p.avatar_url} className="w-8 h-8 rounded-lg object-cover" />
                       ) : (
                         <div 
-                          className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black text-white bg-[var(--panel-accent)]"
+                          className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-medium text-panel-on-action bg-panel-action"
                         >
                           {((p.first_name?.[0] || '') + (p.last_name?.[0] || '')).toUpperCase() || '?'}
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="text-xs font-bold truncate text-white">
+                        <p className="text-xs font-medium truncate text-panel-heading">
                           {p.first_name} {p.last_name}
                         </p>
-                        <p className="text-[9px] font-mono text-gray-500 uppercase">
+                        <p className="text-xs font-mono text-panel-muted uppercase">
                           {ROLE_LABELS[p.relation_role || ''] || 'Membre'}
                         </p>
                       </div>
@@ -216,14 +217,14 @@ export default function ClientGenealogyPage() {
                     .toLowerCase()
                     .includes(searchQuery.toLowerCase())
                 ).length === 0 && (
-                  <p className="text-[10px] text-center py-4 italic text-gray-500">Aucun membre trouvé</p>
+                  <p className="text-xs text-center py-4 italic text-panel-muted">Aucun membre trouvé</p>
                 )}
               </div>
             )}
           </div>
 
           {/* View Mode Tabs */}
-          <div className="flex items-center rounded-xl overflow-hidden bg-[#0c1322] border border-white/5">
+          <div className="flex items-center rounded-xl overflow-hidden bg-panel-surface border border-panel-border">
             {[
               { key: 'tree' as ViewMode, icon: <TreeDeciduous size={14} />, label: 'Arbre' },
               { key: 'map' as ViewMode, icon: <Map size={14} />, label: 'Carte' },
@@ -234,7 +235,7 @@ export default function ClientGenealogyPage() {
               <button
                 key={tab.key}
                 onClick={() => setViewMode(tab.key)}
-                className="flex items-center gap-1 px-3 py-1.5 text-[10px] font-bold transition-all"
+                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium transition-colors"
                 style={{
                   background: viewMode === tab.key
                     ? 'rgba(59,130,246,0.15)'
@@ -249,27 +250,27 @@ export default function ClientGenealogyPage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 bg-[#0c1322] border border-white/5 px-3 py-1.5 rounded-2xl">
+          <div className="flex items-center gap-2 bg-panel-surface border border-panel-border px-3 py-1.5 rounded-xl">
             <button
               onClick={handleZoomOut}
-              className="p-1 hover:bg-white/5 rounded-xl transition-all text-gray-400 hover:text-white"
+              className="p-1 hover:bg-panel-hover rounded-xl transition-colors text-panel-muted hover:text-panel-heading"
               title="Zoom arrière"
             >
               <ZoomOut size={14} />
             </button>
-            <span className="text-[10px] font-mono font-bold text-gray-400 min-w-[36px] text-center">
-              {Math.round(zoom * 100)}%
+            <span className="text-xs font-mono font-medium text-panel-muted min-w-[36px] text-center">
+              {Math.round(zoom * 100)}&#8239;%
             </span>
             <button
               onClick={handleZoomIn}
-              className="p-1 hover:bg-white/5 rounded-xl transition-all text-gray-400 hover:text-white"
+              className="p-1 hover:bg-panel-hover rounded-xl transition-colors text-panel-muted hover:text-panel-heading"
               title="Zoom avant"
             >
               <ZoomIn size={14} />
             </button>
             <button
               onClick={handleResetZoom}
-              className="p-1 hover:bg-white/5 rounded-xl transition-all text-gray-400 hover:text-white"
+              className="p-1 hover:bg-panel-hover rounded-xl transition-colors text-panel-muted hover:text-panel-heading"
               title="Réinitialiser"
             >
               <Maximize2 size={14} />
@@ -286,7 +287,7 @@ export default function ClientGenealogyPage() {
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
-          className={`relative overflow-hidden bg-[#040810] border border-white/5 rounded-[2.5rem] min-h-[560px] h-[600px] cursor-grab ${isDragging ? 'cursor-grabbing' : ''}`}
+          className={`relative overflow-hidden bg-panel-surface border border-panel-border rounded-[2.5rem] min-h-[560px] h-[600px] cursor-grab ${isDragging ? 'cursor-grabbing' : ''}`}
         >
           <div 
             className="absolute inset-0 opacity-10 pointer-events-none"
@@ -316,7 +317,7 @@ export default function ClientGenealogyPage() {
 
       {/* Map View */}
       {viewMode === 'map' && (
-        <div className="bg-[#040810] border border-white/5 rounded-[2.5rem] min-h-[560px] h-[600px] relative overflow-hidden">
+        <div className="bg-panel-surface border border-panel-border rounded-[2.5rem] min-h-[560px] h-[600px] relative overflow-hidden">
           <Suspense fallback={
             <div className="w-full h-full flex items-center justify-center">
               <Loader2 className="animate-spin text-[var(--panel-accent)]" size={32} />
@@ -329,7 +330,7 @@ export default function ClientGenealogyPage() {
 
       {/* Stats View */}
       {viewMode === 'stats' && (
-        <div className="bg-[#040810] border border-white/5 rounded-[2.5rem] p-6 space-y-6 overflow-y-auto max-h-[600px]">
+        <div className="bg-panel-surface border border-panel-border rounded-[2.5rem] p-6 space-y-6 overflow-y-auto max-h-[600px]">
           {(() => {
             const stats = buildTreeStats(persons);
             const selfPerson = persons.find(p => p.is_self || p.relation_role === 'self');
@@ -337,8 +338,8 @@ export default function ClientGenealogyPage() {
             return (
               <div className="max-w-4xl mx-auto space-y-6">
                 <div>
-                  <h2 className="text-lg font-black text-white"> Statistiques familiales</h2>
-                  <p className="text-xs text-gray-500">Vue d’ensemble de vos données de composition de famille</p>
+                  <h2 className="text-lg font-medium text-panel-heading"> Statistiques familiales</h2>
+                  <p className="text-xs text-panel-muted">Vue d’ensemble de vos données de composition de famille</p>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -350,20 +351,20 @@ export default function ClientGenealogyPage() {
                   ].map(kpi => (
                     <div
                       key={kpi.label}
-                      className="rounded-2xl p-4 bg-[#0a0f18] border border-white/5"
+                      className="rounded-xl p-4 bg-panel-surface border border-panel-border"
                     >
                       <div className="flex items-center gap-2 mb-2" style={{ color: kpi.color }}>
                         {kpi.icon}
-                        <span className="text-[10px] font-bold uppercase tracking-wider">{kpi.label}</span>
+                        <span className="text-xs font-medium  ">{kpi.label}</span>
                       </div>
-                      <p className="text-3xl font-black text-white">{kpi.value}</p>
+                      <p className="text-3xl font-medium text-panel-heading">{kpi.value}</p>
                     </div>
                   ))}
                 </div>
 
                 {/* Data completeness */}
-                <div className="rounded-2xl p-5 bg-[#0a0f18] border border-white/5">
-                  <h3 className="text-sm font-bold text-white mb-3"> Complétude des données</h3>
+                <div className="rounded-xl p-5 bg-panel-surface border border-panel-border">
+                  <h3 className="text-sm font-medium text-panel-heading mb-3"> Complétude des données</h3>
                   <div className="space-y-3">
                     {[
                       { label: 'Dates de naissance', value: stats.withBirth, total: stats.total, color: '#10B981' },
@@ -371,13 +372,13 @@ export default function ClientGenealogyPage() {
                       { label: 'Lieux renseignés', value: stats.withPlace, total: stats.total, color: '#6366F1' },
                     ].map(bar => (
                       <div key={bar.label}>
-                        <div className="flex justify-between text-[11px] mb-1">
-                          <span className="text-gray-400">{bar.label}</span>
-                          <span className="font-bold" style={{ color: bar.color }}>{bar.value}/{bar.total}</span>
+                        <div className="flex justify-between text-xs mb-1">
+                          <span className="text-panel-muted">{bar.label}</span>
+                          <span className="font-medium" style={{ color: bar.color }}>{bar.value}/{bar.total}</span>
                         </div>
-                        <div className="w-full h-2 rounded-full overflow-hidden bg-white/5">
+                        <div className="w-full h-2 rounded-full overflow-hidden bg-panel-badge">
                           <div
-                            className="h-full rounded-full transition-all duration-500"
+                            className="h-full rounded-full transition-colors duration-500"
                             style={{
                               width: `${bar.total > 0 ? (bar.value / bar.total) * 100 : 0}%`,
                               background: bar.color,
@@ -391,24 +392,24 @@ export default function ClientGenealogyPage() {
 
                 {/* Top Places */}
                 {stats.topPlaces.length > 0 && (
-                  <div className="rounded-2xl p-5 bg-[#0a0f18] border border-white/5">
-                    <h3 className="text-sm font-bold text-white mb-3"> Lieux les plus fréquents</h3>
+                  <div className="rounded-xl p-5 bg-panel-surface border border-panel-border">
+                    <h3 className="text-sm font-medium text-panel-heading mb-3"> Lieux les plus fréquents</h3>
                     <div className="space-y-2">
                       {stats.topPlaces.map((p, i) => (
                         <div
                           key={p.place}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02]"
+                          className="flex items-center justify-between p-2.5 rounded-xl bg-panel-badge"
                         >
                           <div className="flex items-center gap-2">
                             <span
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black text-white"
+                              className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-medium text-panel-heading"
                               style={{ background: ['#3B82F6','#10B981','#8B5CF6','#EC4899','#F59E0B'][i] || '#6B7280' }}
                             >
                               {i + 1}
                             </span>
-                            <span className="text-xs font-medium text-white">{p.place}</span>
+                            <span className="text-xs font-medium text-panel-heading">{p.place}</span>
                           </div>
-                          <span className="text-[10px] font-bold text-gray-500">{p.count} mention{p.count > 1 ? 's' : ''}</span>
+                          <span className="text-xs font-medium text-panel-muted">{p.count} mention{p.count > 1 ? 's' : ''}</span>
                         </div>
                       ))}
                     </div>
@@ -417,16 +418,16 @@ export default function ClientGenealogyPage() {
 
                 {/* Siblings */}
                 {selfSiblings && (selfSiblings.fullSiblings.length > 0 || selfSiblings.halfSiblings.length > 0) && (
-                  <div className="rounded-2xl p-5 bg-[#0a0f18] border border-white/5">
-                    <h3 className="text-sm font-bold text-white mb-3">‍‍‍ Fratrie du proposant</h3>
+                  <div className="rounded-xl p-5 bg-panel-surface border border-panel-border">
+                    <h3 className="text-sm font-medium text-panel-heading mb-3">‍‍‍ Fratrie du proposant</h3>
                     {selfSiblings.fullSiblings.length > 0 && (
                       <div className="mb-3">
-                        <p className="text-[10px] font-bold uppercase tracking-wider mb-2 text-emerald-400">Frères/Sœurs (mêmes parents)</p>
+                        <p className="text-xs font-medium   mb-2 text-panel-accent">Frères/Sœurs (mêmes parents)</p>
                         <div className="flex flex-wrap gap-2">
                           {selfSiblings.fullSiblings.map(s => (
                             <span
                               key={s.id}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-panel-accent-soft text-panel-accent border border-panel-border-strong"
                             >
                               {s.first_name || 'N/A'} {s.last_name || ''}
                             </span>
@@ -436,12 +437,12 @@ export default function ClientGenealogyPage() {
                     )}
                     {selfSiblings.halfSiblings.length > 0 && (
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider mb-2 text-amber-400">Demi-frères/Demi-sœurs</p>
+                        <p className="text-xs font-medium   mb-2 text-panel-muted">Demi-frères/Demi-sœurs</p>
                         <div className="flex flex-wrap gap-2">
                           {selfSiblings.halfSiblings.map(s => (
                             <span
                               key={s.id}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                              className="px-3 py-1.5 rounded-xl text-xs font-medium bg-panel-surface text-panel-muted border border-panel-border-strong"
                             >
                               {s.first_name || 'N/A'} {s.last_name || ''}
                             </span>
@@ -459,11 +460,11 @@ export default function ClientGenealogyPage() {
 
       {/* Timeline View */}
       {viewMode === 'timeline' && (
-        <div className="bg-[#040810] border border-white/5 rounded-[2.5rem] p-6 space-y-6 overflow-y-auto max-h-[600px]">
+        <div className="bg-panel-surface border border-panel-border rounded-[2.5rem] p-6 space-y-6 overflow-y-auto max-h-[600px]">
           <div className="max-w-3xl mx-auto space-y-6">
             <div>
-              <h2 className="text-lg font-black text-white">⏳ Chronologie familiale</h2>
-              <p className="text-xs text-gray-500">Histoire temporelle des événements de la famille</p>
+              <h2 className="text-lg font-medium text-panel-heading">⏳ Chronologie familiale</h2>
+              <p className="text-xs text-panel-muted">Histoire temporelle des événements de la famille</p>
             </div>
 
             <div className="relative border-l border-[var(--panel-accent)]/20 ml-4 pl-8 space-y-8">
@@ -474,37 +475,37 @@ export default function ClientGenealogyPage() {
                   <div key={event.id} className="relative group/item">
                     {/* Circle Node on line */}
                     <div 
-                      className="absolute -left-[41px] top-1.5 w-6 h-6 rounded-full border-2 flex items-center justify-center bg-[#040810] transition-all duration-300"
+                      className="absolute -left-[41px] top-1.5 w-6 h-6 rounded-full border-2 flex items-center justify-center bg-panel-surface transition-colors duration-300"
                       style={{
                         borderColor: isBirth ? '#3b82f6' : '#6B7280',
                       }}
                     >
                       {isBirth ? (
-                        <span className="text-[10px]" title="Naissance"></span>
+                        <span className="text-xs" title="Naissance"></span>
                       ) : (
-                        <span className="text-[10px]" title="Décès"></span>
+                        <span className="text-xs" title="Décès"></span>
                       )}
                     </div>
 
                     {/* Timeline Event Card */}
                     <div 
                       onClick={() => handleSelectPerson(p)}
-                      className="p-4 rounded-2xl border cursor-pointer bg-[#0a0f18] border-white/5 hover:border-[var(--panel-accent)]/50 hover:shadow-lg transition-all duration-300"
+                      className="p-4 rounded-xl border cursor-pointer bg-panel-surface border-panel-border hover:border-[var(--panel-accent)]/50 hover:shadow-lg transition-colors duration-300"
                     >
                       <div className="flex justify-between items-start mb-2">
-                        <span className="text-sm font-black font-mono text-[var(--panel-accent)]">
+                        <span className="text-sm font-medium font-mono text-[var(--panel-accent)]">
                           {event.year}
                         </span>
-                        <span className="text-[8px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-gray-400 border border-white/10">
+                        <span className="text-xs font-mono font-medium first-letter:uppercase px-2 py-0.5 rounded-full bg-panel-badge text-panel-muted border border-panel-border">
                           {ROLE_LABELS[p.relation_role || ''] || 'Membre'}
                         </span>
                       </div>
                       
-                      <h4 className="text-xs font-bold text-white group-hover/item:text-[var(--panel-accent)] transition-colors">
+                      <h4 className="text-xs font-medium text-panel-heading group-hover/item:text-[var(--panel-accent)] transition-colors">
                         {p.first_name} {p.last_name}
                       </h4>
 
-                      <p className="text-[11px] text-gray-400 mt-1.5">
+                      <p className="text-xs text-panel-muted mt-1.5">
                         {isBirth ? (
                           <>Naissance {event.place ? `à ${event.place}` : ''}</>
                         ) : (
@@ -516,7 +517,7 @@ export default function ClientGenealogyPage() {
                       </p>
 
                       {p.notes && (
-                        <p className="text-[10px] italic text-gray-500 mt-2 line-clamp-2">
+                        <p className="text-xs italic text-panel-muted mt-2 line-clamp-2">
                           {p.notes}
                         </p>
                       )}
@@ -525,7 +526,7 @@ export default function ClientGenealogyPage() {
                 );
               })}
               {persons.length === 0 && (
-                <p className="text-xs italic text-gray-500">Aucun événement à afficher.</p>
+                <p className="text-xs italic text-panel-muted">Aucun événement à afficher.</p>
               )}
             </div>
           </div>
@@ -534,11 +535,11 @@ export default function ClientGenealogyPage() {
 
       {/* Anniversaries View */}
       {viewMode === 'anniversaries' && (
-        <div className="bg-[#040810] border border-white/5 rounded-[2.5rem] p-6 space-y-6 overflow-y-auto max-h-[600px]">
+        <div className="bg-panel-surface border border-panel-border rounded-[2.5rem] p-6 space-y-6 overflow-y-auto max-h-[600px]">
           <div className="max-w-2xl mx-auto space-y-6">
             <div>
-              <h2 className="text-lg font-black text-white"> Éphéméride & Anniversaires</h2>
-              <p className="text-xs text-gray-500">Prochains anniversaires ou commémorations à venir</p>
+              <h2 className="text-lg font-medium text-panel-heading"> Éphéméride & anniversaires</h2>
+              <p className="text-xs text-panel-muted">Prochains anniversaires ou commémorations à venir</p>
             </div>
 
             <div className="grid grid-cols-1 gap-4">
@@ -555,10 +556,10 @@ export default function ClientGenealogyPage() {
                   <div 
                     key={`${p.id}-${anniv.type}-${i}`}
                     onClick={() => handleSelectPerson(p)}
-                    className="flex justify-between items-center p-4 rounded-2xl bg-[#0a0f18] border border-white/5 cursor-pointer hover:border-[var(--panel-accent)]/40 transition-all duration-300"
+                    className="flex justify-between items-center p-4 rounded-xl bg-panel-surface border border-panel-border cursor-pointer hover:border-[var(--panel-accent)]/40 transition-colors duration-300"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg bg-white/5"
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center text-lg bg-panel-badge"
                         style={{
                           color: isBirth ? '#3b82f6' : '#6B7280',
                         }}
@@ -566,24 +567,24 @@ export default function ClientGenealogyPage() {
                         {isBirth ? '' : ''}
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-white">
+                        <h4 className="text-xs font-medium text-panel-heading">
                           {p.first_name} {p.last_name}
                         </h4>
-                        <p className="text-[10px] text-gray-400 mt-0.5">
+                        <p className="text-xs text-panel-muted mt-0.5">
                           {isBirth ? (
                             <>Anniversaire de naissance ({anniv.yearsAgo} ans)</>
                           ) : (
                             <>Commémoration de décès ({anniv.yearsAgo} ans)</>
                           )}
                           {' • '}
-                          <span className="font-mono text-gray-500">
+                          <span className="font-mono text-panel-muted">
                             {new Date(anniv.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}
                           </span>
                         </p>
                       </div>
                     </div>
 
-                    <span className="text-[10px] font-black px-3 py-1.5 rounded-xl font-mono"
+                    <span className="text-xs font-medium px-3 py-1.5 rounded-xl font-mono"
                       style={{
                         background: anniv.daysRemaining <= 30 
                           ? 'rgba(239,68,68,0.1)' 
@@ -598,7 +599,7 @@ export default function ClientGenealogyPage() {
                 );
               })}
               {persons.length === 0 && (
-                <p className="text-xs italic text-gray-500">Aucun anniversaire enregistré.</p>
+                <p className="text-xs italic text-panel-muted">Aucun anniversaire enregistré.</p>
               )}
             </div>
           </div>
@@ -639,10 +640,10 @@ export default function ClientGenealogyPage() {
                 style={{ borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)' }}
               >
                 <div>
-                  <p className="text-[9px] font-black text-[var(--panel-accent)] uppercase tracking-widest">
+                  <p className="text-xs font-medium text-[var(--panel-accent)]  ">
                     Fiche Parent (Lecture seule)
                   </p>
-                  <h3 className="text-base font-black text-white"
+                  <h3 className="text-base font-medium text-panel-heading"
                     style={{ color: isDark ? '#ffffff' : '#1e293b' }}
                   >
                     {selectedPerson.first_name || '-'} {selectedPerson.last_name || '-'}
@@ -650,14 +651,14 @@ export default function ClientGenealogyPage() {
                 </div>
                 <button aria-label="Fermer"
                   onClick={handleCancelDetail}
-                  className="p-2 rounded-xl transition-all text-gray-500 hover:text-[var(--panel-accent)]"
+                  className="p-2 rounded-xl transition-colors text-panel-muted hover:text-[var(--panel-accent)]"
                 >
                   <X size={16} />
                 </button>
               </div>
 
               {/* Profile Avatar Card */}
-              <div className="flex items-center gap-4 p-4 rounded-2xl border"
+              <div className="flex items-center gap-4 p-4 rounded-xl border"
                 style={{
                   background: isDark ? 'rgba(255,255,255,0.01)' : 'rgba(0,0,0,0.02)',
                   borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)'
@@ -667,20 +668,20 @@ export default function ClientGenealogyPage() {
                   <img
                     src={selectedPerson.avatar_url}
                     alt="Avatar"
-                    className="h-16 w-16 rounded-2xl object-cover border border-white/10 shadow-lg"
+                    className="h-16 w-16 rounded-2xl object-cover border border-panel-border shadow-lg"
                   />
                 ) : (
-                  <div className="h-16 w-16 rounded-2xl bg-[var(--panel-accent)] flex items-center justify-center text-xl font-black text-white">
+                  <div className="h-16 w-16 rounded-2xl bg-panel-action flex items-center justify-center text-xl font-medium text-panel-on-action">
                     {((selectedPerson.first_name?.[0] || '') + (selectedPerson.last_name?.[0] || '')).toUpperCase() || '?'}
                   </div>
                 )}
                 <div>
-                  <p className="text-xs font-bold"
+                  <p className="text-xs font-medium"
                     style={{ color: isDark ? '#ffffff' : '#1e293b' }}
                   >
                     {selectedPerson.first_name || '-'} {selectedPerson.last_name || '-'}
                   </p>
-                  <p className="text-[10px] text-gray-500 uppercase tracking-wider font-mono mt-0.5">
+                  <p className="text-xs text-panel-muted   font-mono mt-0.5">
                     {ROLE_LABELS[selectedPerson.relation_role || ''] || 'Membre'}
                   </p>
                 </div>
@@ -688,32 +689,32 @@ export default function ClientGenealogyPage() {
 
               {/* Detail Stats */}
               <div className="space-y-4 font-medium text-xs">
-                <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl border"
+                <div className="grid grid-cols-2 gap-3 p-4 rounded-xl border"
                   style={{
                     background: isDark ? 'rgba(255,255,255,0.01)' : 'rgba(0,0,0,0.02)',
                     borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)'
                   }}
                 >
                   <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-wider block">Naissance</span>
-                    <p className="font-bold mt-0.5" style={{ color: isDark ? '#ffffff' : '#1e293b' }}>
+                    <span className="text-xs text-panel-muted   block">Naissance</span>
+                    <p className="font-medium mt-0.5" style={{ color: isDark ? '#ffffff' : '#1e293b' }}>
                       {selectedPerson.birth_date || '-'}
                     </p>
-                    <p className="text-gray-500 text-[10px] mt-0.5">{selectedPerson.birth_place || '-'}</p>
+                    <p className="text-panel-muted text-xs mt-0.5">{selectedPerson.birth_place || '-'}</p>
                   </div>
                   <div>
-                    <span className="text-[9px] text-gray-500 uppercase tracking-wider block">Décès</span>
-                    <p className="font-bold mt-0.5" style={{ color: isDark ? '#ffffff' : '#1e293b' }}>
+                    <span className="text-xs text-panel-muted   block">Décès</span>
+                    <p className="font-medium mt-0.5" style={{ color: isDark ? '#ffffff' : '#1e293b' }}>
                       {selectedPerson.death_date || '-'}
                     </p>
-                    <p className="text-gray-500 text-[10px] mt-0.5">{selectedPerson.death_place || '-'}</p>
+                    <p className="text-panel-muted text-xs mt-0.5">{selectedPerson.death_place || '-'}</p>
                   </div>
                 </div>
 
                 {selectedPerson.notes && (
                   <div className="space-y-1">
-                    <span className="text-[9px] text-gray-500 uppercase tracking-widest block font-black">Notes & Anecdotes</span>
-                    <p className="leading-relaxed p-3 rounded-xl border text-[11px]"
+                    <span className="text-xs text-panel-muted   block font-medium">Notes & anecdotes</span>
+                    <p className="leading-relaxed p-3 rounded-xl border text-xs"
                       style={{
                         background: isDark ? 'rgba(255,255,255,0.01)' : 'rgba(0,0,0,0.01)',
                         borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)',
@@ -728,8 +729,8 @@ export default function ClientGenealogyPage() {
 
               {/* Civil documents list */}
               <div className="space-y-3 pt-2">
-                <h4 className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-1.5">
-                  <ShieldCheck size={12} className="text-emerald-400" /> Documents validés
+                <h4 className="text-xs font-medium text-panel-muted   flex items-center gap-1.5">
+                  <ShieldCheck size={12} className="text-panel-accent" /> Documents validés
                 </h4>
 
                 <div className="space-y-1.5">
@@ -748,20 +749,20 @@ export default function ClientGenealogyPage() {
                           href={d.file_url ?? '#'} 
                           target="_blank" 
                           rel="noreferrer"
-                          className="text-[11px] font-bold truncate hover:text-[var(--panel-accent)] hover:underline transition-all"
+                          className="text-xs font-medium truncate hover:text-[var(--panel-accent)] hover:underline transition-colors"
                           style={{ color: isDark ? '#d1d5db' : '#4b5563' }}
                         >
                           {d.title || 'Télécharger le document'}
                         </a>
                       </div>
-                      <span className="text-[8px] font-mono font-bold text-gray-500 bg-white/5 border border-white/10 px-2 py-0.5 rounded-full shrink-0">
+                      <span className="text-xs font-mono font-medium text-panel-muted bg-panel-badge border border-panel-border px-2 py-0.5 rounded-full shrink-0">
                         {d.doc_type}
                       </span>
                     </div>
                   ))}
                   
                   {documents.filter(d => d.person_id === selectedPerson.id).length === 0 && (
-                    <p className="text-[10px] text-gray-600 italic">Aucune pièce justificative validée.</p>
+                    <p className="text-xs text-panel-faint italic">Aucune pièce justificative validée.</p>
                   )}
                 </div>
               </div>

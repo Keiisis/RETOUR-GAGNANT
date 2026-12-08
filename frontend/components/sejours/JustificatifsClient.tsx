@@ -32,23 +32,23 @@ export default function JustificatifsClient() {
 
     return (
         <section className="mb-6">
-            <h2 className="mb-2 text-sm font-bold text-gray-300"><T>Justificatifs de séjour</T></h2>
+            <h2 className="mb-2 text-sm font-medium text-panel-text"><T>Justificatifs de séjour</T></h2>
             <div className="space-y-2.5">
                 {sejours.map(s => (
                     <a key={s.code} href={s.lien} target="_blank" rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 hover:bg-white/[0.06]">
+                        className="flex items-center justify-between gap-3 rounded-xl border border-panel-border bg-panel-surface p-4 hover:bg-panel-hover">
                         <div className="flex min-w-0 items-center gap-3">
                             <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-[var(--panel-accent)]/20 bg-[var(--panel-accent-soft)]">
                                 <CalendarDots className="h-5 w-5 text-[var(--panel-accent)]" />
                             </div>
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-bold">{s.titre || t('Séjour')} · {s.code}</p>
-                                <p className="mt-0.5 text-[11px] text-gray-500">
+                                <p className="truncate text-sm font-medium">{s.titre || t('Séjour')} · {s.code}</p>
+                                <p className="mt-0.5 text-xs text-panel-muted">
                                     {s.date_arrivee ? `${date(s.date_arrivee)} → ${date(s.date_depart)} · ` : ''}{t('{p} pers.', { p: s.personnes })}
                                 </p>
                             </div>
                         </div>
-                        <span className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold">
+                        <span className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-panel-border bg-panel-badge px-3 py-2 text-xs font-medium">
                             <ArrowSquareOut size={13} /> <T>Voir</T>
                         </span>
                     </a>

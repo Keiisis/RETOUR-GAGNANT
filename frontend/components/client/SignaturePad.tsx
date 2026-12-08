@@ -186,9 +186,8 @@ export default function SignaturePad({ onSave, onClear, initialValue, disabled =
         <div className={cn('space-y-3', className)}>
             {/* Canvas wrapper */}
             <div ref={wrapperRef} className={cn(
-                'relative rounded-2xl overflow-hidden border-2 transition-all duration-200',
-                disabled ? 'opacity-60 pointer-events-none border-gray-200' : 'border-dashed border-gray-200 hover:border-[#008751]/40',
-                isDrawing.current && !disabled ? 'border-[#008751]/60 shadow-[0_0_0_3px_rgba(0,135,81,0.08)]' : '',
+                'relative rounded-2xl overflow-hidden border-2 transition-colors duration-200',
+                disabled ? 'opacity-60 pointer-events-none border-gray-200' : 'border-dashed border-gray-200 hover:border-panel-border-strong',
             )} style={{ height: 160, background: '#fff' }}>
                 <canvas
                     ref={canvasRef}
@@ -198,8 +197,8 @@ export default function SignaturePad({ onSave, onClear, initialValue, disabled =
                 {/* Placeholder */}
                 {isEmpty && !disabled && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none select-none">
-                        <PenLine size={22} className="text-gray-200" />
-                        <p className="text-[11px] text-gray-300 font-medium"><T>Signez ici avec votre doigt ou la souris</T></p>
+                        <PenLine size={22} className="text-panel-text" />
+                        <p className="text-xs text-panel-text font-medium"><T>Signez ici avec votre doigt ou la souris</T></p>
                     </div>
                 )}
                 {/* Guideline */}
@@ -215,7 +214,7 @@ export default function SignaturePad({ onSave, onClear, initialValue, disabled =
                     title={t('Effacer la signature')}
                     onClick={clear}
                     disabled={isEmpty || disabled}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 text-gray-500 hover:text-red-500 hover:border-red-200 hover:bg-red-50 transition-all text-[12px] font-semibold disabled:opacity-30 disabled:pointer-events-none"
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-200 text-panel-muted hover:text-panel-retard hover:border-panel-border-strong hover:bg-[var(--panel-danger)] transition-colors text-[12px] font-semibold disabled:opacity-30 disabled:pointer-events-none"
                 >
                     <RotateCcw size={13} />
                     <T>Effacer</T>
@@ -225,7 +224,7 @@ export default function SignaturePad({ onSave, onClear, initialValue, disabled =
                     title={t('Valider la signature')}
                     onClick={save}
                     disabled={isEmpty || !hasUnsaved || disabled}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#008751] text-white font-bold text-[12px] hover:bg-[#006e42] transition-all disabled:opacity-30 disabled:pointer-events-none shadow-sm"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-panel-action text-panel-on-action font-medium text-[12px] hover:bg-panel-action-hover transition-colors disabled:opacity-30 disabled:pointer-events-none shadow-sm"
                 >
                     <Check size={13} />
                     <T>Valider la signature</T>

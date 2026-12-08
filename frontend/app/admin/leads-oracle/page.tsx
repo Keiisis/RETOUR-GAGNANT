@@ -6,16 +6,17 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkle as Sparkles, Envelope as Mail, Phone, CheckCircle as CheckCircle2, Clock, MagnifyingGlass as Search, Globe, Briefcase, Star, CaretDown as ChevronDown, CaretUp as ChevronUp, MapPin, Target, FileText, Lightning as Zap, ChatText as MessageSquare, ArrowClockwise as RefreshCw, Trash as Trash2, Funnel as Filter, TrendUp as TrendingUp } from '@phosphor-icons/react';
 import LeadReplyDrawer from '@/components/agent/LeadReplyDrawer'
 import { Lead } from '@/types/lead'
-import { cn } from '@/lib/utils'
+import { cn, pluriel } from '@/lib/utils'
+import { confirmer } from '@/components/panel/Retours'
 
 type FilterType = 'all' | 'hot' | 'not_contacted' | 'contacted' | 'origins'
 
 interface Toast { id: number; type: 'success' | 'error' | 'info'; msg: string }
 
 const scoreColor = (score: number) => {
-    if (score >= 80) return 'text-emerald-400 bg-emerald-500/20 border-emerald-500/30'
-    if (score >= 60) return 'text-amber-400 bg-amber-500/20 border-amber-500/30'
-    return 'text-red-400 bg-red-500/20 border-red-500/30'
+    if (score >= 80) return 'text-panel-accent bg-panel-accent-soft border-panel-border-strong'
+    if (score >= 60) return 'text-panel-muted bg-panel-badge border-panel-border-strong'
+    return 'text-panel-retard bg-panel-badge border-panel-border'
 }
 
 const answerLabels: Record<string, { label: string; icon: typeof MapPin }> = {
@@ -93,7 +94,7 @@ export default function AdminLeadsOraclePage() {
     }
 
     const deleteLead = async (lead: Lead) => {
-        if (!confirm(`Supprimer définitivement le lead de ${lead.client_prenom} ${lead.client_nom} ?`)) return
+        if (!await confirmer(`Supprimer définitivement le lead de ${lead.client_prenom} ${lead.client_nom} ?`)) return
         try {
             const res = await fetch(`/api/admin/leads/${lead.id}`, { method: 'DELETE' })
             if (!res.ok) throw new Error('Erreur suppression')
@@ -127,7 +128,7 @@ export default function AdminLeadsOraclePage() {
     const renderOracleAnswers = (lead: Lead) => {
         const answers = lead.answers
         if (!answers || Object.keys(answers).length === 0) {
-            return <p className="text-gray-600 text-xs italic"><T>Aucune réponse Oracle enregistrée.</T></p>
+            return <p className="text-panel-faint text-xs italic"><T>Aucune réponse enregistrée.</T></p>
         }
         return (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -137,11 +138,11 @@ export default function AdminLeadsOraclePage() {
                     const Icon = meta?.icon || FileText
                     const displayValue = Array.isArray(value) ? value.join(', ') : String(value)
                     return (
-                        <div key={key} className="flex items-start gap-2 bg-white/[0.02] border border-white/5 rounded-lg px-3 py-2">
-                            <Icon size={12} className="text-amber-400/70 mt-0.5 flex-shrink-0" />
+                        <div key={key} className="flex items-start gap-2 bg-panel-badge border border-panel-border rounded-lg px-3 py-2">
+                            <Icon size={12} className="text-panel-muted mt-0.5 flex-shrink-0" />
                             <div className="min-w-0">
-                                <p className="text-[9px] font-bold text-gray-600 uppercase tracking-wider">{meta?.label || key}</p>
-                                <p className="text-xs text-gray-300 mt-0.5 break-words">{displayValue}</p>
+                                <p className="text-xs font-medium text-panel-faint  ">{meta?.label || key}</p>
+                                <p className="text-xs text-panel-text mt-0.5 break-words">{displayValue}</p>
                             </div>
                         </div>
                     )
@@ -179,10 +180,10 @@ export default function AdminLeadsOraclePage() {
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, scale: 0.95 }}
                                 className={cn(
-                                    'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-bold pointer-events-auto border',
-                                    t.type === 'success' ? 'bg-[#0a1a0f] border-[#008751]/30 text-[#00c870]'
-                                        : t.type === 'error' ? 'bg-[#1a0a0a] border-[#E8112D]/30 text-[#ff4d4d]'
-                                            : 'bg-[#0a0f1a] border-[#3b82f6]/30 text-[#60a5fa]'
+                                    'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-medium pointer-events-auto border',
+                                    t.type === 'success' ? 'bg-panel-surface border-panel-border-strong text-panel-accent'
+                                        : t.type === 'error' ? 'bg-panel-surface border-panel-border text-panel-muted'
+                                            : 'bg-panel-surface border-panel-border text-panel-muted'
                                 )}
                             >
                                 <CheckCircle2 size={16} />
@@ -195,46 +196,42 @@ export default function AdminLeadsOraclePage() {
                 {/* Header */}
                 <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                     <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-[#FCD116]">
-                            <Sparkles size={18} className="text-[#FCD116]" />
-                            <span className="text-[10px] font-black uppercase tracking-[0.5em]"><T>L&apos;Oracle</T></span>
-                        </div>
-                        <h1 className="text-4xl font-black text-white font-heading tracking-tighter">
-                            LEADS <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FCD116] to-[#008751]"><T>ORACLE</T></span>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                            Leads <span className=" text-panel-heading   "><T>oracle</T></span>
                         </h1>
-                        <p className="text-sm text-gray-500">
-                            {leads.length} lead(s) • {stats.notContacted} à contacter • Score moyen : {stats.avgScore}%
+                        <p className="text-sm text-panel-muted">
+                            {leads.length} {pluriel(leads.length, 'lead', 'leads')} • {stats.notContacted} à contacter • Score moyen : {stats.avgScore}&#8239;%
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={fetchLeads}
-                        className="flex items-center gap-2 text-xs font-bold bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white px-4 py-2.5 rounded-xl transition-all border border-white/5"
+                        className="flex items-center gap-2 text-xs font-medium bg-panel-surface hover:bg-panel-hover text-panel-muted hover:text-panel-heading px-4 py-2.5 rounded-xl transition-colors border border-panel-border"
                     >
                         <RefreshCw size={14} /> Rafraîchir
                     </button>
                 </div>
 
                 {error && (
-                    <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">{error}</div>
+                    <div className="p-4 rounded-xl bg-panel-surface border border-panel-border text-panel-retard text-sm">{error}</div>
                 )}
 
                 {/* Stats */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     {[
-                        { label: 'Total Leads', value: stats.total, color: '#FCD116', icon: Sparkles },
+                        { label: 'Total leads', value: stats.total, color: '#FCD116', icon: Sparkles },
                         { label: 'Score ≥70%', value: stats.hot, color: '#008751', icon: Star },
                         { label: 'Origines 🇧🇯', value: stats.origins, color: '#a855f7', icon: Globe },
-                        { label: 'À Contacter', value: stats.notContacted, color: '#E8112D', icon: Clock },
-                        { label: 'Score Moyen', value: `${stats.avgScore}%`, color: '#3b82f6', icon: TrendingUp },
+                        { label: 'À contacter', value: stats.notContacted, color: '#E8112D', icon: Clock },
+                        { label: 'Score moyen', value: `${stats.avgScore}\u202f%`, color: '#3b82f6', icon: TrendingUp },
                     ].map(stat => (
-                        <div key={stat.label} className="bg-white/[0.03] border border-white/5 rounded-xl p-4 flex items-center gap-3">
+                        <div key={stat.label} className="bg-panel-surface border border-panel-border rounded-xl p-4 flex items-center gap-3">
                             <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: stat.color + '15' }}>
                                 <stat.icon size={16} style={{ color: stat.color }} />
                             </div>
                             <div>
-                                <p className="text-lg font-black font-mono text-white">{stat.value}</p>
-                                <p className="text-[10px] uppercase tracking-wider text-gray-400 font-bold leading-tight">{stat.label}</p>
+                                <p className="text-lg font-medium font-mono text-panel-heading">{stat.value}</p>
+                                <p className="text-xs   text-panel-muted font-medium leading-tight">{stat.label}</p>
                             </div>
                         </div>
                     ))}
@@ -244,34 +241,34 @@ export default function AdminLeadsOraclePage() {
                 <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center">
                     {/* Search */}
                     <div className="relative flex-1 max-w-sm">
-                        <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+                        <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-panel-muted" />
                         <input
                             type="text"
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                             placeholder={t("Nom, email, service...")}
                             title={t("Rechercher")}
-                            className="w-full pl-11 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-[#FCD116]/40 text-sm"
+                            className="w-full pl-11 pr-4 py-3 bg-panel-surface border border-panel-border rounded-xl text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm"
                         />
                     </div>
 
                     {/* Filter tabs */}
-                    <div className="flex items-center gap-1 bg-white/5 rounded-xl p-1 flex-wrap">
-                        <Filter size={13} className="text-gray-600 mx-2" />
+                    <div className="flex items-center gap-1 bg-panel-badge rounded-xl p-1 flex-wrap">
+                        <Filter size={13} className="text-panel-faint mx-2" />
                         {FILTERS.map(f => (
                             <button
                                 key={f.key}
                                 type="button"
                                 onClick={() => setFilter(f.key)}
                                 className={cn(
-                                    'flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-all',
+                                    'flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors',
                                     filter === f.key
-                                        ? 'bg-white/10 text-white'
-                                        : 'text-gray-500 hover:text-white'
+                                        ? 'bg-panel-active text-panel-heading'
+                                        : 'text-panel-muted hover:text-panel-heading'
                                 )}
                             >
                                 {f.label}
-                                <span className="text-[9px] font-mono opacity-60">{f.count}</span>
+                                <span className="text-xs font-mono opacity-60">{f.count}</span>
                             </button>
                         ))}
                     </div>
@@ -280,45 +277,45 @@ export default function AdminLeadsOraclePage() {
                 {/* Leads list */}
                 {loading ? (
                     <div className="flex justify-center py-20">
-                        <div className="w-8 h-8 border-2 border-[#FCD116]/30 border-t-[#FCD116] rounded-full animate-spin" />
+                        <div className="w-8 h-8 border-2 border-panel-border-strong border-t-[#FCD116] rounded-full animate-spin" />
                     </div>
                 ) : (
-                    <div className="bg-white/[0.02] border border-white/5 rounded-2xl overflow-hidden">
+                    <div className="bg-panel-badge border border-panel-border rounded-2xl overflow-hidden">
                         {filtered.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-20 gap-3">
-                                <Sparkles size={36} className="text-gray-700" />
-                                <p className="text-gray-500 text-sm font-bold"><T>Aucun lead trouvé</T></p>
+                                <Sparkles size={36} className="text-panel-muted" />
+                                <p className="text-panel-muted text-sm font-medium"><T>Aucun lead trouvé</T></p>
                             </div>
                         ) : (
-                            <div className="divide-y divide-white/5">
+                            <div className="divide-y divide-panel-border">
                                 {filtered.map((lead, i) => (
                                     <motion.div
                                         key={lead.id}
                                         initial={{ opacity: 0 }}
                                         animate={{ opacity: 1 }}
                                         transition={{ delay: i * 0.02 }}
-                                        className="p-4 hover:bg-white/[0.02] transition-all"
+                                        className="p-4 hover:bg-panel-hover transition-colors"
                                     >
                                         {/* Main row */}
                                         <div className="flex items-center justify-between flex-wrap gap-3">
                                             <div className="flex items-center gap-4">
                                                 {/* Score */}
-                                                <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center font-black text-xs flex-shrink-0 border', scoreColor(lead.eligibility_score))}>
-                                                    {lead.eligibility_score}%
+                                                <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center font-medium text-xs flex-shrink-0 border', scoreColor(lead.eligibility_score))}>
+                                                    {lead.eligibility_score}&#8239;%
                                                 </div>
 
                                                 <div>
                                                     <div className="flex items-center gap-2 flex-wrap">
-                                                        <p className="text-sm font-bold text-white">
+                                                        <p className="text-sm font-medium text-panel-heading">
                                                             {lead.client_prenom} {lead.client_nom}
                                                         </p>
                                                         {lead.has_origins && (
-                                                            <span className="text-[9px] bg-purple-500/15 text-purple-400 border border-purple-500/20 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                                                            <span className="text-xs bg-panel-badge text-panel-muted border border-panel-border px-2 py-0.5 rounded-full font-medium flex items-center gap-1">
                                                                 <Globe size={9} /> Origines 🇧🇯
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500">
+                                                    <div className="flex items-center gap-3 mt-0.5 text-xs text-panel-muted">
                                                         <span className="flex items-center gap-1"><Mail size={11} />{lead.client_email}</span>
                                                         {lead.client_whatsapp && (
                                                             <span className="hidden sm:flex items-center gap-1"><Phone size={11} />{lead.client_whatsapp}</span>
@@ -329,12 +326,12 @@ export default function AdminLeadsOraclePage() {
 
                                             <div className="flex items-center gap-2 flex-wrap">
                                                 {/* Service */}
-                                                <span className="hidden lg:inline-flex items-center gap-1 text-[10px] font-bold bg-white/5 text-gray-400 px-3 py-1.5 rounded-full">
+                                                <span className="hidden lg:inline-flex items-center gap-1 text-xs font-medium bg-panel-badge text-panel-muted px-3 py-1.5 rounded-full">
                                                     <Briefcase size={10} /> {lead.recommended_service}
                                                 </span>
 
                                                 {/* Date */}
-                                                <span className="text-[10px] text-gray-600">
+                                                <span className="text-xs text-panel-faint">
                                                     {formatDateSafe(lead.created_at)}
                                                 </span>
 
@@ -343,12 +340,12 @@ export default function AdminLeadsOraclePage() {
                                                     type="button"
                                                     onClick={() => setExpandedId(expandedId === lead.id ? null : lead.id)}
                                                     className={cn(
-                                                        'flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg transition-all border',
+                                                        'flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors border',
                                                         expandedId === lead.id
-                                                            ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-                                                            : 'bg-white/5 text-gray-500 border-white/10 hover:text-amber-400 hover:border-amber-500/20'
+                                                            ? 'bg-panel-badge text-panel-muted border-panel-border-strong'
+                                                            : 'bg-panel-badge text-panel-muted border-panel-border hover:text-panel-muted hover:border-panel-border-strong'
                                                     )}
-                                                    title={t("Voir les réponses Oracle")}
+                                                    title={t("Voir les réponses au test")}
                                                 >
                                                     <Sparkles size={11} />
                                                     Oracle
@@ -360,10 +357,10 @@ export default function AdminLeadsOraclePage() {
                                                     type="button"
                                                     onClick={() => toggleContacted(lead)}
                                                     className={cn(
-                                                        'text-xs font-bold px-3 py-1.5 rounded-lg transition-all',
+                                                        'text-xs font-medium px-3 py-1.5 rounded-lg transition-colors',
                                                         lead.is_contacted
-                                                            ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'
-                                                            : 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
+                                                            ? 'bg-panel-accent-soft text-panel-accent hover:bg-panel-hover'
+                                                            : 'bg-panel-badge text-panel-muted hover:bg-panel-hover'
                                                     )}
                                                 >
                                                     {lead.is_contacted ? (
@@ -377,7 +374,7 @@ export default function AdminLeadsOraclePage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setSelectedLead(lead)}
-                                                    className="flex items-center gap-1.5 text-xs font-bold bg-[#3b82f6]/15 text-[#3b82f6] hover:bg-[#3b82f6]/25 border border-[#3b82f6]/20 hover:border-[#3b82f6]/40 px-3 py-1.5 rounded-lg transition-all"
+                                                    className="flex items-center gap-1.5 text-xs font-medium bg-panel-badge text-panel-muted hover:bg-panel-hover border border-panel-border hover:border-panel-border px-3 py-1.5 rounded-lg transition-colors"
                                                     title={t("Envoyer un email")}
                                                 >
                                                     <Mail size={12} /> Répondre
@@ -390,7 +387,7 @@ export default function AdminLeadsOraclePage() {
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         onClick={() => { if (!lead.is_contacted) toggleContacted(lead) }}
-                                                        className="flex items-center gap-1 text-xs font-bold bg-green-500/20 text-green-400 hover:bg-green-500/30 px-3 py-1.5 rounded-lg transition-all"
+                                                        className="flex items-center gap-1 text-xs font-medium bg-panel-accent-soft text-panel-accent hover:bg-panel-hover px-3 py-1.5 rounded-lg transition-colors"
                                                         title={t("WhatsApp")}
                                                     >
                                                         <Phone size={12} /> WA
@@ -402,7 +399,7 @@ export default function AdminLeadsOraclePage() {
                                                     type="button"
                                                     onClick={() => deleteLead(lead)}
                                                     title={t("Supprimer")}
-                                                    className="p-1.5 rounded-lg bg-red-500/10 text-red-500 border border-red-500/10 hover:bg-red-500 hover:text-white transition-all"
+                                                    className="p-1.5 rounded-lg bg-panel-badge text-panel-retard border border-panel-border hover:bg-[var(--panel-danger)] hover:text-panel-heading transition-colors"
                                                 >
                                                     <Trash2 size={12} />
                                                 </button>
@@ -419,22 +416,22 @@ export default function AdminLeadsOraclePage() {
                                                     transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
                                                     className="overflow-hidden"
                                                 >
-                                                    <div className="mt-4 pt-4 border-t border-white/5">
+                                                    <div className="mt-4 pt-4 border-t border-panel-border">
                                                         <div className="flex items-center gap-2 mb-3">
-                                                            <Sparkles size={12} className="text-amber-400" />
-                                                            <p className="text-[10px] font-bold text-amber-400 uppercase tracking-[0.2em]">
-                                                                Réponses Oracle : {lead.client_prenom} {lead.client_nom}
+                                                            <Sparkles size={12} className="text-panel-muted" />
+                                                            <p className="text-xs font-medium text-panel-muted  ">
+                                                                Réponses au test : {lead.client_prenom} {lead.client_nom}
                                                             </p>
                                                         </div>
                                                         {renderOracleAnswers(lead)}
 
                                                         {/* Service info */}
                                                         <div className="mt-3 flex items-center gap-2">
-                                                            <span className="text-[10px] font-bold bg-[#FCD116]/10 text-[#FCD116] border border-[#FCD116]/20 px-3 py-1 rounded-full uppercase tracking-wider">
+                                                            <span className="text-xs font-medium bg-panel-badge text-panel-accent border border-panel-border-strong px-3 py-1 rounded-full  ">
                                                                 <Briefcase size={10} className="inline mr-1" />
                                                                 {lead.recommended_service}
                                                             </span>
-                                                            <span className="text-[10px] text-gray-600">
+                                                            <span className="text-xs text-panel-faint">
                                                                 Soumis le {formatDateSafe(lead.created_at, { day: 'numeric', month: 'long', year: 'numeric' })}
                                                             </span>
                                                         </div>
