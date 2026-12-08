@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase'
 import { Bell, MagnifyingGlass as Search, Clock, ShieldCheck, Envelope as Mail, MapTrifold as Map, Archive, CircleNotch as Loader2, ShoppingCart, Warning as AlertTriangle, CheckCircle as CheckCircle2 } from '@phosphor-icons/react';
 import { T } from '@/lib/translation'
 import { titreDemande, resumeDemande } from '@/lib/resume-demande'
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 // Notification unifiée (messages de nationalité + alertes de commandes)
 interface UnifiedNotification {
@@ -116,14 +118,14 @@ export default function AgentNotificationsPage() {
         const { error } = notif.source === 'messages'
             ? await supabase.from('messages').update({ lu: newStatus }).eq('id', notif.id)
             : await supabase.from('notifications').update({ is_read: newStatus }).eq('id', notif.id)
-        if (error) { alert(`Mise à jour impossible : ${error.message}`); return }
+        if (error) { annoncer(`Mise à jour impossible : ${error.message}`); return }
         setNotifications(notifications.map(n => n.id === notif.id ? { ...n, lu: newStatus } : n))
     }
 
     const getIcon = (type: string) => {
         switch (type) {
-            case 'cart_abandoned': return <ShoppingCart size={20} className="text-orange-400" />
-            case 'payment_success': return <CheckCircle2 size={20} className="text-emerald-400" />
+            case 'cart_abandoned': return <ShoppingCart size={20} className="text-panel-muted" />
+            case 'payment_success': return <CheckCircle2 size={20} className="text-panel-accent" />
             case 'nationality': return <Map size={20} />
             default: return <Bell size={20} />
         }
@@ -131,10 +133,10 @@ export default function AgentNotificationsPage() {
 
     const getBadge = (type: string) => {
         switch (type) {
-            case 'cart_abandoned': return { label: 'Panier Abandonné', classes: 'bg-orange-500/10 text-orange-400 border-orange-500/20' }
-            case 'payment_success': return { label: 'Nouvelle Commande', classes: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' }
-            case 'nationality': return { label: 'Demande Nationalité', classes: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' }
-            default: return { label: 'Mise à jour', classes: 'bg-blue-500/10 text-blue-400 border-blue-500/20' }
+            case 'cart_abandoned': return { label: 'Panier Abandonné', classes: 'bg-panel-badge text-panel-muted border-panel-border' }
+            case 'payment_success': return { label: 'Nouvelle Commande', classes: 'bg-panel-accent-soft text-panel-accent border-panel-border-strong' }
+            case 'nationality': return { label: 'Demande Nationalité', classes: 'bg-panel-accent-soft text-panel-accent border-panel-border-strong' }
+            default: return { label: 'Mise à jour', classes: 'bg-panel-badge text-panel-muted border-panel-border' }
         }
     }
 
@@ -153,16 +155,12 @@ export default function AgentNotificationsPage() {
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
                 <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-emerald-400">
-                        <Bell size={16} />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.2em]"><T>Alertes Système</T></span>
-                    </div>
-                    <h1 className="text-3xl font-black text-white font-heading"><T>NOTIFICATIONS</T></h1>
-                    {erreur && <p className="text-red-400 text-sm font-semibold mt-1">{erreur}</p>}
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Notifications</T></h1>
+                    {erreur && <p className="text-panel-retard text-sm font-semibold mt-1">{erreur}</p>}
                     {abandonedCount > 0 && (
                         <div className="flex items-center gap-2 mt-1">
-                            <AlertTriangle size={14} className="text-orange-400" />
-                            <span className="text-xs text-orange-400 font-bold">{abandonedCount} panier(s) abandonné(s) à relancer</span>
+                            <AlertTriangle size={14} className="text-panel-muted" />
+                            <span className="text-xs text-panel-muted font-medium">{abandonedCount} {pluriel(abandonedCount, 'panier abandonné', 'paniers abandonnés')} à relancer</span>
                         </div>
                     )}
                 </div>
@@ -175,23 +173,23 @@ export default function AgentNotificationsPage() {
                             placeholder="Rechercher une notification..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="w-full bg-nexus-deep border border-nexus-border-subtle rounded-xl py-2 pl-9 pr-4 text-xs text-white focus:outline-none focus:border-emerald-500/40 transition-all"
+                            className="w-full bg-nexus-deep border border-nexus-border-subtle rounded-xl py-2 pl-9 pr-4 text-xs text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                         />
                     </div>
-                    <div className="flex bg-white/5 p-1 rounded-xl border border-nexus-border-subtle w-full sm:w-auto">
+                    <div className="flex bg-panel-surface p-1 rounded-xl border border-nexus-border-subtle w-full sm:w-auto">
                         {(['all', 'unread', 'abandoned'] as const).map(f => (
                             <button
                                 key={f}
                                 onClick={() => setFilter(f)}
-                                className={`flex-1 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+                                className={`flex-1 px-3 py-1.5 rounded-lg text-xs font-medium   transition-colors ${
                                     filter === f 
-                                        ? f === 'abandoned' ? 'bg-orange-500 text-white shadow-lg' : 'bg-emerald-500 text-white shadow-nexus-glow' 
-                                        : 'text-nexus-text-muted hover:text-white'
+                                        ? f === 'abandoned' ? 'bg-panel-action text-panel-on-action shadow-lg' : 'bg-panel-action text-panel-on-action ' 
+                                        : 'text-nexus-text-muted hover:text-panel-heading'
                                 }`}
                             >
                                 {f === 'all' ? <T>Toutes</T> : f === 'unread' ? <T>Non lues</T> : <T>Abandons</T>}
                                 {f === 'abandoned' && abandonedCount > 0 && (
-                                    <span className="ml-1 inline-flex items-center justify-center w-4 h-4 rounded-full bg-white/20 text-[8px]">{abandonedCount}</span>
+                                    <span className="ml-1 inline-flex items-center justify-center w-4 h-4 rounded-full bg-panel-active text-xs">{abandonedCount}</span>
                                 )}
                             </button>
                         ))}
@@ -200,19 +198,19 @@ export default function AgentNotificationsPage() {
             </div>
 
             {/* Notifications List */}
-            <div className="bg-nexus-deep border border-nexus-border-subtle rounded-3xl overflow-hidden shadow-nexus-elevated flex flex-col min-h-[500px]">
+            <div className="bg-nexus-deep border border-nexus-border-subtle rounded-3xl overflow-hidden  flex flex-col min-h-[500px]">
                 <div className="flex-1 overflow-y-auto nexus-scrollbar">
                     {loading ? (
                         <div className="h-full flex flex-col items-center justify-center p-20">
-                            <Loader2 className="animate-spin text-emerald-500 mb-4" size={32} />
-                            <p className="text-xs text-nexus-text-muted uppercase tracking-widest font-bold"><T>Chargement des notifications</T>...</p>
+                            <Loader2 className="animate-spin text-panel-accent mb-4" size={32} />
+                            <p className="text-xs text-nexus-text-muted   font-medium"><T>Chargement des notifications</T>...</p>
                         </div>
                     ) : filteredNotifications.length === 0 ? (
                         <div className="h-full flex flex-col items-center justify-center p-8 md:p-20">
-                            <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mb-4">
+                            <div className="w-16 h-16 rounded-full bg-panel-badge border border-panel-border flex items-center justify-center mb-4">
                                 <Archive size={24} className="text-nexus-text-muted" />
                             </div>
-                            <h3 className="text-white font-bold text-sm mb-1 uppercase tracking-wider"><T>Aucune alerte</T></h3>
+                            <h3 className="text-panel-heading font-medium text-sm mb-1  "><T>Aucune alerte</T></h3>
                             <p className="text-xs text-nexus-text-muted"><T>Votre centre de notifications est vide</T></p>
                         </div>
                     ) : (
@@ -226,52 +224,52 @@ export default function AgentNotificationsPage() {
                                             initial={{ opacity: 0, y: 10 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0, x: -20 }}
-                                            className={`group relative p-6 flex flex-col sm:flex-row gap-5 hover:bg-white/[0.02] transition-colors cursor-pointer ${
+                                            className={`group relative p-6 flex flex-col sm:flex-row gap-5 hover:bg-panel-hover transition-colors cursor-pointer ${
                                                 !notif.lu 
-                                                    ? notif.type === 'cart_abandoned' ? 'bg-orange-500/[0.03]' : 'bg-emerald-500/[0.02]' 
+                                                    ? notif.type === 'cart_abandoned' ? 'bg-panel-badge' : 'bg-panel-accent-soft' 
                                                     : ''
                                             }`}
                                             onClick={() => toggleReadStatus(notif)}
                                         >
                                             {!notif.lu && (
                                                 <div className={`absolute left-0 top-0 bottom-0 w-1 ${
-                                                    notif.type === 'cart_abandoned' ? 'bg-orange-500' : 'bg-emerald-500'
+                                                    notif.type === 'cart_abandoned' ? 'bg-panel-action' : 'bg-panel-action'
                                                 }`} />
                                             )}
                                             
                                             <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${
                                                 !notif.lu 
                                                     ? notif.type === 'cart_abandoned' 
-                                                        ? 'bg-orange-500/10 border border-orange-500/20' 
-                                                        : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
-                                                    : 'bg-white/5 text-nexus-text-muted border border-white/10'
+                                                        ? 'bg-panel-badge border border-panel-border' 
+                                                        : 'bg-panel-accent-soft text-panel-accent border border-panel-border-strong' 
+                                                    : 'bg-panel-badge text-nexus-text-muted border border-panel-border'
                                             }`}>
                                                 {getIcon(notif.type)}
                                             </div>
 
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                                    <span className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-wider border ${badge.classes}`}>
+                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium   border ${badge.classes}`}>
                                                         {badge.label}
                                                     </span>
-                                                    <span className="text-[10px] flex items-center gap-1 text-nexus-text-muted">
+                                                    <span className="text-xs flex items-center gap-1 text-nexus-text-muted">
                                                         <Clock size={10} />
                                                         {new Date(notif.created_at).toLocaleString('fr-FR')}
                                                     </span>
                                                     {!notif.lu && notif.type === 'cart_abandoned' && (
-                                                        <span className="px-2 py-0.5 rounded-full bg-orange-500 text-white text-[8px] font-black uppercase tracking-wider animate-pulse">
+                                                        <span className="px-2 py-0.5 rounded-full bg-panel-action text-panel-on-action text-xs font-medium   ">
                                                             À relancer
                                                         </span>
                                                     )}
                                                 </div>
-                                                <h3 className={`text-sm font-bold truncate mb-1 ${!notif.lu ? 'text-white' : 'text-gray-400'}`}>
+                                                <h3 className={`text-sm font-medium truncate mb-1 ${!notif.lu ? 'text-panel-heading' : 'text-panel-muted'}`}>
                                                     {notif.source === 'messages' ? titreDemande(notif) : notif.title}
                                                 </h3>
                                                 <p className="text-xs text-nexus-text-muted line-clamp-2">
                                                     {notif.source === 'messages' ? resumeDemande(notif) : notif.message}
                                                 </p>
                                                 {notif.email && (
-                                                    <div className="flex items-center gap-1 mt-2 text-[10px] text-gray-500 font-mono">
+                                                    <div className="flex items-center gap-1 mt-2 text-xs text-panel-muted font-mono">
                                                         <Mail size={10} />
                                                         {notif.email}
                                                     </div>
@@ -281,9 +279,10 @@ export default function AgentNotificationsPage() {
                                             <div className="flex items-center justify-end sm:flex-col sm:justify-start gap-2">
                                                 <button 
                                                     onClick={(e) => { e.stopPropagation(); toggleReadStatus(notif); }}
-                                                    className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-nexus-text-muted transition-colors opacity-0 group-hover:opacity-100"
+                                                    aria-label={notif.lu ? 'Marquer comme non lue' : 'Marquer comme lue'} title={notif.lu ? 'Marquer comme non lue' : 'Marquer comme lue'}
+                                                    className="grid h-11 w-11 place-items-center rounded-xl bg-panel-badge hover:bg-panel-hover text-nexus-text-muted transition-colors md:h-9 md:w-9 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                                                 >
-                                                    <ShieldCheck size={16} className={notif.lu ? "text-emerald-400" : ""} />
+                                                    <ShieldCheck size={16} className={notif.lu ? "text-panel-accent" : ""} />
                                                 </button>
                                             </div>
                                         </motion.div>

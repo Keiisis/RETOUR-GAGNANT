@@ -21,11 +21,11 @@ export default function ResearchAssistant({ hints }: ResearchAssistantProps) {
   };
 
   return (
-    <div className="bg-[#0a0f18]/80 backdrop-blur-md border border-white/5 p-6 rounded-[2rem] space-y-5">
+    <div className="bg-panel-surface  border border-panel-border p-6 rounded-[2rem] space-y-5">
       {/* Title */}
-      <div className="flex items-center gap-2 border-b border-white/5 pb-3">
-        <Search size={16} className="text-[#008751]" />
-        <h3 className="text-sm font-black text-white uppercase tracking-widest font-heading">
+      <div className="flex items-center gap-2 border-b border-panel-border pb-3">
+        <Search size={16} className="text-panel-accent" />
+        <h3 className="text-sm font-medium text-panel-heading   font-heading">
           Assistant de Recherche
         </h3>
       </div>
@@ -33,16 +33,16 @@ export default function ResearchAssistant({ hints }: ResearchAssistantProps) {
       {/* Dynamic Hints Section */}
       {hints.length > 0 && (
         <div className="space-y-2">
-          <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest">
+          <p className="text-xs font-medium text-panel-muted  ">
             Recommandations IA
           </p>
           {hints.map((h, i) => (
             <div 
               key={i} 
-              className="bg-[#eff6ff]/[0.02] border border-[#3b82f6]/20 p-3.5 rounded-2xl flex items-start gap-2.5"
+              className="bg-panel-surface border border-panel-border p-3.5 rounded-xl flex items-start gap-2.5"
             >
               <span className="text-base shrink-0 select-none"></span>
-              <p className="text-[11px] text-gray-400 font-medium leading-relaxed">
+              <p className="text-xs text-panel-muted font-medium leading-relaxed">
                 {h.message}
               </p>
             </div>
@@ -52,7 +52,7 @@ export default function ResearchAssistant({ hints }: ResearchAssistantProps) {
 
       {/* Resources list */}
       <div className="space-y-3 pt-2">
-        <p className="text-[9px] font-black text-gray-500 uppercase tracking-widest">
+        <p className="text-xs font-medium text-panel-muted  ">
           Registres & Archives Utiles
         </p>
         
@@ -66,22 +66,22 @@ export default function ResearchAssistant({ hints }: ResearchAssistantProps) {
                 target="_blank"
                 rel="noreferrer"
                 className={cn(
-                  "flex items-start gap-3 p-3 rounded-2xl border border-white/5 bg-white/[0.01]",
-                  "hover:bg-white/[0.03] hover:border-emerald-500/20 group transition-all duration-300"
+                  "flex items-start gap-3 p-3 rounded-xl border border-panel-border bg-panel-surface",
+                  "hover:bg-panel-hover hover:border-panel-border-strong group transition-colors duration-300"
                 )}
               >
-                <div className="w-8 h-8 rounded-xl bg-white/5 flex items-center justify-center text-gray-400 group-hover:bg-[#008751]/10 group-hover:text-[#008751] transition-all flex-shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-panel-badge flex items-center justify-center text-panel-muted group-hover:bg-panel-hover group-hover:text-panel-accent transition-colors flex-shrink-0 mt-0.5">
                   <Icon size={14} />
                 </div>
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1">
-                    <span className="text-[11px] font-black text-white truncate group-hover:text-[#FCD116] transition-colors">
+                    <span className="text-xs font-medium text-panel-heading truncate group-hover:text-panel-accent transition-colors">
                       {r.name}
                     </span>
-                    <ArrowUpRight size={10} className="text-gray-600 group-hover:text-white transition-colors shrink-0" />
+                    <ArrowUpRight size={10} className="text-panel-faint group-hover:text-panel-heading transition-colors shrink-0" />
                   </div>
-                  <p className="text-[10px] text-gray-500 font-medium truncate mt-0.5">
+                  <p className="text-xs text-panel-muted font-medium truncate mt-0.5">
                     {r.description}
                   </p>
                 </div>

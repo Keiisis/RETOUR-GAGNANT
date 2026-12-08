@@ -3,9 +3,9 @@
 import { useTranslation, T } from '@/lib/translation';
 import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, FloppyDisk as Save, CircleNotch as Loader2, Plus, Trash as Trash2, StackSimple as Layers, TextT as Type, TextAlignLeft as AlignLeft, Palette, Hash, CheckCircle as CheckCircle2, CurrencyDollar as DollarSign, Image as ImageIcon, DotsSixVertical as GripVertical, Sparkle as Sparkles } from '@phosphor-icons/react';
+import { ArrowLeft, FloppyDisk as Save, CircleNotch as Loader2, Plus, Trash as Trash2, TextT as Type, TextAlignLeft as AlignLeft, Palette, Hash, CheckCircle as CheckCircle2, CurrencyDollar as DollarSign, DotsSixVertical as GripVertical, Sparkle as Sparkles } from '@phosphor-icons/react';
 import ImageUploadField from '@/components/ui/ImageUploadField'
-import { cn } from '@/lib/utils'
+import { cn, pluriel } from '@/lib/utils'
 
 interface PricingOption {
     label: string
@@ -150,7 +150,7 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
     if (loadingService) {
         return (
             <div className="flex justify-center py-32">
-                <Loader2 className="animate-spin text-[#008751]" size={36} />
+                <Loader2 className="animate-spin text-panel-accent" size={36} />
             </div>
         )
     }
@@ -158,11 +158,11 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
     if (success) {
         return (
             <div className="flex flex-col items-center justify-center py-32 space-y-6 animate-in fade-in duration-500">
-                <div className="w-24 h-24 rounded-2xl bg-[#008751]/20 border-2 border-[#008751]/40 flex items-center justify-center">
-                    <CheckCircle2 size={40} className="text-[#008751]" />
+                <div className="w-24 h-24 rounded-2xl bg-panel-accent-soft border-2 border-panel-border-strong flex items-center justify-center">
+                    <CheckCircle2 size={40} className="text-panel-accent" />
                 </div>
-                <h2 className="text-3xl font-black text-white font-heading tracking-tighter"><T>Service Sauvegardé !</T></h2>
-                <p className="text-gray-400 text-sm"><T>Redirection vers la liste...</T></p>
+                <h2 className="text-3xl font-medium text-panel-heading font-heading tracking-tighter"><T>Service sauvegardé !</T></h2>
+                <p className="text-panel-muted text-sm"><T>Redirection vers la liste...</T></p>
             </div>
         )
     }
@@ -175,24 +175,20 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                     <button
                         type="button"
                         onClick={() => router.push('/admin/services')}
-                        className="p-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors"
+                        className="p-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-heading transition-colors"
                         title={t("Retour")}
                     >
                         <ArrowLeft size={18} />
                     </button>
                     <div>
-                        <div className="flex items-center gap-2 text-[#FCD116]">
-                            <Layers size={16} />
-                            <span className="text-[10px] font-black uppercase tracking-[0.4em]"><T>Modifier le Service</T></span>
-                        </div>
-                        <h1 className="text-3xl font-black text-white font-heading tracking-tighter truncate max-w-xs">{title || 'Édition'}</h1>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading truncate max-w-xs">{title || 'Édition'}</h1>
                     </div>
                 </div>
                 <button
                     type="button"
                     onClick={handleSave}
                     disabled={saving || !title || !slug}
-                    className="flex items-center gap-2 bg-[#FCD116] hover:bg-[#ffe566] text-black font-black text-xs tracking-widest px-6 py-3 rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs  px-6 py-3 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                     {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                     SAUVEGARDER
@@ -200,66 +196,66 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
             </div>
 
             {error && (
-                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">{error}</div>
+                <div className="p-4 rounded-xl bg-panel-surface border border-panel-border text-panel-retard text-sm">{error}</div>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Main form */}
                 <div className="lg:col-span-2 space-y-6">
                     {/* Identité */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-5">
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-5">
+                        <p className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                             <Type size={12} /> Identité du Service
                         </p>
 
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Titre *</T></label>
+                            <label className="text-xs font-medium text-panel-muted   mb-2 block"><T>Titre *</T></label>
                             <input aria-label="Titre"
                                 type="text"
                                 value={title}
                                 onChange={e => setTitle(e.target.value)}
                                 placeholder={t("Ex: Création d'entreprise")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white text-lg font-bold focus:outline-none focus:border-[#FCD116]/40 transition-colors"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-lg font-medium focus:outline-none focus:border-panel-accent transition-colors"
                             />
                         </div>
 
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                                Slug URL * <span className="text-gray-600 font-normal normal-case"><T>(correspond à /services/[slug])</T></span>
+                            <label className="text-xs font-medium text-panel-muted   mb-2 block">
+                                Slug URL * <span className="text-panel-faint font-normal normal-case"><T>(correspond à /services/[slug])</T></span>
                             </label>
                             <div className="flex items-center gap-2">
-                                <span className="text-gray-600 text-sm"><T>/services/</T></span>
+                                <span className="text-panel-faint text-sm"><T>/services/</T></span>
                                 <input
                                     type="text"
                                     value={slug}
                                     onChange={e => setSlug(e.target.value)}
                                     placeholder={t("passeport-documents")}
-                                    className="flex-1 bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white font-mono text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
+                                    className="flex-1 bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading font-mono text-sm focus:outline-none focus:border-panel-accent transition-colors"
                                 />
                             </div>
                         </div>
 
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Sous-titre</T></label>
+                            <label className="text-xs font-medium text-panel-muted   mb-2 block"><T>Sous-titre</T></label>
                             <input aria-label="Sous-titre"
                                 type="text"
                                 value={subtitle}
                                 onChange={e => setSubtitle(e.target.value)}
                                 placeholder={t("Tagline courte et percutante")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                             />
                         </div>
 
                         <div>
                             <div className="flex items-center justify-between mb-2">
-                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                                <label className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                                     <AlignLeft size={12} /> Description
                                 </label>
                                 <button
                                     type="button"
                                     onClick={handleOptimize}
                                     disabled={isOptimizing || !description}
-                                    className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#008751] hover:text-[#00c97a] disabled:opacity-40 transition-colors"
+                                    className="flex items-center gap-1.5 text-xs font-medium   text-panel-accent hover:text-panel-muted disabled:opacity-40 transition-colors"
                                 >
                                     {isOptimizing ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
                                     Améliorer avec l&apos;IA
@@ -270,21 +266,21 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                                 onChange={e => setDescription(e.target.value)}
                                 rows={6}
                                 placeholder={t("Description complète et persuasive du service...")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-gray-300 text-sm focus:outline-none focus:border-white/10 transition-colors resize-none leading-relaxed"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-text text-sm focus:outline-none focus:border-panel-accent transition-colors resize-none leading-relaxed"
                             />
                         </div>
                     </div>
 
                     {/* Fonctionnalités */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
                         <div className="flex items-center justify-between">
-                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                            <p className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                                 <CheckCircle2 size={12} /> Ce que nous proposons (features)
                             </p>
                             <button
                                 type="button"
                                 onClick={addFeature}
-                                className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#008751] hover:text-[#00c97a] transition-colors"
+                                className="flex items-center gap-1.5 text-xs font-medium   text-panel-accent hover:text-panel-muted transition-colors"
                             >
                                 <Plus size={12} /> Ajouter
                             </button>
@@ -292,19 +288,19 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                         <div className="space-y-2">
                             {features.map((f, i) => (
                                 <div key={i} className="flex items-center gap-2">
-                                    <GripVertical size={14} className="text-gray-700 flex-shrink-0" />
+                                    <GripVertical size={14} className="text-panel-muted flex-shrink-0" />
                                     <input
                                         type="text"
                                         value={f}
                                         onChange={e => updateFeature(i, e.target.value)}
                                         placeholder={`Fonctionnalité ${i + 1}...`}
-                                        className="flex-1 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
+                                        className="flex-1 bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                                     />
                                     {features.length > 1 && (
                                         <button
                                             type="button"
                                             onClick={() => removeFeature(i)}
-                                            className="p-2 rounded-lg text-gray-600 hover:text-red-400 transition-colors"
+                                            className="p-2 rounded-lg text-panel-faint hover:text-panel-retard transition-colors"
                                             title={t("Supprimer cette fonctionnalité")}
                                         >
                                             <Trash2 size={14} />
@@ -316,22 +312,22 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                     </div>
 
                     {/* Calculateur de prix */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-4">
                         <div className="flex items-center justify-between">
-                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                            <p className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                                 <DollarSign size={12} /> Calculateur Intelligent (options tarifaires)
                             </p>
                             <button
                                 type="button"
                                 onClick={addPricingOption}
-                                className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#FCD116] hover:text-[#ffe566] transition-colors"
+                                className="flex items-center gap-1.5 text-xs font-medium   text-panel-accent hover:text-panel-accent transition-colors"
                             >
                                 <Plus size={12} /> Ajouter une option
                             </button>
                         </div>
 
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                            <label className="text-xs font-medium text-panel-muted   mb-2 block">
                                 Prix affiché (ex: À partir de 50.000 FCFA)
                             </label>
                             <input aria-label="Prix affiché (ex: À partir de 50.000 FCFA)"
@@ -339,21 +335,21 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                                 value={priceDisplay}
                                 onChange={e => setPriceDisplay(e.target.value)}
                                 placeholder={t("À partir de 50.000 FCFA")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                             />
                         </div>
 
                         <div className="space-y-2">
                             {pricingOptions.map((opt, i) => (
                                 <div key={i} className="flex items-center gap-2">
-                                    <GripVertical size={14} className="text-gray-700 flex-shrink-0" />
+                                    <GripVertical size={14} className="text-panel-muted flex-shrink-0" />
                                     <input
                                         type="text"
                                         value={opt.label}
                                         onChange={e => updatePricingOption(i, 'label', e.target.value)}
                                         placeholder={t("Nom du pack...")}
                                         aria-label={t("Nom du pack")}
-                                        className="min-w-0 flex-1 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
+                                        className="min-w-0 flex-1 bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                                     />
                                     <input
                                         type="text"
@@ -361,13 +357,13 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                                         onChange={e => updatePricingOption(i, 'price', e.target.value)}
                                         placeholder={t("Prix (ex: 85.000 FCFA)")}
                                         aria-label={t("Prix du pack")}
-                                        className="w-32 sm:w-40 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
+                                        className="w-32 sm:w-40 bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                                     />
                                     {pricingOptions.length > 1 && (
                                         <button
                                             type="button"
                                             onClick={() => removePricingOption(i)}
-                                            className="p-2 rounded-lg text-gray-600 hover:text-red-400 transition-colors"
+                                            className="p-2 rounded-lg text-panel-faint hover:text-panel-retard transition-colors"
                                             title={t("Supprimer cette option")}
                                         >
                                             <Trash2 size={14} />
@@ -382,13 +378,13 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                 {/* Sidebar */}
                 <div className="space-y-6">
                     {/* Apparence */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-5">
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-5">
+                        <p className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                             <Palette size={12} /> Apparence
                         </p>
 
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block"><T>Couleur</T></label>
+                            <label className="text-xs font-medium text-panel-muted   mb-3 block"><T>Couleur</T></label>
                             <div className="flex items-center gap-2 flex-wrap">
                                 {COLORS.map(c => (
                                     <button
@@ -396,8 +392,8 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                                         type="button"
                                         onClick={() => setColor(c)}
                                         className={cn(
-                                            'w-8 h-8 rounded-lg transition-all border-2',
-                                            color === c ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-60 hover:opacity-100'
+                                            'w-8 h-8 rounded-lg transition-colors border-2',
+                                            color === c ? 'border-panel-border scale-110 shadow-lg' : 'border-transparent opacity-60 hover:opacity-100'
                                         )}
                                         style={{ backgroundColor: c }}
                                         title={c}
@@ -407,7 +403,7 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                                     type="color"
                                     value={color}
                                     onChange={e => setColor(e.target.value)}
-                                    className="w-8 h-8 bg-transparent border border-white/10 rounded-lg cursor-pointer"
+                                    className="w-8 h-8 bg-transparent border border-panel-border rounded-lg cursor-pointer"
                                     title={t("Couleur personnalisée")}
                                 />
                             </div>
@@ -415,12 +411,12 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                         </div>
 
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Type d&apos;icône</T></label>
+                            <label className="text-xs font-medium text-panel-muted   mb-2 block"><T>Type d&apos;icône</T></label>
                             <select aria-label="Type d&apos;icône"
                                 value={iconType}
                                 onChange={e => setIconType(e.target.value)}
                                 title={t("Type d'icône")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none"
                             >
                                 {ICON_TYPES.map(t => (
                                     <option key={t.value} value={t.value}>{t.label}</option>
@@ -441,13 +437,13 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                     </div>
 
                     {/* Paramètres */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-5">
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6 space-y-5">
+                        <p className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                             <Hash size={12} /> Paramètres
                         </p>
 
                         <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                            <label className="text-xs font-medium text-panel-muted   mb-2 block">
                                 Ordre d&apos;affichage
                             </label>
                             <input aria-label="Ordre d&apos;affichage"
@@ -457,26 +453,26 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
                                 min={0}
                                 title={t("Ordre d'affichage")}
                                 placeholder="0"
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                             />
                         </div>
 
                         <div className="flex items-center justify-between">
                             <div>
-                                <p className="text-xs font-bold text-white"><T>Actif sur le site</T></p>
-                                <p className="text-[10px] text-gray-600"><T>Visible par les visiteurs</T></p>
+                                <p className="text-xs font-medium text-panel-heading"><T>Actif sur le site</T></p>
+                                <p className="text-xs text-panel-faint"><T>Visible par les visiteurs</T></p>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setIsActive(!isActive)}
                                 className={cn(
                                     'w-12 h-6 rounded-full transition-colors relative',
-                                    isActive ? 'bg-[#008751]' : 'bg-white/10'
+                                    isActive ? 'bg-panel-action' : 'bg-panel-active'
                                 )}
                                 title={isActive ? 'Désactiver' : 'Activer'}
                             >
                                 <span className={cn(
-                                    'absolute top-1 w-4 h-4 bg-white rounded-full transition-all',
+                                    'absolute top-1 w-4 h-4 bg-white rounded-full transition-colors',
                                     isActive ? 'left-7' : 'left-1'
                                 )} />
                             </button>
@@ -485,22 +481,22 @@ export default function ServiceEditPage({ params }: { params: Promise<{ id: stri
 
                     {/* Preview */}
                     <div
-                        className="rounded-2xl p-5 border"
+                        className="rounded-xl p-5 border"
                         style={{ borderColor: color + '30', backgroundColor: color + '08' }}
                     >
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3"><T>Aperçu</T></p>
+                        <p className="text-xs font-medium text-panel-muted   mb-3"><T>Aperçu</T></p>
                         {imageUrl && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={imageUrl} alt="" className="w-12 h-12 object-contain mb-3" />
                         )}
                         <div className="w-3 h-0.5 rounded-full mb-2" style={{ backgroundColor: color }} />
-                        <p className="text-sm font-black text-white">{title || 'Titre du service'}</p>
-                        <p className="text-[10px] text-gray-500 mt-1">{subtitle || 'Sous-titre...'}</p>
+                        <p className="text-sm font-medium text-panel-heading">{title || 'Titre du service'}</p>
+                        <p className="text-xs text-panel-muted mt-1">{subtitle || 'Sous-titre...'}</p>
                         {priceDisplay && (
-                            <p className="text-xs font-bold mt-2" style={{ color }}>{priceDisplay}</p>
+                            <p className="text-xs font-medium mt-2" style={{ color }}>{priceDisplay}</p>
                         )}
-                        <p className="text-[10px] text-gray-600 mt-2">
-                            {features.filter(f => f.trim()).length} feature(s) · {pricingOptions.filter(o => o.label.trim()).length} option(s)
+                        <p className="text-xs text-panel-faint mt-2">
+                            {features.filter(f => f.trim()).length} {pluriel(features.filter(f => f.trim()).length, 'feature', 'features')} · {pricingOptions.filter(o => o.label.trim()).length} {pluriel(pricingOptions.filter(o => o.label.trim()).length, 'option', 'options')}
                         </p>
                     </div>
                 </div>

@@ -40,6 +40,7 @@ import {
     placesCircuit, titreCopie, versSlug,
     type AlerteOffre, type CaseRemplissage, type GrilleRemplissage,
 } from './outils-admin'
+import { annoncer, confirmer } from '@/components/panel/Retours'
 
 const API = '/api/agent/sejours'
 
@@ -58,14 +59,14 @@ type Ligne = Record<string, unknown> & { id: string }
 
 // Passe Unslop UI (critique du 03/12) : casse normale, texte de 12 px au moins en gray-300 ou plus clair,
 // graisses 500-600, aucun dégradé ; contraste AA sur le fond du panneau (#13120F).
-const carte = 'rounded-2xl border border-white/[0.06] bg-white/[0.02]'
-const champ = 'w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.12] text-white text-sm focus:outline-none focus:border-[#34d399]/60 aria-[invalid=true]:border-red-400'
-const boutonVert = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-semibold text-white bg-[#006e42] hover:bg-[#00573a] transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed'
-const boutonDiscret = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-medium text-gray-200 bg-white/[0.06] hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-const boutonIcone = 'grid place-items-center w-9 h-9 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent'
-const lien = 'inline-flex items-center gap-1 text-[13px] font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-current cursor-pointer'
-const etiquette = 'block text-[13px] font-medium text-gray-200 mb-1.5'
-const erreurChamp = 'mt-1.5 text-xs font-semibold text-red-300'
+const carte = 'rounded-2xl border border-panel-border bg-panel-badge'
+const champ = 'w-full px-3.5 py-2.5 rounded-xl bg-panel-surface border border-panel-border text-panel-heading text-sm focus:outline-none focus:border-panel-accent aria-[invalid=true]:border-red-400'
+const boutonVert = 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-medium text-panel-on-action bg-panel-action hover:bg-panel-action-hover transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed'
+const boutonDiscret = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-medium text-panel-text bg-panel-badge hover:bg-panel-hover transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+const boutonIcone = 'grid place-items-center w-9 h-9 rounded-lg text-panel-text hover:text-panel-heading hover:bg-panel-hover transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent'
+const lien = 'inline-flex items-center gap-1 text-[13px] font-medium text-panel-heading underline-offset-4 hover:underline cursor-pointer'
+const etiquette = 'block text-[13px] font-medium text-panel-text mb-1.5'
+const erreurChamp = 'mt-1.5 text-xs font-medium text-panel-retard'
 
 // Couleurs du panneau selon le thème : variables --sej-* de .sejours-panneau (globals.css), sombres ou claires.
 const COULEUR_STATUT: Record<StatutReservation, string> = {
@@ -104,7 +105,7 @@ const jourMois = (horodatage: string | null) =>
     horodatage ? new Date(horodatage).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Africa/Porto-Novo' }) : ''
 const dateLongue = (iso: string) =>
     new Date(`${iso}T00:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' })
-const pourcent = (x: number) => `${Math.round(x * 100)} %`
+const pourcent = (x: number) => `${Math.round(x * 100)}\u202f%`
 
 /** Ligne en base → valeurs de formulaire (listes en texte multiligne, sauf puces et photos). */
 function versFormulaire(table: TableOffre, ligne?: Record<string, unknown>, defauts?: Record<string, Valeur>): Record<string, Valeur> {
@@ -197,17 +198,17 @@ function Modale({ titre, onFermer, bloque = false, pied, children }: {
     }, [])
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => !bloque && onFermer()}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--panel-overlay)] " onClick={() => !bloque && onFermer()}>
             <div ref={boite} role="dialog" aria-modal="true" aria-labelledby={idTitre} tabIndex={-1}
                 onKeyDown={garderFocus}
                 onClick={e => e.stopPropagation()}
-                className="w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col rounded-3xl border border-white/[0.08] bg-[#1B1915] shadow-2xl focus:outline-none">
-                <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-white/[0.06]">
-                    <h3 id={idTitre} className="text-base font-semibold text-white text-balance">{titre}</h3>
+                className="w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col rounded-3xl border border-panel-border bg-panel-surface shadow-2xl focus:outline-none">
+                <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-panel-border">
+                    <h3 id={idTitre} className="text-base font-medium text-panel-heading text-balance">{titre}</h3>
                     <button type="button" onClick={onFermer} disabled={bloque} className={boutonIcone} aria-label={t('Fermer')}><X size={16} /></button>
                 </div>
                 <div className="flex-1 overflow-y-auto p-6">{children}</div>
-                <div className="px-6 py-4 border-t border-white/[0.06] space-y-3">{pied}</div>
+                <div className="px-6 py-4 border-t border-panel-border space-y-3">{pied}</div>
             </div>
         </div>
     )
@@ -266,16 +267,16 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
         try {
             await appel(API, { method: 'PATCH', body: JSON.stringify({ table, id, actif }) })
             recharger()
-        } catch (e) { alert(e instanceof Error ? e.message : t('Erreur')) }
+        } catch (e) { annoncer(e instanceof Error ? e.message : t('Erreur')) }
     }
 
     const supprimer = async (table: TableOffre, id: string) => {
-        if (!confirm(t('Supprimer cet élément ?'))) return
+        if (!await confirmer(t('Supprimer cet élément ?'))) return
         try {
             await appel(`${API}?table=${table}&id=${encodeURIComponent(id)}`, { method: 'DELETE' })
             if (table === 'evenements') setSelection('')
             recharger()
-        } catch (e) { alert(e instanceof Error ? e.message : t('Erreur')) }
+        } catch (e) { annoncer(e instanceof Error ? e.message : t('Erreur')) }
     }
 
     /** Journée type : tous les départs créés l'un après l'autre, puis un seul rechargement. */
@@ -300,7 +301,7 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
         try {
             await appel(`${API}/reservations`, { method: 'PATCH', body: JSON.stringify({ id, ...patch }) })
             recharger()
-        } catch (e) { alert(e instanceof Error ? e.message : t('Erreur')) }
+        } catch (e) { annoncer(e instanceof Error ? e.message : t('Erreur')) }
     }
 
     // Les fenêtres s'empilent : « Ajouter un bus » s'ouvre au-dessus du circuit sans perdre sa saisie.
@@ -337,13 +338,10 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
         <div className="sejours-panneau space-y-6">
             <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold flex items-center gap-3">
-                        <span className="w-10 h-10 rounded-xl flex items-center justify-center bg-white/[0.06] border border-white/[0.08]">
-                            <CalendarDots size={18} className="text-gray-200" aria-hidden />
-                        </span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
                         <T>Séjours événementiels</T>
                     </h1>
-                    <p className="text-sm text-gray-300 mt-1"><T>Logements loués en bloc, navettes, transferts et packs</T></p>
+                    <p className="text-sm text-panel-muted mt-1"><T>Logements loués en bloc, navettes, transferts et packs</T></p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {!!evenements?.length && (
@@ -356,40 +354,40 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
             </div>
 
             {erreur && (
-                <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-red-300 bg-red-500/10 p-3 rounded-xl">
+                <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-panel-retard bg-panel-badge p-3 rounded-xl">
                     <Warning size={14} /> <span className="flex-1 min-w-0">{erreur}</span>
                     <button onClick={recharger} className={boutonDiscret}><T>Réessayer</T></button>
                 </div>
             )}
 
             {message && (
-                <div role="status" className="flex items-start gap-2 text-[13px] font-medium text-gray-100 bg-[#008751]/10 border border-[#008751]/30 p-3 rounded-xl">
-                    <CheckCircle size={16} weight="fill" className="text-[#008751] shrink-0" aria-hidden />
+                <div role="status" className="flex items-start gap-2 text-[13px] font-medium text-panel-text bg-panel-accent-soft border border-panel-border-strong p-3 rounded-xl">
+                    <CheckCircle size={16} weight="fill" className="text-panel-accent shrink-0" aria-hidden />
                     <span className="flex-1 min-w-0 leading-relaxed">{message}</span>
                     <button onClick={() => setMessage('')} className={boutonIcone} aria-label={t('Fermer le message')}><X size={14} /></button>
                 </div>
             )}
 
             {evenements === null ? (
-                <div className="flex justify-center py-20" role="status" aria-label={t('Chargement')}><CircleNotch size={26} className="animate-spin text-[#008751]" /></div>
+                <div className="flex justify-center py-20" role="status" aria-label={t('Chargement')}><CircleNotch size={26} className="animate-spin text-panel-accent" /></div>
             ) : !evenements.length ? (
                 <div className={`${carte} text-center py-16 px-6`}>
-                    <CalendarDots size={40} className="mx-auto text-gray-400 mb-3" aria-hidden />
-                    <p className="text-gray-200 font-semibold"><T>Aucun événement de séjour.</T></p>
-                    <p className="text-sm text-gray-300 mt-1"><T>Créez l’événement, puis saisissez les logements, les forfaits, les options et les navettes.</T></p>
+                    <CalendarDots size={40} className="mx-auto text-panel-muted mb-3" aria-hidden />
+                    <p className="text-panel-text font-medium"><T>Aucun événement de séjour.</T></p>
+                    <p className="text-sm text-panel-text mt-1"><T>Créez l’événement, puis saisissez les logements, les forfaits, les options et les navettes.</T></p>
                     <button onClick={() => ouvrir('evenements')} className={`${boutonVert} mt-5`}><Plus size={14} /> <T>Créer un événement</T></button>
                 </div>
             ) : !offreCourante ? (
-                <div className="flex justify-center py-20" role="status" aria-label={t('Chargement')}><CircleNotch size={26} className="animate-spin text-[#008751]" /></div>
+                <div className="flex justify-center py-20" role="status" aria-label={t('Chargement')}><CircleNotch size={26} className="animate-spin text-panel-accent" /></div>
             ) : (
                 <>
                     {/* Téléphone : une seule ligne qui défile au doigt (sept onglets sur quatre lignes avant). */}
-                    <div className="-mx-4 flex gap-2 overflow-x-auto border-b border-white/[0.06] px-4 pb-3 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+                    <div className="-mx-4 flex gap-2 overflow-x-auto border-b border-panel-border px-4 pb-3 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
                         {onglets.map(o => {
                             const Icone = o.icone
                             return (
                                 <button key={o.id} onClick={() => setOnglet(o.id)} aria-pressed={onglet === o.id}
-                                    className={`inline-flex shrink-0 items-center gap-2 px-4 py-2 min-h-11 md:min-h-0 rounded-xl text-[15px] md:text-[13px] font-semibold whitespace-nowrap transition-colors cursor-pointer ${onglet === o.id ? 'bg-white/[0.1] text-white ring-1 ring-inset ring-white/[0.14]' : 'text-gray-300 hover:text-white hover:bg-white/[0.05]'}`}>
+                                    className={`inline-flex shrink-0 items-center gap-2 px-4 py-2 min-h-11 md:min-h-0 rounded-xl text-[15px] md:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${onglet === o.id ? 'bg-panel-active text-panel-heading ring-1 ring-inset ring-panel-border' : 'text-panel-text hover:text-panel-heading hover:bg-panel-hover'}`}>
                                     <Icone size={14} /> {t(o.libelle)}
                                 </button>
                             )
@@ -416,7 +414,7 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
             {!!evenements?.length && (
                 <div className="sticky bottom-4 z-20 flex justify-end md:hidden pointer-events-none">
                     <button type="button" onClick={() => setScanner(true)} data-scanner-sejours
-                        className="pointer-events-auto inline-flex h-14 items-center gap-2 rounded-full bg-[#008751] pl-5 pr-6 text-[16px] font-semibold text-[#fff] shadow-[0_10px_28px_-8px_rgba(0,135,81,0.75)] active:scale-[0.97] transition-transform">
+                        className="pointer-events-auto inline-flex h-14 items-center gap-2 rounded-full bg-panel-action pl-5 pr-6 text-[16px] font-medium text-panel-on-action   transition-transform">
                         <QrCode size={24} weight="bold" aria-hidden /> {t('Scanner')}
                     </button>
                 </div>
@@ -464,12 +462,12 @@ export default function SejoursManager({ mode }: { mode: Mode }) {
 
 // ─── Tableau de bord ──────────────────────────────────────────
 
-function Tuile({ libelle, valeur, couleur = 'text-white', detail }: { libelle: string; valeur: string | number; couleur?: string; detail?: string }) {
+function Tuile({ libelle, valeur, couleur = 'text-panel-heading', detail }: { libelle: string; valeur: string | number; couleur?: string; detail?: string }) {
     return (
         <div className={`${carte} p-4`}>
-            <div className={`text-xl font-semibold tabular-nums ${couleur}`}>{valeur}</div>
-            <div className="text-[13px] text-gray-300 font-medium mt-0.5">{libelle}</div>
-            {detail && <div className="text-xs text-gray-300 mt-1">{detail}</div>}
+            <div className={`text-xl font-medium tabular-nums ${couleur}`}>{valeur}</div>
+            <div className="text-[13px] text-panel-text font-medium mt-0.5">{libelle}</div>
+            {detail && <div className="text-xs text-panel-text mt-1">{detail}</div>}
         </div>
     )
 }
@@ -485,7 +483,7 @@ function TableauDeBordVue({ offre, mode, onCible, onRemplissage }: {
         <div className="space-y-6">
             <AlertesVue offre={offre} onCible={onCible} />
 
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
                 {STATUTS_RESERVATION.map(s => (
                     <Tuile key={s} libelle={t(LIBELLES_STATUT[s])} valeur={tb.parStatut[s]} couleur="" />
                 ))}
@@ -495,25 +493,25 @@ function TableauDeBordVue({ offre, mode, onCible, onRemplissage }: {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <Tuile libelle={t('Nuits vendues')} valeur={tb.nuits_vendues} detail={accord(t, tb.nuits_payees, 'dont 1 payée', 'dont {n} payées')} />
                 <Tuile libelle={t('Nuits disponibles')} valeur={tb.nuits_disponibles} detail={t('unités × nuits de l’événement')} />
-                <Tuile libelle={t('Taux d’occupation prévu')} valeur={pourcent(tb.taux_occupation)} couleur="text-[color:var(--sej-or)]" />
-                <Tuile libelle={t('Taux d’occupation payé')} valeur={pourcent(tb.taux_occupation_paye)} couleur="text-[color:var(--sej-vert)]" />
+                <Tuile libelle={t('Taux d’occupation prévu')} valeur={pourcent(tb.taux_occupation)} />
+                <Tuile libelle={t('Taux d’occupation payé')} valeur={pourcent(tb.taux_occupation_paye)} />
             </div>
 
             {mode === 'admin' && (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <Tuile libelle={t('Chiffre d’affaires prévu')} valeur={montant(tb.ca_prevu, devise)} couleur="text-[color:var(--sej-or)]" />
-                    <Tuile libelle={t('Chiffre d’affaires encaissé')} valeur={montant(tb.ca_encaisse, devise)} couleur="text-[color:var(--sej-vert)]" />
+                    <Tuile libelle={t('Chiffre d’affaires prévu')} valeur={montant(tb.ca_prevu, devise)} />
+                    <Tuile libelle={t('Chiffre d’affaires encaissé')} valeur={montant(tb.ca_encaisse, devise)} couleur="text-panel-heading" />
                     <Tuile libelle={t('Coût du bloc')} valeur={montant(tb.cout_bloc, devise)} />
                     <Tuile libelle={t('Ameublement')} valeur={montant(tb.cout_ameublement, devise)} />
                     <Tuile libelle={t('Coût des navettes')} valeur={montant(tb.cout_navettes, devise)} detail={t('coût par jour × jours de service')} />
                     <Tuile libelle={t('Coût total')} valeur={montant(tb.cout_total, devise)} />
-                    <Tuile libelle={t('Marge prévue')} valeur={montant(tb.marge_prevue, devise)} couleur={tb.marge_prevue < 0 ? 'text-red-400' : 'text-[color:var(--sej-or)]'} />
-                    <Tuile libelle={t('Marge encaissée')} valeur={montant(tb.marge_encaissee, devise)} couleur={tb.marge_encaissee < 0 ? 'text-red-400' : 'text-[color:var(--sej-vert)]'} />
+                    <Tuile libelle={t('Marge prévue')} valeur={montant(tb.marge_prevue, devise)} couleur={tb.marge_prevue < 0 ? 'text-panel-retard' : 'text-panel-heading'} />
+                    <Tuile libelle={t('Marge encaissée')} valeur={montant(tb.marge_encaissee, devise)} couleur={tb.marge_encaissee < 0 ? 'text-panel-retard' : 'text-panel-heading'} />
                 </div>
             )}
 
             <div className={`${carte} p-5 flex flex-wrap items-center justify-between gap-3`}>
-                <p className="text-sm text-gray-200 max-w-prose text-pretty">
+                <p className="text-sm text-panel-text max-w-prose text-pretty">
                     <T>Places vendues nuit par nuit pour chaque logement, jour par jour pour chaque circuit et chaque bus.</T>
                 </p>
                 <button onClick={onRemplissage} className={boutonDiscret}><GridFour size={14} /> <T>Voir le remplissage</T></button>
@@ -529,23 +527,23 @@ function AlertesVue({ offre, onCible }: { offre: Offre; onCible: (c: AlerteOffre
 
     return (
         <section className={`${carte} p-5`} aria-labelledby={idTitre}>
-            <h2 id={idTitre} className="text-sm font-semibold flex items-center gap-2 mb-3">
-                <Warning size={16} className="text-[color:var(--sej-or)]" aria-hidden /> <T>Points à vérifier</T>
-                {alertes.length > 0 && <span className="text-gray-300 tabular-nums">({alertes.length})</span>}
+            <h2 id={idTitre} className="text-sm font-medium flex items-center gap-2 mb-3">
+                <Warning size={16} className="text-panel-muted" aria-hidden /> <T>Points à vérifier</T>
+                {alertes.length > 0 && <span className="text-panel-text tabular-nums">({alertes.length})</span>}
             </h2>
             {!alertes.length ? (
-                <p className="flex items-center gap-2 text-sm text-gray-300">
-                    <CheckCircle size={16} weight="fill" className="text-[#008751]" aria-hidden />
+                <p className="flex items-center gap-2 text-sm text-panel-text">
+                    <CheckCircle size={16} weight="fill" className="text-panel-accent" aria-hidden />
                     <T>Rien à signaler : places, photos et prix sont en ordre.</T>
                 </p>
             ) : (
                 <ul>
                     {alertes.map(a => (
-                        <li key={a.cle} className="flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-1 py-2.5 border-t border-white/[0.05] first:border-t-0">
+                        <li key={a.cle} className="flex flex-wrap sm:flex-nowrap items-start gap-x-3 gap-y-1 py-2.5 border-t border-panel-border first:border-t-0">
                             {a.gravite === 'urgent'
-                                ? <Prohibit size={16} weight="bold" className="text-red-400 mt-0.5 shrink-0" aria-hidden />
-                                : <Warning size={16} weight="bold" className="text-[color:var(--sej-or)] mt-0.5 shrink-0" aria-hidden />}
-                            <p className="flex-1 min-w-[15rem] sm:min-w-0 text-sm text-gray-200 text-pretty">
+                                ? <Prohibit size={16} weight="bold" className="text-panel-retard mt-0.5 shrink-0" aria-hidden />
+                                : <Warning size={16} weight="bold" className="text-panel-muted mt-0.5 shrink-0" aria-hidden />}
+                            <p className="flex-1 min-w-[15rem] sm:min-w-0 text-sm text-panel-text text-pretty">
                                 <span className="sr-only">{a.gravite === 'urgent' ? t('Urgent') : t('À surveiller')} : </span>
                                 {t(a.texte, 'sens' in a.params ? { ...a.params, sens: t(String(a.params.sens)) } : a.params)}
                             </p>
@@ -563,9 +561,9 @@ function AlertesVue({ offre, onCible }: { offre: Offre; onCible: (c: AlerteOffre
 // ─── Remplissage : logements × nuits, circuits et bus × jours ──
 
 const STYLE_ETAT: Record<CaseRemplissage['etat'], string> = {
-    libre: 'bg-[#008751]/15',
-    presque: 'bg-[#FCD116]/15 ring-1 ring-inset ring-[#FCD116]/40',
-    complet: 'bg-[#E8112D]/25 ring-1 ring-inset ring-[#E8112D]/50',
+    libre: 'bg-panel-accent-soft',
+    presque: 'bg-panel-badge ring-1 ring-inset ring-panel-accent-soft',
+    complet: 'bg-panel-badge ring-1 ring-inset ring-panel-border',
 }
 const LIBELLE_ETAT: Record<CaseRemplissage['etat'], string> = { libre: 'libre', presque: 'presque plein', complet: 'complet' }
 
@@ -578,10 +576,10 @@ function IconeEtat({ etat, taille = 11 }: { etat: CaseRemplissage['etat']; taill
 function CaseEtat({ c, unite, prefixe }: { c: CaseRemplissage; unite: string; prefixe?: string }) {
     const { t } = useTranslation()
     return (
-        <div className={`flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-white tabular-nums whitespace-nowrap ${STYLE_ETAT[c.etat]}`}
+        <div className={`flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-panel-heading tabular-nums whitespace-nowrap ${STYLE_ETAT[c.etat]}`}
             title={t('{v} {u} vendues sur {n}, {etat}', { v: c.vendues, n: c.total, u: t(unite), etat: t(LIBELLE_ETAT[c.etat]) })}>
             <IconeEtat etat={c.etat} />
-            {prefixe && <span className="font-medium text-gray-200">{t(prefixe)}</span>}
+            {prefixe && <span className="font-medium text-panel-text">{t(prefixe)}</span>}
             {c.vendues}/{c.total}
             <span className="sr-only">, {t(LIBELLE_ETAT[c.etat])}</span>
         </div>
@@ -590,14 +588,14 @@ function CaseEtat({ c, unite, prefixe }: { c: CaseRemplissage; unite: string; pr
 
 function CelluleRemplissage({ c, unite }: { c: CaseRemplissage | null; unite: string }) {
     const { t } = useTranslation()
-    if (!c) return <td className="p-1 text-center text-gray-300"><span aria-hidden>–</span><span className="sr-only">{t('pas de service')}</span></td>
+    if (!c) return <td className="p-1 text-center text-panel-text"><span aria-hidden>–</span><span className="sr-only">{t('pas de service')}</span></td>
     return <td className="p-1"><CaseEtat c={c} unite={unite} /></td>
 }
 
 /** Circuit à départs : allers et retours du jour, à part (critique du 03/12 : « 28/84 » additionnés ne disaient rien). */
 function CelluleSens({ x }: { x: GrilleRemplissage['circuits'][number]['parSens'][number] | undefined }) {
     const { t } = useTranslation()
-    if (!x || (!x.aller && !x.retour)) return <td className="p-1 text-center text-gray-300"><span aria-hidden>–</span><span className="sr-only">{t('pas de service')}</span></td>
+    if (!x || (!x.aller && !x.retour)) return <td className="p-1 text-center text-panel-text"><span aria-hidden>–</span><span className="sr-only">{t('pas de service')}</span></td>
     return (
         <td className="p-1">
             <div className="grid gap-1">
@@ -617,19 +615,19 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
     // Colonne fixe : fond du panneau + le même voile que la carte (bg-white/[0.02], remappé en thème clair),
     // pour cacher ce qui défile dessous sans dessiner de bloc, dans les deux thèmes.
     const fondFixe = { background: 'var(--panel-bg, #13120F)' }
-    const voile = <span aria-hidden className="absolute inset-0 -z-10 bg-white/[0.02]" />
+    const voile = <span aria-hidden className="absolute inset-0 -z-10 bg-panel-badge" />
 
     return (
         <div className="space-y-5">
             <div className={`${carte} p-5 flex flex-wrap items-start justify-between gap-4`}>
                 <div className="space-y-2 max-w-prose">
-                    <p className="text-sm text-gray-300 text-pretty">
+                    <p className="text-sm text-panel-text text-pretty">
                         <T>Chaque case montre les places vendues sur les places disponibles. Comptées : pré-réservations, réservations en attente de paiement dans le délai, réservations payées.</T>
                     </p>
-                    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-gray-300" aria-label={t('Légende')}>
+                    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-panel-text" aria-label={t('Légende')}>
                         {(['libre', 'presque', 'complet'] as const).map(etat => (
                             <li key={etat} className="flex items-center gap-2">
-                                <span className={`grid place-items-center w-6 h-5 rounded text-white ${STYLE_ETAT[etat]}`}><IconeEtat etat={etat} taille={10} /></span>
+                                <span className={`grid place-items-center w-6 h-5 rounded text-panel-heading ${STYLE_ETAT[etat]}`}><IconeEtat etat={etat} taille={10} /></span>
                                 {etat === 'libre' ? t('Libre') : etat === 'presque' ? t('Presque plein : il reste 20 % des places ou moins') : t('Complet : le client voit « Complet »')}
                             </li>
                         ))}
@@ -639,9 +637,9 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
             </div>
 
             <section className={`${carte} p-5`}>
-                <h2 className="text-sm font-semibold flex items-center gap-2 mb-3"><Bed size={16} className="text-[color:var(--sej-vert)]" aria-hidden /> <T>Logements : unités vendues par nuit</T></h2>
+                <h2 className="text-sm font-medium flex items-center gap-2 mb-3"><Bed size={16} className="text-panel-muted" aria-hidden /> <T>Logements : unités vendues par nuit</T></h2>
                 {!g.logements.length ? (
-                    <div className="flex flex-wrap items-center gap-3 text-sm text-gray-300">
+                    <div className="flex flex-wrap items-center gap-3 text-sm text-panel-text">
                         <T>Aucun logement saisi.</T>
                         <button onClick={() => onOuvrir('logements')} className={boutonDiscret}><Plus size={13} /> <T>Ajouter un logement</T></button>
                     </div>
@@ -651,17 +649,17 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
                         <table className="w-full text-xs border-separate border-spacing-0">
                             <caption className="sr-only">{t('Unités vendues sur unités louées, nuit par nuit (date du soir)')}</caption>
                             <thead>
-                                <tr className="text-gray-300 text-xs">
-                                    <th scope="col" className={`${enTete} font-semibold`} style={fondFixe}>{voile}<T>Logement</T></th>
+                                <tr className="text-panel-text text-xs">
+                                    <th scope="col" className={`${enTete} font-medium`} style={fondFixe}>{voile}<T>Logement</T></th>
                                     {g.nuits.map(n => <th key={n} scope="col" className="px-1 py-2 text-center whitespace-nowrap font-medium">{dateCourte(n)}</th>)}
                                 </tr>
                             </thead>
                             <tbody>
                                 {g.logements.map(l => (
                                     <tr key={l.id}>
-                                        <th scope="row" className={`${enTete} font-semibold text-white`} style={fondFixe}>{voile}
+                                        <th scope="row" className={`${enTete} font-medium text-panel-heading`} style={fondFixe}>{voile}
                                             <span className="block truncate" title={l.nom}>{l.nom}</span>
-                                            {!l.actif && <span className="text-xs font-medium text-gray-300"><T>Pas en vente</T></span>}
+                                            {!l.actif && <span className="text-xs font-medium text-panel-text"><T>Pas en vente</T></span>}
                                         </th>
                                         {l.cases.map(c => <CelluleRemplissage key={c.jour} c={c} unite="unités" />)}
                                     </tr>
@@ -673,10 +671,10 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
             </section>
 
             <section className={`${carte} p-5`}>
-                <h2 className="text-sm font-semibold flex items-center gap-2 mb-1"><Bus size={16} className="text-[color:var(--sej-vert)]" aria-hidden /> <T>Navettes : places vendues par jour</T></h2>
-                <p className="text-[13px] text-gray-300 mb-3"><T>Les places se vendent par circuit ; sous chaque circuit, une ligne par départ (heure, sens), puis les places de chaque bus ce jour-là. Pour un circuit à départs, la ligne du circuit montre les allers et les retours à part.</T></p>
+                <h2 className="text-sm font-medium flex items-center gap-2 mb-1"><Bus size={16} className="text-panel-muted" aria-hidden /> <T>Navettes : places vendues par jour</T></h2>
+                <p className="text-[13px] text-panel-text mb-3"><T>Les places se vendent par circuit ; sous chaque circuit, une ligne par départ (heure, sens), puis les places de chaque bus ce jour-là. Pour un circuit à départs, la ligne du circuit montre les allers et les retours à part.</T></p>
                 {!g.circuits.length ? (
-                    <div className="flex flex-wrap items-center gap-3 text-sm text-gray-300">
+                    <div className="flex flex-wrap items-center gap-3 text-sm text-panel-text">
                         <T>Aucun circuit saisi.</T>
                         <button onClick={() => onOuvrir('navettes')} className={boutonDiscret}><Plus size={13} /> <T>Ajouter un circuit</T></button>
                     </div>
@@ -686,8 +684,8 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
                         <table className="w-full text-xs border-separate border-spacing-0">
                             <caption className="sr-only">{t('Places vendues sur places du jour, par circuit, puis places de chaque bus')}</caption>
                             <thead>
-                                <tr className="text-gray-300 text-xs">
-                                    <th scope="col" className={`${enTete} font-semibold`} style={fondFixe}>{voile}<T>Circuit et bus</T></th>
+                                <tr className="text-panel-text text-xs">
+                                    <th scope="col" className={`${enTete} font-medium`} style={fondFixe}>{voile}<T>Circuit et bus</T></th>
                                     {g.jours.map(j => <th key={j} scope="col" className="px-1 py-2 text-center whitespace-nowrap font-medium">{dateCourte(j)}</th>)}
                                 </tr>
                             </thead>
@@ -695,9 +693,9 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
                                 {g.circuits.map(c => (
                                     <Fragment key={c.id}>
                                     <tr>
-                                        <th scope="row" className={`${enTete} font-semibold text-white border-t border-white/[0.06]`} style={fondFixe}>{voile}
+                                        <th scope="row" className={`${enTete} font-medium text-panel-heading border-t border-panel-border`} style={fondFixe}>{voile}
                                             <span className="block truncate" title={c.nom}>{c.nom}</span>
-                                            {!c.actif && <span className="text-xs font-medium text-gray-300"><T>Pas en vente</T></span>}
+                                            {!c.actif && <span className="text-xs font-medium text-panel-text"><T>Pas en vente</T></span>}
                                         </th>
                                         {c.departs.length
                                             ? c.parSens.map((x, i) => <CelluleSens key={g.jours[i]} x={c.cases[i] ? x : undefined} />)
@@ -705,9 +703,9 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
                                     </tr>
                                     {c.departs.map(dep => (
                                         <tr key={dep.id}>
-                                            <th scope="row" className={`${enTete} pl-8 font-medium text-gray-200`} style={fondFixe}>{voile}
+                                            <th scope="row" className={`${enTete} pl-8 font-medium text-panel-text`} style={fondFixe}>{voile}
                                                 <span className="flex items-center gap-1.5 min-w-0">
-                                                    <span className="font-semibold tabular-nums text-white">{dep.heure}</span>
+                                                    <span className="font-medium tabular-nums text-panel-heading">{dep.heure}</span>
                                                     <span className="truncate">{t(LIBELLES_SENS[dep.sens])}{dep.bus ? ` · ${dep.bus}` : ''}</span>
                                                 </span>
                                             </th>
@@ -715,12 +713,12 @@ function RemplissageVue({ offre, onActualiser, onOuvrir }: {
                                         </tr>
                                     ))}
                                     {c.bus.map(b => (
-                                        <tr key={b.id} className="text-gray-300">
+                                        <tr key={b.id} className="text-panel-text">
                                             <th scope="row" className={`${enTete} pl-8 font-medium`} style={fondFixe}>{voile}
                                                 <span className="flex items-center gap-1.5 min-w-0">
                                                     <Bus size={12} className="shrink-0" aria-hidden />
                                                     <span className="truncate" title={b.nom}>{b.nom}</span>
-                                                    {!b.actif && <span className="text-xs text-gray-300 shrink-0"><T>hors service</T></span>}
+                                                    {!b.actif && <span className="text-xs text-panel-text shrink-0"><T>hors service</T></span>}
                                                 </span>
                                             </th>
                                             {b.places.map((p, i) => (
@@ -755,8 +753,8 @@ function Interrupteur({ actif, libelle, nom, onBasculer }: { actif: boolean; lib
     return (
         <button type="button" role="switch" aria-checked={actif} onClick={onBasculer}
             aria-label={`${t(libelle)} : ${nom}`}
-            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg px-2 text-[13px] font-medium text-gray-200 hover:bg-white/[0.05] cursor-pointer">
-            <span aria-hidden className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150 ${actif ? 'bg-[#008751]' : 'bg-white/[0.18]'}`}>
+            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg px-2 text-[13px] font-medium text-panel-text hover:bg-panel-hover cursor-pointer">
+            <span aria-hidden className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-150 ${actif ? 'bg-panel-action' : 'bg-panel-active'}`}>
                 <span className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 ${actif ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
             </span>
             {t(libelle)}
@@ -781,9 +779,9 @@ function LigneOffre({ table, ligne, titre, details, interne, vignette, actions }
     const { t } = useTranslation()
     const [oui, non] = etatActif(table)
     return (
-        <div className="flex flex-wrap sm:flex-nowrap items-start gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/[0.06]">
+        <div className="flex flex-wrap sm:flex-nowrap items-start gap-3 p-3 rounded-xl bg-panel-surface border border-panel-border">
             {vignette !== undefined && (
-                <div className="relative w-16 h-12 shrink-0 overflow-hidden rounded-lg bg-white/[0.04] grid place-items-center text-gray-400">
+                <div className="relative w-16 h-12 shrink-0 overflow-hidden rounded-lg bg-panel-badge grid place-items-center text-panel-muted">
                     {vignette
                         ? <Image src={vignette} alt="" fill unoptimized sizes="64px" className="object-cover outline outline-1 -outline-offset-1 outline-white/10" />
                         : <ImageSquare size={18} aria-hidden />}
@@ -791,18 +789,18 @@ function LigneOffre({ table, ligne, titre, details, interne, vignette, actions }
             )}
             <div className="flex-1 min-w-[12rem]">
                 <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-white">{titre}</span>
-                    {!ligne.actif && <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-white/[0.06] text-gray-200">{t(non)}</span>}
+                    <span className="text-sm font-medium text-panel-heading">{titre}</span>
+                    {!ligne.actif && <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-panel-badge text-panel-text">{t(non)}</span>}
                 </div>
-                {details.filter(Boolean).map((d, i) => <div key={i} className="text-[13px] text-gray-300 mt-0.5">{d}</div>)}
-                {interne && <div className="text-[13px] text-[color:var(--sej-or)] mt-0.5"><T>Interne</T> : {interne}</div>}
+                {details.filter(Boolean).map((d, i) => <div key={i} className="text-[13px] text-panel-text mt-0.5">{d}</div>)}
+                {interne && <div className="text-[13px] text-panel-heading mt-0.5"><T>Interne</T> : {interne}</div>}
             </div>
             <div className="flex items-center gap-1 ml-auto">
                 <Interrupteur actif={ligne.actif} libelle={oui} nom={titre} onBasculer={() => actions.onBasculer(table, ligne.id, !ligne.actif)} />
-                <button onClick={() => actions.onOuvrir(table, ligne)} className={`${boutonIcone} hover:text-[color:var(--sej-or)]`} title={t('Modifier')} aria-label={t('Modifier {nom}', { nom: titre })}>
+                <button onClick={() => actions.onOuvrir(table, ligne)} className={`${boutonIcone} hover:text-panel-heading`} title={t('Modifier')} aria-label={t('Modifier {nom}', { nom: titre })}>
                     <PencilSimple size={15} />
                 </button>
-                <button onClick={() => actions.onSupprimer(table, ligne.id)} className={`${boutonIcone} hover:text-red-400 hover:bg-red-500/10`} title={t('Supprimer')} aria-label={t('Supprimer {nom}', { nom: titre })}>
+                <button onClick={() => actions.onSupprimer(table, ligne.id)} className={`${boutonIcone} hover:text-panel-retard hover:bg-panel-hover`} title={t('Supprimer')} aria-label={t('Supprimer {nom}', { nom: titre })}>
                     <Trash size={15} />
                 </button>
             </div>
@@ -817,10 +815,10 @@ function SectionOffre({ table, titre, vide, nombre, onAjouter, children }: {
     return (
         <div className={`${carte} p-5`}>
             <div className="flex items-center justify-between gap-3 mb-3">
-                <h2 className="text-sm font-semibold">{t(titre)} <span className="text-gray-300 font-normal tabular-nums">({nombre})</span></h2>
+                <h2 className="text-sm font-medium">{t(titre)} <span className="text-panel-text font-normal tabular-nums">({nombre})</span></h2>
                 <button onClick={() => onAjouter(table)} className={boutonDiscret}><Plus size={13} /> <T>Ajouter</T></button>
             </div>
-            {nombre ? <div className="space-y-2">{children}</div> : <p className="text-sm text-gray-300 text-pretty">{t(vide)}</p>}
+            {nombre ? <div className="space-y-2">{children}</div> : <p className="text-sm text-panel-text text-pretty">{t(vide)}</p>}
         </div>
     )
 }
@@ -842,27 +840,27 @@ function OffreVue({ offre, onDupliquer, ...actions }: { offre: Offre; onDuplique
             <div className={`${carte} p-5`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                        <h2 className="text-lg font-semibold text-white text-balance">{ev.titre}</h2>
-                        <p className="text-[13px] text-gray-300 mt-1">
+                        <h2 className="text-lg font-medium text-panel-heading text-balance">{ev.titre}</h2>
+                        <p className="text-[13px] text-panel-text mt-1">
                             {[ev.lieu, `${dateCourte(ev.date_debut)} → ${dateCourte(ev.date_fin)}`, `/${ev.slug}`, ev.devise].filter(Boolean).join(' · ')}
                         </p>
                         {(ev.location_debut || ev.location_fin) && (
-                            <p className="text-[13px] text-gray-300 mt-1">
+                            <p className="text-[13px] text-panel-text mt-1">
                                 {t('Location des appartements : {du} → {au}', { du: dateCourte(periodeLocation(ev).debut), au: dateCourte(periodeLocation(ev).fin) })}
                             </p>
                         )}
                         <div className="flex flex-wrap gap-2 mt-3">
                             {interrupteurs.map(([actif, libelle]) => (
-                                <span key={libelle} className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md ${actif ? 'bg-[#008751]/15 text-[color:var(--sej-vert)]' : 'bg-white/[0.06] text-gray-300'}`}>
+                                <span key={libelle} className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-md ${actif ? 'bg-panel-accent-soft text-panel-heading' : 'bg-panel-badge text-panel-text'}`}>
                                     {actif ? <CheckCircle size={11} weight="fill" aria-hidden /> : <X size={11} weight="bold" aria-hidden />}
                                     <span className="sr-only">{actif ? t('Oui') : t('Non')} : </span>{t(libelle)}
                                 </span>
                             ))}
                         </div>
-                        {!ev.conditions_annulation && <p className="text-[13px] text-[color:var(--sej-or)] mt-3"><T>Conditions d’annulation à écrire avant d’ouvrir les paiements.</T></p>}
-                        {!ev.telephone_permanence && <p className="text-[13px] text-[color:var(--sej-or)] mt-1"><T>Numéro de permanence à saisir.</T></p>}
+                        {!ev.conditions_annulation && <p className="text-[13px] text-panel-heading mt-3"><T>Conditions d’annulation à écrire avant d’ouvrir les paiements.</T></p>}
+                        {!ev.telephone_permanence && <p className="text-[13px] text-panel-heading mt-1"><T>Numéro de permanence à saisir.</T></p>}
                         {ev.paiement_actif && !(Number(ev.delai_paiement_minutes) > 0) && (
-                            <p className="text-[13px] text-[color:var(--sej-or)] mt-1"><T>Délai pour payer à saisir : sans lui, le paiement en ligne reste fermé.</T></p>
+                            <p className="text-[13px] text-panel-heading mt-1"><T>Délai pour payer à saisir : sans lui, le paiement en ligne reste fermé.</T></p>
                         )}
                     </div>
                     <div className="flex flex-wrap gap-1">
@@ -870,7 +868,7 @@ function OffreVue({ offre, onDupliquer, ...actions }: { offre: Offre; onDuplique
                         <button onClick={onDupliquer} className={boutonDiscret} title={t('Copier logements, forfaits, options, circuits et bus vers une nouvelle occasion')}>
                             <Copy size={13} /> <T>Dupliquer</T>
                         </button>
-                        <button onClick={() => actions.onSupprimer('evenements', ev.id)} className={`${boutonIcone} hover:text-red-400 hover:bg-red-500/10`} title={t('Supprimer')} aria-label={t('Supprimer l’événement')}>
+                        <button onClick={() => actions.onSupprimer('evenements', ev.id)} className={`${boutonIcone} hover:text-panel-retard hover:bg-panel-hover`} title={t('Supprimer')} aria-label={t('Supprimer l’événement')}>
                             <Trash size={15} />
                         </button>
                     </div>
@@ -1086,17 +1084,17 @@ function GaleriePhotos({ photos, setPhotos, onEnvoi, nom, sansPhoto }: {
                         onDragOver={e => { if (glisse !== null) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (survol !== i) setSurvol(i) } }}
                         onDrop={e => { if (glisse !== null) { e.preventDefault(); e.stopPropagation(); deplacerPhoto(glisse, i) } finGlisse() }}
                         onDragEnd={finGlisse}
-                        className={`overflow-hidden rounded-xl border bg-white/[0.02] cursor-grab active:cursor-grabbing transition-[opacity,border-color,box-shadow] duration-150 ${glisse === i ? 'opacity-40' : ''} ${survol === i && glisse !== null && glisse !== i ? 'border-[#FCD116] shadow-[0_8px_20px_rgba(0,0,0,0.35)]' : 'border-white/[0.08]'}`}>
+                        className={`overflow-hidden rounded-xl border bg-panel-badge cursor-grab active:cursor-grabbing transition-[opacity,border-color,box-shadow] duration-150 ${glisse === i ? 'opacity-40' : ''} ${survol === i && glisse !== null && glisse !== i ? 'border-panel-accent shadow-[0_8px_20px_rgba(0,0,0,0.35)]' : 'border-panel-border'}`}>
                         <button type="button" data-action="voir" onClick={() => setApercu(i)}
                             className="relative block w-full aspect-[4/3] cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FCD116]"
                             aria-label={i === 0 ? t('Voir en grand la photo de couverture') : t('Voir en grand la photo {n}', { n: i + 1 })}>
                             <Image src={url} alt="" fill unoptimized draggable={false} sizes="(min-width: 640px) 200px, 50vw" className="object-cover outline outline-1 -outline-offset-1 outline-white/10" />
                             {i === 0 ? (
-                                <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-[#006e42] px-2 py-0.5 text-xs font-semibold text-white">
+                                <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-panel-action px-2 py-0.5 text-xs font-medium text-panel-on-action">
                                     <Star size={11} weight="fill" aria-hidden /> <T>Couverture</T>
                                 </span>
                             ) : (
-                                <span className="absolute left-2 top-2 rounded-md bg-white/90 px-2 py-0.5 text-xs font-semibold text-gray-900 tabular-nums" aria-hidden>{i + 1}</span>
+                                <span className="absolute left-2 top-2 rounded-md bg-panel-active px-2 py-0.5 text-xs font-medium text-gray-900 tabular-nums" aria-hidden>{i + 1}</span>
                             )}
                         </button>
                         <div className="flex items-center justify-between gap-1 p-1.5">
@@ -1110,24 +1108,24 @@ function GaleriePhotos({ photos, setPhotos, onEnvoi, nom, sansPhoto }: {
                                         title={t('Mettre en couverture')} aria-label={t('Mettre la photo {n} en couverture', { n: i + 1 })}><Star size={14} /></button>
                                 )}
                             </div>
-                            <button type="button" onClick={() => retirer(i)} className={`${boutonIcone} hover:text-red-400 hover:bg-red-500/10`}
+                            <button type="button" onClick={() => retirer(i)} className={`${boutonIcone} hover:text-panel-retard hover:bg-panel-hover`}
                                 title={t('Retirer')} aria-label={t('Retirer la photo {n}', { n: i + 1 })}><Trash size={14} /></button>
                         </div>
                     </li>
                 ))}
                 <li>
                     <button type="button" onClick={() => entree.current?.click()} disabled={photos.length >= LISTE_MAX}
-                        className={`flex w-full aspect-[4/3] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 text-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${fichiersAuDessus ? 'border-[#FCD116] bg-[#FCD116]/10 text-white' : 'border-white/[0.12] text-gray-300 hover:text-white hover:border-white/20'}`}>
+                        className={`flex w-full aspect-[4/3] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed px-3 text-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${fichiersAuDessus ? 'border-panel-accent bg-panel-surface text-panel-heading' : 'border-panel-border text-panel-text hover:text-panel-heading hover:border-panel-border-strong'}`}>
                         <UploadSimple size={20} aria-hidden />
-                        <span className="text-[13px] font-semibold"><T>Ajouter des photos</T></span>
-                        <span className="text-xs text-gray-300"><T>ou glissez-les ici</T></span>
+                        <span className="text-[13px] font-medium"><T>Ajouter des photos</T></span>
+                        <span className="text-xs text-panel-text"><T>ou glissez-les ici</T></span>
                     </button>
                     <input ref={entree} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" tabIndex={-1} aria-hidden
                         onChange={e => { if (e.target.files?.length) ajouterFichiers(e.target.files); e.currentTarget.value = '' }} />
                 </li>
             </ul>
 
-            <p className="mt-2 text-xs leading-snug text-gray-300 text-pretty">
+            <p className="mt-2 text-xs leading-snug text-panel-text text-pretty">
                 {t('JPG, PNG, WebP ou GIF, {mo} Mo au plus par photo. La première photo est la couverture vue par le client. Glissez une photo, ou utilisez ses flèches, pour changer l’ordre.', { mo: TAILLE_MAX_IMAGE_EVENEMENT_MO })}
                 {!photos.length && <> {t(sansPhoto)}</>}
             </p>
@@ -1135,20 +1133,20 @@ function GaleriePhotos({ photos, setPhotos, onEnvoi, nom, sansPhoto }: {
             {envois.length > 0 && (
                 <ul className="mt-3 space-y-2" aria-label={t('Envois de photos')}>
                     {envois.map(e => (
-                        <li key={e.cle} className="rounded-lg bg-white/[0.04] px-3 py-2">
+                        <li key={e.cle} className="rounded-lg bg-panel-badge px-3 py-2">
                             <div className="flex items-center gap-2 text-xs">
-                                {e.erreur ? <Warning size={14} className="text-red-400 shrink-0" aria-hidden /> : <CircleNotch size={14} className="animate-spin text-[#008751] shrink-0" aria-hidden />}
-                                <span className="flex-1 min-w-0 truncate font-medium text-gray-200" title={e.nom}>{e.nom}</span>
+                                {e.erreur ? <Warning size={14} className="text-panel-retard shrink-0" aria-hidden /> : <CircleNotch size={14} className="animate-spin text-panel-accent shrink-0" aria-hidden />}
+                                <span className="flex-1 min-w-0 truncate font-medium text-panel-text" title={e.nom}>{e.nom}</span>
                                 {e.erreur
                                     ? <button type="button" onClick={() => setEnvois(l => l.filter(x => x.cle !== e.cle))} className={boutonIcone} aria-label={t('Masquer cette erreur')}><X size={12} /></button>
-                                    : <span className="tabular-nums text-gray-300">{e.progression} %</span>}
+                                    : <span className="tabular-nums text-panel-text">{e.progression}&#8239;%</span>}
                             </div>
                             {e.erreur
-                                ? <p className="mt-1 text-xs font-semibold text-red-300" role="alert">{e.erreur}</p>
+                                ? <p className="mt-1 text-xs font-medium text-panel-retard" role="alert">{e.erreur}</p>
                                 : (
-                                    <div className="mt-1.5 h-1 rounded-full bg-white/[0.08] overflow-hidden" role="progressbar" aria-label={t('Envoi de {nom}', { nom: e.nom })}
+                                    <div className="mt-1.5 h-1 rounded-full bg-panel-badge overflow-hidden" role="progressbar" aria-label={t('Envoi de {nom}', { nom: e.nom })}
                                         aria-valuemin={0} aria-valuemax={100} aria-valuenow={e.progression}>
-                                        <div className="h-full rounded-full bg-[#008751] transition-[width] duration-200 ease-out" style={{ width: `${e.progression}%` }} />
+                                        <div className="h-full rounded-full bg-panel-action transition-[width] duration-200 ease-out" style={{ width: `${e.progression}%` }} />
                                     </div>
                                 )}
                         </li>
@@ -1178,7 +1176,7 @@ function ApercuPhoto({ photos, index, nom, onIndex, onFermer }: {
     const position = index === 0 ? t('Photo de couverture, 1 sur {total}', { total: photos.length }) : t('Photo {n} sur {total}', { n: index + 1, total: photos.length })
 
     return (
-        <div role="dialog" aria-modal="true" aria-label={position} className="fixed inset-0 z-[60] flex flex-col gap-3 bg-black/90 p-4 text-[#FFFDF7]"
+        <div role="dialog" aria-modal="true" aria-label={position} className="fixed inset-0 z-[60] flex flex-col gap-3 bg-[var(--panel-overlay)] p-4 text-panel-heading"
             onClick={e => e.stopPropagation()}
             onKeyDown={e => {
                 if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onFermer() }
@@ -1187,17 +1185,17 @@ function ApercuPhoto({ photos, index, nom, onIndex, onFermer }: {
                 else garderFocus(e)
             }}>
             <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-semibold">{position}</p>
-                <button ref={fermer} type="button" onClick={onFermer} className="grid place-items-center w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 cursor-pointer" aria-label={t('Fermer l’aperçu')}><X size={18} /></button>
+                <p className="text-sm font-medium">{position}</p>
+                <button ref={fermer} type="button" onClick={onFermer} className="grid place-items-center w-10 h-10 rounded-xl bg-panel-active hover:bg-panel-hover cursor-pointer" aria-label={t('Fermer l’aperçu')}><X size={18} /></button>
             </div>
             <div className="relative flex-1">
                 <Image src={photos[index]} alt={t('{nom}, photo {n} sur {total}', { nom, n: index + 1, total: photos.length })} fill unoptimized sizes="100vw" className="object-contain" />
             </div>
             <div className="flex justify-center gap-2">
-                <button type="button" disabled={index === 0} onClick={() => onIndex(index - 1)} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-[13px] font-semibold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed">
+                <button type="button" disabled={index === 0} onClick={() => onIndex(index - 1)} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-panel-active hover:bg-panel-hover text-[13px] font-medium cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed">
                     <CaretLeft size={14} aria-hidden /> <T>Précédente</T>
                 </button>
-                <button type="button" disabled={index === photos.length - 1} onClick={() => onIndex(index + 1)} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-[13px] font-semibold cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed">
+                <button type="button" disabled={index === photos.length - 1} onClick={() => onIndex(index + 1)} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-panel-active hover:bg-panel-hover text-[13px] font-medium cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed">
                     <T>Suivante</T> <CaretRight size={14} aria-hidden />
                 </button>
             </div>
@@ -1226,9 +1224,9 @@ function ChampPuces({ id, valeur, onChange, decritPar, suggestions = [] }: {
             {valeur.length > 0 && (
                 <ul className="flex flex-wrap gap-1.5 mb-2">
                     {valeur.map(p => (
-                        <li key={p} className="inline-flex items-center gap-1 rounded-full bg-white/[0.04] border border-white/[0.1] py-0.5 pl-3 pr-0.5 text-[13px] font-medium text-gray-200">
+                        <li key={p} className="inline-flex items-center gap-1 rounded-full bg-panel-badge border border-panel-border py-0.5 pl-3 pr-0.5 text-[13px] font-medium text-panel-text">
                             <span className="max-w-[16rem] truncate" title={p}>{p}</span>
-                            <button type="button" onClick={() => onChange(valeur.filter(x => x !== p))} className="grid place-items-center w-7 h-7 rounded-full text-gray-300 hover:text-white hover:bg-white/10 cursor-pointer"
+                            <button type="button" onClick={() => onChange(valeur.filter(x => x !== p))} className="grid place-items-center w-7 h-7 rounded-full text-panel-text hover:text-panel-heading hover:bg-panel-hover cursor-pointer"
                                 aria-label={t('Retirer « {p} »', { p })}><X size={12} /></button>
                         </li>
                     ))}
@@ -1237,16 +1235,16 @@ function ChampPuces({ id, valeur, onChange, decritPar, suggestions = [] }: {
             <div className="flex gap-2">
                 <input id={id} value={saisie} maxLength={100} onChange={e => setSaisie(e.target.value)} onBlur={ajouter}
                     onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); ajouter() } }}
-                    placeholder={t('Un équipement, puis Entrée')} aria-describedby={decritPar} className={champ} />
+                    placeholder={t('Un équipement, puis entrée')} aria-describedby={decritPar} className={champ} />
                 <button type="button" onClick={ajouter} disabled={!saisie.trim()} className={`${boutonDiscret} shrink-0`}><Plus size={13} /> <T>Ajouter</T></button>
             </div>
             {restantes.length > 0 && (
                 <div className="mt-2" role="group" aria-label={t('Suggestions en un clic')}>
-                    <p className="text-xs text-gray-300 mb-1.5"><T>Suggestions, en un clic (rien n’est ajouté sans vous) :</T></p>
+                    <p className="text-xs text-panel-text mb-1.5"><T>Suggestions, en un clic (rien n’est ajouté sans vous) :</T></p>
                     <div className="flex flex-wrap gap-1.5">
                         {restantes.map(s => (
                             <button key={s} type="button" onClick={() => onChange(ajouterPuces(valeur, s))}
-                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-dashed border-white/[0.2] px-3 text-[13px] font-medium text-gray-200 hover:border-[#34d399] hover:text-white cursor-pointer">
+                                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-dashed border-panel-border-strong px-3 text-[13px] font-medium text-panel-text hover:border-panel-accent hover:text-panel-heading cursor-pointer">
                                 <Plus size={11} aria-hidden /> {t(s)}
                             </button>
                         ))}
@@ -1269,7 +1267,7 @@ function CapaciteCircuit({ catalogue, evenement, edition, valeurs }: {
 }) {
     const { t } = useTranslation()
     const nav = catalogue.navettes.find(n => n.id === valeurs.navette_id)
-    if (!nav) return <p className="text-[13px] text-gray-300"><T>Choisissez un circuit pour voir ses places.</T></p>
+    if (!nav) return <p className="text-[13px] text-panel-text"><T>Choisissez un circuit pour voir ses places.</T></p>
     const departs = catalogue.departs
     const aDeparts = departsCircuit(departs, nav.id).length > 0
     const jours = capaciteAvecBus(nav, evenement, catalogue.vehicules ?? [], {
@@ -1279,26 +1277,26 @@ function CapaciteCircuit({ catalogue, evenement, edition, valeurs }: {
         jours: Array.isArray(valeurs.jours) ? valeurs.jours : [],
         actif: valeurs.actif !== false,
     }, departs)
-    if (!jours.length) return <p className="text-[13px] text-gray-300"><T>Ce circuit ne roule aucun jour de l’occasion.</T></p>
+    if (!jours.length) return <p className="text-[13px] text-panel-text"><T>Ce circuit ne roule aucun jour de l’occasion.</T></p>
     const parJour = placesCircuit(nav, evenement, catalogue.vehicules, departs)
     const apres = jours.map((j, i) => ({ departs: parJour[i]?.departs ?? 0, places: j.apres }))
     const affecte = !!edition.id && (departs ?? []).some(d => d.navette_id === nav.id && d.vehicule_id === edition.id)
 
     return (
         <div>
-            <p className="text-sm font-semibold text-white">
+            <p className="text-sm font-medium text-panel-heading">
                 {t('« {circuit} » aura {p}.', { circuit: nav.circuit, p: resumePlaces(apres, aDeparts, t) })}
             </p>
             {aDeparts && !affecte && (
-                <p className="mt-1 text-[13px] text-gray-300 text-pretty">
+                <p className="mt-1 text-[13px] text-panel-text text-pretty">
                     <T>Ce circuit vend ses places par départ : ce bus ne compte qu’une fois affecté à des départs (fenêtre du circuit, « Affecter ce bus à tous les départs »).</T>
                 </p>
             )}
             <ul className="mt-2 flex flex-wrap gap-1.5">
                 {jours.map(j => (
-                    <li key={j.jour} className={`rounded-lg px-2 py-1 text-xs tabular-nums ${j.apres !== j.avant ? 'bg-[#008751]/15 text-white font-semibold' : 'bg-white/[0.04] text-gray-300'}`}>
+                    <li key={j.jour} className={`rounded-lg px-2 py-1 text-xs tabular-nums ${j.apres !== j.avant ? 'bg-panel-accent-soft text-panel-heading font-medium' : 'bg-panel-badge text-panel-text'}`}>
                         {dateCourte(j.jour)} · {accord(t, j.apres, '1 place', '{n} places')}
-                        {j.apres !== j.avant && <span className="font-normal text-gray-300"> {t('(avant : {p})', { p: j.avant })}</span>}
+                        {j.apres !== j.avant && <span className="font-normal text-panel-text"> {t('(avant : {p})', { p: j.avant })}</span>}
                     </li>
                 ))}
             </ul>
@@ -1312,27 +1310,27 @@ function ApercuTarifs({ valeurs, devise }: { valeurs: Record<string, Valeur>; de
     const { t } = useTranslation()
     const tarifs = { prix_nuit: Number(valeurs.prix_nuit) || 0, prix_semaine: Number(valeurs.prix_semaine) || null, prix_mois: Number(valeurs.prix_mois) || null }
     const journee = valeurs.journee_possible === true && Number(valeurs.prix_journee) > 0 ? Number(valeurs.prix_journee) : 0
-    if (!(tarifs.prix_nuit > 0)) return <p className="text-[13px] text-gray-300"><T>Saisissez le prix par nuit pour voir l’aperçu.</T></p>
+    if (!(tarifs.prix_nuit > 0)) return <p className="text-[13px] text-panel-text"><T>Saisissez le prix par nuit pour voir l’aperçu.</T></p>
     const semaineIgnoree = !!tarifs.prix_semaine && tarifs.prix_semaine >= 7 * tarifs.prix_nuit
     const moisIgnore = !!tarifs.prix_mois && prixLogement({ ...tarifs, prix_mois: null }, 30).total <= tarifs.prix_mois
 
     return (
         <div>
-            <p className="text-sm font-semibold text-white"><T>Ce que paiera le client, pour une unité</T></p>
-            <ul className="mt-2 grid gap-1.5 text-[13px] tabular-nums text-gray-200">
+            <p className="text-sm font-medium text-panel-heading"><T>Ce que paiera le client, pour une unité</T></p>
+            <ul className="mt-2 grid gap-1.5 text-[13px] tabular-nums text-panel-text">
                 {[3, 7, 14].map(n => {
                     const x = prixLogement(tarifs, n)
                     return (
                         <li key={n}>
                             {t('{n} nuits = {p}', { n, p: montant(x.total, devise) })}
-                            {x.economie > 0 && <span className="block text-gray-300">{detailTarif(x, t)} · {t('économie {e}', { e: montant(x.economie, devise) })}</span>}
+                            {x.economie > 0 && <span className="block text-panel-text">{detailTarif(x, t)} · {t('économie {e}', { e: montant(x.economie, devise) })}</span>}
                         </li>
                     )
                 })}
-                {journee > 0 && <li>{t('1 journée = {p}', { p: montant(journee, devise) })}{valeurs.heures_journee ? <span className="text-gray-300"> · {String(valeurs.heures_journee)}</span> : null}</li>}
+                {journee > 0 && <li>{t('1 journée = {p}', { p: montant(journee, devise) })}{valeurs.heures_journee ? <span className="text-panel-text"> · {String(valeurs.heures_journee)}</span> : null}</li>}
             </ul>
-            {semaineIgnoree && <p className="mt-2 text-xs text-[color:var(--sej-or)]"><T>Le prix pour 7 nuits n’est pas plus bas que 7 nuits à l’unité : il ne sera jamais appliqué.</T></p>}
-            {moisIgnore && <p className="mt-1 text-xs text-[color:var(--sej-or)]"><T>Le prix pour 30 nuits n’est pas plus bas que les autres tarifs : il ne sera jamais appliqué.</T></p>}
+            {semaineIgnoree && <p className="mt-2 text-xs text-panel-heading"><T>Le prix pour 7 nuits n’est pas plus bas que 7 nuits à l’unité : il ne sera jamais appliqué.</T></p>}
+            {moisIgnore && <p className="mt-1 text-xs text-panel-heading"><T>Le prix pour 30 nuits n’est pas plus bas que les autres tarifs : il ne sera jamais appliqué.</T></p>}
         </div>
     )
 }
@@ -1349,22 +1347,22 @@ function PrixNavette({ catalogue, devise, onOuvrir }: {
     const id = useId()
     const opt = catalogue.options.find(o => o.type === 'navette_jour')
     return (
-        <section className="sm:col-span-2 rounded-2xl border border-white/[0.08] p-4" aria-labelledby={id}>
+        <section className="sm:col-span-2 rounded-xl border border-panel-border p-4" aria-labelledby={id}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h4 id={id} className="text-sm font-semibold text-white"><T>Prix pour le client</T></h4>
+                <h4 id={id} className="text-sm font-medium text-panel-heading"><T>Prix pour le client</T></h4>
                 <button type="button" onClick={() => (opt ? onOuvrir('options', opt) : onOuvrir('options', undefined, { type: 'navette_jour', actif: true }))} className={boutonDiscret}>
                     {opt ? <><PencilSimple size={13} /> <T>Modifier le prix</T></> : <><Plus size={13} /> <T>Saisir le prix</T></>}
                 </button>
             </div>
             {opt ? (
-                <p className="mt-2 text-[13px] text-gray-200">
-                    <span className="font-semibold text-white">{opt.libelle}</span> : {montant(opt.prix, devise)} {opt.par_personne ? t('par personne') : t('par réservation')}, {t(LIBELLES_TARIF_NAVETTE[opt.tarif_navette ?? 'jour']).toLowerCase()}
-                    {!opt.actif && <span className="ml-2 rounded-md bg-white/[0.06] px-2 py-0.5 text-xs font-medium text-gray-200"><T>Pas en vente</T></span>}
+                <p className="mt-2 text-[13px] text-panel-text">
+                    <span className="font-medium text-panel-heading">{opt.libelle}</span> : {montant(opt.prix, devise)} {opt.par_personne ? t('par personne') : t('par réservation')}, {t(LIBELLES_TARIF_NAVETTE[opt.tarif_navette ?? 'jour']).toLowerCase()}
+                    {!opt.actif && <span className="ml-2 rounded-md bg-panel-badge px-2 py-0.5 text-xs font-medium text-panel-text"><T>Pas en vente</T></span>}
                 </p>
             ) : (
-                <p className="mt-2 text-[13px] text-[color:var(--sej-or)]"><T>Aucun prix de navette : le client ne peut pas réserver la navette seule.</T></p>
+                <p className="mt-2 text-[13px] text-panel-heading"><T>Aucun prix de navette : le client ne peut pas réserver la navette seule.</T></p>
             )}
-            <p className="mt-1 text-xs text-gray-300"><T>Ce prix vaut pour tous les circuits de l’occasion.</T></p>
+            <p className="mt-1 text-xs text-panel-text"><T>Ce prix vaut pour tous les circuits de l’occasion.</T></p>
         </section>
     )
 }
@@ -1437,9 +1435,9 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
     }
 
     return (
-        <section className="sm:col-span-2 rounded-2xl border border-white/[0.08] p-4" aria-labelledby={`${base}-titre`}>
+        <section className="sm:col-span-2 rounded-xl border border-panel-border p-4" aria-labelledby={`${base}-titre`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h4 id={`${base}-titre`} className="text-sm font-semibold text-white flex items-center gap-2"><CalendarDots size={15} className="text-gray-300" aria-hidden /> <T>Départs</T></h4>
+                <h4 id={`${base}-titre`} className="text-sm font-medium text-panel-heading flex items-center gap-2"><CalendarDots size={15} className="text-panel-text" aria-hidden /> <T>Départs</T></h4>
                 {circuitId && (
                     <div className="flex flex-wrap gap-2">
                         <button type="button" onClick={() => onOuvrir('departs', undefined, { navette_id: circuitId })} className={boutonDiscret}><Plus size={13} /> <T>Ajouter un départ</T></button>
@@ -1448,14 +1446,14 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                 )}
             </div>
             {!circuitId ? (
-                <p className="mt-2 text-[13px] text-gray-300 text-pretty"><T>Enregistrez d’abord le circuit : la fenêtre reste ouverte pour lui ajouter ses départs.</T></p>
+                <p className="mt-2 text-[13px] text-panel-text text-pretty"><T>Enregistrez d’abord le circuit : la fenêtre reste ouverte pour lui ajouter ses départs.</T></p>
             ) : !departs.length ? (
                 <>
-                    <p className="mt-2 text-[13px] text-gray-300 text-pretty"><T>Aucun départ : le client choisit seulement ses jours, et les places se comptent par jour. Ajoutez des départs pour qu’il choisisse son horaire.</T></p>
+                    <p className="mt-2 text-[13px] text-panel-text text-pretty"><T>Aucun départ : le client choisit seulement ses jours, et les places se comptent par jour. Ajoutez des départs pour qu’il choisisse son horaire.</T></p>
                     {/* Sans départ, avec des bus : la ligne des places (sans bus, la section Bus la donne déjà). */}
                     {nav && ev && bus.length > 0 && (
-                        <p className="mt-3 text-[13px] text-gray-200">
-                            {t('Places par jour')} : <span className="font-semibold text-white">{resumePlaces(placesCircuit(nav, ev, catalogue?.vehicules, catalogue?.departs), false, t)}</span>
+                        <p className="mt-3 text-[13px] text-panel-text">
+                            {t('Places par jour')} : <span className="font-medium text-panel-heading">{resumePlaces(placesCircuit(nav, ev, catalogue?.vehicules, catalogue?.departs), false, t)}</span>
                         </p>
                     )}
                 </>
@@ -1466,15 +1464,15 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                             const b = bus.find(x => x.id === d.vehicule_id)
                             const zero = vide(d)
                             return (
-                                <li key={d.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 ${zero ? 'bg-red-500/10 ring-1 ring-inset ring-red-400/60' : 'bg-white/[0.03]'}`}>
-                                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${d.sens === 'aller' ? 'bg-[#008751]/20 text-[color:var(--sej-aller)]' : 'bg-[#60A5FA]/15 text-[color:var(--sej-retour)]'}`}>{t(LIBELLES_SENS[d.sens])}</span>
-                                    <span className="shrink-0 text-sm font-semibold tabular-nums text-white">{d.heure}</span>
-                                    <span className="flex-1 min-w-[10rem] text-[13px] text-gray-300">
+                                <li key={d.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2 ${zero ? 'bg-panel-badge ring-1 ring-inset ring-panel-border' : 'bg-panel-badge'}`}>
+                                    <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${d.sens === 'aller' ? 'bg-panel-accent-soft text-[color:var(--sej-aller)]' : 'bg-panel-badge text-[color:var(--sej-retour)]'}`}>{t(LIBELLES_SENS[d.sens])}</span>
+                                    <span className="shrink-0 text-sm font-medium tabular-nums text-panel-heading">{d.heure}</span>
+                                    <span className="flex-1 min-w-[10rem] text-[13px] text-panel-text">
                                         {[b ? `${b.nom} · ${accord(t, b.places, '1 place', '{n} places')}` : d.places ? t('{p} places sans bus', { p: d.places }) : t('Aucun bus, aucune place'),
                                             d.jours?.length ? d.jours.map(dateCourte).join(', ') : t('Tous les jours du circuit')].join(' · ')}
                                     </span>
-                                    {zero && <span className="text-xs font-semibold text-red-300"><T>Aucune place : le client le verra complet</T></span>}
-                                    {!d.actif && <span className="shrink-0 text-xs font-medium text-gray-300"><T>Non proposé</T></span>}
+                                    {zero && <span className="text-xs font-medium text-panel-retard"><T>Aucune place : le client le verra complet</T></span>}
+                                    {!d.actif && <span className="shrink-0 text-xs font-medium text-panel-text"><T>Non proposé</T></span>}
                                     <button type="button" onClick={() => onOuvrir('departs', d)} className={boutonIcone} aria-label={t('Modifier le départ de {h}', { h: d.heure })} title={t('Modifier')}>
                                         <PencilSimple size={14} />
                                     </button>
@@ -1483,12 +1481,12 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                         })}
                     </ul>
                     {nav && ev && (
-                        <p className="mt-3 text-[13px] text-gray-200">
-                            {t('Places des départs')} : <span className="font-semibold text-white">{resumePlaces(placesCircuit(nav, ev, catalogue?.vehicules, catalogue?.departs), true, t)}</span>
+                        <p className="mt-3 text-[13px] text-panel-text">
+                            {t('Places des départs')} : <span className="font-medium text-panel-heading">{resumePlaces(placesCircuit(nav, ev, catalogue?.vehicules, catalogue?.departs), true, t)}</span>
                         </p>
                     )}
                     {bus.length > 0 && (
-                        <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-white/[0.08] p-3">
+                        <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-panel-border p-3">
                             <div>
                                 <label htmlFor={`${base}-affecter`} className={etiquette}><T>Bus à affecter</T></label>
                                 <select id={`${base}-affecter`} value={busCible} onChange={e => setBusAffecte(e.target.value)} className={`${champ} sm:w-auto`}>
@@ -1496,14 +1494,14 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                                     {bus.map(b => <option key={b.id} value={b.id}>{`${b.nom} · ${accord(t, b.places, '1 place', '{n} places')}`}</option>)}
                                 </select>
                             </div>
-                            <label className="flex min-h-10 items-center gap-2 text-[13px] text-gray-200 cursor-pointer">
+                            <label className="flex min-h-10 items-center gap-2 text-[13px] text-panel-text cursor-pointer">
                                 <input type="checkbox" checked={remplacer} onChange={e => setRemplacer(e.target.checked)} className="w-4 h-4 accent-[#008751]" />
                                 <T>Remplacer aussi le bus des départs qui en ont déjà un</T>
                             </label>
                             <button type="button" onClick={affecter} disabled={envoi || !aModifier.length} aria-describedby={`${base}-affecter-aide`} className={boutonDiscret}>
                                 {envoi ? <CircleNotch size={13} className="animate-spin" /> : <Bus size={13} />} <T>Affecter ce bus à tous les départs</T>
                             </button>
-                            <p id={`${base}-affecter-aide`} className="basis-full text-[13px] text-gray-300" aria-live="polite">
+                            <p id={`${base}-affecter-aide`} className="basis-full text-[13px] text-panel-text" aria-live="polite">
                                 {annonce || (!busCible
                                     ? t('Choisissez le bus à affecter.')
                                     : aModifier.length
@@ -1517,8 +1515,8 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                 </>
             )}
             {ouvert && circuitId && (
-                <div id={`${base}-type`} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-dashed border-white/[0.16] p-3">
-                    <p className="sm:col-span-2 text-[13px] text-gray-200 text-pretty"><T>Tapez les heures, séparées par des virgules. Exemple : 06:30, 08:00, 10:00. Tous les départs sont créés d’un coup ; un départ déjà saisi n’est pas recréé.</T></p>
+                <div id={`${base}-type`} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-dashed border-panel-border p-3">
+                    <p className="sm:col-span-2 text-[13px] text-panel-text text-pretty"><T>Tapez les heures, séparées par des virgules. Exemple : 06:30, 08:00, 10:00. Tous les départs sont créés d’un coup ; un départ déjà saisi n’est pas recréé.</T></p>
                     <div>
                         <label htmlFor={`${base}-allers`} className={etiquette}><T>Heures d’aller</T></label>
                         <input id={`${base}-allers`} value={saisie.allers} onChange={e => maj('allers', e.target.value)} inputMode="numeric" placeholder="06:30, 08:00, 10:00" className={champ} />
@@ -1540,15 +1538,15 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                             aria-describedby={sansPlaces ? `${base}-sans-places` : undefined} className={champ} />
                     </div>
                     {sansPlaces && (
-                        <p id={`${base}-sans-places`} className="sm:col-span-2 text-[13px] font-semibold text-[color:var(--sej-or)]">
+                        <p id={`${base}-sans-places`} className="sm:col-span-2 text-[13px] font-medium text-panel-heading">
                             <T>Choisissez un bus ou saisissez des places : sans places, le client verrait ces départs complets.</T>
                         </p>
                     )}
                     <div className="sm:col-span-2 text-[13px]" aria-live="polite">
-                        {plan.illisibles.length > 0 && <p className="text-red-300 font-semibold">{t('Heure illisible : {h}. Écrivez par exemple 07:00.', { h: plan.illisibles.join(', ') })}</p>}
-                        {plan.deja.length > 0 && <p className="text-gray-300">{t('Déjà saisis, non recréés : {liste}.', { liste: plan.deja.join(', ') })}</p>}
+                        {plan.illisibles.length > 0 && <p className="text-panel-retard font-medium">{t('Heure illisible : {h}. Écrivez par exemple 07:00.', { h: plan.illisibles.join(', ') })}</p>}
+                        {plan.deja.length > 0 && <p className="text-panel-text">{t('Déjà saisis, non recréés : {liste}.', { liste: plan.deja.join(', ') })}</p>}
                         {plan.lignes.length > 0 && !plan.illisibles.length && (
-                            <p className="text-gray-200">{accord(t, plan.lignes.length, '1 départ sera créé : {liste}.', '{n} départs seront créés : {liste}.', { liste: plan.lignes.map(l => `${l.heure} ${t(LIBELLES_SENS[l.sens as 'aller' | 'retour']).toLowerCase()}`).join(', ') })}</p>
+                            <p className="text-panel-text">{accord(t, plan.lignes.length, '1 départ sera créé : {liste}.', '{n} départs seront créés : {liste}.', { liste: plan.lignes.map(l => `${l.heure} ${t(LIBELLES_SENS[l.sens as 'aller' | 'retour']).toLowerCase()}`).join(', ') })}</p>
                         )}
                     </div>
                     <div className="sm:col-span-2 flex flex-wrap justify-end gap-2">
@@ -1560,7 +1558,7 @@ function SectionDeparts({ circuitId, catalogue, onOuvrir, onCreer, onAffecter }:
                     </div>
                 </div>
             )}
-            {erreur && <p role="alert" className="mt-3 text-[13px] font-semibold text-red-300">{erreur}</p>}
+            {erreur && <p role="alert" className="mt-3 text-[13px] font-medium text-panel-retard">{erreur}</p>}
         </section>
     )
 }
@@ -1702,18 +1700,18 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
         const decrit = [idAide, idErreur].filter(Boolean).join(' ') || undefined
         const invalide = idErreur ? true : undefined
         const large = c.type === 'texte_long' || c.type === 'liste'
-        const aide = c.aide && <p id={idAide} className="mt-1.5 text-xs leading-snug text-gray-300 text-pretty">{t(c.aide)}</p>
+        const aide = c.aide && <p id={idAide} className="mt-1.5 text-xs leading-snug text-panel-text text-pretty">{t(c.aide)}</p>
         const faute = idErreur && <p id={idErreur} className={erreurChamp}>{t(erreurs[c.cle])}</p>
         const titre = (
             <>
                 {t(c.libelle)}{c.requis ? ' *' : ''}
-                {c.interne && <span className="ml-2 font-normal text-[color:var(--sej-or)]">(<T>interne, jamais affiché au public</T>)</span>}
+                {c.interne && <span className="ml-2 font-normal text-panel-heading">(<T>interne, jamais affiché au public</T>)</span>}
             </>
         )
         if (c.type === 'booleen') {
             return (
                 <div key={c.cle} className="sm:col-span-2">
-                    <label className="flex min-h-10 items-center gap-2 text-sm font-medium text-gray-100 cursor-pointer">
+                    <label className="flex min-h-10 items-center gap-2 text-sm font-medium text-panel-text cursor-pointer">
                         <input id={id} type="checkbox" checked={v === true} onChange={e => maj(c.cle, e.target.checked)} aria-describedby={decrit} className="w-4 h-4 accent-[#008751]" />
                         {t(c.libelle)}
                     </label>
@@ -1729,13 +1727,13 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
                 <div key={c.cle} id={id} tabIndex={-1} className="sm:col-span-2 focus:outline-none" role="group" aria-labelledby={`${id}-titre`} aria-describedby={decrit}>
                     <span id={`${id}-titre`} className={etiquette}>{titre}</span>
                     <div className="flex flex-wrap gap-2">
-                        {!jours.length && <span className="text-[13px] text-gray-300"><T>Dates de l’événement à saisir d’abord.</T></span>}
+                        {!jours.length && <span className="text-[13px] text-panel-text"><T>Dates de l’événement à saisir d’abord.</T></span>}
                         {jours.map(j => {
                             const coche = liste.includes(j)
                             return (
                                 <button type="button" key={j} aria-pressed={coche}
                                     onClick={() => maj(c.cle, coche ? liste.filter(x => x !== j) : [...liste, j])}
-                                    className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border cursor-pointer ${coche ? 'bg-[#006e42] border-[#006e42] text-white' : 'border-white/[0.14] text-gray-200 hover:text-white'}`}>
+                                    className={`px-3 py-1.5 rounded-lg text-[13px] font-medium border cursor-pointer ${coche ? 'bg-panel-action border-panel-accent text-panel-on-action' : 'border-panel-border text-panel-text hover:text-panel-heading'}`}>
                                     {dateCourte(j)}
                                 </button>
                             )
@@ -1769,7 +1767,7 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
                     <label htmlFor={id} className={etiquette}>{titre}</label>
                     <ChampPuces id={id} valeur={Array.isArray(v) ? v : []} onChange={x => maj(c.cle, x)} decritPar={`${id}-aide`}
                         suggestions={SUGGESTIONS_EQUIPEMENTS[table]} />
-                    <p id={`${id}-aide`} className="mt-1.5 text-xs leading-snug text-gray-300 text-pretty">
+                    <p id={`${id}-aide`} className="mt-1.5 text-xs leading-snug text-panel-text text-pretty">
                         <T>Tapez un équipement puis Entrée. Plusieurs d’un coup : séparez-les par des virgules.</T>
                     </p>
                     {faute}
@@ -1832,10 +1830,10 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
             onFermer={onFermer}
             bloque={bloque}
             pied={<>
-                {erreur && <p ref={refErreur} tabIndex={-1} role="alert" className="text-[13px] font-semibold text-red-200 bg-red-500/10 p-3 rounded-xl focus:outline-none">{erreur}</p>}
+                {erreur && <p ref={refErreur} tabIndex={-1} role="alert" className="text-[13px] font-medium text-panel-retard bg-panel-badge p-3 rounded-xl focus:outline-none">{erreur}</p>}
                 <div className="flex flex-wrap items-center justify-end gap-2">
-                    {envoiPhotos && <span className="mr-auto text-[13px] text-gray-300" role="status"><T>Envoi des photos en cours…</T></span>}
-                    {nouveauCircuit && !envoiPhotos && <span className="mr-auto text-[13px] text-gray-300"><T>La fenêtre reste ouverte pour ajouter les bus et les départs.</T></span>}
+                    {envoiPhotos && <span className="mr-auto text-[13px] text-panel-text" role="status"><T>Envoi des photos en cours…</T></span>}
+                    {nouveauCircuit && !envoiPhotos && <span className="mr-auto text-[13px] text-panel-text"><T>La fenêtre reste ouverte pour ajouter les bus et les départs.</T></span>}
                     <button onClick={onFermer} disabled={bloque} className={boutonDiscret}><T>Annuler</T></button>
                     {publication ? (
                         <>
@@ -1855,8 +1853,8 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
             </>}
         >
             {fautes.length > 0 && (
-                <div ref={refResume} tabIndex={-1} role="alert" className="mb-5 rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-[13px] text-red-100 focus:outline-none">
-                    <p className="font-semibold">{accord(t, fautes.length, '1 champ à corriger', '{n} champs à corriger')}</p>
+                <div ref={refResume} tabIndex={-1} role="alert" className="mb-5 rounded-xl border border-panel-border bg-panel-surface p-3 text-[13px] text-panel-retard focus:outline-none">
+                    <p className="font-medium">{accord(t, fautes.length, '1 champ à corriger', '{n} champs à corriger')}</p>
                     <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                         {fautes.map(cle => (
                             <li key={cle}>
@@ -1878,9 +1876,9 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
                         const aFaute = b.champs.some(cle => erreurs[cle])
                         return (
                             <details key={b.titre} open={ouverts[b.titre] || aFaute} onToggle={e => { const ouvert = e.currentTarget.open; setOuverts(o => ({ ...o, [b.titre]: ouvert })) }}
-                                className="rounded-2xl border border-white/[0.08]">
-                                <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 text-sm font-semibold text-gray-100">
-                                    <CaretDown size={14} aria-hidden className="text-gray-300" />{t(b.titre)}
+                                className="rounded-2xl border border-panel-border">
+                                <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 text-sm font-medium text-panel-text">
+                                    <CaretDown size={14} aria-hidden className="text-panel-text" />{t(b.titre)}
                                 </summary>
                                 <div className="px-4 pb-4">{grille(liste)}</div>
                             </details>
@@ -1888,12 +1886,12 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
                     }
                     return (
                         <section key={b.titre} aria-labelledby={idBloc} className="space-y-4">
-                            <h4 id={idBloc} className="text-sm font-semibold text-white border-b border-white/[0.08] pb-2">{t(b.titre)}</h4>
+                            <h4 id={idBloc} className="text-sm font-medium text-panel-heading border-b border-panel-border pb-2">{t(b.titre)}</h4>
                             {table === 'logements' && b.champs.includes('prix_nuit') ? (
                                 // Les prix et ce que paiera le client, côte à côte.
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="grid grid-cols-1 gap-y-5">{liste.map(rendreChamp)}</div>
-                                    <section className="self-start rounded-2xl border border-white/[0.08] bg-[#1B1915] p-4 sm:sticky sm:top-0" aria-label={t('Aperçu des prix')}>
+                                    <section className="self-start rounded-xl border border-panel-border bg-panel-surface p-4 sm:sticky sm:top-0" aria-label={t('Aperçu des prix')}>
                                         <ApercuTarifs valeurs={valeurs} devise={evenement?.devise ?? 'XOF'} />
                                     </section>
                                 </div>
@@ -1909,17 +1907,17 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
                 )}
 
                 {table === 'navettes' && (
-                    <section className="rounded-2xl border border-white/[0.08] p-4" aria-labelledby={`${base}-bus`}>
+                    <section className="rounded-xl border border-panel-border p-4" aria-labelledby={`${base}-bus`}>
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h4 id={`${base}-bus`} className="text-sm font-semibold text-white flex items-center gap-2"><Bus size={15} className="text-gray-300" aria-hidden /> <T>Bus de ce circuit</T></h4>
+                            <h4 id={`${base}-bus`} className="text-sm font-medium text-panel-heading flex items-center gap-2"><Bus size={15} className="text-panel-text" aria-hidden /> <T>Bus de ce circuit</T></h4>
                             {edition.id && (
                                 <button type="button" onClick={() => onOuvrirBus(undefined, edition.id)} className={boutonDiscret}><Plus size={13} /> <T>Ajouter un bus</T></button>
                             )}
                         </div>
                         {!edition.id ? (
-                            <p className="mt-2 text-[13px] text-gray-300 text-pretty"><T>Enregistrez d’abord le circuit : la fenêtre reste ouverte pour lui ajouter ses bus.</T></p>
+                            <p className="mt-2 text-[13px] text-panel-text text-pretty"><T>Enregistrez d’abord le circuit : la fenêtre reste ouverte pour lui ajouter ses bus.</T></p>
                         ) : !busDuCircuit.length ? (
-                            <p className="mt-2 text-[13px] text-gray-300 text-pretty">
+                            <p className="mt-2 text-[13px] text-panel-text text-pretty">
                                 {aDeparts
                                     ? t('Aucun bus : chaque départ vend ses propres places.')
                                     : t('Aucun bus : le circuit vend {p} places par jour, d’après « Places par jour sans bus saisi ».', { p: Number(valeurs.capacite_places) || 0 })}
@@ -1928,11 +1926,11 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
                             <>
                                 <ul className="mt-3 space-y-1.5">
                                     {busDuCircuit.map(b => (
-                                        <li key={b.id} className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2">
+                                        <li key={b.id} className="flex items-center gap-3 rounded-xl bg-panel-badge px-3 py-2">
                                             <div className="flex-1 min-w-0 text-[13px]">
-                                                <span className="font-semibold text-white">{b.nom}</span>
-                                                <span className="text-gray-300"> · {accord(t, b.places, '1 place', '{n} places')} · {b.jours?.length ? b.jours.map(dateCourte).join(', ') : t('Tous les jours du circuit')}</span>
-                                                {!b.actif && <span className="ml-2 text-xs font-medium text-gray-300"><T>hors service</T></span>}
+                                                <span className="font-medium text-panel-heading">{b.nom}</span>
+                                                <span className="text-panel-text"> · {accord(t, b.places, '1 place', '{n} places')} · {b.jours?.length ? b.jours.map(dateCourte).join(', ') : t('Tous les jours du circuit')}</span>
+                                                {!b.actif && <span className="ml-2 text-xs font-medium text-panel-text"><T>hors service</T></span>}
                                             </div>
                                             <button type="button" onClick={() => onOuvrirBus(b)} className={boutonIcone} aria-label={t('Modifier {nom}', { nom: b.nom })} title={t('Modifier')}>
                                                 <PencilSimple size={14} />
@@ -1951,7 +1949,7 @@ function FormulaireOffre({ edition, evenement, catalogue, onFermer, onEnregistre
                 )}
 
                 {table === 'vehicules' && catalogue && evenement && (
-                    <section className="rounded-2xl border border-white/[0.08] p-4" aria-label={t('Places du circuit avec ce bus')}>
+                    <section className="rounded-xl border border-panel-border p-4" aria-label={t('Places du circuit avec ce bus')}>
                         <CapaciteCircuit catalogue={catalogue} evenement={evenement} edition={edition} valeurs={valeurs} />
                     </section>
                 )}
@@ -2028,7 +2026,7 @@ function DupliquerOccasion({ offre, onFermer, onCree }: { offre: Offre; onFermer
             onFermer={onFermer}
             bloque={envoi}
             pied={<>
-                {erreur && <p ref={refErreur} tabIndex={-1} role="alert" className="text-[13px] font-semibold text-red-200 bg-red-500/10 p-3 rounded-xl focus:outline-none">{erreur}</p>}
+                {erreur && <p ref={refErreur} tabIndex={-1} role="alert" className="text-[13px] font-medium text-panel-retard bg-panel-badge p-3 rounded-xl focus:outline-none">{erreur}</p>}
                 <div className="flex justify-end gap-2">
                     <button onClick={onFermer} disabled={envoi} className={boutonDiscret}><T>Annuler</T></button>
                     <button onClick={soumettre} disabled={!pret} className={boutonVert}>
@@ -2038,12 +2036,12 @@ function DupliquerOccasion({ offre, onFermer, onCree }: { offre: Offre; onFermer
             </>}
         >
             <div className="space-y-5">
-                <div className="rounded-2xl bg-white/[0.03] p-4 text-[13px] text-gray-200 space-y-1.5">
+                <div className="rounded-2xl bg-panel-badge p-4 text-[13px] text-panel-text space-y-1.5">
                     <p>
-                        <span className="font-semibold text-white"><T>Copié :</T></span>{' '}
+                        <span className="font-medium text-panel-heading"><T>Copié :</T></span>{' '}
                         {copies.map(([n, un, plusieurs]) => accord(t, n, un, plusieurs)).join(', ')}.
                     </p>
-                    <p><span className="font-semibold text-white"><T>Jamais copié :</T></span> <T>les réservations.</T></p>
+                    <p><span className="font-medium text-panel-heading"><T>Jamais copié :</T></span> <T>les réservations.</T></p>
                     <p className="text-pretty"><T>Tout est créé hors vente : offre non visible, pré-réservations et paiement fermés. Les bus restent en service.</T></p>
                 </div>
 
@@ -2056,7 +2054,7 @@ function DupliquerOccasion({ offre, onFermer, onCree }: { offre: Offre; onFermer
                     <input id={`${base}-slug`} value={slug} maxLength={80} onChange={e => { setSlugSaisi(e.target.value.toLowerCase()); setErreurSlug('') }}
                         aria-invalid={messageSlug ? true : undefined}
                         aria-describedby={[`${base}-slug-aide`, messageSlug ? `${base}-slug-erreur` : ''].filter(Boolean).join(' ')} className={`${champ} font-mono`} spellCheck={false} />
-                    <p id={`${base}-slug-aide`} className="mt-1.5 text-xs leading-snug text-gray-300 text-pretty">
+                    <p id={`${base}-slug-aide`} className="mt-1.5 text-xs leading-snug text-panel-text text-pretty">
                         <T>Remplie d’après le titre. Elle doit être différente de celle de l’occasion copiée : lettres minuscules, chiffres et tirets.</T>
                     </p>
                     {messageSlug && <p id={`${base}-slug-erreur`} className={erreurChamp}>{messageSlug}</p>}
@@ -2072,10 +2070,10 @@ function DupliquerOccasion({ offre, onFermer, onCree }: { offre: Offre; onFermer
                     </div>
                 </div>
 
-                <div className="text-[13px] text-gray-200 space-y-1" aria-live="polite">
-                    <p className="text-gray-300">{t('Occasion copiée : du {du} au {au}.', { du: dateLongue(ev.date_debut), au: dateLongue(ev.date_fin) })}</p>
+                <div className="text-[13px] text-panel-text space-y-1" aria-live="polite">
+                    <p className="text-panel-text">{t('Occasion copiée : du {du} au {au}.', { du: dateLongue(ev.date_debut), au: dateLongue(ev.date_fin) })}</p>
                     {decalage !== null && (
-                        <p className="font-semibold text-white">
+                        <p className="font-medium text-panel-heading">
                             {decalage === 0
                                 ? t('Mêmes dates : forfaits, circuits et bus gardent leurs jours.')
                                 : decalage > 0
@@ -2084,10 +2082,10 @@ function DupliquerOccasion({ offre, onFermer, onCree }: { offre: Offre; onFermer
                         </p>
                     )}
                     {estDateIso(debut) && estDateIso(fin) && fin <= debut && (
-                        <p className="font-semibold text-red-300" role="alert"><T>Le dernier départ doit suivre la première arrivée.</T></p>
+                        <p className="font-medium text-panel-retard" role="alert"><T>Le dernier départ doit suivre la première arrivée.</T></p>
                     )}
                     {datesOk && ecartJours(debut, fin) !== dureeSource && (
-                        <p className="flex items-start gap-1.5 text-[color:var(--sej-or)]">
+                        <p className="flex items-start gap-1.5 text-panel-heading">
                             <Warning size={14} className="shrink-0 mt-px" aria-hidden />
                             {t('La nouvelle occasion dure {a} au lieu de {b} : vérifiez les forfaits après la copie.', {
                                 a: accord(t, ecartJours(debut, fin), '1 jour', '{n} jours'),
@@ -2120,9 +2118,9 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
         <>
             <div>{libelleLogement(r.logement_id)}</div>
             {r.journees?.length
-                ? <div className="text-gray-300">{t('À la journée : {jours}', { jours: r.journees.map(dateCourte).join(', ') })}</div>
-                : r.date_arrivee && <div className="text-gray-300">{dateCourte(r.date_arrivee)} → {dateCourte(r.date_depart)}</div>}
-            <div className="text-gray-300">
+                ? <div className="text-panel-text">{t('À la journée : {jours}', { jours: r.journees.map(dateCourte).join(', ') })}</div>
+                : r.date_arrivee && <div className="text-panel-text">{dateCourte(r.date_arrivee)} → {dateCourte(r.date_depart)}</div>}
+            <div className="text-panel-text">
                 {[accord(t, r.personnes, '1 personne', '{n} personnes'),
                     ...(r.logement_id ? [accord(t, r.unites, '1 unité', '{n} unités'), r.journees?.length
                         ? accord(t, r.journees.length, '1 journée', '{n} journées')
@@ -2137,19 +2135,19 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
     const selectStatut = (r: SejourReservation) => (
         <>
             <select value={r.statut} onChange={e => onMaj(r.id, { statut: e.target.value })} aria-label={t('Statut')}
-                className="min-h-9 px-2.5 py-1.5 rounded-lg text-xs font-semibold border bg-transparent cursor-pointer"
+                className="min-h-9 px-2.5 py-1.5 rounded-lg text-xs font-medium border bg-transparent cursor-pointer"
                 style={{ color: COULEUR_STATUT[r.statut], borderColor: `color-mix(in srgb, ${COULEUR_STATUT[r.statut]} 35%, transparent)` }}>
                 {STATUTS_RESERVATION.map(s => <option key={s} value={s}>{t(LIBELLES_STATUT[s])}</option>)}
             </select>
-            {estExpiree(r) && <div className="text-xs text-[color:var(--sej-or)] mt-1"><T>Délai de paiement dépassé : places libérées</T></div>}
+            {estExpiree(r) && <div className="text-xs text-panel-heading mt-1"><T>Délai de paiement dépassé : places libérées</T></div>}
         </>
     )
     const champUnite = (r: SejourReservation, id?: string) => (
         <>
             <input id={id} key={`${r.id}-${r.updated_at}`} defaultValue={r.unite_attribuee} placeholder={t('ex. bâtiment, n°')}
                 onBlur={e => { if (e.target.value.trim() !== r.unite_attribuee) onMaj(r.id, { unite_attribuee: e.target.value }) }}
-                className={`${champ} py-1.5 min-w-[9rem] ${conflits.has(r.id) ? 'border-[#FCD116]' : ''}`} aria-label={id ? undefined : t('Unité attribuée')} />
-            {conflits.has(r.id) && <div className="text-xs text-[color:var(--sej-or)] mt-1"><T>Unité déjà attribuée sur ces nuits</T></div>}
+                className={`${champ} py-1.5 min-w-[9rem] ${conflits.has(r.id) ? 'border-panel-accent' : ''}`} aria-label={id ? undefined : t('Unité attribuée')} />
+            {conflits.has(r.id) && <div className="text-xs text-panel-heading mt-1"><T>Unité déjà attribuée sur ces nuits</T></div>}
         </>
     )
     const champNotes = (r: SejourReservation, id?: string) => (
@@ -2182,28 +2180,28 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
             </div>
 
             {conflits.size > 0 && (
-                <p className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--sej-or)] bg-[#FCD116]/10 p-3 rounded-xl">
+                <p className="flex items-center gap-2 text-[13px] font-medium text-panel-heading bg-panel-badge p-3 rounded-xl">
                     <Warning size={14} aria-hidden /> {accord(t, conflits.size, '1 réservation partage une unité avec une autre sur des nuits communes.', '{n} réservations partagent une même unité sur des nuits communes.')}
                 </p>
             )}
 
             {!visibles.length ? (
                 <div className={`${carte} text-center py-14`}>
-                    <Users size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
-                    <p className="text-sm text-gray-300"><T>Aucune réservation.</T></p>
+                    <Users size={34} className="mx-auto text-panel-muted mb-2" aria-hidden />
+                    <p className="text-sm text-panel-text"><T>Aucune réservation.</T></p>
                 </div>
             ) : (<>
                 {/* Téléphone (sous md) : une carte par dossier, dans l'ordre nom, code, statut, dates, total, actions. */}
                 <ul className="space-y-3 md:hidden">
                     {visibles.map(r => (
                         <li key={r.id} data-carte-reservation className={`${carte} p-4 text-xs`}>
-                            <div className="text-sm font-semibold text-white">{`${r.prenom} ${r.nom}`.trim()}</div>
-                            <div className="mt-0.5 text-gray-300 tabular-nums">{[r.code_qr, r.pays, jourMois(r.created_at)].filter(Boolean).join(' · ')}</div>
-                            {(r.email || r.telephone) && <div className="text-gray-300 break-words">{[r.email, r.telephone].filter(Boolean).join(' · ')}</div>}
-                            {r.message_client && <div className="mt-1 text-gray-200 whitespace-pre-line">{r.message_client}</div>}
+                            <div className="text-sm font-medium text-panel-heading">{`${r.prenom} ${r.nom}`.trim()}</div>
+                            <div className="mt-0.5 text-panel-text tabular-nums">{[r.code_qr, r.pays, jourMois(r.created_at)].filter(Boolean).join(' · ')}</div>
+                            {(r.email || r.telephone) && <div className="text-panel-text break-words">{[r.email, r.telephone].filter(Boolean).join(' · ')}</div>}
+                            {r.message_client && <div className="mt-1 text-panel-text whitespace-pre-line">{r.message_client}</div>}
                             <div className="mt-3">{selectStatut(r)}</div>
-                            <div className="mt-3 text-gray-200">{sejour(r)}{options(r)}</div>
-                            <div className="mt-3 text-sm font-semibold text-[color:var(--sej-or)] tabular-nums">{t('Total')} : {montant(r.montant_total, r.devise)}</div>
+                            <div className="mt-3 text-panel-text">{sejour(r)}{options(r)}</div>
+                            <div className="mt-3 text-sm font-medium text-panel-heading tabular-nums">{t('Total')} : {montant(r.montant_total, r.devise)}</div>
                             <div className="mt-3 grid gap-3">
                                 {r.logement_id && <div><label htmlFor={`unite-${r.id}`} className={etiquette}><T>Unité attribuée</T></label>{champUnite(r, `unite-${r.id}`)}</div>}
                                 <div><label htmlFor={`notes-${r.id}`} className={etiquette}><T>Notes internes</T></label>{champNotes(r, `notes-${r.id}`)}</div>
@@ -2214,7 +2212,7 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
                 <div className={`${carte} hidden overflow-x-auto md:block`}>
                     <table className="w-full text-xs">
                         <thead>
-                            <tr className="border-b border-white/[0.06] text-xs text-gray-300">
+                            <tr className="border-b border-panel-border text-xs text-panel-text">
                                 <th className="text-left font-medium px-4 py-3"><T>Client</T></th>
                                 <th className="text-left font-medium px-4 py-3"><T>Séjour</T></th>
                                 <th className="text-left font-medium px-4 py-3"><T>Options</T></th>
@@ -2226,18 +2224,18 @@ function ReservationsVue({ offre, onMaj }: { offre: Offre; onMaj: (id: string, p
                         </thead>
                         <tbody>
                             {visibles.map(r => (
-                                <tr key={r.id} className="border-b border-white/[0.04] align-top">
+                                <tr key={r.id} className="border-b border-panel-border align-top">
                                     <td className="px-4 py-3">
-                                        <div className="font-semibold text-white">{`${r.prenom} ${r.nom}`.trim()}</div>
-                                        <div className="text-gray-300">{[r.email, r.telephone].filter(Boolean).join(' · ')}</div>
-                                        <div className="text-gray-300">{[r.pays, r.code_qr, jourMois(r.created_at)].filter(Boolean).join(' · ')}</div>
-                                        {r.message_client && <div className="text-gray-200 mt-1 max-w-xs whitespace-pre-line">{r.message_client}</div>}
+                                        <div className="font-medium text-panel-heading">{`${r.prenom} ${r.nom}`.trim()}</div>
+                                        <div className="text-panel-text">{[r.email, r.telephone].filter(Boolean).join(' · ')}</div>
+                                        <div className="text-panel-text">{[r.pays, r.code_qr, jourMois(r.created_at)].filter(Boolean).join(' · ')}</div>
+                                        {r.message_client && <div className="text-panel-text mt-1 max-w-xs whitespace-pre-line">{r.message_client}</div>}
                                     </td>
-                                    <td className="px-4 py-3 text-gray-200">{sejour(r)}</td>
-                                    <td className="px-4 py-3 text-gray-200">{options(r)}</td>
-                                    <td className="px-4 py-3 text-right font-semibold text-[color:var(--sej-or)] whitespace-nowrap tabular-nums">{montant(r.montant_total, r.devise)}</td>
+                                    <td className="px-4 py-3 text-panel-text">{sejour(r)}</td>
+                                    <td className="px-4 py-3 text-panel-text">{options(r)}</td>
+                                    <td className="px-4 py-3 text-right font-medium text-panel-heading whitespace-nowrap tabular-nums">{montant(r.montant_total, r.devise)}</td>
                                     <td className="px-4 py-3">{selectStatut(r)}</td>
-                                    <td className="px-4 py-3">{r.logement_id ? champUnite(r) : <span className="text-gray-300">-</span>}</td>
+                                    <td className="px-4 py-3">{r.logement_id ? champUnite(r) : <span className="text-panel-text">-</span>}</td>
                                     <td className="px-4 py-3">{champNotes(r)}</td>
                                 </tr>
                             ))}
@@ -2285,8 +2283,8 @@ function PassagersVue({ offre }: { offre: Offre }) {
     if (!catalogue.navettes.length) {
         return (
             <div className={`${carte} text-center py-14`}>
-                <Bus size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
-                <p className="text-sm text-gray-300"><T>Aucun circuit de navette saisi. Ajoutez-en dans l’onglet Offre.</T></p>
+                <Bus size={34} className="mx-auto text-panel-muted mb-2" aria-hidden />
+                <p className="text-sm text-panel-text"><T>Aucun circuit de navette saisi. Ajoutez-en dans l’onglet Offre.</T></p>
             </div>
         )
     }
@@ -2315,7 +2313,7 @@ function PassagersVue({ offre }: { offre: Offre }) {
                         {departs.map(d => <option key={d.id} value={d.id}>{`${d.heure} · ${t(LIBELLES_SENS[d.sens])}`}</option>)}
                     </select>
                 )}
-                <span className="text-[13px] text-gray-300">
+                <span className="text-[13px] text-panel-text">
                     {depart
                         ? t('{p} sur {c}', { p: accord(t, total, '1 passager', '{n} passagers'), c: accord(t, capaciteDepartJour(depart, jour, catalogue.vehicules), '1 place', '{n} places') })
                         : departs.length
@@ -2334,8 +2332,8 @@ function PassagersVue({ offre }: { offre: Offre }) {
 
             {!passagers.length ? (
                 <div className={`${carte} text-center py-14`}>
-                    <Users size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
-                    <p className="text-sm text-gray-300">{depart ? t('Aucun passager à ce départ.') : t('Aucun passager ce jour sur ce circuit.')}</p>
+                    <Users size={34} className="mx-auto text-panel-muted mb-2" aria-hidden />
+                    <p className="text-sm text-panel-text">{depart ? t('Aucun passager à ce départ.') : t('Aucun passager ce jour sur ce circuit.')}</p>
                 </div>
             ) : (<>
                 <RechercheListe valeur={recherche} onChange={setRecherche} />
@@ -2350,12 +2348,12 @@ function PassagersVue({ offre }: { offre: Offre }) {
                                 [libelleLogement(r.logement_id), r.unite_attribuee].filter(Boolean).join(' · '),
                             ]} />
                     ))}
-                    {!visibles.length && <li className="text-sm text-gray-300 py-6 text-center">{t('Personne ne correspond à « {q} ».', { q: recherche })}</li>}
+                    {!visibles.length && <li className="text-sm text-panel-text py-6 text-center">{t('Personne ne correspond à « {q} ».', { q: recherche })}</li>}
                 </ul>
                 <div className={`${carte} overflow-x-auto hidden md:block`}>
                     <table className="w-full text-xs">
                         <thead>
-                            <tr className="border-b border-white/[0.06] text-xs text-gray-300">
+                            <tr className="border-b border-panel-border text-xs text-panel-text">
                                 <th className="text-left font-medium px-4 py-3"><T>Code</T></th>
                                 <th className="text-left font-medium px-4 py-3"><T>Nom</T></th>
                                 <th className="text-left font-medium px-4 py-3"><T>Téléphone</T></th>
@@ -2368,14 +2366,14 @@ function PassagersVue({ offre }: { offre: Offre }) {
                         </thead>
                         <tbody>
                             {visibles.map(r => (
-                                <tr key={r.id} className="border-b border-white/[0.04]">
-                                    <td className="px-4 py-2.5 font-mono text-gray-300">{r.code_qr}</td>
-                                    <td className="px-4 py-2.5 font-semibold text-white">{`${r.prenom} ${r.nom}`.trim()}</td>
-                                    <td className="px-4 py-2.5 text-gray-300">{r.telephone || '-'}</td>
-                                    <td className="px-4 py-2.5 text-right text-white tabular-nums">{r.personnes}</td>
-                                    {departs.length > 0 && <td className="px-4 py-2.5 text-gray-300 tabular-nums whitespace-nowrap">{trajets(r) || '-'}</td>}
-                                    <td className="px-4 py-2.5 text-gray-300">{libelleLogement(r.logement_id)}</td>
-                                    <td className="px-4 py-2.5 text-gray-300">{r.unite_attribuee || '-'}</td>
+                                <tr key={r.id} className="border-b border-panel-border">
+                                    <td className="px-4 py-2.5 font-mono text-panel-text">{r.code_qr}</td>
+                                    <td className="px-4 py-2.5 font-medium text-panel-heading">{`${r.prenom} ${r.nom}`.trim()}</td>
+                                    <td className="px-4 py-2.5 text-panel-text">{r.telephone || '-'}</td>
+                                    <td className="px-4 py-2.5 text-right text-panel-heading tabular-nums">{r.personnes}</td>
+                                    {departs.length > 0 && <td className="px-4 py-2.5 text-panel-text tabular-nums whitespace-nowrap">{trajets(r) || '-'}</td>}
+                                    <td className="px-4 py-2.5 text-panel-text">{libelleLogement(r.logement_id)}</td>
+                                    <td className="px-4 py-2.5 text-panel-text">{r.unite_attribuee || '-'}</td>
                                     <td className="px-4 py-2.5" style={{ color: COULEUR_STATUT[r.statut] }}>{t(LIBELLES_STATUT[r.statut])}</td>
                                 </tr>
                             ))}
@@ -2410,12 +2408,12 @@ function CartePersonne({ nom, code, telephone, etat, lignes }: {
         <li className={`${carte} p-4`} data-carte-personne>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="text-base font-semibold text-white truncate">{nom}</p>
-                    <p className="font-mono text-[15px] text-gray-300 truncate">{code}</p>
+                    <p className="text-base font-medium text-panel-heading truncate">{nom}</p>
+                    <p className="font-mono text-[15px] text-panel-text truncate">{code}</p>
                 </div>
-                <span className="shrink-0 text-[15px] font-semibold">{etat}</span>
+                <span className="shrink-0 text-[15px] font-medium">{etat}</span>
             </div>
-            {lignes.filter(Boolean).map(l => <p key={l} className="mt-1 text-[15px] text-gray-200">{l}</p>)}
+            {lignes.filter(Boolean).map(l => <p key={l} className="mt-1 text-[15px] text-panel-text">{l}</p>)}
             {telephone && (
                 <div className="mt-3 grid grid-cols-2 gap-2">
                     <a href={lienAppel(telephone)} className={`${boutonDiscret} min-h-11 justify-center text-[15px]`}><Phone size={18} aria-hidden /> {t('Appeler')}</a>
@@ -2480,8 +2478,8 @@ function ArriveesVue({ offre }: { offre: Offre }) {
                 <select value={jour} onChange={e => setJourChoisi(e.target.value)} className={`${champ} sm:w-auto`} aria-label={t('Jour')}>
                     {jours.map(j => <option key={j} value={j}>{dateCourte(j)}{j === aujourdhui ? ` (${t('aujourd’hui')})` : ''}</option>)}
                 </select>
-                <p className="text-[15px] text-gray-200" data-compteur-arrivees>
-                    <span className="text-2xl font-semibold text-white tabular-nums">{duJour.arrives} / {duJour.attendus}</span> {t('arrivés')}
+                <p className="text-[15px] text-panel-text" data-compteur-arrivees>
+                    <span className="text-2xl font-medium text-panel-heading tabular-nums">{duJour.arrives} / {duJour.attendus}</span> {t('arrivés')}
                 </p>
                 <div className="ml-auto flex flex-wrap gap-2">
                     <button onClick={recharger} className={boutonDiscret}><T>Actualiser</T></button>
@@ -2494,20 +2492,20 @@ function ArriveesVue({ offre }: { offre: Offre }) {
             <div role="group" aria-label={t('Filtrer')} className="flex flex-wrap gap-2">
                 {([['tous', t('Attendus'), duJour.attendus], ['arrives', t('Arrivés'), duJour.arrives], ['manquants', t('Manquants'), manquants]] as const).map(([f, libelle, n]) => (
                     <button key={f} type="button" aria-pressed={filtre === f} onClick={() => setFiltre(f)}
-                        className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors ${filtre === f ? 'bg-white/[0.1] text-white ring-1 ring-inset ring-white/[0.14]' : 'text-gray-300 hover:text-white hover:bg-white/[0.05]'}`}>
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-medium transition-colors ${filtre === f ? 'bg-panel-active text-panel-heading ring-1 ring-inset ring-panel-border' : 'text-panel-text hover:text-panel-heading hover:bg-panel-hover'}`}>
                         {libelle} <span className="tabular-nums">{n}</span>
                     </button>
                 ))}
             </div>
 
-            {erreur && <p role="alert" className="flex items-center gap-2 text-[13px] font-semibold text-red-300 bg-red-500/10 p-3 rounded-xl"><Warning size={14} aria-hidden /> {erreur}</p>}
+            {erreur && <p role="alert" className="flex items-center gap-2 text-[13px] font-medium text-panel-retard bg-panel-badge p-3 rounded-xl"><Warning size={14} aria-hidden /> {erreur}</p>}
 
             {arrivees === null && !erreur ? (
-                <div className="flex justify-center py-14"><CircleNotch size={24} className="animate-spin text-[#008751]" /></div>
+                <div className="flex justify-center py-14"><CircleNotch size={24} className="animate-spin text-panel-accent" /></div>
             ) : !duJour.attendus ? (
                 <div className={`${carte} text-center py-14`}>
-                    <DoorOpen size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
-                    <p className="text-sm text-gray-300"><T>Aucune arrivée attendue ce jour.</T></p>
+                    <DoorOpen size={34} className="mx-auto text-panel-muted mb-2" aria-hidden />
+                    <p className="text-sm text-panel-text"><T>Aucune arrivée attendue ce jour.</T></p>
                 </div>
             ) : (<>
                 <RechercheListe valeur={recherche} onChange={setRecherche} />
@@ -2516,7 +2514,7 @@ function ArriveesVue({ offre }: { offre: Offre }) {
                         <CartePersonne key={r.id} nom={`${r.prenom} ${r.nom}`.trim()} code={r.code_qr} telephone={r.telephone}
                             etat={arrivee
                                 ? <span className="text-[color:var(--sej-payee)]">{t('Arrivé à {h}', { h: heureBj(arrivee.created_at) })}</span>
-                                : <span className="text-[color:var(--sej-or)]">{t('Attendu')}</span>}
+                                : <span className="panel-etat panel-etat-attente">{t('Attendu')}</span>}
                             lignes={[
                                 arrivee
                                     ? t('{n} sur {p} · validé par {a}', { n: arrivee.personnes, p: r.personnes, a: arrivee.par || t('l’équipe') })
@@ -2525,7 +2523,7 @@ function ArriveesVue({ offre }: { offre: Offre }) {
                                 jourArrivee(r) !== jour ? t('Arrivée prévue le {d}', { d: dateCourte(jourArrivee(r)) }) : '',
                             ]} />
                     ))}
-                    {!lignes.length && <li className="text-sm text-gray-300 py-6 text-center md:col-span-2">{t('Personne dans cette liste.')}</li>}
+                    {!lignes.length && <li className="text-sm text-panel-text py-6 text-center md:col-span-2">{t('Personne dans cette liste.')}</li>}
                 </ul>
             </>)}
 
@@ -2580,8 +2578,8 @@ function MonteesVue({ offre }: { offre: Offre }) {
     if (!catalogue.navettes.length) {
         return (
             <div className={`${carte} text-center py-14`}>
-                <Bus size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
-                <p className="text-sm text-gray-300"><T>Aucun circuit de navette saisi. Ajoutez-en dans l’onglet Offre.</T></p>
+                <Bus size={34} className="mx-auto text-panel-muted mb-2" aria-hidden />
+                <p className="text-sm text-panel-text"><T>Aucun circuit de navette saisi. Ajoutez-en dans l’onglet Offre.</T></p>
             </div>
         )
     }
@@ -2605,7 +2603,7 @@ function MonteesVue({ offre }: { offre: Offre }) {
                         {departs.map(d => <option key={d.id} value={d.id}>{`${d.heure} · ${t(LIBELLES_SENS[d.sens])}`}</option>)}
                     </select>
                 )}
-                <span className="text-[13px] text-gray-300">{t('{m} sur {p}', { m: accord(t, duJour.length, '1 montée', '{n} montées'), p: accord(t, payees, '1 place payée', '{n} places payées') })}</span>
+                <span className="text-[13px] text-panel-text">{t('{m} sur {p}', { m: accord(t, duJour.length, '1 montée', '{n} montées'), p: accord(t, payees, '1 place payée', '{n} places payées') })}</span>
                 <div className="ml-auto flex flex-wrap gap-2">
                     <button onClick={recharger} className={boutonDiscret}><T>Actualiser</T></button>
                     {navette && jours.includes(aujourdhui) && (
@@ -2615,27 +2613,27 @@ function MonteesVue({ offre }: { offre: Offre }) {
             </div>
 
             {navette && !jours.includes(aujourdhui) && (
-                <p className="text-[13px] text-gray-300"><T>Ce circuit ne roule pas aujourd’hui : le scan n’est possible que le jour du trajet.</T></p>
+                <p className="text-[13px] text-panel-text"><T>Ce circuit ne roule pas aujourd’hui : le scan n’est possible que le jour du trajet.</T></p>
             )}
             {departs.length > 0 && jour === aujourdhui && depart && (
-                <p id="montee-depart-aide" className="text-[13px] text-gray-300">
+                <p id="montee-depart-aide" className="text-[13px] text-panel-text">
                     {t('Départ proposé : {h} ({s}), le prochain de la journée. Le scan vérifie que le passager a réservé ce départ.', { h: depart.heure, s: t(LIBELLES_SENS[depart.sens]).toLowerCase() })}
                 </p>
             )}
-            {erreur && <p className="flex items-center gap-2 text-[13px] font-semibold text-red-300 bg-red-500/10 p-3 rounded-xl"><Warning size={14} aria-hidden /> {erreur}</p>}
+            {erreur && <p className="flex items-center gap-2 text-[13px] font-medium text-panel-retard bg-panel-badge p-3 rounded-xl"><Warning size={14} aria-hidden /> {erreur}</p>}
 
             {montees === null ? (
-                <div className="flex justify-center py-14"><CircleNotch size={24} className="animate-spin text-[#008751]" /></div>
+                <div className="flex justify-center py-14"><CircleNotch size={24} className="animate-spin text-panel-accent" /></div>
             ) : !duJour.length ? (
                 <div className={`${carte} text-center py-14`}>
-                    <QrCode size={34} className="mx-auto text-gray-400 mb-2" aria-hidden />
-                    <p className="text-sm text-gray-300"><T>Aucune montée enregistrée ce jour sur ce circuit.</T></p>
+                    <QrCode size={34} className="mx-auto text-panel-muted mb-2" aria-hidden />
+                    <p className="text-sm text-panel-text"><T>Aucune montée enregistrée ce jour sur ce circuit.</T></p>
                 </div>
             ) : (
                 <div className={`${carte} overflow-x-auto`}>
                     <table className="w-full text-xs">
                         <thead>
-                            <tr className="border-b border-white/[0.06] text-xs text-gray-300">
+                            <tr className="border-b border-panel-border text-xs text-panel-text">
                                 <th className="text-left font-medium px-4 py-3"><T>Heure</T></th>
                                 <th className="text-left font-medium px-4 py-3"><T>Nom</T></th>
                                 <th className="text-left font-medium px-4 py-3"><T>Passager</T></th>
@@ -2647,14 +2645,14 @@ function MonteesVue({ offre }: { offre: Offre }) {
                             {duJour.map(m => {
                                 const r = resa(m.reservation_id)
                                 return (
-                                    <tr key={m.id} className="border-b border-white/[0.04]">
-                                        <td className="px-4 py-2.5 text-gray-300 whitespace-nowrap">
+                                    <tr key={m.id} className="border-b border-panel-border">
+                                        <td className="px-4 py-2.5 text-panel-text whitespace-nowrap">
                                             {new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Porto-Novo' })}
                                         </td>
-                                        <td className="px-4 py-2.5 font-semibold text-white">{r ? `${r.prenom} ${r.nom}`.trim() : '-'}</td>
-                                        <td className="px-4 py-2.5 text-gray-200">{m.passager} / {r?.personnes ?? '?'}</td>
-                                        <td className="px-4 py-2.5 font-mono text-gray-300">{r?.code_qr ?? '-'}</td>
-                                        <td className="px-4 py-2.5 text-gray-300">{r?.telephone || '-'}</td>
+                                        <td className="px-4 py-2.5 font-medium text-panel-heading">{r ? `${r.prenom} ${r.nom}`.trim() : '-'}</td>
+                                        <td className="px-4 py-2.5 text-panel-text">{m.passager} / {r?.personnes ?? '?'}</td>
+                                        <td className="px-4 py-2.5 font-mono text-panel-text">{r?.code_qr ?? '-'}</td>
+                                        <td className="px-4 py-2.5 text-panel-text">{r?.telephone || '-'}</td>
                                     </tr>
                                 )
                             })}

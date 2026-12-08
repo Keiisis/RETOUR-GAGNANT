@@ -13,10 +13,10 @@ export default function AgentRapportHebdoPage() {
             <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-xl flex items-center justify-center"
                     style={{ background: 'linear-gradient(135deg, #008751, #006b40)' }}>
-                    <FileText size={18} className="text-white" />
+                    <FileText size={18} className="text-panel-on-action" />
                 </div>
                 <div>
-                    <h1 className="text-2xl font-black" style={{ color: 'var(--panel-text-heading)' }}>Rapport Hebdo</h1>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading" style={{ color: 'var(--panel-text-heading)' }}>Rapport hebdo</h1>
                     <p className="text-sm mt-1" style={{ color: 'var(--panel-text-muted)' }}>
                         Votre bilan de la semaine, à la charte de l’agence. Enregistrez, téléchargez le PDF, transmettez.
                     </p>

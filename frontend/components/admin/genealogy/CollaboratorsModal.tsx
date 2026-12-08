@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Users, X, UserPlus, Trash as Trash2, Check, CircleNotch as Loader2, ShieldCheck, Eye } from '@phosphor-icons/react';
 import { supabase } from '@/lib/supabase'
+import { confirmer } from '@/components/panel/Retours'
 
 interface Collaborator {
     id: string
@@ -110,7 +111,7 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
     }
 
     const handleRevoke = async (collab: Collaborator) => {
-        if (!confirm(`Révoquer l'accès de ${collab.user_email || 'cet utilisateur'} ?`)) return
+        if (!await confirmer(`Révoquer l'accès de ${collab.user_email || 'cet utilisateur'} ?`)) return
         try {
             const token = await getAuthToken()
             if (!token) return
@@ -137,7 +138,7 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
         <>
             <button
                 onClick={() => setOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
                 style={{
                     background: isDark ? 'rgba(124,92,202,0.12)' : 'rgba(124,92,202,0.08)',
                     color: isDark ? '#A78BFA' : '#7C5CCA',
@@ -167,18 +168,18 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
                                     <Users size={18} color="#7C5CCA" />
                                 </div>
                                 <div>
-                                    <h2 className="text-sm font-black uppercase tracking-wide" style={{ color: textColor }}>Collaborateurs</h2>
-                                    <p className="text-[10px] font-mono" style={{ color: subText }}>Gérez qui peut consulter ou éditer cet arbre</p>
+                                    <h2 className="text-sm font-medium  " style={{ color: textColor }}>Collaborateurs</h2>
+                                    <p className="text-xs font-mono" style={{ color: subText }}>Gérez qui peut consulter ou éditer cet arbre</p>
                                 </div>
                             </div>
-                            <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+                            <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-panel-hover">
                                 <X size={16} color={subText} />
                             </button>
                         </div>
 
                         {/* Invite form */}
                         <div className="p-5 border-b" style={{ borderColor: 'rgba(124,92,202,0.15)' }}>
-                            <label className="text-[10px] font-bold uppercase tracking-wider" style={{ color: subText }}>
+                            <label className="text-xs font-medium  " style={{ color: subText }}>
                                 Inviter par e-mail
                             </label>
                             <div className="mt-2 flex gap-2">
@@ -210,14 +211,14 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
                                 <button
                                     onClick={handleInvite}
                                     disabled={inviting || !inviteEmail.trim()}
-                                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all disabled:opacity-50"
+                                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium transition-colors disabled:opacity-50"
                                     style={{ background: '#7C5CCA', color: '#FFFFFF' }}
                                 >
                                     {inviting ? <Loader2 size={14} className="animate-spin" /> : <UserPlus size={14} />}
                                     Inviter
                                 </button>
                             </div>
-                            <p className="mt-2 text-[10px]" style={{ color: subText }}>
+                            <p className="mt-2 text-xs" style={{ color: subText }}>
                                 Lecteur = consultation seule. Éditeur = peut modifier l&apos;arbre et les documents.
                             </p>
                         </div>
@@ -225,7 +226,7 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
                         {/* List */}
                         <div className="max-h-[40vh] overflow-y-auto p-5">
                             {error && (
-                                <div className="mb-3 p-2.5 rounded-lg text-[11px]" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+                                <div className="mb-3 p-2.5 rounded-lg text-xs" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
                                     {error}
                                 </div>
                             )}
@@ -235,7 +236,7 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
                                     <Loader2 size={20} className="animate-spin" color="#7C5CCA" />
                                 </div>
                             ) : collabs.length === 0 ? (
-                                <p className="text-center text-[11px] py-6" style={{ color: subText }}>
+                                <p className="text-center text-xs py-6" style={{ color: subText }}>
                                     Aucun collaborateur invité. Invitez quelqu&apos;un pour commencer.
                                 </p>
                             ) : (
@@ -250,8 +251,8 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
                                                 {c.role === 'editor' ? <ShieldCheck size={14} color="#10B981" /> : <Eye size={14} color="#7C5CCA" />}
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <p className="text-xs font-bold truncate" style={{ color: textColor }}>{c.user_email || c.user_id.slice(0, 8)}</p>
-                                                <p className="text-[10px]" style={{ color: subText }}>
+                                                <p className="text-xs font-medium truncate" style={{ color: textColor }}>{c.user_email || c.user_id.slice(0, 8)}</p>
+                                                <p className="text-xs" style={{ color: subText }}>
                                                     {c.accepted_at ? (
                                                         <span className="inline-flex items-center gap-1"><Check size={9} /> Accepté</span>
                                                     ) : (
@@ -263,7 +264,7 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
                                             <select
                                                 value={c.role}
                                                 onChange={(e) => handleRoleChange(c, e.target.value as 'viewer' | 'editor')}
-                                                className="px-2 py-1 rounded-lg text-[10px] border focus:outline-none"
+                                                className="px-2 py-1 rounded-lg text-xs border focus:outline-none"
                                                 style={{
                                                     background: isDark ? 'rgba(15,23,42,0.6)' : 'rgba(255,255,255,0.9)',
                                                     color: textColor,
@@ -275,7 +276,7 @@ export default function CollaboratorsModal({ treeId, isDark = false }: Props) {
                                             </select>
                                             <button
                                                 onClick={() => handleRevoke(c)}
-                                                className="p-1.5 rounded-lg hover:bg-red-500/15"
+                                                className="p-1.5 rounded-lg hover:bg-panel-hover"
                                                 title="Révoquer l'accès"
                                             >
                                                 <Trash2 size={13} color="#EF4444" />

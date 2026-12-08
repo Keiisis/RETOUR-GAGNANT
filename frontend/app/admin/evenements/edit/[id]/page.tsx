@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { Calendar, MapPin, CurrencyDollar as DollarSign, Users, Crown, FloppyDisk as Save, ArrowLeft, TextT as Type, TextAlignLeft as AlignLeft, Globe, Tag, Trash as Trash2, Plus, CircleNotch as Loader2 } from '@phosphor-icons/react';
 import EventImageUpload from '@/components/events/EventImageUpload'
+import { annoncer } from '@/components/panel/Retours'
 
 const CATEGORIES = [
     { value: 'conference', label: 'Conférence' },
@@ -41,7 +42,7 @@ interface EventImage {
     sort_order: number
 }
 
-const inputClass = 'w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-[#008751]/50 transition-all'
+const inputClass = 'w-full px-4 py-3 rounded-xl bg-panel-surface border border-panel-border text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors'
 const selectClass = `${inputClass} cursor-pointer appearance-none`
 
 export default function EditEventPage() {
@@ -134,10 +135,10 @@ export default function EditEventPage() {
                 setImages(prev => [...prev, d.image])
                 setNewImageUrl('')
             } else {
-                alert(`Image non ajoutée : ${d.error || `HTTP ${res.status}`}`)
+                annoncer(`Image non ajoutée : ${d.error || `HTTP ${res.status}`}`)
             }
         } catch (e) {
-            alert(`Image non ajoutée : ${e instanceof Error ? e.message : 'erreur réseau'}`)
+            annoncer(`Image non ajoutée : ${e instanceof Error ? e.message : 'erreur réseau'}`)
         }
         setAddingImage(false)
     }
@@ -148,18 +149,18 @@ export default function EditEventPage() {
             const res = await fetch(`/api/events/${id}/images?image_id=${imgId}`, { method: 'DELETE' })
             if (!res.ok) {
                 const d = await res.json().catch(() => ({}))
-                alert(`Image non supprimée : ${d.error || `HTTP ${res.status}`}`)
+                annoncer(`Image non supprimée : ${d.error || `HTTP ${res.status}`}`)
                 return
             }
             setImages(prev => prev.filter(img => img.id !== imgId))
         } catch (e) {
-            alert(`Image non supprimée : ${e instanceof Error ? e.message : 'erreur réseau'}`)
+            annoncer(`Image non supprimée : ${e instanceof Error ? e.message : 'erreur réseau'}`)
         }
     }
 
     const Field = ({ label, icon: Icon, children }: { label: string; icon: typeof Calendar; children: React.ReactNode }) => (
         <label className="block">
-            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+            <span className="text-xs font-medium text-panel-muted   mb-1.5 flex items-center gap-1.5">
                 <Icon size={11} />{label}
             </span>
             {children}
@@ -168,7 +169,7 @@ export default function EditEventPage() {
 
     if (loading) return (
         <div className="flex items-center justify-center py-24">
-            <Loader2 size={24} className="animate-spin text-[#008751]" />
+            <Loader2 size={24} className="animate-spin text-panel-accent" />
         </div>
     )
 
@@ -177,20 +178,20 @@ export default function EditEventPage() {
             {/* Header */}
             <div className="flex items-center gap-4">
                 <button onClick={() => router.push('/admin/evenements')} aria-label="Retour aux événements"
-                    className="w-10 h-10 rounded-xl bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-white cursor-pointer transition-colors">
+                    className="w-10 h-10 rounded-xl bg-panel-badge flex items-center justify-center text-panel-muted hover:text-panel-heading cursor-pointer transition-colors">
                     <ArrowLeft size={16} />
                 </button>
                 <div>
-                    <h1 className="text-xl font-black"><T>Modifier l’événement</T></h1>
-                    <p className="text-[11px] text-gray-500 mt-0.5 font-mono truncate max-w-xs">{form.title}</p>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Modifier l’événement</T></h1>
+                    <p className="text-xs text-panel-muted mt-0.5 font-mono truncate max-w-xs">{form.title}</p>
                 </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Informations générales */}
-                <div className="rounded-2xl border border-white/[0.06] p-6 space-y-5"
-                    style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
-                    <h2 className="text-xs font-black text-gray-500 uppercase tracking-widest"><T>Informations générales</T></h2>
+                <div className="rounded-xl border border-panel-border p-6 space-y-5"
+                    style={{ background: 'var(--panel-surface)' }}>
+                    <h2 className="text-xs font-medium text-panel-muted  "><T>Informations générales</T></h2>
 
                     <Field label="Titre *" icon={Type}>
                         <input type="text" value={form.title} onChange={e => set('title', e.target.value)}
@@ -245,9 +246,9 @@ export default function EditEventPage() {
                 </div>
 
                 {/* Tarification */}
-                <div className="rounded-2xl border border-white/[0.06] p-6 space-y-5"
-                    style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
-                    <h2 className="text-xs font-black text-gray-500 uppercase tracking-widest"><T>Tarification & Capacité</T></h2>
+                <div className="rounded-xl border border-panel-border p-6 space-y-5"
+                    style={{ background: 'var(--panel-surface)' }}>
+                    <h2 className="text-xs font-medium text-panel-muted  "><T>Tarification & capacité</T></h2>
 
                     <div className="grid grid-cols-3 gap-4">
                         <Field label="Prix Standard" icon={DollarSign}>
@@ -280,9 +281,9 @@ export default function EditEventPage() {
                 </div>
 
                 {/* Image de couverture */}
-                <div className="rounded-2xl border border-white/[0.06] p-6 space-y-5"
-                    style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
-                    <h2 className="text-xs font-black text-gray-500 uppercase tracking-widest"><T>Image de couverture & Options</T></h2>
+                <div className="rounded-xl border border-panel-border p-6 space-y-5"
+                    style={{ background: 'var(--panel-surface)' }}>
+                    <h2 className="text-xs font-medium text-panel-muted  "><T>Image de couverture & options</T></h2>
 
                     <EventImageUpload
                         label="Image de couverture"
@@ -296,23 +297,23 @@ export default function EditEventPage() {
                     <label className="flex items-center gap-3 cursor-pointer">
                         <input type="checkbox" checked={form.is_featured} onChange={e => set('is_featured', e.target.checked)}
                             className="w-4 h-4 rounded accent-[#FCD116]" />
-                        <span className="text-xs font-bold text-gray-400"><T>Mettre cet événement à la une</T></span>
+                        <span className="text-xs font-medium text-panel-muted"><T>Mettre cet événement à la une</T></span>
                     </label>
                 </div>
 
                 {/* Galerie d'images */}
-                <div className="rounded-2xl border border-white/[0.06] p-6 space-y-5"
-                    style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
-                    <h2 className="text-xs font-black text-gray-500 uppercase tracking-widest">Galerie photos ({images.length})</h2>
+                <div className="rounded-xl border border-panel-border p-6 space-y-5"
+                    style={{ background: 'var(--panel-surface)' }}>
+                    <h2 className="text-xs font-medium text-panel-muted  ">Galerie photos ({images.length})</h2>
 
                     {images.length > 0 && (
                         <div className="grid grid-cols-3 gap-3">
                             {images.map(img => (
-                                <div key={img.id} className="relative group rounded-xl overflow-hidden border border-white/[0.06] aspect-video">
+                                <div key={img.id} className="relative group rounded-xl overflow-hidden border border-panel-border aspect-video">
                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                     <img src={img.url} alt={img.alt_text || ''} className="w-full h-full object-cover" />
                                     <button aria-label="Supprimer" onClick={() => handleDeleteImage(img.id)}
-                                        className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                                        className="absolute top-2 right-2 w-7 h-7 rounded-lg bg-panel-badge text-panel-heading flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
                                         <Trash2 size={12} />
                                     </button>
                                 </div>
@@ -331,8 +332,8 @@ export default function EditEventPage() {
                         />
                         {newImageUrl && (
                             <button type="button" onClick={handleAddImage} disabled={addingImage}
-                                className="w-full py-2.5 rounded-xl text-xs font-black text-white flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer transition-all"
-                                style={{ background: 'linear-gradient(135deg, #008751, #006b40)' }}>
+                                className="w-full py-2.5 rounded-xl text-xs font-medium text-panel-heading flex items-center justify-center gap-2 disabled:opacity-40 cursor-pointer transition-colors"
+                                style={{ background: 'var(--panel-action)', color: 'var(--panel-on-action)' }}>
                                 {addingImage ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                                 Ajouter à la galerie
                             </button>
@@ -340,21 +341,21 @@ export default function EditEventPage() {
                     </div>
                 </div>
 
-                {error && <p className="text-xs text-red-400 bg-red-500/10 p-3 rounded-xl border border-red-500/20">{error}</p>}
+                {error && <p className="text-xs text-panel-retard bg-panel-surface p-3 rounded-xl border border-panel-border">{error}</p>}
                 {success && (
-                    <p className="text-xs text-emerald-400 bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
+                    <p className="text-xs text-panel-accent bg-panel-accent-soft p-3 rounded-xl border border-panel-border-strong">
                         Événement mis à jour avec succès.
                     </p>
                 )}
 
                 <div className="flex gap-3">
                     <button type="button" onClick={() => router.push('/admin/evenements')}
-                        className="flex-1 py-4 rounded-2xl border border-white/[0.08] text-xs font-bold text-gray-400 hover:text-white cursor-pointer transition-all">
+                        className="flex-1 py-4 rounded-xl border border-panel-border text-xs font-medium text-panel-muted hover:text-panel-heading cursor-pointer transition-colors">
                         Annuler
                     </button>
                     <button type="submit" disabled={saving}
-                        className="flex-[2] py-4 rounded-2xl text-sm font-black text-white flex items-center justify-center gap-2 disabled:opacity-50 transition-all hover:scale-[1.01] cursor-pointer"
-                        style={{ background: 'linear-gradient(135deg, #008751, #006b40)', boxShadow: '0 8px 24px rgba(0,135,81,0.3)' }}>
+                        className="flex-[2] py-4 rounded-2xl text-sm font-medium text-panel-heading flex items-center justify-center gap-2 disabled:opacity-50 transition-colors  cursor-pointer"
+                        style={{ background: 'var(--panel-action)', color: 'var(--panel-on-action)' }}>
                         {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                         {saving ? 'Enregistrement...' : 'Enregistrer les modifications'}
                     </button>

@@ -67,18 +67,18 @@ export default function RapportHebdoEditeur() {
     const [semaine, setSemaine] = useState(() => lundiDe())
     const [contenu, setContenu] = useState<ContenuRapport>(() => rapportVierge())
     const [role, setRole] = useState('')
-    const [destinataire, setDestinataire] = useState('Madame la Directrice Générale')
+    const [destinataire, setDestinataire] = useState('Madame la directrice générale')
     const [enregistre, setEnregistre] = useState(false)
     const [envoi, setEnvoi] = useState(false)
     const [ouvertes, setOuvertes] = useState({ s1: true, s2: true, s3: true })
 
-    const champ = 'w-full rounded-xl px-3.5 py-2.5 text-sm outline-none border focus:border-emerald-500/60'
+    const champ = 'w-full rounded-xl px-3.5 py-2.5 text-sm outline-none border focus:border-panel-accent'
     const sc = {
         background: 'var(--panel-surface-alt)',
         borderColor: 'var(--panel-border)',
         color: 'var(--panel-text)',
     } as React.CSSProperties
-    const lab = 'block text-[10px] font-bold uppercase tracking-widest mb-1.5'
+    const lab = 'block text-xs font-medium   mb-1.5'
     const sl = { color: 'var(--panel-text-muted)' } as React.CSSProperties
 
     const charger = useCallback(async () => {
@@ -108,7 +108,7 @@ export default function RapportHebdoEditeur() {
         if (rapportCourant) {
             setContenu(normaliserContenu(rapportCourant.contenu))
             setRole(rapportCourant.auteur_role || '')
-            setDestinataire(rapportCourant.destinataire || 'Madame la Directrice Générale')
+            setDestinataire(rapportCourant.destinataire || 'Madame la directrice générale')
         } else {
             setContenu(rapportVierge())
         }
@@ -159,8 +159,8 @@ export default function RapportHebdoEditeur() {
         <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface)' }}>
             <button type="button" onClick={() => setOuvertes(o => ({ ...o, [id]: !o[id] }))}
                 className="w-full flex items-center gap-3 px-5 py-4 text-left">
-                <span className="w-7 h-7 rounded-lg bg-emerald-500 text-black text-xs font-black flex items-center justify-center shrink-0">{num}</span>
-                <span className="flex-1 text-sm font-black" style={{ color: 'var(--panel-text-heading)' }}>{titre}</span>
+                <span className="w-7 h-7 rounded-lg bg-panel-action text-panel-on-action text-xs font-medium flex items-center justify-center shrink-0">{num}</span>
+                <span className="flex-1 text-sm font-medium" style={{ color: 'var(--panel-text-heading)' }}>{titre}</span>
                 {ouvertes[id] ? <CaretDown size={14} style={{ color: 'var(--panel-text-muted)' }} /> : <CaretRight size={14} style={{ color: 'var(--panel-text-muted)' }} />}
             </button>
             {ouvertes[id] && <div className="px-5 pb-5 space-y-4">{enfants}</div>}
@@ -168,15 +168,15 @@ export default function RapportHebdoEditeur() {
     )
 
     if (chargement) {
-        return <div className="flex justify-center py-20"><CircleNotch size={26} className="text-emerald-500 animate-spin" /></div>
+        return <div className="flex justify-center py-20"><CircleNotch size={26} className="text-panel-accent animate-spin" /></div>
     }
 
     return (
         <div className="space-y-6">
             {migration && (
-                <div className="flex items-start gap-3 rounded-xl bg-amber-500/10 border border-amber-500/30 p-4">
-                    <WarningCircle size={18} className="text-amber-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-amber-200">
+                <div className="flex items-start gap-3 rounded-xl bg-panel-surface border border-panel-border-strong p-4">
+                    <WarningCircle size={18} className="text-panel-muted shrink-0 mt-0.5" />
+                    <p className="text-xs text-panel-muted">
                         La table <code className="font-mono">rapports_hebdo</code> n’existe pas encore :
                         exécutez <code className="font-mono">20260905_rapports_hebdo.sql</code> dans Supabase.
                     </p>
@@ -184,13 +184,13 @@ export default function RapportHebdoEditeur() {
             )}
 
             {/* ── Période et destinataire ── */}
-            <div className="rounded-2xl border p-5 grid sm:grid-cols-4 gap-4"
+            <div className="rounded-xl border p-5 grid sm:grid-cols-4 gap-4"
                 style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface)' }}>
                 <div>
                     <label className={lab} style={sl}>Semaine du (lundi)</label>
                     <input aria-label="Semaine du (lundi)" type="date" value={semaine} onChange={e => setSemaine(lundiDe(new Date(e.target.value + 'T00:00:00')))}
                         className={champ} style={sc} title="Semaine du rapport" />
-                    <p className="mt-1 text-[11px]" style={sl}>au {dateFr(dimancheDe(semaine))}</p>
+                    <p className="mt-1 text-xs" style={sl}>au {dateFr(dimancheDe(semaine))}</p>
                 </div>
                 <div>
                     <label className={lab} style={sl}>Votre fonction</label>
@@ -203,7 +203,7 @@ export default function RapportHebdoEditeur() {
             </div>
 
             {/* ── Note de cadrage ── */}
-            <div className="rounded-2xl border p-5" style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface)' }}>
+            <div className="rounded-xl border p-5" style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface)' }}>
                 <label className={lab} style={sl}>Note de cadrage pour la direction</label>
                 <textarea aria-label="Note de cadrage pour la direction" rows={3} value={contenu.note_cadrage} onChange={e => maj('note_cadrage', e.target.value)}
                     className={champ + ' resize-y leading-relaxed'} style={sc}
@@ -227,7 +227,7 @@ export default function RapportHebdoEditeur() {
                             className="rounded-xl border p-4 space-y-3"
                             style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface-alt)' }}>
                             <div className="flex items-center gap-3">
-                                <span className="w-6 h-6 rounded-md text-[10px] font-black flex items-center justify-center shrink-0"
+                                <span className="w-6 h-6 rounded-md text-xs font-medium flex items-center justify-center shrink-0"
                                     style={{ background: ACCENTS.find(a => a.v === r.accent)?.c, color: r.accent === 'jaune' ? '#3C3C3C' : '#fff' }}>
                                     {i + 1}
                                 </span>
@@ -236,7 +236,7 @@ export default function RapportHebdoEditeur() {
                                     className={champ} style={sc} />
                                 <button type="button" title="Retirer"
                                     onClick={() => maj('realisations', contenu.realisations.filter((_, j) => j !== i))}
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-gray-400 hover:text-red-400"
+                                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-panel-muted hover:text-panel-retard"
                                     style={{ background: 'var(--panel-surface-hover)' }}>
                                     <Trash size={14} />
                                 </button>
@@ -258,14 +258,14 @@ export default function RapportHebdoEditeur() {
                     ))}
 
                     <button type="button" onClick={() => maj('realisations', [...contenu.realisations, realisationVierge()])}
-                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs font-black">
+                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-panel-accent-soft border border-panel-border-strong text-panel-accent text-xs font-medium">
                         <Plus size={13} weight="bold" /> Ajouter une réalisation
                     </button>
 
                     {/* Encadré libre */}
                     <div className="rounded-xl border p-4 space-y-3" style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface-alt)' }}>
                         <div className="flex items-center gap-2">
-                            <Notepad size={14} className="text-emerald-500" />
+                            <Notepad size={14} className="text-panel-on-action" />
                             <input aria-label="Encadré complémentaire (facultatif) — son titre" value={contenu.encadre?.titre || ''} placeholder="Encadré complémentaire (facultatif) — son titre"
                                 onChange={e => maj('encadre', { titre: e.target.value, lignes: contenu.encadre?.lignes || [] })}
                                 className={champ} style={sc} />
@@ -284,7 +284,7 @@ export default function RapportHebdoEditeur() {
                                         titre: contenu.encadre?.titre || '',
                                         lignes: (contenu.encadre?.lignes || []).filter((_, j) => j !== i),
                                     })}
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-gray-400 hover:text-red-400"
+                                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-panel-muted hover:text-panel-retard"
                                     style={{ background: 'var(--panel-surface-hover)' }}>
                                     <Trash size={13} />
                                 </button>
@@ -292,7 +292,7 @@ export default function RapportHebdoEditeur() {
                         ))}
                         <button type="button"
                             onClick={() => maj('encadre', { titre: contenu.encadre?.titre || '', lignes: [...(contenu.encadre?.lignes || []), ''] })}
-                            className="text-xs font-bold text-emerald-500 hover:text-emerald-400">+ Ajouter une puce</button>
+                            className="text-xs font-medium text-panel-accent hover:text-panel-accent">+ Ajouter une puce</button>
                     </div>
                 </>
             } />
@@ -317,13 +317,13 @@ export default function RapportHebdoEditeur() {
                             className="rounded-xl border p-4 space-y-3"
                             style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface-alt)' }}>
                             <div className="flex items-center gap-3">
-                                <User size={15} className="text-emerald-500 shrink-0" />
+                                <User size={15} className="text-panel-on-action shrink-0" />
                                 <input aria-label="Nom du client" value={d.client} placeholder="Nom du client"
                                     onChange={e => maj('dossiers', contenu.dossiers.map((x, j) => j === i ? { ...x, client: e.target.value } : x))}
                                     className={champ} style={sc} />
                                 <button type="button" title="Retirer la fiche"
                                     onClick={() => maj('dossiers', contenu.dossiers.filter((_, j) => j !== i))}
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-gray-400 hover:text-red-400"
+                                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-panel-muted hover:text-panel-retard"
                                     style={{ background: 'var(--panel-surface-hover)' }}>
                                     <Trash size={14} />
                                 </button>
@@ -355,14 +355,14 @@ export default function RapportHebdoEditeur() {
                                         <button type="button" title="Mettre en évidence (rouge)"
                                             onClick={() => maj('dossiers', contenu.dossiers.map((x, j) => j === i
                                                 ? { ...x, champs: x.champs.map((y, m) => m === k ? { ...y, alerte: !y.alerte } : y) } : x))}
-                                            className="w-9 h-9 rounded-lg flex items-center justify-center text-xs font-black"
+                                            className="w-9 h-9 rounded-lg flex items-center justify-center text-xs font-medium"
                                             style={{ background: c.alerte ? 'rgba(232,17,45,0.15)' : 'var(--panel-surface-hover)', color: c.alerte ? '#E8112D' : 'var(--panel-text-muted)' }}>
                                             !
                                         </button>
                                         <button type="button" title="Retirer le champ"
                                             onClick={() => maj('dossiers', contenu.dossiers.map((x, j) => j === i
                                                 ? { ...x, champs: x.champs.filter((_, m) => m !== k) } : x))}
-                                            className="w-9 h-9 rounded-lg flex items-center justify-center text-gray-400 hover:text-red-400"
+                                            className="w-9 h-9 rounded-lg flex items-center justify-center text-panel-muted hover:text-panel-retard"
                                             style={{ background: 'var(--panel-surface-hover)' }}>
                                             <Trash size={13} />
                                         </button>
@@ -372,12 +372,12 @@ export default function RapportHebdoEditeur() {
                             <button type="button"
                                 onClick={() => maj('dossiers', contenu.dossiers.map((x, j) => j === i
                                     ? { ...x, champs: [...x.champs, { label: '', valeur: '' }] } : x))}
-                                className="text-xs font-bold text-emerald-500 hover:text-emerald-400">+ Ajouter un champ de suivi</button>
+                                className="text-xs font-medium text-panel-accent hover:text-panel-accent">+ Ajouter un champ de suivi</button>
                         </motion.div>
                     ))}
 
                     <button type="button" onClick={() => maj('dossiers', [...contenu.dossiers, ficheVierge()])}
-                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs font-black">
+                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-panel-accent-soft border border-panel-border-strong text-panel-accent text-xs font-medium">
                         <Plus size={13} weight="bold" /> Ajouter une fiche de suivi
                     </button>
                 </>
@@ -410,9 +410,9 @@ export default function RapportHebdoEditeur() {
             } />
 
             {erreur && !migration && (
-                <div className="flex items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/30 p-3">
-                    <WarningCircle size={15} className="text-red-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-red-300">{erreur}</p>
+                <div className="flex items-start gap-2 rounded-xl bg-panel-surface border border-panel-border p-3">
+                    <WarningCircle size={15} className="text-panel-retard shrink-0 mt-0.5" />
+                    <p className="text-xs text-panel-retard">{erreur}</p>
                 </div>
             )}
 
@@ -420,22 +420,22 @@ export default function RapportHebdoEditeur() {
             <div className="sticky bottom-0 flex flex-wrap gap-3 py-4 border-t"
                 style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-bg)' }}>
                 <button type="button" onClick={enregistrer} disabled={envoi}
-                    className="flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 text-black text-xs font-black hover:bg-emerald-400 disabled:opacity-50">
+                    className="flex items-center gap-2 px-5 py-3 rounded-xl bg-panel-action text-panel-on-action text-xs font-medium hover:bg-panel-action-hover disabled:opacity-50">
                     {envoi ? <CircleNotch size={14} className="animate-spin" /> : enregistre ? <CheckCircle size={14} weight="fill" /> : <FloppyDisk size={14} />}
                     {enregistre ? 'Enregistré' : 'Enregistrer'}
                 </button>
                 <button type="button" onClick={telecharger} disabled={envoi}
-                    className="flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-black border disabled:opacity-50"
+                    className="flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-medium border disabled:opacity-50"
                     style={{ borderColor: 'var(--panel-border)', color: 'var(--panel-text)', background: 'var(--panel-surface)' }}>
                     <FilePdf size={14} /> Télécharger le PDF
                 </button>
                 <button type="button" onClick={transmettre} disabled={envoi}
-                    className="flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-black border disabled:opacity-50"
+                    className="flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-medium border disabled:opacity-50"
                     style={{ borderColor: 'var(--panel-border)', color: 'var(--panel-text)', background: 'var(--panel-surface)' }}>
                     <PaperPlaneTilt size={14} /> Transmettre à la direction
                 </button>
                 {rapportCourant && (
-                    <span className="ml-auto self-center text-[11px]" style={sl}>
+                    <span className="ml-auto self-center text-xs" style={sl}>
                         {rapportCourant.statut === 'transmis' ? 'Transmis le ' + dateFr(rapportCourant.transmis_le?.slice(0, 10))
                             : rapportCourant.statut === 'lu' ? 'Lu par la direction'
                                 : 'Brouillon'}
@@ -446,7 +446,7 @@ export default function RapportHebdoEditeur() {
             {/* ── Historique ── */}
             {rapports.length > 0 && (
                 <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--panel-border)', background: 'var(--panel-surface)' }}>
-                    <p className="px-5 py-3 text-[10px] font-bold uppercase tracking-widest border-b"
+                    <p className="px-5 py-3 text-xs font-medium   border-b"
                         style={{ ...sl, borderColor: 'var(--panel-border)' }}>
                         {estAdmin ? 'Tous les rapports de l’équipe' : 'Mes rapports'}
                     </p>
@@ -454,11 +454,11 @@ export default function RapportHebdoEditeur() {
                         {rapports.map(r => (
                             <div key={r.id} className="flex items-center gap-3 px-5 py-3 flex-wrap">
                                 <button type="button" onClick={() => setSemaine(r.semaine_du)}
-                                    className="text-sm font-bold hover:underline" style={{ color: 'var(--panel-text-heading)' }}>
+                                    className="text-sm font-medium hover:underline" style={{ color: 'var(--panel-text-heading)' }}>
                                     {dateFr(r.semaine_du)}
                                 </button>
                                 {estAdmin && <span className="text-xs" style={sl}>{r.auteur_nom}</span>}
-                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full"
+                                <span className="text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-full"
                                     style={{
                                         background: r.statut === 'transmis' ? 'rgba(16,185,129,0.15)' : 'var(--panel-surface-hover)',
                                         color: r.statut === 'transmis' ? '#10b981' : 'var(--panel-text-muted)',
@@ -466,7 +466,7 @@ export default function RapportHebdoEditeur() {
                                     {r.statut}
                                 </span>
                                 <a href={`/api/agent/rapports-hebdo/pdf?id=${encodeURIComponent(r.id)}`} target="_blank" rel="noopener noreferrer"
-                                    className="ml-auto text-[11px] font-bold text-emerald-500 hover:text-emerald-400">PDF</a>
+                                    className="ml-auto text-xs font-medium text-panel-accent hover:text-panel-accent">PDF</a>
                             </div>
                         ))}
                     </div>

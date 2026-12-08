@@ -56,11 +56,11 @@ export default function LoginPage() {
                         className="mb-5"
                     >
                         <BrandSeal inner="#0D1524" size={80}>
-                            <ShieldCheck size={34} strokeWidth={1.6} className="text-[#E8BE2A]" />
+                            <ShieldCheck size={34} strokeWidth={1.6} className="text-panel-accent" />
                         </BrandSeal>
                     </motion.div>
-                    <h1 className="font-display text-[32px] leading-none text-[#F4F8FF] tracking-tight"><T>Administration</T></h1>
-                    <p className="text-[#A9B4C7] mt-2.5 uppercase tracking-[0.28em] text-[9px] font-semibold"><T>Accès réservé au système</T></p>
+                    <h1 className="font-display text-[32px] leading-none text-panel-heading tracking-tight"><T>Administration</T></h1>
+                    <p className="text-panel-muted mt-2.5   text-xs font-semibold"><T>Accès réservé au système</T></p>
                 </div>
 
                 <AnimatePresence mode="wait">
@@ -71,14 +71,14 @@ export default function LoginPage() {
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: 20 }}
-                            className="bg-[#0F1728]/88 backdrop-blur-xl border border-[rgba(226,236,255,0.12)] rounded-3xl p-8 shadow-[0_28px_70px_-30px_rgba(0,0,0,0.85)] relative overflow-hidden"
+                            className="bg-panel-surface  border border-[rgba(226,236,255,0.12)] rounded-xl p-8 shadow-[0_28px_70px_-30px_rgba(0,0,0,0.85)] relative overflow-hidden"
                         >
-                            <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-[#008751] via-[#FCD116] to-[#E8112D]" />
+                            <span aria-hidden className="bg-panel-action absolute left-0 top-0 bottom-0 w-[3px]    " />
                             <form onSubmit={handleSubmit} className="space-y-6">
                                 <div className="space-y-2">
-                                    <label htmlFor="admin-email" className="block text-[14px] font-semibold text-[#C4CDDB] ml-1"><T>E-mail</T></label>
+                                    <label htmlFor="admin-email" className="block text-[14px] font-semibold text-panel-muted ml-1"><T>E-mail</T></label>
                                     <div className="relative group">
-                                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7C879E] group-focus-within:text-[#E8BE2A] transition-colors" size={18} />
+                                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-panel-muted group-focus-within:text-panel-accent transition-colors" size={18} />
                                         <input
                                             id="admin-email"
                                             type="email"
@@ -91,24 +91,24 @@ export default function LoginPage() {
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
                                             placeholder={t("admin@retourgagnant.bj")}
-                                            className="w-full bg-[#162034] border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-[#EAF0FA] placeholder:text-[#7C879E] focus:outline-none focus:border-[#E8BE2A] focus:ring-2 focus:ring-[#E8BE2A]/15 transition-all text-base md:text-sm"
+                                            className="w-full bg-panel-surface border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-panel-heading placeholder:text-panel-muted focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft transition-colors text-base md:text-sm"
                                         />
                                     </div>
                                 </div>
 
                                 <div className="space-y-2">
                                     <div className="flex justify-between items-center ml-1">
-                                        <label htmlFor="admin-password" className="block text-[14px] font-semibold text-[#C4CDDB]"><T>Mot de passe</T></label>
+                                        <label htmlFor="admin-password" className="block text-[14px] font-semibold text-panel-muted"><T>Mot de passe</T></label>
                                         <button
                                             type="button"
                                             onClick={() => { setForgotEmail(email); setView('forgot'); }}
-                                            className="inline-flex min-h-11 items-center text-[14px] text-[#E8BE2A] hover:text-[#F2CE55] transition-colors font-semibold"
+                                            className="inline-flex min-h-11 items-center text-[14px] text-panel-accent hover:text-panel-muted transition-colors font-semibold"
                                         >
                                             Oublié ?
                                         </button>
                                     </div>
                                     <div className="relative group">
-                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7C879E] group-focus-within:text-[#E8BE2A] transition-colors" size={18} />
+                                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-panel-muted group-focus-within:text-panel-accent transition-colors" size={18} />
                                         <input
                                             id="admin-password"
                                             type="password"
@@ -117,7 +117,7 @@ export default function LoginPage() {
                                             value={password}
                                             onChange={(e) => setPassword(e.target.value)}
                                             placeholder="••••••••"
-                                            className="w-full bg-[#162034] border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-[#EAF0FA] placeholder:text-[#7C879E] focus:outline-none focus:border-[#E8BE2A] focus:ring-2 focus:ring-[#E8BE2A]/15 transition-all text-base md:text-sm"
+                                            className="w-full bg-panel-surface border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-panel-heading placeholder:text-panel-muted focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft transition-colors text-base md:text-sm"
                                         />
                                     </div>
                                 </div>
@@ -125,14 +125,14 @@ export default function LoginPage() {
                                 <button
                                     type="submit"
                                     disabled={isLoading}
-                                    className="w-full bg-[#E8BE2A] hover:bg-[#F2CE55] text-[#0D1524] font-bold h-14 rounded-xl flex items-center justify-center gap-2 shadow-[0_10px_26px_-12px_rgba(232,190,42,0.8)] hover:-translate-y-px active:translate-y-0 transition-all disabled:opacity-50 disabled:cursor-not-allowed group"
+                                    className="w-full bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium h-14 rounded-xl flex items-center justify-center gap-2    transition-colors disabled:opacity-50 disabled:cursor-not-allowed group"
                                 >
                                     {isLoading ? (
                                         <Loader2 className="animate-spin" size={20} />
                                     ) : (
                                         <>
-                                            <span className="tracking-[0.06em]"><T>S&apos;authentifier</T></span>
-                                            <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                                            <span className=""><T>S&apos;authentifier</T></span>
+                                            <ArrowRight size={18} className=" transition-transform" />
                                         </>
                                     )}
                                 </button>
@@ -147,32 +147,32 @@ export default function LoginPage() {
                             initial={{ opacity: 0, x: 20 }}
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -20 }}
-                            className="bg-[#0F1728]/88 backdrop-blur-xl border border-[rgba(226,236,255,0.12)] rounded-3xl p-8 shadow-[0_28px_70px_-30px_rgba(0,0,0,0.85)] relative overflow-hidden"
+                            className="bg-panel-surface  border border-[rgba(226,236,255,0.12)] rounded-xl p-8 shadow-[0_28px_70px_-30px_rgba(0,0,0,0.85)] relative overflow-hidden"
                         >
-                            <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-[#008751] via-[#FCD116] to-[#E8112D]" />
+                            <span aria-hidden className="bg-panel-action absolute left-0 top-0 bottom-0 w-[3px]    " />
                             <button
                                 type="button"
                                 onClick={() => setView('login')}
-                                className="flex items-center gap-2 text-[#A9B4C7] hover:text-[#EAF0FA] transition-colors text-xs font-bold uppercase tracking-wider mb-6"
+                                className="flex items-center gap-2 text-panel-muted hover:text-panel-heading transition-colors text-xs font-medium   mb-6"
                             >
                                 <ArrowLeft size={14} /> Retour
                             </button>
 
-                            <h2 className="text-xl font-black text-white mb-2"><T>Réinitialisation</T></h2>
-                            <p className="text-[#A9B4C7] text-xs mb-6"><T>Entrez votre adresse email pour recevoir un lien de réinitialisation.</T></p>
+                            <h2 className="text-xl font-medium text-panel-heading mb-2"><T>Réinitialisation</T></h2>
+                            <p className="text-panel-muted text-xs mb-6"><T>Entrez votre adresse email pour recevoir un lien de réinitialisation.</T></p>
 
                             <form onSubmit={handleForgot} className="space-y-6">
                                 <div className="space-y-2">
-                                    <label className="text-xs font-bold text-[#A9B4C7] uppercase tracking-widest ml-1"><T>Email Personnel</T></label>
+                                    <label className="text-xs font-medium text-panel-muted   ml-1"><T>Email personnel</T></label>
                                     <div className="relative group">
-                                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[#7C879E] group-focus-within:text-[#E8BE2A] transition-colors" size={18} />
+                                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-panel-muted group-focus-within:text-panel-accent transition-colors" size={18} />
                                         <input
                                             type="email"
                                             required
                                             value={forgotEmail}
                                             onChange={(e) => setForgotEmail(e.target.value)}
                                             placeholder={t("admin@retourgagnant.bj")}
-                                            className="w-full bg-[#162034] border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-[#EAF0FA] placeholder:text-[#7C879E] focus:outline-none focus:border-[#E8BE2A] focus:ring-2 focus:ring-[#E8BE2A]/15 transition-all text-sm"
+                                            className="w-full bg-panel-surface border border-[rgba(226,236,255,0.12)] rounded-xl py-4 pl-12 pr-4 text-panel-heading placeholder:text-panel-muted focus:outline-none focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft transition-colors text-sm"
                                         />
                                     </div>
                                 </div>
@@ -180,7 +180,7 @@ export default function LoginPage() {
                                 <button
                                     type="submit"
                                     disabled={isSending}
-                                    className="w-full bg-[#FCD116] text-black font-bold h-14 rounded-xl flex items-center justify-center gap-2 hover:bg-yellow-300 transition-all transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="w-full bg-panel-action text-panel-on-action font-medium h-14 rounded-xl flex items-center justify-center gap-2 hover:bg-panel-action-hover transition-colors transform  disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
                                     {isSending ? <Loader2 className="animate-spin" size={20} /> : <Mail size={18} />}
                                     ENVOYER LE LIEN
@@ -195,20 +195,20 @@ export default function LoginPage() {
                             key="sent"
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            className="bg-[#0f141e]/80 backdrop-blur-xl border border-[#008751]/20 rounded-3xl p-8 shadow-2xl text-center"
+                            className="bg-panel-surface  border border-panel-border-strong rounded-xl p-8 shadow-2xl text-center"
                         >
-                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#008751]/10 border border-[#008751]/20 mb-6">
-                                <CheckCircle2 size={32} className="text-[#008751]" />
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-panel-accent-soft border border-panel-border-strong mb-6">
+                                <CheckCircle2 size={32} className="text-panel-accent" />
                             </div>
-                            <h2 className="text-xl font-black text-white mb-2"><T>Lien Envoyé !</T></h2>
-                            <p className="text-[#A9B4C7] text-sm mb-6">
-                                Un email de réinitialisation a été envoyé à <span className="text-white font-bold">{forgotEmail}</span>.
+                            <h2 className="text-xl font-medium text-panel-heading mb-2"><T>Lien envoyé !</T></h2>
+                            <p className="text-panel-muted text-sm mb-6">
+                                Un email de réinitialisation a été envoyé à <span className="text-panel-heading font-medium">{forgotEmail}</span>.
                                 Vérifiez votre boîte de réception (et les spams).
                             </p>
                             <button
                                 type="button"
                                 onClick={() => setView('login')}
-                                className="text-[#FCD116]/70 hover:text-[#FCD116] text-xs font-bold uppercase tracking-widest transition-colors"
+                                className="text-panel-accent hover:text-panel-accent text-xs font-medium   transition-colors"
                             >
                                 ← Retour à la connexion
                             </button>
@@ -217,7 +217,7 @@ export default function LoginPage() {
                 </AnimatePresence>
 
                 {/* Footer Link */}
-                <p className="text-center mt-8 text-[#8894A8] text-xs">
+                <p className="text-center mt-8 text-panel-muted text-xs">
                     &copy; {new Date().getFullYear()} Retour Gagnant Bénin. <br /> Accès strictement réservé au personnel autorisé.
                 </p>
             </motion.div>

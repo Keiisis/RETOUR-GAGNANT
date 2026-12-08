@@ -3,12 +3,14 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
-import { Users, MagnifyingGlass as Search, Envelope as Mail, Phone, PencilLine as Edit3, Trash as Trash2, X, FloppyDisk as Save, CircleNotch as Loader2, Calendar, FileText, CaretRight as ChevronRight, Star, Globe, ChatText as MessageSquare, FolderOpen, MagicWand as Wand2, Translate as Languages, PaperPlaneTilt as Send, Flame, TrendUp as TrendingUp, Wallet, Briefcase, Pulse as Activity } from '@phosphor-icons/react';
+import { Users, MagnifyingGlass as Search, Envelope as Mail, Phone, PencilLine as Edit3, Trash as Trash2, X, FloppyDisk as Save, CircleNotch as Loader2, Calendar, FileText, CaretRight as ChevronRight, Star, Globe, ChatText as MessageSquare, FolderOpen, MagicWand as Wand2, Translate as Languages, PaperPlaneTilt as Send, Flame, Wallet, Briefcase, Pulse as Activity } from '@phosphor-icons/react';
 import { toXOF } from '@/lib/currency-convert'
 import {
     DOSSIER_STATUTS, DOSSIER_PROGRESSION, NATIONALITE_STATUTS, NATIONALITE_STATUTS_EDITABLES,
     NATIONALITE_DECISIONS, normaliserStatutDossier, type DossierStatut, type NationaliteStatut,
 } from '@/lib/constants/statuts'
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 type ClientSource = 'dossier' | 'message' | 'eligibilite' | 'nationalite'
 
@@ -44,10 +46,10 @@ interface ClientDetailData {
 }
 
 const sourceConfig: Record<ClientSource, { color: string; label: string; icon: typeof FolderOpen }> = {
-    dossier: { color: 'bg-sky-500/20 text-sky-400 border-sky-500/30', label: 'Dossier', icon: FolderOpen },
-    message: { color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', label: 'Contact', icon: MessageSquare },
-    eligibilite: { color: 'bg-amber-500/20 text-amber-400 border-amber-500/30', label: 'Oracle', icon: Star },
-    nationalite: { color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30', label: 'Nationalité', icon: Globe },
+    dossier: { color: 'bg-panel-badge text-panel-muted border-panel-border', label: 'Dossier', icon: FolderOpen },
+    message: { color: 'bg-panel-badge text-panel-muted border-panel-border', label: 'Contact', icon: MessageSquare },
+    eligibilite: { color: 'bg-panel-badge text-panel-muted border-panel-border-strong', label: 'Test d’éligibilité', icon: Star },
+    nationalite: { color: 'bg-panel-accent-soft text-panel-accent border-panel-border-strong', label: 'Nationalité', icon: Globe },
 }
 
 // Statuts : référence unique. L'ancienne liste proposait pour la nationalité
@@ -56,9 +58,9 @@ const sourceConfig: Record<ClientSource, { color: string; label: string; icon: t
 const statusConfig: Record<string, { color: string; label: string }> = {
     ...Object.fromEntries(DOSSIER_STATUTS.map(d => [d.value, { color: d.badge, label: d.label }])),
     ...Object.fromEntries(NATIONALITE_STATUTS.map(d => [d.value, { color: d.badge, label: d.label }])),
-    prospect: { color: 'bg-purple-500/20 text-purple-400', label: 'Prospect' },
-    eligible: { color: 'bg-emerald-500/20 text-emerald-400', label: 'Éligible' },
-    non_eligible: { color: 'bg-red-500/20 text-red-400', label: 'Non éligible' },
+    prospect: { color: 'bg-panel-badge text-panel-muted', label: 'Prospect' },
+    eligible: { color: 'bg-panel-accent-soft text-panel-accent', label: 'Éligible' },
+    non_eligible: { color: 'bg-panel-badge text-panel-retard', label: 'Non éligible' },
 }
 
 export default function AgentClientsPage() {
@@ -187,7 +189,7 @@ export default function AgentClientsPage() {
                 telephone: (n.phone as string) || (n.telephone as string) || '',
                 notes: `Réf: ${(n.application_ref as string) || ''}`,
                 status: (n.status as string) || 'soumis',
-                service: 'Nationalité Béninoise',
+                service: 'Nationalité béninoise',
                 created_at: (n.submitted_at as string) || (n.created_at as string) || '',
                 source: 'nationalite' as ClientSource,
             }))
@@ -355,7 +357,7 @@ export default function AgentClientsPage() {
         }
         if (resultat.error) {
             setSaving(false)
-            alert(`Enregistrement impossible : ${resultat.error.message}`)
+            annoncer(`Enregistrement impossible : ${resultat.error.message}`)
             return
         }
         // eligibility_results is read-only (Oracle scoring)
@@ -376,7 +378,7 @@ export default function AgentClientsPage() {
         if (table) {
             const { error } = await supabase.from(table).delete().eq('id', selectedClient.id)
             // Le client reste affiché si la suppression a été refusée.
-            if (error) { alert(`Suppression impossible : ${error.message}`); return }
+            if (error) { annoncer(`Suppression impossible : ${error.message}`); return }
         }
         setClients(prev => prev.filter(c => c.id !== selectedClient.id))
         setSelectedClient(null)
@@ -488,7 +490,7 @@ export default function AgentClientsPage() {
     if (loading) {
         return (
             <div className="flex items-center justify-center h-96">
-                <div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
+                <div className="w-8 h-8 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin" />
             </div>
         )
     }
@@ -497,18 +499,14 @@ export default function AgentClientsPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <Users size={16} className="text-emerald-400" />
-                        <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.3em]">CRM</span>
-                    </div>
-                    <h1 className="text-2xl font-black text-white">Clients</h1>
-                    {erreur && <p className="text-red-400 text-sm font-semibold mt-1">{erreur}</p>}
-                    <p className="text-gray-500 text-sm mt-1">
-                        {clients.length} client(s) : <span className="text-emerald-400 font-bold">{activeMembersCount} actifs</span>
-                        {totalRevenue > 0 && <> : <span className="text-amber-400 font-bold">{totalRevenue.toLocaleString('fr-FR')} XOF encaissés</span></>}
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Clients</h1>
+                    {erreur && <p className="text-panel-retard text-sm font-semibold mt-1">{erreur}</p>}
+                    <p className="text-panel-muted text-sm mt-1">
+                        {clients.length} {pluriel(clients.length, 'client', 'clients')}, dont {activeMembersCount} {pluriel(activeMembersCount, 'actif', 'actifs')}
+                        {totalRevenue > 0 && <>, <span className="font-mono">{totalRevenue.toLocaleString('fr-FR')} XOF</span> encaissés</>}
                     </p>
                 </div>
-                <div className="flex items-center gap-1 p-1 bg-white/5 border border-white/10 rounded-xl">
+                <div role="group" aria-label="Trier les clients" className="flex items-center gap-0.5 p-0.5 bg-panel-alt rounded-lg">
                     {([
                         { k: 'activity' as const, label: 'Actifs', icon: Flame },
                         { k: 'recent' as const, label: 'Récents', icon: Activity },
@@ -518,61 +516,54 @@ export default function AgentClientsPage() {
                             key={k}
                             type="button"
                             onClick={() => setSortMode(k)}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${sortMode === k ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-500 hover:text-white'}`}
+                            aria-pressed={sortMode === k}
+                            className={`flex h-7 items-center gap-1.5 px-3 rounded-md text-sm transition-colors ${sortMode === k ? 'bg-panel-surface text-panel-heading ring-1 ring-panel-border-strong' : 'text-panel-muted hover:text-panel-heading'}`}
                             title={`Trier par ${label}`}
                         >
-                            <Icon size={11} /> {label}
+                            <Icon size={12} /> {label}
                         </button>
                     ))}
                 </div>
             </div>
 
-            {/* Source stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {sourceKeys.map(src => {
-                    const cfg = sourceConfig[src]
-                    const Icon = cfg.icon
-                    const count = clients.filter(c => c.source === src).length
-                    return (
-                        <button
-                            key={src}
-                            onClick={() => setFilterSource(filterSource === src ? 'all' : src)}
-                            className={`border rounded-xl p-4 text-left transition-all ${filterSource === src ? cfg.color : 'bg-white/[0.03] border-white/5 hover:border-white/10'}`}
-                        >
-                            <div className="flex items-center gap-2 mb-1">
-                                <Icon size={12} />
-                                <p className="text-[9px] font-bold uppercase tracking-wider opacity-70">{cfg.label}</p>
-                            </div>
-                            <p className="text-2xl font-black text-white">{count}</p>
-                        </button>
-                    )
-                })}
+            {/* Origine des clients : vues avec compteurs (les tuiles qui répétaient ce filtre sont fusionnées ici). */}
+            <div role="group" aria-label="Origine" className="flex w-fit flex-wrap gap-0.5 rounded-lg bg-panel-alt p-0.5">
+                <button type="button" aria-pressed={filterSource === 'all'} onClick={() => setFilterSource('all')}
+                    className={`inline-flex h-7 items-center gap-2 rounded-md px-3 text-sm transition-colors ${filterSource === 'all' ? 'bg-panel-surface text-panel-heading ring-1 ring-panel-border-strong' : 'text-panel-muted hover:text-panel-heading'}`}>
+                    Tous <span className="font-mono text-xs text-panel-faint">{clients.length}</span>
+                </button>
+                {sourceKeys.map(src => (
+                    <button key={src} type="button" aria-pressed={filterSource === src} onClick={() => setFilterSource(filterSource === src ? 'all' : src)}
+                        className={`inline-flex h-7 items-center gap-2 rounded-md px-3 text-sm transition-colors ${filterSource === src ? 'bg-panel-surface text-panel-heading ring-1 ring-panel-border-strong' : 'text-panel-muted hover:text-panel-heading'}`}>
+                        {sourceConfig[src].label} <span className="font-mono text-xs text-panel-faint">{clients.filter(c => c.source === src).length}</span>
+                    </button>
+                ))}
             </div>
 
             {/* Search */}
             <div className="flex items-center gap-3">
                 <div className="relative flex-1">
-                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                    <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" />
                     <input aria-label="Rechercher un client..."
                         type="text" value={search} onChange={e => setSearch(e.target.value)}
                         placeholder="Rechercher un client..."
                         title="Rechercher"
-                        className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm"
+                        className="w-full h-9 bg-panel-surface border border-panel-border-strong rounded-lg pl-10 pr-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm"
                     />
                 </div>
                 {filterSource !== 'all' && (
-                    <button onClick={() => setFilterSource('all')} className={`flex items-center gap-1 text-xs px-3 py-2 rounded-xl font-bold border ${sourceConfig[filterSource].color}`}>
+                    <button onClick={() => setFilterSource('all')} className={`flex items-center gap-1 text-xs px-3 py-2 rounded-xl font-medium border ${sourceConfig[filterSource].color}`}>
                         {sourceConfig[filterSource].label} <X size={10} />
                     </button>
                 )}
             </div>
 
             {/* Client List */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl overflow-hidden">
-                <div className="divide-y divide-white/5">
+            <div className="bg-panel-badge border border-panel-border rounded-2xl overflow-hidden">
+                <div className="divide-y divide-panel-border">
                     {filtered.length === 0 ? (
-                        <div className="p-12 text-center text-gray-500">
-                            <Users size={40} className="mx-auto mb-3 text-gray-700" />
+                        <div className="p-12 text-center text-panel-muted">
+                            <Users size={40} className="mx-auto mb-3 text-panel-muted" />
                             <p className="text-sm font-semibold">Aucun client trouvé</p>
                         </div>
                     ) : (
@@ -586,47 +577,47 @@ export default function AgentClientsPage() {
                                     animate={{ opacity: 1 }}
                                     transition={{ delay: i * 0.02 }}
                                     onClick={() => openClient(client)}
-                                    className={`p-4 hover:bg-white/[0.02] transition-all cursor-pointer group ${client.isActiveMember ? 'border-l-2 border-emerald-500/60' : ''}`}
+                                    className={`p-4 hover:bg-panel-hover transition-colors cursor-pointer group ${client.isActiveMember ? 'border-l-2 border-panel-border-strong' : ''}`}
                                 >
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-4">
-                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${client.isActiveMember ? 'bg-gradient-to-br from-emerald-500/30 to-emerald-500/10 text-emerald-300 ring-2 ring-emerald-500/30' : 'bg-emerald-500/10 text-emerald-400'}`}>
+                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center font-medium text-sm ${client.isActiveMember ? '   text-panel-accent ring-2 ring-panel-accent-soft' : 'bg-panel-accent-soft text-panel-accent'}`}>
                                                 {(client.nom?.[0] || '?').toUpperCase()}{(client.prenom?.[0] || '').toUpperCase()}
                                             </div>
                                             <div>
                                                 <div className="flex items-center gap-2 flex-wrap">
-                                                    <p className="text-sm font-bold text-white">{client.nom} {client.prenom}</p>
+                                                    <p className="text-sm font-medium text-panel-heading">{client.nom} {client.prenom}</p>
                                                     {client.isActiveMember && (
-                                                        <span className="flex items-center gap-0.5 text-[9px] font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                                                        <span className="flex items-center gap-0.5 text-xs font-medium text-panel-accent bg-panel-accent-soft border border-panel-border-strong px-1.5 py-0.5 rounded-full  ">
                                                             <Flame size={9} /> Actif
                                                         </span>
                                                     )}
                                                     {(client.totalPaid || 0) > 0 && (
-                                                        <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full">
+                                                        <span className="text-xs font-medium text-panel-muted bg-panel-badge px-1.5 py-0.5 rounded-full">
                                                             {(client.totalPaid || 0).toLocaleString('fr-FR')} XOF
                                                         </span>
                                                     )}
                                                     {client.score !== undefined && client.score > 0 && (
-                                                        <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full">{client.score}%</span>
+                                                        <span className="text-xs font-medium text-panel-muted bg-panel-badge px-1.5 py-0.5 rounded-full">{client.score}&#8239;%</span>
                                                     )}
                                                 </div>
-                                                <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-500 flex-wrap">
+                                                <div className="flex items-center gap-3 mt-0.5 text-xs text-panel-muted flex-wrap">
                                                     <span className="flex items-center gap-1"><Mail size={11} /> {client.email}</span>
                                                     {client.telephone && <span className="flex items-center gap-1"><Phone size={11} /> {client.telephone}</span>}
                                                     {(client.totalDossiers || 0) > 0 && (
-                                                        <span className="flex items-center gap-1 text-emerald-500/70"><Briefcase size={11} /> {client.totalDossiers}</span>
+                                                        <span className="flex items-center gap-1 text-panel-accent"><Briefcase size={11} /> {client.totalDossiers}</span>
                                                     )}
                                                 </div>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2">
-                                            <span className={`hidden sm:flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full border ${src.color}`}>
+                                            <span className={`hidden sm:flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border ${src.color}`}>
                                                 <SrcIcon size={9} /> {src.label}
                                             </span>
-                                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${statusConfig[client.status]?.color || 'bg-gray-500/20 text-gray-400'}`}>
+                                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${statusConfig[client.status]?.color || 'bg-panel-badge text-panel-muted'}`}>
                                                 {statusConfig[client.status]?.label || client.status}
                                             </span>
-                                            <ChevronRight size={14} className="text-gray-600 group-hover:text-emerald-400 transition-colors" />
+                                            <ChevronRight size={14} className="text-panel-faint group-hover:text-panel-accent transition-colors" />
                                         </div>
                                     </div>
                                 </motion.div>
@@ -639,58 +630,58 @@ export default function AgentClientsPage() {
             {/* Client Detail / Edit Modal */}
             <AnimatePresence>
                 {selectedClient && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setSelectedClient(null)}>
-                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-[#0a0f14] border border-white/10 rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto scrollbar-premium">
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-[var(--panel-overlay)] flex items-center justify-center z-50 p-4" onClick={() => setSelectedClient(null)}>
+                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-panel-surface border border-panel-border rounded-xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto scrollbar-premium">
                             <div className="flex items-center justify-between mb-4">
                                 <div>
-                                    <h3 className="text-lg font-bold text-white">{editMode ? 'Modifier' : `${selectedClient.nom} ${selectedClient.prenom}`}</h3>
+                                    <h3 className="text-lg font-medium text-panel-heading">{editMode ? 'Modifier' : `${selectedClient.nom} ${selectedClient.prenom}`}</h3>
                                     {!editMode && (
-                                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${sourceConfig[selectedClient.source].color}`}>
+                                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${sourceConfig[selectedClient.source].color}`}>
                                             {sourceConfig[selectedClient.source].label}
                                         </span>
                                     )}
                                 </div>
                                 <div className="flex items-center gap-2">
                                     {!editMode && selectedClient.source !== 'eligibilite' && (
-                                        <button onClick={startEditClient} className="text-gray-500 hover:text-blue-400" title="Modifier"><Edit3 size={16} /></button>
+                                        <button onClick={startEditClient} className="text-panel-muted hover:text-panel-muted" title="Modifier"><Edit3 size={16} /></button>
                                     )}
                                     {!editMode && selectedClient.source !== 'eligibilite' && (
-                                        <button onClick={handleDeleteClient} className="text-gray-500 hover:text-red-400" title="Supprimer"><Trash2 size={16} /></button>
+                                        <button onClick={handleDeleteClient} className="text-panel-muted hover:text-panel-retard" title="Supprimer"><Trash2 size={16} /></button>
                                     )}
-                                    <button onClick={() => setSelectedClient(null)} className="text-gray-500 hover:text-white" title="Fermer"><X size={16} /></button>
+                                    <button onClick={() => setSelectedClient(null)} className="text-panel-muted hover:text-panel-heading" title="Fermer"><X size={16} /></button>
                                 </div>
                             </div>
 
                             {/* BANDEAU ACTIVITÉ */}
                             {!editMode && (
                                 <div className="grid grid-cols-4 gap-2 mb-4">
-                                    <div className={`rounded-xl p-2.5 border ${selectedClient.isActiveMember ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-white/5 border-white/10'}`}>
-                                        <div className="flex items-center gap-1 text-[9px] font-bold text-gray-400 uppercase"><Briefcase size={9} /> Dossiers</div>
-                                        <p className="text-lg font-black text-white mt-0.5">{selectedClient.totalDossiers || 0}</p>
+                                    <div className={`rounded-xl p-2.5 border ${selectedClient.isActiveMember ? 'bg-panel-accent-soft border-panel-border-strong' : 'bg-panel-surface border-panel-border'}`}>
+                                        <div className="flex items-center gap-1 text-xs font-medium text-panel-muted uppercase"><Briefcase size={9} /> Dossiers</div>
+                                        <p className="text-lg font-medium text-panel-heading mt-0.5">{selectedClient.totalDossiers || 0}</p>
                                     </div>
-                                    <div className={`rounded-xl p-2.5 border ${(selectedClient.totalPaid || 0) > 0 ? 'bg-amber-500/10 border-amber-500/30' : 'bg-white/5 border-white/10'}`}>
-                                        <div className="flex items-center gap-1 text-[9px] font-bold text-gray-400 uppercase"><Wallet size={9} /> Payé</div>
-                                        <p className="text-[11px] font-black text-white mt-0.5">{(selectedClient.totalPaid || 0).toLocaleString('fr-FR')}</p>
+                                    <div className={`rounded-xl p-2.5 border ${(selectedClient.totalPaid || 0) > 0 ? 'bg-panel-surface border-panel-border-strong' : 'bg-panel-surface border-panel-border'}`}>
+                                        <div className="flex items-center gap-1 text-xs font-medium text-panel-muted uppercase"><Wallet size={9} /> Payé</div>
+                                        <p className="text-xs font-medium text-panel-heading mt-0.5">{(selectedClient.totalPaid || 0).toLocaleString('fr-FR')}</p>
                                     </div>
-                                    <div className="rounded-xl p-2.5 border bg-white/5 border-white/10">
-                                        <div className="flex items-center gap-1 text-[9px] font-bold text-gray-400 uppercase"><FileText size={9} /> Factures</div>
-                                        <p className="text-lg font-black text-white mt-0.5">{selectedClient.totalFactures || 0}</p>
+                                    <div className="rounded-xl p-2.5 border bg-panel-surface border-panel-border">
+                                        <div className="flex items-center gap-1 text-xs font-medium text-panel-muted uppercase"><FileText size={9} /> Factures</div>
+                                        <p className="text-lg font-medium text-panel-heading mt-0.5">{selectedClient.totalFactures || 0}</p>
                                     </div>
-                                    <div className="rounded-xl p-2.5 border bg-white/5 border-white/10">
-                                        <div className="flex items-center gap-1 text-[9px] font-bold text-gray-400 uppercase"><Calendar size={9} /> RDV</div>
-                                        <p className="text-lg font-black text-white mt-0.5">{selectedClient.appointmentsCount || 0}</p>
+                                    <div className="rounded-xl p-2.5 border bg-panel-surface border-panel-border">
+                                        <div className="flex items-center gap-1 text-xs font-medium text-panel-muted uppercase"><Calendar size={9} /> RDV</div>
+                                        <p className="text-lg font-medium text-panel-heading mt-0.5">{selectedClient.appointmentsCount || 0}</p>
                                     </div>
                                 </div>
                             )}
 
                             {editMode ? (
                                 <div className="space-y-3">
-                                    <input aria-label="Nom" type="text" value={editNom} onChange={e => setEditNom(e.target.value)} placeholder="Nom" title="Nom" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
-                                    <input aria-label="Prénom" type="text" value={editPrenom} onChange={e => setEditPrenom(e.target.value)} placeholder="Prénom" title="Prénom" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
-                                    <input aria-label="Email" type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="Email" title="Email" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
-                                    <input aria-label="Téléphone" type="text" value={editTelephone} onChange={e => setEditTelephone(e.target.value)} placeholder="Téléphone" title="Téléphone" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                    <input aria-label="Nom" type="text" value={editNom} onChange={e => setEditNom(e.target.value)} placeholder="Nom" title="Nom" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
+                                    <input aria-label="Prénom" type="text" value={editPrenom} onChange={e => setEditPrenom(e.target.value)} placeholder="Prénom" title="Prénom" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
+                                    <input aria-label="Email" type="email" value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="Email" title="Email" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
+                                    <input aria-label="Téléphone" type="text" value={editTelephone} onChange={e => setEditTelephone(e.target.value)} placeholder="Téléphone" title="Téléphone" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
                                     {(selectedClient.source === 'dossier' || selectedClient.source === 'nationalite') && (
-                                        <select value={editStatus} onChange={e => setEditStatus(e.target.value)} title="Statut" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50">
+                                        <select value={editStatus} onChange={e => setEditStatus(e.target.value)} title="Statut" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent">
                                             {selectedClient.source === 'dossier' ? (
                                                 <>
                                                     {DOSSIER_STATUTS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
@@ -706,10 +697,10 @@ export default function AgentClientsPage() {
                                             )}
                                         </select>
                                     )}
-                                    <textarea aria-label="Notes" value={editNotes} onChange={e => setEditNotes(e.target.value)} placeholder="Notes" title="Notes" rows={3} className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 resize-none" />
+                                    <textarea aria-label="Notes" value={editNotes} onChange={e => setEditNotes(e.target.value)} placeholder="Notes" title="Notes" rows={3} className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent resize-none" />
                                     <div className="flex gap-3 pt-2">
-                                        <button onClick={() => setEditMode(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 text-sm font-bold">Annuler</button>
-                                        <button onClick={handleSaveClient} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-sm font-bold flex items-center justify-center gap-2">
+                                        <button onClick={() => setEditMode(false)} className="flex-1 py-2.5 rounded-xl border border-panel-border text-panel-muted text-sm font-medium">Annuler</button>
+                                        <button onClick={handleSaveClient} disabled={saving} className="flex-1 py-2.5 rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong text-sm font-medium flex items-center justify-center gap-2">
                                             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Sauvegarder
                                         </button>
                                     </div>
@@ -717,64 +708,64 @@ export default function AgentClientsPage() {
                             ) : (
                                 <div className="space-y-4">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-14 h-14 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 font-bold text-lg">
+                                        <div className="w-14 h-14 rounded-full bg-panel-accent-soft flex items-center justify-center text-panel-accent font-medium text-lg">
                                             {(selectedClient.nom?.[0] || '?').toUpperCase()}{(selectedClient.prenom?.[0] || '').toUpperCase()}
                                         </div>
                                         <div>
-                                            <p className="font-bold text-white">{selectedClient.nom} {selectedClient.prenom}</p>
+                                            <p className="font-medium text-panel-heading">{selectedClient.nom} {selectedClient.prenom}</p>
                                             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                                <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${statusConfig[selectedClient.status]?.color || 'bg-gray-500/20 text-gray-400'}`}>
+                                                <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${statusConfig[selectedClient.status]?.color || 'bg-panel-badge text-panel-muted'}`}>
                                                     {statusConfig[selectedClient.status]?.label || selectedClient.status}
                                                 </span>
                                                 {selectedClient.score !== undefined && selectedClient.score > 0 && (
-                                                    <span className="text-[9px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Score {selectedClient.score}%</span>
+                                                    <span className="text-xs font-medium text-panel-muted bg-panel-badge px-2 py-0.5 rounded-full">Score {selectedClient.score}&#8239;%</span>
                                                 )}
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="space-y-2 bg-white/5 rounded-xl p-4">
-                                        <div className="flex items-center gap-2 text-sm text-gray-300"><Mail size={14} className="text-emerald-400" /> {selectedClient.email}</div>
-                                        {selectedClient.telephone && <div className="flex items-center gap-2 text-sm text-gray-300"><Phone size={14} className="text-emerald-400" /> {selectedClient.telephone}</div>}
-                                        <div className="flex items-center gap-2 text-sm text-gray-300"><FileText size={14} className="text-emerald-400" /> {selectedClient.service}</div>
-                                        <div className="flex items-center gap-2 text-sm text-gray-300"><Calendar size={14} className="text-emerald-400" /> {selectedClient.created_at && !isNaN(new Date(selectedClient.created_at).getTime()) ? new Date(selectedClient.created_at).toLocaleDateString('fr-FR') : '-'}</div>
+                                    <div className="space-y-2 bg-panel-badge rounded-xl p-4">
+                                        <div className="flex items-center gap-2 text-sm text-panel-text"><Mail size={14} className="text-panel-accent" /> {selectedClient.email}</div>
+                                        {selectedClient.telephone && <div className="flex items-center gap-2 text-sm text-panel-text"><Phone size={14} className="text-panel-accent" /> {selectedClient.telephone}</div>}
+                                        <div className="flex items-center gap-2 text-sm text-panel-text"><FileText size={14} className="text-panel-accent" /> {selectedClient.service}</div>
+                                        <div className="flex items-center gap-2 text-sm text-panel-text"><Calendar size={14} className="text-panel-accent" /> {selectedClient.created_at && !isNaN(new Date(selectedClient.created_at).getTime()) ? new Date(selectedClient.created_at).toLocaleDateString('fr-FR') : '-'}</div>
                                     </div>
 
                                     {selectedClient.notes && (
-                                        <div className="bg-white/5 rounded-xl p-4">
-                                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Notes</p>
-                                            <p className="text-sm text-gray-300">{selectedClient.notes}</p>
+                                        <div className="bg-panel-badge rounded-xl p-4">
+                                            <p className="text-xs font-medium text-panel-muted   mb-1">Notes</p>
+                                            <p className="text-sm text-panel-text">{selectedClient.notes}</p>
                                         </div>
                                     )}
 
                                     {/* Historique complet */}
                                     {detailLoading && (
-                                        <div className="flex items-center justify-center py-4"><Loader2 size={16} className="animate-spin text-emerald-400" /></div>
+                                        <div className="flex items-center justify-center py-4"><Loader2 size={16} className="animate-spin text-panel-accent" /></div>
                                     )}
                                     {detailData && !detailLoading && (
                                         <div className="space-y-3">
                                             {/* Résumé financier */}
                                             {(detailData.totalInvoiced > 0 || detailData.totalPaid > 0) && (
                                                 <div className="grid grid-cols-2 gap-2">
-                                                    <div className="bg-gradient-to-br from-sky-500/10 to-blue-500/5 border border-sky-500/20 rounded-xl p-3">
-                                                        <p className="text-[9px] font-bold text-sky-400 uppercase tracking-wider">Facturé</p>
-                                                        <p className="text-sm font-black text-white">{detailData.totalInvoiced.toLocaleString('fr-FR')} XOF</p>
+                                                    <div className="   border border-panel-border rounded-xl p-3">
+                                                        <p className="text-xs font-medium text-panel-muted  ">Facturé</p>
+                                                        <p className="text-sm font-medium text-panel-heading">{detailData.totalInvoiced.toLocaleString('fr-FR')} XOF</p>
                                                     </div>
-                                                    <div className="bg-gradient-to-br from-emerald-500/10 to-green-500/5 border border-emerald-500/20 rounded-xl p-3">
-                                                        <p className="text-[9px] font-bold text-emerald-400 uppercase tracking-wider">Encaissé</p>
-                                                        <p className="text-sm font-black text-white">{detailData.totalPaid.toLocaleString('fr-FR')} XOF</p>
+                                                    <div className="   border border-panel-border-strong rounded-xl p-3">
+                                                        <p className="text-xs font-medium text-panel-heading  ">Encaissé</p>
+                                                        <p className="text-sm font-medium text-panel-heading">{detailData.totalPaid.toLocaleString('fr-FR')} XOF</p>
                                                     </div>
                                                 </div>
                                             )}
 
                                             {detailData.dossiers.length > 0 && (
-                                                <div className="bg-white/5 rounded-xl p-3">
-                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1"><Briefcase size={10} /> Dossiers ({detailData.dossiers.length})</p>
+                                                <div className="bg-panel-badge rounded-xl p-3">
+                                                    <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-1"><Briefcase size={10} /> Dossiers ({detailData.dossiers.length})</p>
                                                     <div className="space-y-1.5 max-h-32 overflow-y-auto">
                                                         {detailData.dossiers.map(d => (
                                                             <div key={d.id} className="flex items-center justify-between text-xs">
-                                                                <span className="text-gray-300 truncate">{d.service}</span>
-                                                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ml-2 ${statusConfig[d.statut]?.color || 'bg-gray-500/20 text-gray-400'}`}>{statusConfig[d.statut]?.label || d.statut}</span>
+                                                                <span className="text-panel-text truncate">{d.service}</span>
+                                                                <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ml-2 ${statusConfig[d.statut]?.color || 'bg-panel-badge text-panel-muted'}`}>{statusConfig[d.statut]?.label || d.statut}</span>
                                                             </div>
                                                         ))}
                                                     </div>
@@ -782,13 +773,13 @@ export default function AgentClientsPage() {
                                             )}
 
                                             {detailData.factures.length > 0 && (
-                                                <div className="bg-white/5 rounded-xl p-3">
-                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1"><FileText size={10} /> Devis & Factures ({detailData.factures.length})</p>
+                                                <div className="bg-panel-badge rounded-xl p-3">
+                                                    <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-1"><FileText size={10} /> Devis & Factures ({detailData.factures.length})</p>
                                                     <div className="space-y-1.5 max-h-32 overflow-y-auto">
                                                         {detailData.factures.map(f => (
                                                             <div key={f.id} className="flex items-center justify-between text-xs">
-                                                                <span className="text-gray-300 font-mono">{f.numero} <span className="text-gray-600">· {f.type}</span></span>
-                                                                <span className={`text-[10px] font-bold ${f.status === 'paye' ? 'text-emerald-400' : f.status === 'annule' ? 'text-gray-500' : 'text-amber-400'}`}>{(f.total || 0).toLocaleString('fr-FR')}</span>
+                                                                <span className="text-panel-text font-mono">{f.numero} <span className="text-panel-faint">· {f.type}</span></span>
+                                                                <span className={`text-xs font-medium ${f.status === 'paye' ? 'text-panel-accent' : f.status === 'annule' ? 'text-panel-muted' : 'text-panel-muted'}`}>{(f.total || 0).toLocaleString('fr-FR')}</span>
                                                             </div>
                                                         ))}
                                                     </div>
@@ -796,13 +787,13 @@ export default function AgentClientsPage() {
                                             )}
 
                                             {detailData.paiements.length > 0 && (
-                                                <div className="bg-white/5 rounded-xl p-3">
-                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1"><Wallet size={10} /> Paiements manuels ({detailData.paiements.length})</p>
+                                                <div className="bg-panel-badge rounded-xl p-3">
+                                                    <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-1"><Wallet size={10} /> Paiements manuels ({detailData.paiements.length})</p>
                                                     <div className="space-y-1.5 max-h-28 overflow-y-auto">
                                                         {detailData.paiements.map(p => (
                                                             <div key={p.id} className="flex items-center justify-between text-xs">
-                                                                <span className="text-gray-400 truncate">{p.description || p.methode}</span>
-                                                                <span className="text-emerald-400 font-bold">{(p.montant || 0).toLocaleString('fr-FR')}</span>
+                                                                <span className="text-panel-muted truncate">{p.description || p.methode}</span>
+                                                                <span className="text-panel-accent font-medium">{(p.montant || 0).toLocaleString('fr-FR')}</span>
                                                             </div>
                                                         ))}
                                                     </div>
@@ -810,13 +801,13 @@ export default function AgentClientsPage() {
                                             )}
 
                                             {detailData.appointments.length > 0 && (
-                                                <div className="bg-white/5 rounded-xl p-3">
-                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1"><Calendar size={10} /> Rendez-vous ({detailData.appointments.length})</p>
+                                                <div className="bg-panel-badge rounded-xl p-3">
+                                                    <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-1"><Calendar size={10} /> Rendez-vous ({detailData.appointments.length})</p>
                                                     <div className="space-y-1.5 max-h-24 overflow-y-auto">
                                                         {detailData.appointments.map(a => (
                                                             <div key={a.id} className="flex items-center justify-between text-xs">
-                                                                <span className="text-gray-300">{a.date && !isNaN(new Date(a.date).getTime()) ? new Date(a.date).toLocaleDateString('fr-FR') : '-'} · {a.type}</span>
-                                                                <span className="text-[9px] font-bold text-gray-500">{a.status}</span>
+                                                                <span className="text-panel-text">{a.date && !isNaN(new Date(a.date).getTime()) ? new Date(a.date).toLocaleDateString('fr-FR') : '-'} · {a.type}</span>
+                                                                <span className="text-xs font-medium text-panel-muted">{a.status}</span>
                                                             </div>
                                                         ))}
                                                     </div>
@@ -826,9 +817,9 @@ export default function AgentClientsPage() {
                                     )}
 
                                     <div className="flex gap-2 pt-2">
-                                        <button onClick={handleOpenEmail} className="flex-1 flex items-center justify-center gap-1 text-xs py-2.5 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 font-bold hover:bg-blue-500/30 transition-all" title="Envoyer un email"><Mail size={12} /> Email</button>
+                                        <button onClick={handleOpenEmail} className="flex-1 flex items-center justify-center gap-1 text-xs py-2.5 rounded-xl bg-panel-surface text-panel-muted border border-panel-border font-medium hover:bg-panel-hover transition-colors" title="Envoyer un email"><Mail size={12} /> Email</button>
                                         {selectedClient.telephone && (
-                                            <a href={`https://wa.me/${selectedClient.telephone.replace(/\s+/g, '')}`} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1 text-xs py-2.5 rounded-xl bg-green-500/20 text-green-400 border border-green-500/30 font-bold hover:bg-green-500/30 transition-all" title="WhatsApp"><Phone size={12} /> WhatsApp</a>
+                                            <a href={`https://wa.me/${selectedClient.telephone.replace(/\s+/g, '')}`} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1 text-xs py-2.5 rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong font-medium hover:bg-panel-hover transition-colors" title="WhatsApp"><Phone size={12} /> WhatsApp</a>
                                         )}
                                     </div>
                                 </div>
@@ -841,54 +832,54 @@ export default function AgentClientsPage() {
             {/* Modal Email Smart Compose */}
             <AnimatePresence>
                 {emailModalOpen && selectedClient && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4" onClick={() => setEmailModalOpen(false)}>
-                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-[#0a0f14] border border-white/10 rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] flex flex-col">
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-[var(--panel-overlay)] flex items-center justify-center z-[60] p-4" onClick={() => setEmailModalOpen(false)}>
+                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-panel-surface border border-panel-border rounded-xl p-6 w-full max-w-2xl max-h-[90vh] flex flex-col">
                             <div className="flex items-center justify-between mb-6">
                                 <div>
-                                    <h3 className="text-xl font-black text-white flex items-center gap-2">
-                                        <Mail size={20} className="text-blue-400" /> NOUVEAU MESSAGE
+                                    <h3 className="text-xl font-medium text-panel-heading flex items-center gap-2">
+                                        <Mail size={20} className="text-panel-muted" /> NOUVEAU MESSAGE
                                     </h3>
-                                    <p className="text-sm text-gray-400 mt-1">À : <span className="font-bold text-white">{selectedClient.email}</span></p>
+                                    <p className="text-sm text-panel-muted mt-1">À : <span className="font-medium text-panel-heading">{selectedClient.email}</span></p>
                                 </div>
-                                <button onClick={() => setEmailModalOpen(false)} className="text-gray-500 hover:text-white" title="Fermer"><X size={20} /></button>
+                                <button onClick={() => setEmailModalOpen(false)} className="text-panel-muted hover:text-panel-heading" title="Fermer"><X size={20} /></button>
                             </div>
 
                             <div className="space-y-4 flex-1 overflow-y-auto pr-2 scrollbar-premium">
                                 <div>
-                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Sujet de l&apos;email</label>
+                                    <label className="text-xs font-medium text-panel-muted   mb-1.5 block">Sujet de l&apos;email</label>
                                     <input aria-label="Sujet de l&apos;email" 
                                         type="text" 
                                         value={emailSubject} 
                                         onChange={e => setEmailSubject(e.target.value)} 
                                         title="Sujet de l'email"
                                         placeholder="Sujet"
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-blue-500/50" 
+                                        className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-border" 
                                     />
                                 </div>
                                 <div className="flex-1 flex flex-col">
-                                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5 block">Message (inséré dans le modèle d’e-mail)</label>
+                                    <label className="text-xs font-medium text-panel-muted   mb-1.5 block">Message (inséré dans le modèle d’e-mail)</label>
                                     <textarea aria-label="Message (inséré dans le modèle d’e-mail)" 
                                         value={emailMessage} 
                                         onChange={e => setEmailMessage(e.target.value)} 
                                         title="Message de l'email"
                                         placeholder="Rédigez votre réponse ici..." 
-                                        className="w-full flex-1 min-h-[250px] bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-blue-500/50 resize-y" 
+                                        className="w-full flex-1 min-h-[250px] bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-border resize-y" 
                                     />
                                 </div>
                             </div>
 
-                            <div className="flex flex-col sm:flex-row gap-3 pt-6 mt-4 border-t border-white/10">
+                            <div className="flex flex-col sm:flex-row gap-3 pt-6 mt-4 border-t border-panel-border">
                                 <button 
                                     onClick={handleEnhanceEmail} 
                                     disabled={emailEnhancing || !emailMessage}
-                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 hover:bg-purple-500/20 transition-all font-bold text-xs disabled:opacity-50"
+                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-panel-surface text-panel-muted border border-panel-border hover:bg-panel-hover transition-colors font-medium text-xs disabled:opacity-50"
                                 >
                                     {emailEnhancing ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />} Améliorer le texte
                                 </button>
                                 <button 
                                     onClick={handleTranslateEmail} 
                                     disabled={emailTranslating || !emailMessage}
-                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20 hover:bg-sky-500/20 transition-all font-bold text-xs disabled:opacity-50"
+                                    className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-panel-surface text-panel-muted border border-panel-border hover:bg-panel-hover transition-colors font-medium text-xs disabled:opacity-50"
                                 >
                                     {emailTranslating ? <Loader2 size={14} className="animate-spin" /> : <Languages size={14} />} Traduire (Auto)
                                 </button>
@@ -896,7 +887,7 @@ export default function AgentClientsPage() {
                                 <button 
                                     onClick={handleSendEmail} 
                                     disabled={emailSending || !emailMessage || !emailSubject}
-                                    className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold text-sm transition-all disabled:opacity-50"
+                                    className="bg-panel-alt flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl      text-panel-heading font-medium text-sm transition-colors disabled:opacity-50"
                                 >
                                     {emailSending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
                                     Envoyer

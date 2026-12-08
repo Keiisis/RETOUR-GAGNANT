@@ -5,7 +5,6 @@ import { dataProvider } from "@/lib/refine-data-provider";
 import { authProvider } from "@/lib/auth-provider";
 import routerProvider from "@refinedev/nextjs-router/app";
 import { ColorModeContextProvider } from "@/components/admin/color-mode";
-import { AntdInferencer } from "@refinedev/inferencer/antd";
 
 export const RefineContext = ({ children }: { children: React.ReactNode }) => {
     return (
@@ -43,7 +42,7 @@ export const RefineContext = ({ children }: { children: React.ReactNode }) => {
                         name: "messages",
                         list: "/admin/messages",
                         show: "/admin/messages/show/:id",
-                        meta: { label: "Messages (Contact)", canDelete: true },
+                        meta: { label: "Messages (contact)", canDelete: true },
                     },
                     {
                         name: "gallery",
@@ -51,7 +50,7 @@ export const RefineContext = ({ children }: { children: React.ReactNode }) => {
                         create: "/admin/gallery/create",
                         edit: "/admin/gallery/edit/:id",
                         show: "/admin/gallery/show/:id",
-                        meta: { label: "Galerie Photos", canDelete: true },
+                        meta: { label: "Galerie photos", canDelete: true },
                     },
                     {
                         name: "settings",
@@ -59,7 +58,7 @@ export const RefineContext = ({ children }: { children: React.ReactNode }) => {
                         create: "/admin/settings/create",
                         edit: "/admin/settings/edit/:id",
                         show: "/admin/settings/show/:id",
-                        meta: { label: "Paramètres Site", canDelete: true },
+                        meta: { label: "Paramètres site", canDelete: true },
                     },
                     {
                         name: "products",
@@ -94,7 +93,7 @@ export const RefineContext = ({ children }: { children: React.ReactNode }) => {
                         list: "/admin/process-steps",
                         create: "/admin/process-steps/create",
                         edit: "/admin/process-steps/edit/:id",
-                        meta: { label: "Parcours (Frontend)", canDelete: true },
+                        meta: { label: "Parcours (frontend)", canDelete: true },
                     },
                     {
                         name: "nationality_requests",
@@ -104,7 +103,7 @@ export const RefineContext = ({ children }: { children: React.ReactNode }) => {
                     {
                         name: "email_templates",
                         list: "/admin/email-templates",
-                        meta: { label: "Templates Email", canDelete: false },
+                        meta: { label: "Templates email", canDelete: false },
                     },
                     {
                         name: "ai_config",

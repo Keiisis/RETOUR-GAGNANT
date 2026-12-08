@@ -42,13 +42,13 @@ interface ClientSignature {
 }
 
 const STATUS = {
-    brouillon: { label: 'Brouillon', cls: 'text-gray-400', bg: 'bg-gray-500/10 border-gray-500/20' },
+    brouillon: { label: 'Brouillon', cls: 'text-panel-muted', bg: 'bg-panel-badge border-panel-border' },
     envoye: { label: 'En attente de signature', cls: 'text-[var(--panel-accent)]', bg: 'bg-[var(--panel-accent-soft)] border-[var(--panel-accent)]/20' },
-    accepte: { label: 'Signé & Accepté', cls: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20' },
-    refuse: { label: 'Refusé', cls: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
-    paye: { label: 'Payé', cls: 'text-green-400', bg: 'bg-green-500/10 border-green-500/20' },
-    en_retard: { label: 'En retard', cls: 'text-orange-400', bg: 'bg-orange-500/10 border-orange-500/20' },
-    annule: { label: 'Annulé', cls: 'text-gray-500', bg: 'bg-gray-500/10 border-gray-500/20' },
+    accepte: { label: 'Signé & accepté', cls: 'text-panel-accent', bg: 'bg-panel-accent-soft border-panel-border-strong' },
+    refuse: { label: 'Refusé', cls: 'text-panel-retard', bg: 'bg-panel-badge border-panel-border' },
+    paye: { label: 'Payé', cls: 'text-panel-accent', bg: 'bg-panel-accent-soft border-panel-border-strong' },
+    en_retard: { label: 'En retard', cls: 'text-panel-muted', bg: 'bg-panel-badge border-panel-border' },
+    annule: { label: 'Annulé', cls: 'text-panel-muted', bg: 'bg-panel-badge border-panel-border' },
 }
 
 const fmtN = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
@@ -84,7 +84,7 @@ function SignatureAuthModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/70 backdrop-blur-md z-[200] flex items-center justify-center p-4"
+            className="fixed inset-0 bg-[var(--panel-overlay)]  z-[200] flex items-center justify-center p-4"
             onClick={onClose}
         >
             <motion.div
@@ -92,31 +92,31 @@ function SignatureAuthModal({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.92, y: 20 }}
                 transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-                className="bg-[#0a1221] border border-white/[0.08] rounded-2xl w-full max-w-md overflow-hidden shadow-2xl"
+                className="bg-panel-surface border border-panel-border rounded-2xl w-full max-w-md overflow-hidden shadow-2xl"
                 onClick={e => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="p-5 border-b border-white/[0.06] flex items-start justify-between gap-3">
+                <div className="p-5 border-b border-panel-border flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-                            <Pen size={18} className="text-emerald-400" />
+                        <div className="w-10 h-10 rounded-xl bg-panel-accent-soft flex items-center justify-center flex-shrink-0">
+                            <Pen size={18} className="text-panel-accent" />
                         </div>
                         <div>
-                            <h2 className="text-white font-black text-sm">Apposer votre signature ?</h2>
-                            <p className="text-gray-500 text-[11px] mt-0.5">{docNumero}</p>
+                            <h2 className="text-panel-heading font-medium text-sm">Apposer votre signature ?</h2>
+                            <p className="text-panel-muted text-xs mt-0.5">{docNumero}</p>
                         </div>
                     </div>
-                    <button type="button" onClick={onClose} title="Fermer" className="p-1.5 rounded-lg hover:bg-white/5 text-gray-600 hover:text-white transition-all flex-shrink-0">
+                    <button type="button" onClick={onClose} title="Fermer" className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-faint hover:text-panel-heading transition-colors flex-shrink-0">
                         <X size={15} />
                     </button>
                 </div>
 
                 {/* Signature preview */}
                 <div className="p-5 space-y-4">
-                    <div className="rounded-xl border border-white/[0.06] overflow-hidden bg-white">
+                    <div className="rounded-xl border border-panel-border overflow-hidden bg-white">
                         <div className="px-3 py-1.5 bg-gray-50 border-b border-gray-100 flex items-center gap-1.5">
-                            <Shield size={11} className="text-emerald-500" />
-                            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Votre signature enregistrée</span>
+                            <Shield size={11} className="text-panel-accent" />
+                            <span className="text-xs font-medium text-panel-muted  ">Votre signature enregistrée</span>
                         </div>
                         <div className="relative h-[100px] flex items-center justify-center p-3">
                             <Image
@@ -129,8 +129,8 @@ function SignatureAuthModal({
                         </div>
                     </div>
 
-                    <p className="text-[12px] text-gray-400 leading-relaxed">
-                        Votre signature sera apposée électroniquement sur le devis <span className="text-white font-bold">{docNumero}</span>.
+                    <p className="text-[12px] text-panel-muted leading-relaxed">
+                        Votre signature sera apposée électroniquement sur le devis <span className="text-panel-heading font-medium">{docNumero}</span>.
                         Cette action a valeur de consentement et d&apos;engagement contractuel.
                     </p>
 
@@ -139,7 +139,7 @@ function SignatureAuthModal({
                         <button
                             type="button"
                             onClick={() => proceed(true)}
-                            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[13px] transition-all shadow-lg shadow-emerald-500/20"
+                            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-[13px] transition-colors shadow-lg "
                         >
                             <CheckCircle2 size={16} />
                             Signer avec ma signature
@@ -147,7 +147,7 @@ function SignatureAuthModal({
                         <button
                             type="button"
                             onClick={() => proceed(false)}
-                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-white/[0.08] hover:bg-white/[0.04] text-gray-400 hover:text-white font-semibold text-[12px] transition-all"
+                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-panel-border hover:bg-panel-hover text-panel-muted hover:text-panel-heading font-semibold text-[12px] transition-colors"
                         >
                             <ExternalLink size={13} />
                             Continuer sans signature
@@ -155,16 +155,16 @@ function SignatureAuthModal({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="w-full py-2 text-gray-600 hover:text-gray-400 text-[11px] font-semibold transition-colors"
+                            className="w-full py-2 text-panel-faint hover:text-panel-muted text-xs font-semibold transition-colors"
                         >
                             Annuler
                         </button>
                     </div>
 
                     {/* Auto-sign hint */}
-                    <div className="flex items-start gap-2 p-3 rounded-xl bg-white/[0.02] border border-white/[0.04]">
-                        <AlertTriangle size={12} className="text-amber-400 flex-shrink-0 mt-0.5" />
-                        <p className="text-[10px] text-gray-600 leading-relaxed">
+                    <div className="flex items-start gap-2 p-3 rounded-xl bg-panel-surface border border-panel-border">
+                        <AlertTriangle size={12} className="text-panel-muted flex-shrink-0 mt-0.5" />
+                        <p className="text-xs text-panel-faint leading-relaxed">
                             Vous pouvez modifier ce comportement dans{' '}
                             <Link href="/client/signature" className="text-[var(--panel-accent)] hover:underline" onClick={onClose}>
                                 Ma Signature → Préférences
@@ -185,7 +185,7 @@ function NoSignatureModal({ docId, onClose }: { docId: string; onClose: () => vo
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/70 backdrop-blur-md z-[200] flex items-center justify-center p-4"
+            className="fixed inset-0 bg-[var(--panel-overlay)]  z-[200] flex items-center justify-center p-4"
             onClick={onClose}
         >
             <motion.div
@@ -193,7 +193,7 @@ function NoSignatureModal({ docId, onClose }: { docId: string; onClose: () => vo
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.92, y: 20 }}
                 transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-                className="bg-[#0a1221] border border-white/[0.08] rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl"
+                className="bg-panel-surface border border-panel-border rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl"
                 onClick={e => e.stopPropagation()}
             >
                 <div className="p-6 text-center space-y-4">
@@ -201,15 +201,15 @@ function NoSignatureModal({ docId, onClose }: { docId: string; onClose: () => vo
                         <Pen size={24} className="text-[var(--panel-accent)]" />
                     </div>
                     <div>
-                        <h2 className="text-white font-black text-base">Aucune signature enregistrée</h2>
-                        <p className="text-gray-500 text-[12px] mt-1.5 leading-relaxed">
+                        <h2 className="text-panel-heading font-medium text-base">Aucune signature enregistrée</h2>
+                        <p className="text-panel-muted text-[12px] mt-1.5 leading-relaxed">
                             Enregistrez votre signature dans votre espace pour la apposer automatiquement sur vos documents.
                         </p>
                     </div>
                     <div className="space-y-2">
                         <Link
                             href="/client/signature"
-                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[var(--panel-accent)] hover:bg-[var(--panel-accent)] text-white font-bold text-[13px] transition-all"
+                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-panel-action hover:bg-panel-action text-panel-on-action font-medium text-[13px] transition-colors"
                         >
                             <Pen size={14} />
                             Créer ma signature
@@ -217,12 +217,12 @@ function NoSignatureModal({ docId, onClose }: { docId: string; onClose: () => vo
                         <button
                             type="button"
                             onClick={() => { window.open(`/portail/${docId}`, '_blank'); onClose() }}
-                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-white/[0.08] hover:bg-white/[0.04] text-gray-400 hover:text-white font-semibold text-[12px] transition-all"
+                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-panel-border hover:bg-panel-hover text-panel-muted hover:text-panel-heading font-semibold text-[12px] transition-colors"
                         >
                             <ExternalLink size={13} />
                             Signer sans signature enregistrée
                         </button>
-                        <button type="button" onClick={onClose} className="w-full py-2 text-gray-600 hover:text-gray-400 text-[11px] font-semibold transition-colors">
+                        <button type="button" onClick={onClose} className="w-full py-2 text-panel-faint hover:text-panel-muted text-xs font-semibold transition-colors">
                             Annuler
                         </button>
                     </div>
@@ -310,26 +310,26 @@ export default function ClientDocumentDetailPage() {
 
     if (!doc) return (
         <div className="text-center py-20">
-            <AlertCircle size={32} className="text-red-400 mx-auto mb-3" />
-            <p className="text-white font-bold">Document introuvable</p>
+            <AlertCircle size={32} className="text-panel-retard mx-auto mb-3" />
+            <p className="text-panel-heading font-medium">Document introuvable</p>
             <Link href="/client/documents" className="text-[var(--panel-accent)] text-sm mt-2 inline-flex items-center gap-1 hover:text-[var(--panel-accent)]">
                 <ArrowLeft size={14} /> Retour aux documents
             </Link>
         </div>
     )
 
-    const s = STATUS[doc.status as keyof typeof STATUS] || { label: doc.status, cls: 'text-gray-400', bg: 'bg-gray-500/10 border-gray-500/20' }
+    const s = STATUS[doc.status as keyof typeof STATUS] || { label: doc.status, cls: 'text-panel-muted', bg: 'bg-panel-badge border-panel-border' }
     const canSign = doc.type === 'devis' && doc.status === 'envoye'
     const canPay = doc.type === 'facture' && doc.status === 'envoye'
 
     // Auto-sign indicator badge
     const autoSignBadge = canSign && clientSignature ? (
         clientSignature.auto_sign === 'auto' ? (
-            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-2 py-0.5">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-panel-accent bg-panel-accent-soft border border-panel-border-strong rounded-full px-2 py-0.5">
                 <Zap size={9} /> Auto
             </span>
         ) : clientSignature.auto_sign === 'never' ? (
-            <span className="inline-flex items-center gap-1 text-[9px] font-bold text-gray-500 bg-gray-500/10 border border-gray-500/20 rounded-full px-2 py-0.5">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-panel-muted bg-panel-badge border border-panel-border rounded-full px-2 py-0.5">
                 <BellOff size={9} /> Manuel
             </span>
         ) : null
@@ -357,33 +357,33 @@ export default function ClientDocumentDetailPage() {
 
             <div className="space-y-6 max-w-3xl mx-auto">
                 {/* Back */}
-                <Link href="/client/documents" className="inline-flex items-center gap-2 text-gray-500 hover:text-white text-sm transition-colors">
+                <Link href="/client/documents" className="inline-flex items-center gap-2 text-panel-muted hover:text-panel-heading text-sm transition-colors">
                     <ArrowLeft size={15} /> Mes documents
                 </Link>
 
                 {/* Header */}
                 <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-                    className="bg-[#0a1221] border border-white/[0.06] rounded-2xl p-6">
+                    className="bg-panel-surface border border-panel-border rounded-xl p-6">
                     <div className="flex items-start justify-between gap-4 flex-wrap">
                         <div className="flex items-center gap-4">
-                            <div className={`p-3 rounded-xl ${doc.type === 'devis' ? 'bg-[var(--panel-accent-soft)] text-[var(--panel-accent)]' : 'bg-emerald-500/15 text-emerald-400'}`}>
+                            <div className={`p-3 rounded-xl ${doc.type === 'devis' ? 'bg-[var(--panel-accent-soft)] text-[var(--panel-accent)]' : 'bg-panel-accent-soft text-panel-accent'}`}>
                                 {doc.type === 'devis' ? <FileText size={24} /> : <Receipt size={24} />}
                             </div>
                             <div>
-                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em]">
+                                <p className="text-xs font-medium text-panel-muted  ">
                                     {doc.type === 'devis' ? 'Devis' : 'Facture'}
                                 </p>
-                                <h1 className="text-xl font-black text-white">{doc.numero}</h1>
-                                <p className="text-gray-500 text-sm">{formatDateSafe(doc.created_at, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                                <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">{doc.numero}</h1>
+                                <p className="text-panel-muted text-sm">{formatDateSafe(doc.created_at, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
                             </div>
                         </div>
-                        <span className={`text-[11px] font-bold px-3 py-1.5 rounded-full border ${s.bg} ${s.cls}`}>{s.label}</span>
+                        <span className={`text-xs font-medium px-3 py-1.5 rounded-full border ${s.bg} ${s.cls}`}>{s.label}</span>
                     </div>
 
                     {/* Actions */}
-                    <div className="flex flex-wrap gap-2 mt-5 pt-5 border-t border-white/[0.06]">
+                    <div className="flex flex-wrap gap-2 mt-5 pt-5 border-t border-panel-border">
                         <Link href={`/portail/${doc.id}`} target="_blank"
-                            className="flex items-center gap-2 px-4 py-2 bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] rounded-xl text-sm text-white transition-all">
+                            className="flex items-center gap-2 px-4 py-2 bg-panel-surface hover:bg-panel-hover border border-panel-border rounded-xl text-sm text-panel-heading transition-colors">
                             <Download size={14} className="text-[var(--panel-accent)]" /> Télécharger PDF
                         </Link>
 
@@ -392,7 +392,7 @@ export default function ClientDocumentDetailPage() {
                                 type="button"
                                 onClick={handleSignClick}
                                 disabled={!sigLoaded}
-                                className="flex items-center gap-2 px-4 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 rounded-xl text-sm text-emerald-400 font-bold transition-all disabled:opacity-50 disabled:pointer-events-none"
+                                className="flex items-center gap-2 px-4 py-2 bg-panel-accent-soft hover:bg-panel-hover border border-panel-border-strong rounded-xl text-sm text-panel-accent font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none"
                             >
                                 <PenTool size={14} />
                                 Signer ce devis
@@ -402,13 +402,13 @@ export default function ClientDocumentDetailPage() {
 
                         {canPay && (
                             <Link href={`/client/payer/${doc.id}`}
-                                className="flex items-center gap-2 px-4 py-2 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 rounded-xl text-sm text-amber-400 font-bold transition-all">
+                                className="flex items-center gap-2 px-4 py-2 bg-panel-surface hover:bg-panel-hover border border-panel-border-strong rounded-xl text-sm text-panel-muted font-medium transition-colors">
                                 <CreditCard size={14} /> Payer maintenant
                             </Link>
                         )}
 
                         <Link href={`/portail/${doc.id}`} target="_blank"
-                            className="flex items-center gap-2 px-3 py-2 text-gray-500 hover:text-white text-sm transition-colors">
+                            className="flex items-center gap-2 px-3 py-2 text-panel-muted hover:text-panel-heading text-sm transition-colors">
                             <ExternalLink size={13} /> Ouvrir le portail
                         </Link>
                     </div>
@@ -417,32 +417,32 @@ export default function ClientDocumentDetailPage() {
                 {/* Signature status */}
                 {doc.type === 'devis' && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}
-                        className={`rounded-xl p-4 border flex items-center gap-3 ${doc.signature_url ? 'bg-emerald-500/8 border-emerald-500/20' : 'bg-white/[0.02] border-white/[0.06]'}`}>
+                        className={`rounded-xl p-4 border flex items-center gap-3 ${doc.signature_url ? 'bg-panel-accent-soft border-panel-border-strong' : 'bg-panel-surface border-panel-border'}`}>
                         {doc.signature_url ? (
                             <>
-                                <CheckCircle2 size={20} className="text-emerald-400 flex-shrink-0" />
+                                <CheckCircle2 size={20} className="text-panel-accent flex-shrink-0" />
                                 <div>
-                                    <p className="text-sm font-bold text-white">Signé électroniquement</p>
-                                    <p className="text-xs text-gray-500">Le {formatDateSafe(doc.signed_at)}</p>
+                                    <p className="text-sm font-medium text-panel-heading">Signé électroniquement</p>
+                                    <p className="text-xs text-panel-muted">Le {formatDateSafe(doc.signed_at)}</p>
                                 </div>
                             </>
                         ) : canSign ? (
                             <>
                                 <Clock size={20} className="text-[var(--panel-accent)] flex-shrink-0" />
                                 <div className="flex-1">
-                                    <p className="text-sm font-bold text-white">En attente de votre signature</p>
-                                    <p className="text-xs text-gray-500">
+                                    <p className="text-sm font-medium text-panel-heading">En attente de votre signature</p>
+                                    <p className="text-xs text-panel-muted">
                                         {clientSignature
                                             ? clientSignature.auto_sign === 'auto'
                                                 ? 'Votre signature sera apposée automatiquement.'
                                                 : 'Cliquez sur "Signer ce devis" pour procéder.'
-                                            : 'Enregistrez votre signature dans "Ma Signature" pour signer en un clic.'
+                                            : 'Enregistrez votre signature dans "Ma signature" pour signer en un clic.'
                                         }
                                     </p>
                                 </div>
                                 {!clientSignature && sigLoaded && (
                                     <Link href="/client/signature"
-                                        className="flex-shrink-0 text-[11px] font-bold text-[var(--panel-accent)] hover:text-[var(--panel-accent)] flex items-center gap-1 transition-colors">
+                                        className="flex-shrink-0 text-xs font-medium text-[var(--panel-accent)] hover:text-[var(--panel-accent)] flex items-center gap-1 transition-colors">
                                         <Pen size={11} /> Créer
                                     </Link>
                                 )}
@@ -451,8 +451,8 @@ export default function ClientDocumentDetailPage() {
                             <>
                                 <Clock size={20} className="text-[var(--panel-accent)] flex-shrink-0" />
                                 <div>
-                                    <p className="text-sm font-bold text-white">En attente de signature</p>
-                                    <p className="text-xs text-gray-500">Cliquez sur « Signer ce devis » pour procéder.</p>
+                                    <p className="text-sm font-medium text-panel-heading">En attente de signature</p>
+                                    <p className="text-xs text-panel-muted">Cliquez sur « Signer ce devis » pour procéder.</p>
                                 </div>
                             </>
                         )}
@@ -461,27 +461,27 @@ export default function ClientDocumentDetailPage() {
 
                 {/* Items */}
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}
-                    className="bg-[#0a1221] border border-white/[0.06] rounded-2xl overflow-hidden">
-                    <div className="p-5 border-b border-white/[0.06]">
-                        <h2 className="font-black text-white text-sm">Détail des prestations</h2>
+                    className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                    <div className="p-5 border-b border-panel-border">
+                        <h2 className="font-medium text-panel-heading text-sm">Détail des prestations</h2>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
                             <thead>
-                                <tr className="bg-white/[0.02] border-b border-white/[0.04]">
-                                    <th className="py-3 px-4 text-[10px] font-bold text-gray-500 uppercase tracking-wider">Description</th>
-                                    <th className="py-3 px-4 text-[10px] font-bold text-gray-500 uppercase tracking-wider text-center">Qté</th>
-                                    <th className="py-3 px-4 text-[10px] font-bold text-gray-500 uppercase tracking-wider text-right">PU HT</th>
-                                    <th className="py-3 px-4 text-[10px] font-bold text-gray-500 uppercase tracking-wider text-right">Total HT</th>
+                                <tr className="bg-panel-badge border-b border-panel-border">
+                                    <th className="py-3 px-4 text-xs font-medium text-panel-muted  ">Description</th>
+                                    <th className="py-3 px-4 text-xs font-medium text-panel-muted   text-center">Qté</th>
+                                    <th className="py-3 px-4 text-xs font-medium text-panel-muted   text-right">PU HT</th>
+                                    <th className="py-3 px-4 text-xs font-medium text-panel-muted   text-right">Total HT</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/[0.04]">
+                            <tbody className="divide-y divide-panel-border">
                                 {(doc.items || []).map((item: any, i: number) => (
-                                    <tr key={i} className="hover:bg-white/[0.02]">
-                                        <td className="py-3.5 px-4 text-sm text-white"><DescriptionLignes texte={item.description} /></td>
-                                        <td className="py-3.5 px-4 text-sm text-gray-300 text-center">{item.quantity}</td>
-                                        <td className="py-3.5 px-4 text-sm text-gray-300 text-right font-mono">{fmtN(item.unit_price)}</td>
-                                        <td className="py-3.5 px-4 text-sm text-white font-mono font-bold text-right">{fmtN(item.quantity * item.unit_price)}</td>
+                                    <tr key={i} className="hover:bg-panel-hover">
+                                        <td className="py-3.5 px-4 text-sm text-panel-heading"><DescriptionLignes texte={item.description} /></td>
+                                        <td className="py-3.5 px-4 text-sm text-panel-text text-center">{item.quantity}</td>
+                                        <td className="py-3.5 px-4 text-sm text-panel-text text-right font-mono">{fmtN(item.unit_price)}</td>
+                                        <td className="py-3.5 px-4 text-sm text-panel-heading font-mono font-medium text-right">{fmtN(item.quantity * item.unit_price)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -489,27 +489,27 @@ export default function ClientDocumentDetailPage() {
                     </div>
 
                     {/* Totals */}
-                    <div className="p-5 border-t border-white/[0.06]">
+                    <div className="p-5 border-t border-panel-border">
                         <div className="flex flex-col items-end space-y-2 max-w-xs ml-auto">
-                            <div className="flex justify-between w-full text-sm text-gray-400">
+                            <div className="flex justify-between w-full text-sm text-panel-muted">
                                 <span>Sous-total HT</span>
                                 <span className="font-mono">{fmtN(doc.sous_total)} {doc.currency || 'XOF'}</span>
                             </div>
                             {doc.total_tva > 0 && (
-                                <div className="flex justify-between w-full text-sm text-gray-400">
+                                <div className="flex justify-between w-full text-sm text-panel-muted">
                                     <span>TVA (18%)</span>
                                     <span className="font-mono">+ {fmtN(doc.total_tva)} {doc.currency || 'XOF'}</span>
                                 </div>
                             )}
                             {doc.remise > 0 && (
-                                <div className="flex justify-between w-full text-sm text-red-400">
+                                <div className="flex justify-between w-full text-sm text-panel-retard">
                                     <span>Remise</span>
                                     <span className="font-mono">- {fmtN(doc.remise)} {doc.currency || 'XOF'}</span>
                                 </div>
                             )}
-                            <div className="flex justify-between w-full pt-2 border-t border-white/[0.08]">
-                                <span className="font-black text-white">TOTAL TTC</span>
-                                <span className="font-black text-white font-mono text-lg">{fmtN(doc.total)} {doc.currency || 'XOF'}</span>
+                            <div className="flex justify-between w-full pt-2 border-t border-panel-border">
+                                <span className="font-medium text-panel-heading">Total TTC</span>
+                                <span className="font-medium text-panel-heading font-mono text-lg">{fmtN(doc.total)} {doc.currency || 'XOF'}</span>
                             </div>
                         </div>
                     </div>
@@ -517,9 +517,9 @@ export default function ClientDocumentDetailPage() {
 
                 {/* Notes */}
                 {doc.notes && (
-                    <div className="bg-[#0a1221] border border-white/[0.06] rounded-xl p-5">
-                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-2">Notes</p>
-                        <p className="text-sm text-gray-300 leading-relaxed">{doc.notes}</p>
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                        <p className="text-xs font-medium text-panel-muted   mb-2">Notes</p>
+                        <p className="text-sm text-panel-text leading-relaxed">{doc.notes}</p>
                     </div>
                 )}
             </div>

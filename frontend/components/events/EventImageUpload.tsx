@@ -68,12 +68,12 @@ export default function EventImageUpload({
     return (
         <div className={`space-y-2 ${className}`}>
             <div className="flex items-center justify-between">
-                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                <label className="text-xs font-medium text-panel-muted   flex items-center gap-1.5">
                     <ImageIcon size={11} />{label}
                 </label>
                 {showUrlInput && (
                     <button type="button" onClick={() => setShowUrl(v => !v)}
-                        className="text-[10px] font-bold text-gray-400 hover:text-gray-600 flex items-center gap-1 cursor-pointer transition-colors">
+                        className="text-xs font-medium text-panel-muted hover:text-panel-faint flex items-center gap-1 cursor-pointer transition-colors">
                         <LinkIcon size={10} />
                         {showUrl ? t('Masquer URL') : t('Coller une URL')}
                     </button>
@@ -87,7 +87,7 @@ export default function EventImageUpload({
                     value={value}
                     onChange={e => onChange(e.target.value)}
                     placeholder={t('https://...')}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-[#008751]/50 transition-all"
+                    className="w-full px-3 py-2.5 rounded-xl bg-panel-surface border border-panel-border text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                 />
             )}
 
@@ -97,12 +97,12 @@ export default function EventImageUpload({
                 onDragLeave={() => setDragOver(false)}
                 onDrop={onDrop}
                 onClick={() => !value && inputRef.current?.click()}
-                className={`relative w-full rounded-2xl border-2 border-dashed transition-all overflow-hidden ${
+                className={`relative w-full rounded-2xl border-2 border-dashed transition-colors overflow-hidden ${
                     dragOver
-                        ? 'border-[#008751] bg-[#008751]/5 scale-[1.01]'
+                        ? 'border-panel-accent bg-panel-accent-soft scale-[1.01]'
                         : value
                         ? 'border-transparent cursor-default'
-                        : 'border-white/[0.10] bg-white/[0.02] hover:border-[#008751]/50 hover:bg-[#008751]/5 cursor-pointer'
+                        : 'border-panel-border bg-panel-badge hover:border-panel-border-strong hover:bg-panel-hover cursor-pointer'
                 } ${aspectClass}`}
                 style={{ minHeight: aspectRatio === 'auto' ? '120px' : undefined }}
             >
@@ -115,14 +115,14 @@ export default function EventImageUpload({
                             unoptimized
                         />
                         {/* Actions overlay */}
-                        <div className="absolute inset-0 bg-black/0 hover:bg-black/40 transition-all flex items-center justify-center gap-2 opacity-0 hover:opacity-100">
+                        <div className="absolute inset-0 bg-panel-bg hover:bg-panel-bg transition-colors flex items-center justify-center gap-2 opacity-0 hover:opacity-100">
                             <button type="button"
                                 onClick={e => { e.stopPropagation(); inputRef.current?.click() }}
-                                className="px-3 py-2 rounded-xl bg-white text-[#1a2332] text-[11px] font-black flex items-center gap-1.5 shadow-md hover:bg-gray-100 cursor-pointer transition-all">
+                                className="px-3 py-2 rounded-xl bg-white text-[#1a2332] text-xs font-medium flex items-center gap-1.5 shadow-md hover:bg-gray-100 cursor-pointer transition-colors">
                                 <Upload size={12} /> <T>Remplacer</T> </button>
                             <button type="button"
                                 onClick={e => { e.stopPropagation(); onChange('') }}
-                                className="w-8 h-8 rounded-xl bg-red-500 text-white flex items-center justify-center shadow-md hover:bg-red-600 cursor-pointer transition-all">
+                                className="w-8 h-8 rounded-xl bg-[var(--panel-danger)] text-panel-on-action flex items-center justify-center shadow-md hover:bg-[var(--panel-danger)] cursor-pointer transition-colors">
                                 <X size={14} />
                             </button>
                         </div>
@@ -130,22 +130,22 @@ export default function EventImageUpload({
                 ) : uploading ? (
                     /* ── Loading ── */
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-                        <div className="w-12 h-12 rounded-full border-2 border-[#008751] border-t-transparent animate-spin" />
-                        <span className="text-xs font-bold text-gray-400"><T>Envoi en cours...</T></span>
+                        <div className="w-12 h-12 rounded-full border-2 border-panel-accent border-t-transparent animate-spin" />
+                        <span className="text-xs font-medium text-panel-muted"><T>Envoi en cours...</T></span>
                     </div>
                 ) : (
                     /* ── Drop zone ── */
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
                         <div className="w-14 h-14 rounded-2xl flex items-center justify-center"
-                            style={{ background: 'linear-gradient(135deg, rgba(0,135,81,0.15), rgba(0,135,81,0.05))' }}>
-                            <Upload size={22} className="text-[#008751]" />
+                            style={{ background: 'var(--panel-accent-soft)' }}>
+                            <Upload size={22} className="text-panel-on-action" />
                         </div>
                         <div>
-                            <p className="text-sm font-bold text-gray-300">
+                            <p className="text-sm font-medium text-panel-text">
                                 <T>Glisser-déposer ou</T>{' '}
-                                <span className="text-[#008751] underline underline-offset-2"><T>parcourir</T></span>
+                                <span className="text-panel-accent underline underline-offset-2"><T>parcourir</T></span>
                             </p>
-                            <p className="text-[10px] text-gray-600 mt-1"><T>JPG, PNG, WebP : max 8 MB</T></p>
+                            <p className="text-xs text-panel-faint mt-1"><T>JPG, PNG, WebP : max 8 MB</T></p>
                         </div>
                     </div>
                 )}
@@ -155,14 +155,14 @@ export default function EventImageUpload({
             {!value && !uploading && (
                 <button type="button"
                     onClick={() => inputRef.current?.click()}
-                    className="w-full py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-xs font-bold text-gray-400 hover:text-white hover:border-[#008751]/40 hover:bg-[#008751]/5 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    className="w-full py-2.5 rounded-xl border border-panel-border bg-panel-surface text-xs font-medium text-panel-muted hover:text-panel-heading hover:border-panel-border-strong hover:bg-panel-hover transition-colors flex items-center justify-center gap-2 cursor-pointer">
                     {uploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
                     {uploading ? t('Envoi...') : t('Choisir depuis l\'appareil')}
                 </button>
             )}
 
             {error && (
-                <p className="text-[11px] text-red-400 bg-red-500/10 px-3 py-2 rounded-lg border border-red-500/20">
+                <p className="text-xs text-panel-retard bg-panel-badge px-3 py-2 rounded-lg border border-panel-border">
                     {error}
                 </p>
             )}

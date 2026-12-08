@@ -68,13 +68,13 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
        en dur pour le sombre : en mode clair, la fenêtre restait noire et le
        texte devenait presque illisible. Le panel expose ses couleurs en
        variables CSS — les lire coûte moins qu'un second jeu de classes. */
-    const champ = 'w-full rounded-xl px-3.5 py-2.5 text-sm outline-none border focus:border-emerald-500/60'
+    const champ = 'w-full rounded-xl px-3.5 py-2.5 text-sm outline-none border focus:border-panel-accent'
     const styleChamp = {
         background: 'var(--panel-surface-alt)',
         borderColor: 'var(--panel-border)',
         color: 'var(--panel-text)',
     } as React.CSSProperties
-    const etiquette = 'block text-[10px] font-bold uppercase tracking-widest mb-1.5'
+    const etiquette = 'block text-xs font-medium   mb-1.5'
     const styleEtiquette = { color: 'var(--panel-text-muted)' } as React.CSSProperties
 
     return (
@@ -89,7 +89,7 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
                        l'écran. Ici elle se centre, se limite à 92 % de la
                        hauteur, et c'est SON CORPS qui défile : l'en-tête et le
                        bouton restent visibles en permanence. */
-                    className="fixed inset-0 z-50 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
+                    className="fixed inset-0 z-50  flex items-center justify-center p-4 sm:p-6"
                     style={{ background: 'color-mix(in srgb, var(--panel-bg) 78%, transparent)' }}
                     onClick={onFermer}
                 >
@@ -104,8 +104,8 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
                         <div className="flex items-center justify-between px-6 py-5 border-b shrink-0"
                             style={{ borderColor: 'var(--panel-border)' }}>
                             <div>
-                                <h3 className="text-lg font-black" style={{ color: 'var(--panel-text-heading)' }}>Ajouter un client</h3>
-                                <p className="text-[11px] mt-0.5" style={{ color: 'var(--panel-text-muted)' }}>
+                                <h3 className="text-lg font-medium" style={{ color: 'var(--panel-text-heading)' }}>Ajouter un client</h3>
+                                <p className="text-xs mt-0.5" style={{ color: 'var(--panel-text-muted)' }}>
                                     Demande reçue hors du site : téléphone, WhatsApp, agence.
                                 </p>
                             </div>
@@ -164,13 +164,13 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
                                 <textarea required rows={5} maxLength={4000} value={f.situation} onChange={e => maj('situation', e.target.value)}
                                     className={champ + ' resize-y leading-relaxed'} style={styleChamp}
                                     placeholder="Quand a-t-il déposé sa demande ? Qu’a-t-il fourni ? Qu’est-ce qu’on lui a répondu, s’il y a eu une réponse ? Qu’est-ce qui semble bloquer ?" />
-                                <div className="mt-1 flex items-baseline justify-between gap-3 text-[11px]">
+                                <div className="mt-1 flex items-baseline justify-between gap-3 text-xs">
                                     <span style={{ color: 'var(--panel-text-muted)' }}>
                                         {f.situation.trim().length < 40
                                             ? `Encore ${40 - f.situation.trim().length} caractères pour une analyse exploitable.`
                                             : 'C’est la matière de la fiche d’analyse : plus le récit est fidèle, plus la fiche est juste.'}
                                     </span>
-                                    <span className={f.situation.trim().length < 40 ? 'text-amber-500 shrink-0' : 'text-emerald-500 shrink-0'}>
+                                    <span className={f.situation.trim().length < 40 ? 'text-panel-muted shrink-0' : 'text-panel-accent shrink-0'}>
                                         {f.situation.length}/4000
                                     </span>
                                 </div>
@@ -185,13 +185,13 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
 
                             {/* ── Ce qui n'existe QUE côté panel : règlement et notes ── */}
                             <button type="button" onClick={() => setPlus(p => !p)}
-                                className="flex items-center gap-1.5 text-xs font-bold text-emerald-500 hover:text-emerald-400">
+                                className="flex items-center gap-1.5 text-xs font-medium text-panel-accent hover:text-panel-accent">
                                 {plus ? <CaretDown size={12} /> : <CaretRight size={12} />}
                                 Règlement et notes internes
                             </button>
 
                             {plus && (
-                                <div className="space-y-4 rounded-2xl border p-4"
+                                <div className="space-y-4 rounded-xl border p-4"
                                     style={{ background: 'var(--panel-surface-alt)', borderColor: 'var(--panel-border)' }}>
                                     <div>
                                         <label className={etiquette} style={styleEtiquette}>Notes internes</label>
@@ -227,7 +227,7 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
                                             </div>
                                         </>)}
                                     </div>
-                                    <p className="text-[11px]" style={{ color: 'var(--panel-text-muted)' }}>
+                                    <p className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
                                         Le récap est gratuit depuis novembre 2026 (agence agréée). « En attente » ou
                                         « Payé » ne servent qu’à reprendre un ancien dossier payant.
                                     </p>
@@ -235,7 +235,7 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
                             )}
 
                             {/* ── CONSENTEMENT : la contrainte est en base, pas dans ce formulaire ── */}
-                            <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4">
+                            <div className="rounded-xl border border-panel-border-strong bg-panel-accent-soft p-4">
                                 <label className="flex items-start gap-3 cursor-pointer">
                                     <input type="checkbox" checked={f.consentement}
                                         onChange={e => maj('consentement', e.target.checked)}
@@ -259,9 +259,9 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
                             </div>
 
                             {erreur && (
-                                <div className="flex items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/30 p-3">
-                                    <WarningCircle size={16} className="text-red-400 shrink-0 mt-0.5" />
-                                    <p className="text-xs text-red-300 [[data-theme=light]_&]:text-red-700">{erreur}</p>
+                                <div className="flex items-start gap-2 rounded-xl bg-panel-surface border border-panel-border p-3">
+                                    <WarningCircle size={16} className="text-panel-retard shrink-0 mt-0.5" />
+                                    <p className="text-xs text-panel-retard">{erreur}</p>
                                 </div>
                             )}
 
@@ -271,12 +271,12 @@ export default function RecapMyafroAjout({ ouvert, onFermer, onCree }: Props) {
                             <div className="flex gap-3 px-6 py-4 border-t shrink-0"
                                 style={{ borderColor: 'var(--panel-border)' }}>
                                 <button type="button" onClick={onFermer}
-                                    className="px-5 py-3 rounded-xl text-xs font-black"
+                                    className="px-5 py-3 rounded-xl text-xs font-medium"
                                     style={{ background: 'var(--panel-surface-hover)', color: 'var(--panel-text)' }}>
                                     Annuler
                                 </button>
                                 <button type="submit" disabled={envoi || !f.consentement}
-                                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 text-black text-xs font-black hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed">
+                                    className="flex-1 flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-panel-action text-panel-on-action text-xs font-medium hover:bg-panel-action-hover disabled:opacity-40 disabled:cursor-not-allowed">
                                     {envoi ? <CircleNotch size={14} className="animate-spin" /> : <FloppyDisk size={14} />}
                                     Enregistrer la demande
                                 </button>

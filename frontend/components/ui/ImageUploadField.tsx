@@ -72,11 +72,11 @@ export default function ImageUploadField({
     return (
         <div className={className}>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">{label}</label>
+                <label className="text-xs font-medium   text-panel-muted">{label}</label>
                 <button
                     type="button"
                     onClick={() => setModeUrl(v => !v)}
-                    className="text-[10px] font-bold text-gray-500 underline-offset-2 hover:underline"
+                    className="text-xs font-medium text-panel-muted underline-offset-2 hover:underline"
                 >
                     {modeUrl ? 'Téléverser un fichier' : 'Coller une adresse'}
                 </button>
@@ -84,13 +84,13 @@ export default function ImageUploadField({
 
             {modeUrl ? (
                 <div className="flex items-center gap-2">
-                    <LinkIcon size={15} className="shrink-0 text-gray-400" />
+                    <LinkIcon size={15} className="shrink-0 text-panel-muted" />
                     <input
                         type="url"
                         value={value}
                         onChange={e => onChange(e.target.value)}
                         placeholder="https://…"
-                        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-sm text-white outline-none focus:border-[#008751]/60"
+                        className="w-full rounded-xl border border-panel-border bg-panel-badge px-3 py-2.5 text-sm text-panel-heading outline-none focus:border-panel-accent"
                     />
                 </div>
             ) : (
@@ -98,16 +98,16 @@ export default function ImageUploadField({
                     onDragOver={e => { e.preventDefault(); setSurvol(true) }}
                     onDragLeave={() => setSurvol(false)}
                     onDrop={surDepot}
-                    className={`flex items-center gap-3 rounded-xl border-2 border-dashed p-3 transition-colors ${survol ? 'border-[#008751] bg-[#008751]/10' : 'border-white/12 bg-white/[0.03]'
+                    className={`flex items-center gap-3 rounded-xl border-2 border-dashed p-3 transition-colors ${survol ? 'border-panel-accent bg-panel-accent-soft' : 'border-panel-border bg-panel-badge'
                         }`}
                 >
                     {/* Aperçu */}
-                    <div className={`flex shrink-0 items-center justify-center overflow-hidden bg-white/5 ${rond ? 'h-16 w-16 rounded-full' : 'h-16 w-24 rounded-lg'
+                    <div className={`flex shrink-0 items-center justify-center overflow-hidden bg-panel-badge ${rond ? 'h-16 w-16 rounded-full' : 'h-16 w-24 rounded-lg'
                         }`}>
                         {value
                             // eslint-disable-next-line @next/next/no-img-element
                             ? <img src={value} alt="" className="h-full w-full object-cover" />
-                            : <ImageIcon size={20} className="text-gray-600" />}
+                            : <ImageIcon size={20} className="text-panel-faint" />}
                     </div>
 
                     <div className="min-w-0 flex-1">
@@ -115,7 +115,7 @@ export default function ImageUploadField({
                             type="button"
                             onClick={() => inputRef.current?.click()}
                             disabled={envoi}
-                            className="inline-flex items-center gap-2 rounded-lg bg-[#008751] px-3 py-2 text-xs font-black text-white transition-colors hover:bg-[#00643C] disabled:opacity-60"
+                            className="inline-flex items-center gap-2 rounded-lg bg-panel-action px-3 py-2 text-xs font-medium text-panel-on-action transition-colors hover:bg-panel-action-hover disabled:opacity-60"
                         >
                             {envoi ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
                             {envoi ? 'Envoi…' : value ? 'Remplacer' : 'Choisir un fichier'}
@@ -124,12 +124,12 @@ export default function ImageUploadField({
                             <button
                                 type="button"
                                 onClick={() => onChange('')}
-                                className="ml-2 inline-flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-2 text-xs font-bold text-gray-400 hover:bg-white/10"
+                                className="ml-2 inline-flex items-center gap-1 rounded-lg bg-panel-badge px-2.5 py-2 text-xs font-medium text-panel-muted hover:bg-panel-hover"
                             >
                                 <X size={13} /> Retirer
                             </button>
                         )}
-                        <p className="mt-1 truncate text-[10px] text-gray-500">
+                        <p className="mt-1 truncate text-xs text-panel-muted">
                             {aide || 'Glissez une image ici, ou choisissez un fichier. JPG, PNG, WebP · 8 Mo max.'}
                         </p>
                     </div>
@@ -145,7 +145,7 @@ export default function ImageUploadField({
             )}
 
             {erreur && (
-                <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-red-400">
+                <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-panel-retard">
                     <AlertTriangle size={13} /> {erreur}
                 </p>
             )}

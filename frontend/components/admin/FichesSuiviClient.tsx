@@ -24,6 +24,7 @@ import {
     lireLigneRecap, moisDe, moisEnCours, suggestions,
     type FicheSuivi, type PieceReclamee,
 } from '@/lib/fiche-suivi'
+import { confirmer } from '@/components/panel/Retours'
 
 type Toast = { type: 'success' | 'error'; message: string }
 type ChampChoix = Exclude<keyof typeof OPTIONS, 'canaux'>
@@ -32,7 +33,7 @@ type Liste = { fiches: FicheSuivi[]; total: number; parPage: number; moisEnCours
 const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 const API = '/api/agent/fiches-suivi'
-const champ = 'w-full bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-[#008751]/60'
+const champ = 'w-full bg-panel-surface border border-panel-border rounded-xl px-3 py-2.5 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent'
 
 async function lire<T>(res: Response): Promise<T> {
     const corps = await res.json().catch(() => ({}))
@@ -163,8 +164,8 @@ export default function FichesSuiviClient() {
 
     const choisirMois = (m: string) => { setMois(m); setPage(0) }
     const ouvrir = (f: FicheSuivi) => { setFiche(f); setMoisFiche(moisDe(f.date_fiche)); setModifie(false) }
-    const fermer = () => {
-        if (modifie && !confirm(t('Des modifications ne sont pas enregistrées. Fermer quand même ?'))) return
+    const fermer = async () => {
+        if (modifie && !await confirmer(t('Des modifications ne sont pas enregistrées. Fermer quand même ?'))) return
         setFiche(null); setModifie(false); charger()
     }
     const changer = (patch: Partial<FicheSuivi>) => { setFiche(p => (p ? { ...p, ...patch } : p)); setModifie(true) }
@@ -177,8 +178,8 @@ export default function FichesSuiviClient() {
         const f = nouvelleFiche()
         setFiche(f); setMoisFiche(moisDe(f.date_fiche)); setModifie(true); choisirMois(moisDe(f.date_fiche))
     }
-    const abandonner = () => {
-        if (!confirm(t('Supprimer cette fiche non enregistrée ?'))) return
+    const abandonner = async () => {
+        if (!await confirmer(t('Supprimer cette fiche non enregistrée ?'))) return
         setFiche(null); setModifie(false)
     }
 
@@ -243,8 +244,8 @@ export default function FichesSuiviClient() {
             <AnimatePresence>
                 {toast && (
                     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}
-                        className={cn('fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-4 rounded-2xl border text-sm font-bold shadow-2xl',
-                            toast.type === 'success' ? 'bg-[#0a1a0f] border-[#008751]/30 text-[#00c870]' : 'bg-[#1a0a0a] border-[#E8112D]/30 text-[#ff4d4d]')}>
+                        className={cn('fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-4 rounded-xl border text-sm font-medium shadow-2xl',
+                            toast.type === 'success' ? 'bg-panel-surface border-panel-border-strong text-panel-accent' : 'bg-panel-surface border-panel-border text-panel-muted')}>
                         {toast.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
                         {toast.message}
                     </motion.div>
@@ -254,44 +255,44 @@ export default function FichesSuiviClient() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                 <div>
                     <div className="flex items-center gap-2 mb-2">
-                        <ClipboardText className="text-[#008751]" size={16} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.4em] text-gray-500">{t('Suivi client')}</span>
+                        <ClipboardText className="text-panel-accent" size={16} />
+                        <span className="text-xs font-medium   text-panel-muted">{t('Suivi client')}</span>
                     </div>
-                    <h1 className="text-3xl font-black text-white font-heading tracking-tighter">
-                        {t('Fiches de suivi')} <span className="text-[#FCD116]">RGB</span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        {t('Fiches de suivi')} <span className="text-panel-accent">RGB</span>
                     </h1>
-                    <p className="text-gray-500 text-xs mt-1">{t('Demande de nationalité béninoise et accompagnement administratif')}</p>
+                    <p className="text-panel-muted text-xs mt-1">{t('Demande de nationalité béninoise et accompagnement administratif')}</p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                     {fiche ? (
                         <>
-                            <button onClick={fermer} className="flex items-center gap-2 bg-white/5 border border-white/10 hover:bg-white/10 text-gray-300 font-bold text-xs px-4 py-3 rounded-xl">
+                            <button onClick={fermer} className="flex items-center gap-2 bg-panel-surface border border-panel-border hover:bg-panel-hover text-panel-text font-medium text-xs px-4 py-3 rounded-xl">
                                 <CaretLeft size={14} /> {t('Retour à la liste')}
                             </button>
                             <button onClick={() => telecharger(fiche.id, nomPdf(fiche))} disabled={modifie || pdfEnCours}
                                 title={modifie ? t('Enregistrez d’abord la fiche') : undefined}
-                                className="flex items-center gap-2 bg-[#FCD116]/10 border border-[#FCD116]/20 text-[#FCD116] font-bold text-xs px-4 py-3 rounded-xl disabled:opacity-40">
+                                className="flex items-center gap-2 bg-panel-surface border border-panel-border-strong text-panel-accent font-medium text-xs px-4 py-3 rounded-xl disabled:opacity-40">
                                 {pdfEnCours ? <Loader2 size={14} className="animate-spin" /> : <DownloadSimple size={14} />} {t('Télécharger le PDF')}
                             </button>
                             {!fiche.id && (
-                                <button onClick={abandonner} className="flex items-center gap-2 bg-[#E8112D]/10 border border-[#E8112D]/20 text-[#ff4d4d] font-bold text-xs px-4 py-3 rounded-xl">
+                                <button onClick={abandonner} className="flex items-center gap-2 bg-panel-surface border border-panel-border text-panel-muted font-medium text-xs px-4 py-3 rounded-xl">
                                     <Trash size={14} /> {t('Supprimer la fiche non enregistrée')}
                                 </button>
                             )}
-                            <button onClick={enregistrer} disabled={occupe || !modifie} className="flex items-center gap-2 bg-[#008751] hover:bg-[#006b40] text-white font-bold text-xs px-5 py-3 rounded-xl disabled:opacity-40">
+                            <button onClick={enregistrer} disabled={occupe || !modifie} className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-5 py-3 rounded-xl disabled:opacity-40">
                                 {occupe ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {t('Enregistrer')}
                             </button>
                         </>
                     ) : (
                         <>
-                            <button onClick={charger} title={t('Actualiser')} className="p-3 bg-white/5 border border-white/10 hover:bg-white/10 text-gray-400 hover:text-white rounded-xl">
+                            <button onClick={charger} title={t('Actualiser')} className="p-3 bg-panel-surface border border-panel-border hover:bg-panel-hover text-panel-muted hover:text-panel-heading rounded-xl">
                                 <RefreshCw size={16} className={chargement ? 'animate-spin' : undefined} />
                             </button>
-                            <button onClick={() => telecharger('vierge', 'Fiche-de-suivi-RGB-modele-vierge.pdf')} disabled={pdfEnCours} className="flex items-center gap-2 bg-[#FCD116]/10 border border-[#FCD116]/20 text-[#FCD116] font-bold text-xs px-4 py-3 rounded-xl">
+                            <button onClick={() => telecharger('vierge', 'Fiche-de-suivi-RGB-modele-vierge.pdf')} disabled={pdfEnCours} className="flex items-center gap-2 bg-panel-surface border border-panel-border-strong text-panel-accent font-medium text-xs px-4 py-3 rounded-xl">
                                 {pdfEnCours ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />} {t('Modèle vierge')}
                             </button>
                             <button onClick={creer} disabled={occupe} title={cloture ? t('La fiche sera enregistrée dans le mois en cours') : undefined}
-                                className="flex items-center gap-2 bg-[#008751] hover:bg-[#006b40] text-white font-bold text-xs px-5 py-3 rounded-xl disabled:opacity-40">
+                                className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs px-5 py-3 rounded-xl disabled:opacity-40">
                                 {occupe ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} {t('Nouvelle fiche')}
                             </button>
                         </>
@@ -303,22 +304,22 @@ export default function FichesSuiviClient() {
                 <div className="space-y-4">
                     <div className="flex flex-col lg:flex-row lg:items-center gap-3">
                         <div className="relative w-full lg:max-w-md">
-                            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" />
                             <input value={recherche} onChange={e => setRecherche(e.target.value)} placeholder={t('Numéro, nom, e-mail ou téléphone')}
                                 className={cn(champ, 'pl-9')} />
                         </div>
                         {q ? (
-                            <p className="text-xs text-gray-500">{t('Recherche dans tous les mois')}</p>
+                            <p className="text-xs text-panel-muted">{t('Recherche dans tous les mois')}</p>
                         ) : (
                             <div className="flex flex-wrap items-center gap-3 lg:ml-auto">
                                 <select value={mois} onChange={e => choisirMois(e.target.value)} aria-label={t('Mois')}
-                                    className={cn(champ, 'w-auto font-bold [color-scheme:dark]')}>
+                                    className={cn(champ, 'w-auto font-medium [color-scheme:dark]')}>
                                     {listeMois.map(m => (
                                         <option key={m} value={m}>{nomMois(m)}{m === moisCourant ? ` · ${t('en cours')}` : ''}</option>
                                     ))}
                                 </select>
                                 <button onClick={telechargerMois} disabled={pdfEnCours || total === 0}
-                                    className="flex items-center gap-2 bg-[#FCD116]/10 border border-[#FCD116]/20 text-[#FCD116] font-bold text-xs px-4 py-3 rounded-xl disabled:opacity-40">
+                                    className="flex items-center gap-2 bg-panel-surface border border-panel-border-strong text-panel-accent font-medium text-xs px-4 py-3 rounded-xl disabled:opacity-40">
                                     {progression ? <Loader2 size={14} className="animate-spin" /> : <DownloadSimple size={14} />}
                                     {progression ?? `${t('Télécharger le mois')} (${total})`}
                                 </button>
@@ -327,45 +328,45 @@ export default function FichesSuiviClient() {
                     </div>
 
                     {!q && cloture && (
-                        <p className="flex items-start gap-2 text-xs text-gray-400 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-                            <LockSimple size={14} className="shrink-0 mt-0.5 text-[#FCD116]" />
+                        <p className="flex items-start gap-2 text-xs text-panel-muted rounded-xl border border-panel-border bg-panel-surface px-4 py-3">
+                            <LockSimple size={14} className="shrink-0 mt-0.5 text-panel-accent" />
                             {nomMois(mois)} {t('est clôturé : aucune nouvelle fiche ne peut y être ajoutée. Ses fiches restent consultables, modifiables et téléchargeables.')}
                         </p>
                     )}
 
-                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
+                    <div className="rounded-2xl border border-panel-border bg-panel-badge overflow-hidden">
                         {chargement && fiches.length === 0 ? (
-                            <div className="flex justify-center py-16 text-gray-500"><Loader2 size={22} className="animate-spin" /></div>
+                            <div className="flex justify-center py-16 text-panel-muted"><Loader2 size={22} className="animate-spin" /></div>
                         ) : fiches.length === 0 ? (
-                            <p className="text-center text-gray-500 text-sm py-16">{q ? t('Aucune fiche ne correspond à la recherche.') : `${t('Aucune fiche en')} ${nomMois(mois)}.`}</p>
+                            <p className="text-center text-panel-muted text-sm py-16">{q ? t('Aucune fiche ne correspond à la recherche.') : `${t('Aucune fiche en')} ${nomMois(mois)}.`}</p>
                         ) : (
-                            <ul className="divide-y divide-white/5">
+                            <ul className="divide-y divide-panel-border">
                                 {fiches.map(f => {
                                     const a = avancement(f)
                                     return (
                                         <li key={f.id}>
-                                            <button onClick={() => ouvrir(f)} className="w-full grid grid-cols-1 md:grid-cols-[170px_1fr_160px_110px] gap-2 md:gap-4 items-center text-left px-5 py-4 hover:bg-white/[0.04]">
+                                            <button onClick={() => ouvrir(f)} className="w-full grid grid-cols-1 md:grid-cols-[170px_1fr_160px_110px] gap-2 md:gap-4 items-center text-left px-5 py-4 hover:bg-panel-hover">
                                                 <span className="min-w-0">
-                                                    <span className="block font-mono text-xs text-[#FCD116]">{f.numero}</span>
+                                                    <span className="block font-mono text-xs text-panel-heading">{f.numero}</span>
                                                     {f.myafro_recap_numero && (
-                                                        <span className="block font-mono text-[10px] text-gray-400 truncate" title={t('N° fiche récap MyAfroOrigins')}>
+                                                        <span className="block font-mono text-xs text-panel-muted truncate" title={t('N° fiche récap MyAfroOrigins')}>
                                                             {ligneRecap(f.myafro_recap_numero, f.myafro_recap_date)}
                                                         </span>
                                                     )}
-                                                    {q && <span className="block text-[10px] text-gray-500">{f.date_fiche.split('-').reverse().join('/')}</span>}
+                                                    {q && <span className="block text-xs text-panel-muted">{f.date_fiche.split('-').reverse().join('/')}</span>}
                                                 </span>
                                                 <span className="min-w-0">
-                                                    <span className="block text-sm font-bold text-white truncate">{f.nom_complet || t('Sans nom')}</span>
-                                                    <span className="block text-xs text-gray-500 truncate">{[f.email, f.telephone].filter(Boolean).join(' · ') || '—'}</span>
+                                                    <span className="block text-sm font-medium text-panel-heading truncate">{f.nom_complet || t('Sans nom')}</span>
+                                                    <span className="block text-xs text-panel-muted truncate">{[f.email, f.telephone].filter(Boolean).join(' · ') || '—'}</span>
                                                 </span>
                                                 <span className="flex items-center gap-2">
-                                                    <span className="h-1.5 flex-1 rounded-full bg-white/10 overflow-hidden">
-                                                        <span className="block h-full bg-[#008751]" style={{ width: `${a.pourcentage}%` }} />
+                                                    <span className="h-1.5 flex-1 rounded-full bg-panel-active overflow-hidden">
+                                                        <span className="block h-full bg-panel-action" style={{ width: `${a.pourcentage}%` }} />
                                                     </span>
-                                                    <span className="text-[11px] text-gray-400 w-20 truncate">{t(a.etape)}</span>
+                                                    <span className="text-xs text-panel-muted w-20 truncate">{t(a.etape)}</span>
                                                 </span>
-                                                <span className={cn('justify-self-start md:justify-self-end text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-lg',
-                                                    f.source === 'inscription' ? 'bg-[#008751]/15 text-[#00c870]' : 'bg-white/10 text-gray-300')}>
+                                                <span className={cn('justify-self-start md:justify-self-end text-xs font-medium   px-2 py-1 rounded-lg',
+                                                    f.source === 'inscription' ? 'bg-panel-accent-soft text-panel-accent' : 'bg-panel-active text-panel-text')}>
                                                     {f.source === 'inscription' ? t('Inscription') : t('Manuelle')}
                                                 </span>
                                             </button>
@@ -377,12 +378,12 @@ export default function FichesSuiviClient() {
                     </div>
 
                     {pages > 1 && (
-                        <div className="flex items-center justify-between text-xs text-gray-500">
+                        <div className="flex items-center justify-between text-xs text-panel-muted">
                             <span>{total} {t('fiches')}</span>
                             <div className="flex items-center gap-2">
-                                <button onClick={() => setPage(p => p - 1)} disabled={page === 0} className="p-2 rounded-lg bg-white/5 border border-white/10 disabled:opacity-30"><CaretLeft size={14} /></button>
+                                <button onClick={() => setPage(p => p - 1)} disabled={page === 0} className="p-2 rounded-lg bg-panel-badge border border-panel-border disabled:opacity-30"><CaretLeft size={14} /></button>
                                 <span>{page + 1} / {pages}</span>
-                                <button onClick={() => setPage(p => p + 1)} disabled={page + 1 >= pages} className="p-2 rounded-lg bg-white/5 border border-white/10 disabled:opacity-30"><CaretRight size={14} /></button>
+                                <button onClick={() => setPage(p => p + 1)} disabled={page + 1 >= pages} className="p-2 rounded-lg bg-panel-badge border border-panel-border disabled:opacity-30"><CaretRight size={14} /></button>
                             </div>
                         </div>
                     )}
@@ -407,21 +408,21 @@ function Editeur({ fiche: f, mois, changer }: { fiche: FicheSuivi; mois: string;
             <Bloc>
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-500">{t('Dossier N°')}</p>
-                        <p className="font-mono text-lg text-[#FCD116]">{f.numero || t('Attribué à l’enregistrement')}</p>
-                        <p className="font-mono text-xs text-gray-300 mt-0.5">
-                            <span className="font-sans font-bold text-gray-500">{t('N° fiche récap MyAfroOrigins')} : </span>
+                        <p className="text-xs font-medium   text-panel-muted">{t('Dossier N°')}</p>
+                        <p className="font-mono text-lg text-panel-heading">{f.numero || t('Attribué à l’enregistrement')}</p>
+                        <p className="font-mono text-xs text-panel-text mt-0.5">
+                            <span className="font-sans font-medium text-panel-muted">{t('N° fiche récap MyAfroOrigins')} : </span>
                             {ligneRecap(f.myafro_recap_numero, f.myafro_recap_date)}
                         </p>
-                        <p className="text-xs text-gray-500">{f.source === 'inscription' ? t('Créée à l’inscription du client') : t('Créée manuellement')}</p>
+                        <p className="text-xs text-panel-muted">{f.source === 'inscription' ? t('Créée à l’inscription du client') : t('Créée manuellement')}</p>
                     </div>
                     <div className="min-w-[220px] flex-1 max-w-sm">
                         <div className="flex justify-between text-xs mb-1.5">
-                            <span className="text-gray-400">{t('Étape')} : <b className="text-white">{t(a.etape)}</b></span>
-                            <span className="text-[#00c870] font-bold">{a.pourcentage} %</span>
+                            <span className="text-panel-muted">{t('Étape')} : <b className="text-panel-heading">{t(a.etape)}</b></span>
+                            <span className="text-panel-accent font-medium">{a.pourcentage}&#8239;%</span>
                         </div>
-                        <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-                            <div className="h-full bg-[#008751] transition-all" style={{ width: `${a.pourcentage}%` }} />
+                        <div className="h-2 rounded-full bg-panel-active overflow-hidden">
+                            <div className="h-full bg-panel-action transition-colors" style={{ width: `${a.pourcentage}%` }} />
                         </div>
                     </div>
                 </div>
@@ -437,12 +438,12 @@ function Editeur({ fiche: f, mois, changer }: { fiche: FicheSuivi; mois: string;
             </Bloc>
 
             {conseils.length > 0 && (
-                <div className="rounded-2xl border border-[#FCD116]/20 bg-[#FCD116]/[0.04] p-5 space-y-3">
-                    <p className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#FCD116]"><Lightbulb size={14} /> {t('Suggestions')}</p>
+                <div className="rounded-xl border border-panel-border-strong bg-panel-surface p-5 space-y-3">
+                    <p className="flex items-center gap-2 text-xs font-medium   text-panel-accent"><Lightbulb size={14} /> {t('Suggestions')}</p>
                     {conseils.map(s => (
-                        <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-300">
+                        <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 text-sm text-panel-text">
                             <span>{t(s.texte)}</span>
-                            <button onClick={() => changer(s.changement)} className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#FCD116]/10 border border-[#FCD116]/20 text-[#FCD116] hover:bg-[#FCD116]/20">
+                            <button onClick={() => changer(s.changement)} className="text-xs font-medium px-3 py-1.5 rounded-lg bg-panel-badge border border-panel-border-strong text-panel-accent hover:bg-panel-hover">
                                 {t('Appliquer')}
                             </button>
                         </div>
@@ -499,20 +500,20 @@ function Editeur({ fiche: f, mois, changer }: { fiche: FicheSuivi; mois: string;
 
             <Bloc titre={`4. ${t('Liste des pièces réclamées au client')}`}>
                 <div className="space-y-3">
-                    {f.pieces.length === 0 && <p className="text-sm text-gray-500">{t('Aucune pièce réclamée pour le moment.')}</p>}
+                    {f.pieces.length === 0 && <p className="text-sm text-panel-muted">{t('Aucune pièce réclamée pour le moment.')}</p>}
                     {f.pieces.map((p, i) => (
-                        <div key={i} className="grid md:grid-cols-[36px_160px_1fr_auto_36px] gap-3 items-start rounded-xl border border-white/5 bg-black/20 p-3">
-                            <span className="text-sm font-bold text-gray-500 pt-2.5 text-center">{i + 1}</span>
+                        <div key={i} className="grid md:grid-cols-[36px_160px_1fr_auto_36px] gap-3 items-start rounded-xl border border-panel-border bg-panel-bg p-3">
+                            <span className="text-sm font-medium text-panel-muted pt-2.5 text-center">{i + 1}</span>
                             <Date_ valeur={p.date} change={v => piece(i, { date: v })} />
                             <Zone valeur={p.piece} max={LIMITES.piece} lignes={1} placeholder={t('Pièce réclamée')} change={v => piece(i, { piece: v ?? '' })} />
                             <Choix champ="piece_statut" valeur={p.statut} requis change={v => piece(i, { statut: (v ?? p.statut) as PieceReclamee['statut'] })} />
                             <button onClick={() => changer({ pieces: f.pieces.filter((_, j) => j !== i) })} title={t('Retirer la pièce')}
-                                className="p-2 mt-0.5 rounded-lg text-gray-500 hover:text-[#ff4d4d] hover:bg-[#E8112D]/10"><X size={16} /></button>
+                                className="p-2 mt-0.5 rounded-lg text-panel-muted hover:text-panel-muted hover:bg-panel-hover"><X size={16} /></button>
                         </div>
                     ))}
                     <button onClick={() => changer({ pieces: [...f.pieces, { date: aujourdhuiCotonou(), piece: '', statut: 'attente' }] })}
                         disabled={f.pieces.length >= LIMITES.pieces}
-                        className="flex items-center gap-2 text-xs font-bold px-4 py-2.5 rounded-xl border border-dashed border-white/15 text-gray-300 hover:border-[#008751]/50 hover:text-white disabled:opacity-40">
+                        className="flex items-center gap-2 text-xs font-medium px-4 py-2.5 rounded-xl border border-dashed border-panel-border text-panel-text hover:border-panel-border-strong hover:text-panel-heading disabled:opacity-40">
                         <Plus size={14} /> {t('Ajouter une pièce')}
                     </button>
                 </div>
@@ -520,13 +521,13 @@ function Editeur({ fiche: f, mois, changer }: { fiche: FicheSuivi; mois: string;
 
             <Bloc titre={`5. ${t('Analyse et observations du suivi du dossier RGB')}`}>
                 <Zone valeur={f.analyse_suivi} max={LIMITES.analyse} lignes={10} change={v => changer({ analyse_suivi: v })} />
-                <p className="text-right text-[11px] text-gray-600 mt-1">{(f.analyse_suivi || '').length} / {LIMITES.analyse}</p>
+                <p className="text-right text-xs text-panel-faint mt-1">{(f.analyse_suivi || '').length} / {LIMITES.analyse}</p>
             </Bloc>
 
             <Bloc titre={`6. ${t('Accompagnement final & cérémonie officielle')}`}>
                 <div className="grid gap-5">
                     <div className="grid lg:grid-cols-[1fr_180px] gap-4">
-                        <Champ label={t('Accompagnement au Guichet Unique (enrôlement)')}><Choix champ="guichet_statut" valeur={f.guichet_statut} change={v => changer({ guichet_statut: v })} /></Champ>
+                        <Champ label={t('Accompagnement au guichet unique (enrôlement)')}><Choix champ="guichet_statut" valeur={f.guichet_statut} change={v => changer({ guichet_statut: v })} /></Champ>
                         <Champ label={t('Date')}><Date_ valeur={f.guichet_date} change={v => changer({ guichet_date: v })} /></Champ>
                     </div>
                     <div className="grid lg:grid-cols-[1fr_180px] gap-4">
@@ -541,8 +542,8 @@ function Editeur({ fiche: f, mois, changer }: { fiche: FicheSuivi; mois: string;
 
 function Bloc({ titre, children }: { titre?: string; children: React.ReactNode }) {
     return (
-        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 md:p-6">
-            {titre && <h2 className="text-xs font-black uppercase tracking-widest text-[#00c870] border-b border-[#008751]/30 pb-3 mb-5">{titre}</h2>}
+        <section className="rounded-xl border border-panel-border bg-panel-surface p-5 md:p-6">
+            {titre && <h2 className="text-xs font-medium   text-panel-accent border-b border-panel-border-strong pb-3 mb-5">{titre}</h2>}
             {children}
         </section>
     )
@@ -552,7 +553,7 @@ function Bloc({ titre, children }: { titre?: string; children: React.ReactNode }
 function Champ({ label, large, children }: { label: string; large?: boolean; children: React.ReactNode }) {
     return (
         <div className={cn('space-y-1.5', large && 'sm:col-span-2')}>
-            <span className="block text-[11px] font-bold text-gray-400">{label}</span>
+            <span className="block text-xs font-medium text-panel-muted">{label}</span>
             {children}
         </div>
     )
@@ -604,8 +605,8 @@ function Choix({ champ: nom, valeur, requis, change }: { champ: ChampChoix; vale
 function Pastille({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
     return (
         <button type="button" onClick={onClick}
-            className={cn('text-xs font-bold px-3 py-2 rounded-lg border transition-colors',
-                actif ? 'bg-[#008751]/20 border-[#008751]/60 text-[#00c870]' : 'bg-white/[0.03] border-white/10 text-gray-400 hover:text-white hover:border-white/20')}>
+            className={cn('text-xs font-medium px-3 py-2 rounded-lg border transition-colors',
+                actif ? 'bg-panel-accent-soft border-panel-border-strong text-panel-accent' : 'bg-panel-badge border-panel-border text-panel-muted hover:text-panel-heading hover:border-panel-border-strong')}>
             {children}
         </button>
     )

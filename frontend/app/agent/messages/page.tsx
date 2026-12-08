@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
-import { ChatText as MessageSquare, MagnifyingGlass as Search, Envelope as Mail, Clock, CheckCircle as CheckCircle2, PaperPlaneTilt as Send, ArrowBendUpLeft as Reply, User, WarningCircle as AlertCircle, Robot as Bot, Translate as Languages, CircleNotch as Loader2 } from '@phosphor-icons/react';
+import { ChatText as MessageSquare, MagnifyingGlass as Search, Envelope as Mail, CheckCircle as CheckCircle2, User, WarningCircle as AlertCircle, Robot as Bot, Translate as Languages, CircleNotch as Loader2 } from '@phosphor-icons/react';
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface Message {
     id: string
@@ -270,7 +272,7 @@ export default function AgentMessagesPage() {
         const annulerOptimiste = (raison: string) => {
             setChatHistory(prev => prev.filter(m => m.id !== tempMsg.id))
             setReplyText(content)
-            alert(`Message non envoyé : ${raison}`)
+            annoncer(`Message non envoyé : ${raison}`)
         }
         try {
             const res = await fetch('/api/support/agent_reply', {
@@ -310,11 +312,11 @@ export default function AgentMessagesPage() {
                 });
                 if (!resEmail.ok) {
                     const j = await resEmail.json().catch(() => ({}))
-                    alert(`Réponse enregistrée dans le chat, mais email non envoyé : ${j.error || `HTTP ${resEmail.status}`}`)
+                    annoncer(`Réponse enregistrée dans le chat, mais email non envoyé : ${j.error || `HTTP ${resEmail.status}`}`)
                 }
             } catch (err) {
                 console.error("Erreur lors de l'envoi de l'email :", err);
-                alert("Réponse enregistrée dans le chat, mais email non envoyé (erreur réseau).")
+                annoncer("Réponse enregistrée dans le chat, mais email non envoyé (erreur réseau).")
             }
         }
     }
@@ -333,40 +335,30 @@ export default function AgentMessagesPage() {
     const unreadCount = messages.filter(m => !m.lu).length
 
     if (loading) {
-        return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" /></div>
+        return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin" /></div>
     }
 
     return (
         <div className="space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div>
-                    <div className="flex items-center gap-2 mb-1">
-                        <MessageSquare size={16} className="text-blue-400" />
-                        <span className="text-[10px] font-bold text-blue-400 uppercase tracking-[0.3em] flex items-center gap-2">
-                            Live Chat
-                            <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
-                            </span>
-                        </span>
-                    </div>
-                    <h1 className="text-2xl font-black text-white">Console Live</h1>
-                    <p className="text-gray-500 text-sm mt-1">{messages.length} conversation(s) • {unreadCount} en attente</p>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Messages</h1>
+                    <p className="text-panel-muted text-sm mt-1">{messages.length} {pluriel(messages.length, 'conversation', 'conversations')}, {unreadCount} {pluriel(unreadCount, 'non lue', 'non lues')}</p>
                     {fetchError && (
-                        <div className="mt-2 px-3 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-mono max-w-xl">
-                            <strong className="font-bold">Erreur Supabase :</strong> {fetchError}
+                        <div className="mt-2 px-3 py-2 rounded-lg bg-panel-badge border border-panel-border text-panel-retard text-xs font-mono max-w-xl">
+                            <strong className="font-medium">Erreur Supabase :</strong> {fetchError}
                         </div>
                     )}
                 </div>
 
                 <div className="flex items-center gap-3 flex-wrap">
                     <div className="relative">
-                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                        <input aria-label="Rechercher..." type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher..." className="bg-white/5 border border-white/10 rounded-xl py-2.5 pl-10 pr-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-blue-500/50 text-sm w-56" />
+                        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" />
+                        <input aria-label="Rechercher..." type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher..." className="bg-panel-surface border border-panel-border rounded-xl py-2.5 pl-10 pr-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-border text-sm w-56" />
                     </div>
-                    <div className="flex gap-1 bg-white/5 rounded-xl p-1">
+                    <div className="flex gap-1 bg-panel-badge rounded-xl p-1">
                         {[{ key: 'all', label: 'Toutes' }, { key: 'unread', label: 'En attente' }, { key: 'contact', label: 'Contact' }, { key: 'support', label: 'Support' }].map((f) => (
-                            <button key={f.key} onClick={() => setFilter(f.key as typeof filter)} className={`text-xs font-bold px-3 py-1.5 rounded-lg transition-all ${filter === f.key ? 'bg-blue-500/20 text-blue-400' : 'text-gray-500 hover:text-white'}`}>{f.label}</button>
+                            <button key={f.key} onClick={() => setFilter(f.key as typeof filter)} className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-colors ${filter === f.key ? 'bg-panel-badge text-panel-muted' : 'text-panel-muted hover:text-panel-heading'}`}>{f.label}</button>
                         ))}
                     </div>
                 </div>
@@ -374,17 +366,17 @@ export default function AgentMessagesPage() {
 
             <div className="grid grid-cols-1 xl:grid-cols-7 gap-4 min-h-[600px] h-[calc(100vh-200px)]">
                 {/* Liste des discussions */}
-                <div className="xl:col-span-3 bg-white/[0.03] border border-white/5 rounded-2xl flex flex-col overflow-hidden">
-                    <div className="p-4 border-b border-white/5 bg-white/[0.01]">
-                        <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <div className="xl:col-span-3 bg-panel-badge border border-panel-border rounded-2xl flex flex-col overflow-hidden">
+                    <div className="p-4 border-b border-panel-border bg-panel-badge">
+                        <h2 className="text-sm font-medium text-panel-heading flex items-center gap-2">
                             Files d&apos;attente
                         </h2>
                     </div>
-                    <div className="flex-1 overflow-y-auto divide-y divide-white/5 custom-scrollbar">
+                    <div className="flex-1 overflow-y-auto divide-y divide-panel-border custom-scrollbar">
                         <AnimatePresence>
                             {filtered.length === 0 ? (
-                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-12 text-center text-gray-500 text-sm">
-                                    <CheckCircle2 className="mx-auto mb-2 text-gray-700" size={32} />
+                                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-12 text-center text-panel-muted text-sm">
+                                    <CheckCircle2 className="mx-auto mb-2 text-panel-muted" size={32} />
                                     La file est vide
                                 </motion.div>
                             ) : (
@@ -395,28 +387,28 @@ export default function AgentMessagesPage() {
                                         animate={{ opacity: 1, x: 0 }}
                                         key={m.id}
                                         onClick={() => markAsRead(m)}
-                                        className={`p-4 cursor-pointer transition-all hover:bg-white/[0.03] ${selected?.id === m.id ? 'bg-blue-500/10 border-l-2 border-blue-500' : 'border-l-2 border-transparent'} ${!m.lu ? 'bg-white/[0.02]' : ''}`}
+                                        className={`p-4 cursor-pointer transition-colors hover:bg-panel-hover ${selected?.id === m.id ? 'bg-panel-badge border-l-2 border-panel-border-strong' : 'border-l-2 border-transparent'} ${!m.lu ? 'bg-panel-badge' : ''}`}
                                     >
                                         <div className="flex items-start justify-between mb-1">
                                             <div className="flex items-center gap-2">
                                                 {!m.lu ? (
-                                                    <span className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.6)] flex-shrink-0" />
+                                                    <span className="w-2 h-2 rounded-full bg-panel-attente  flex-shrink-0" />
                                                 ) : (
-                                                    <div className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center">
-                                                        <User size={12} className="text-gray-500" />
+                                                    <div className="w-6 h-6 rounded-full bg-panel-badge flex items-center justify-center">
+                                                        <User size={12} className="text-panel-muted" />
                                                     </div>
                                                 )}
-                                                <span className={`text-sm ${!m.lu ? 'text-white font-bold' : 'text-gray-400 font-semibold'}`}>{m.nom} {m.prenom}</span>
+                                                <span className={`text-sm ${!m.lu ? 'text-panel-heading font-medium' : 'text-panel-muted font-semibold'}`}>{m.nom} {m.prenom}</span>
                                             </div>
-                                            <span className={`text-[10px] ${!m.lu ? 'text-blue-400 font-bold' : 'text-gray-600'} flex-shrink-0`}>
+                                            <span className={`text-xs ${!m.lu ? 'text-panel-muted font-medium' : 'text-panel-faint'} flex-shrink-0`}>
                                                 {m.created_at && !isNaN(new Date(m.created_at).getTime()) ? new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '-'}
                                             </span>
                                         </div>
-                                        <p className={`text-xs pl-8 ${!m.lu ? 'text-gray-300 font-medium' : 'text-gray-500'} truncate`}>{m.sujet}</p>
+                                        <p className={`text-xs pl-8 ${!m.lu ? 'text-panel-text font-medium' : 'text-panel-muted'} truncate`}>{m.sujet}</p>
                                         <div className="flex justify-between items-center pl-8 mt-2">
-                                            <span className="text-[10px] text-gray-600 truncate mr-2">{m.message}</span>
-                                            <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full flex-shrink-0 ${m.sujet?.includes('Live Chat') ? 'bg-emerald-500/20 text-emerald-400' : m.type === 'support' ? 'bg-purple-500/20 text-purple-400' : 'bg-blue-500/20 text-blue-400'}`}>
-                                                {m.sujet?.includes('Live Chat') ? ' Live' : m.type}
+                                            <span className="text-xs text-panel-faint truncate mr-2">{m.message}</span>
+                                            <span className={`text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-full flex-shrink-0 ${m.sujet?.includes('Live Chat') ? 'bg-panel-accent-soft text-panel-accent' : m.type === 'support' ? 'bg-panel-badge text-panel-muted' : 'bg-panel-badge text-panel-muted'}`}>
+                                                {m.sujet?.includes('Live Chat') ? 'Chat' : m.type === 'support' ? 'Assistance' : m.type === 'contact' ? 'Contact' : m.type}
                                             </span>
                                         </div>
                                     </motion.div>
@@ -427,21 +419,21 @@ export default function AgentMessagesPage() {
                 </div>
 
                 {/* Vue Chat (Message actuel) */}
-                <div className="xl:col-span-4 bg-white/[0.03] border border-white/5 rounded-2xl flex flex-col overflow-hidden relative">
+                <div className="xl:col-span-4 bg-panel-badge border border-panel-border rounded-2xl flex flex-col overflow-hidden relative">
                     {selected ? (
                         <>
                             {/* Chat Header */}
-                            <div className="p-4 border-b border-white/5 bg-[#0a0f14]/80 backdrop-blur-md z-10 flex items-center justify-between">
+                            <div className="p-4 border-b border-panel-border bg-panel-surface  z-10 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center border border-white/10">
-                                        <User size={18} className="text-blue-400" />
+                                    <div className="w-10 h-10 rounded-full    flex items-center justify-center border border-panel-border">
+                                        <User size={18} className="text-panel-muted" />
                                     </div>
                                     <div>
-                                        <h3 className="text-base font-bold text-white flex items-center gap-2">
+                                        <h3 className="text-base font-medium text-panel-heading flex items-center gap-2">
                                             {selected.nom} {selected.prenom}
-                                            <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${selected.type === 'support' ? 'border-purple-500/30 text-purple-400' : 'border-blue-500/30 text-blue-400'}`}>{selected.type}</span>
+                                            <span className={`text-xs font-medium   px-2 py-0.5 rounded-full border ${selected.type === 'support' ? 'border-panel-border text-panel-muted' : 'border-panel-border text-panel-muted'}`}>{selected.type}</span>
                                         </h3>
-                                        <div className="flex items-center gap-3 text-xs text-gray-500 mt-0.5">
+                                        <div className="flex items-center gap-3 text-xs text-panel-muted mt-0.5">
                                             <span className="flex items-center gap-1"><Mail size={10} /> {selected.email}</span>
                                         </div>
                                     </div>
@@ -451,19 +443,19 @@ export default function AgentMessagesPage() {
                             {/* Chat Body */}
                             <div className="flex-1 p-6 overflow-y-auto space-y-6">
                                 <div className="flex justify-center">
-                                    <span className="text-[10px] uppercase font-bold text-gray-600 bg-white/5 px-3 py-1 rounded-full border border-white/5">
+                                    <span className="text-xs first-letter:uppercase font-medium text-panel-faint bg-panel-badge px-3 py-1 rounded-full border border-panel-border">
                                         {selected.created_at && !isNaN(new Date(selected.created_at).getTime()) ? `${new Date(selected.created_at).toLocaleDateString('fr-FR')} à ${new Date(selected.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '-'}
                                     </span>
                                 </div>
 
                                 {/* First Message Bubble (From messages table) */}
                                 <div className="flex items-start gap-3 max-w-[85%]">
-                                    <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 mt-auto">
-                                        <User size={14} className="text-gray-400" />
+                                    <div className="w-8 h-8 rounded-full bg-panel-active flex items-center justify-center flex-shrink-0 mt-auto">
+                                        <User size={14} className="text-panel-muted" />
                                     </div>
                                     <div>
-                                        <div className="bg-white/10 border border-white/5 rounded-2xl rounded-tl-sm p-4 text-sm text-gray-200 leading-relaxed shadow-lg">
-                                            <p className="font-bold text-white mb-2 pb-2 border-b border-white/10 text-xs">Objet: {selected.sujet}</p>
+                                        <div className="bg-panel-active border border-panel-border rounded-xl rounded-tl-sm p-4 text-sm text-panel-text leading-relaxed shadow-lg">
+                                            <p className="font-medium text-panel-heading mb-2 pb-2 border-b border-panel-border text-xs">Objet: {selected.sujet}</p>
                                             <p className="whitespace-pre-wrap">{selected.message}</p>
                                         </div>
                                     </div>
@@ -473,32 +465,32 @@ export default function AgentMessagesPage() {
                                 {chatHistory.map((chat) => (
                                     <div key={chat.id} className={`flex items-start gap-3 ${chat.role === 'agent' ? 'justify-end' : 'justify-start'}`}>
                                         {chat.role === 'client' && (
-                                            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0 mt-auto">
-                                                <User size={14} className="text-gray-400" />
+                                            <div className="w-8 h-8 rounded-full bg-panel-active flex items-center justify-center flex-shrink-0 mt-auto">
+                                                <User size={14} className="text-panel-muted" />
                                             </div>
                                         )}
                                         <div className="flex flex-col gap-1 max-w-[70%]">
                                             <div className={`text-sm p-4 leading-relaxed shadow-lg
                                                 ${chat.role === 'agent'
-                                                    ? 'bg-blue-600 text-white rounded-2xl rounded-br-sm'
-                                                    : 'bg-white/10 border border-white/5 text-gray-200 rounded-2xl rounded-tl-sm'
+                                                    ? 'bg-panel-action text-panel-on-action rounded-2xl rounded-br-sm'
+                                                    : 'bg-panel-active border border-panel-border text-panel-text rounded-2xl rounded-tl-sm'
                                                 }`}
                                             >
                                                 <p className="whitespace-pre-wrap">{chat.content}</p>
                                             </div>
                                             {chat.role === 'client' && translations[chat.id]?.translated && translations[chat.id]?.translated !== chat.content && (
-                                                <div className="text-[11px] text-gray-400 bg-white/5 border border-white/5 p-3 rounded-xl flex flex-col gap-1 mt-1 font-mono">
-                                                    <span className="text-blue-400 font-bold"><Languages size={12} className="inline mr-1" /> Traduit de: {translations[chat.id]?.sourceLanguage}</span>
+                                                <div className="text-xs text-panel-muted bg-panel-surface border border-panel-border p-3 rounded-xl flex flex-col gap-1 mt-1 font-mono">
+                                                    <span className="text-panel-muted font-medium"><Languages size={12} className="inline mr-1" /> Traduit de: {translations[chat.id]?.sourceLanguage}</span>
                                                     <span>{translations[chat.id]?.translated}</span>
                                                 </div>
                                             )}
                                             {chat.role === 'client' && translations[chat.id]?.translating && !translations[chat.id]?.translated && (
-                                                <span className="text-[10px] text-gray-500 animate-pulse ml-2"><Languages size={10} className="inline mr-1" /> Traduction auto...</span>
+                                                <span className="text-xs text-panel-muted  ml-2"><Languages size={10} className="inline mr-1" /> Traduction auto...</span>
                                             )}
                                         </div>
                                         {chat.role === 'agent' && (
-                                            <div className="w-8 h-8 rounded-full bg-blue-500/20 flex items-center justify-center flex-shrink-0 mt-auto border border-blue-500/50">
-                                                <Bot size={14} className="text-blue-400" />
+                                            <div className="w-8 h-8 rounded-full bg-panel-badge flex items-center justify-center flex-shrink-0 mt-auto border border-panel-border">
+                                                <Bot size={14} className="text-panel-muted" />
                                             </div>
                                         )}
                                     </div>
@@ -509,22 +501,22 @@ export default function AgentMessagesPage() {
                                 {/* Typing indicator */}
                                 {clientTyping && (
                                     <div className="flex items-start gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
-                                            <User size={14} className="text-gray-400" />
+                                        <div className="w-8 h-8 rounded-full bg-panel-active flex items-center justify-center flex-shrink-0">
+                                            <User size={14} className="text-panel-muted" />
                                         </div>
-                                        <div className="bg-white/10 border border-white/5 rounded-2xl rounded-tl-sm px-5 py-3 flex items-center gap-1">
-                                            <span className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                                            <span className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                                            <span className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                                        <div className="bg-panel-active border border-panel-border rounded-xl rounded-tl-sm px-5 py-3 flex items-center gap-1">
+                                            <span className="w-2 h-2 bg-panel-attente rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                                            <span className="w-2 h-2 bg-panel-attente rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                                            <span className="w-2 h-2 bg-panel-attente rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
                                         </div>
-                                        <span className="text-[10px] text-gray-500 self-center ml-1">écrit...</span>
+                                        <span className="text-xs text-panel-muted self-center ml-1">écrit...</span>
                                     </div>
                                 )}
                             </div>
 
                             {/* Chat Input */}
-                            <div className="p-4 bg-white/[0.02] border-t border-white/5">
-                                <div className="bg-[#0a0f14] border border-white/10 rounded-2xl p-2 flex gap-2">
+                            <div className="p-4 bg-panel-badge border-t border-panel-border">
+                                <div className="bg-panel-surface border border-panel-border rounded-xl p-2 flex gap-2">
                                     <input
                                         type="text"
                                         value={replyText}
@@ -533,35 +525,35 @@ export default function AgentMessagesPage() {
                                             if (e.key === 'Enter') handleReply('chat');
                                         }}
                                         placeholder={`Répondre en direct à ${selected.nom}...`}
-                                        className="flex-1 bg-transparent py-3 px-4 text-sm text-white placeholder:text-gray-600 focus:outline-none"
+                                        className="flex-1 bg-transparent py-3 px-4 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none"
                                     />
                                     <button
                                         onClick={() => handleReply('chat')}
                                         disabled={!replyText.trim()}
-                                        className="bg-purple-500/20 text-purple-400 hover:bg-purple-500 hover:text-white disabled:opacity-50 disabled:bg-white/5 disabled:text-gray-500 rounded-xl px-4 font-bold text-sm transition-all flex items-center gap-2"
+                                        className="bg-panel-badge text-panel-muted hover:bg-panel-action-hover hover:text-panel-heading disabled:opacity-50 disabled:bg-panel-badge disabled:text-panel-muted rounded-xl px-4 font-medium text-sm transition-colors flex items-center gap-2"
                                         title="Répondre sur le Chat en direct"
                                     >
-                                        <MessageSquare size={16} /> <span className="hidden sm:inline">Invité (Chat)</span>
+                                        <MessageSquare size={16} /> <span className="hidden sm:inline">Invité (chat)</span>
                                     </button>
                                     <button
                                         onClick={() => handleReply('email')}
                                         disabled={!replyText.trim()}
-                                        className="bg-blue-500/20 text-blue-400 hover:bg-blue-500 hover:text-white disabled:opacity-50 disabled:bg-white/5 disabled:text-gray-500 rounded-xl px-4 font-bold text-sm transition-all flex items-center gap-2"
+                                        className="bg-panel-badge text-panel-muted hover:bg-panel-action-hover hover:text-panel-heading disabled:opacity-50 disabled:bg-panel-badge disabled:text-panel-muted rounded-xl px-4 font-medium text-sm transition-colors flex items-center gap-2"
                                         title="Répondre par Email"
                                     >
-                                        <Mail size={16} /> <span className="hidden sm:inline">Envoyer (Email)</span>
+                                        <Mail size={16} /> <span className="hidden sm:inline">Envoyer (email)</span>
                                     </button>
                                 </div>
-                                <div className="flex items-center justify-between px-2 mt-2 border-t border-white/5 pt-3">
-                                    <div className="flex items-center gap-2 text-xs text-gray-500">
-                                        <Languages size={14} className="text-blue-400" />
-                                        Langue détectée (client) : <span className="font-bold text-gray-300">{detectedClientLanguage}</span>
+                                <div className="flex items-center justify-between px-2 mt-2 border-t border-panel-border pt-3">
+                                    <div className="flex items-center gap-2 text-xs text-panel-muted">
+                                        <Languages size={14} className="text-panel-muted" />
+                                        Langue détectée (client) : <span className="font-medium text-panel-text">{detectedClientLanguage}</span>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={handleTranslateOutbox}
                                         disabled={!replyText.trim() || translatingOwn}
-                                        className="text-xs font-bold text-blue-400 hover:text-blue-300 disabled:opacity-50 disabled:cursor-not-allowed bg-blue-500/10 hover:bg-blue-500/20 px-3 py-1.5 rounded-lg flex items-center gap-2 transition-all"
+                                        className="text-xs font-medium text-panel-muted hover:text-panel-muted disabled:opacity-50 disabled:cursor-not-allowed bg-panel-badge hover:bg-panel-hover px-3 py-1.5 rounded-lg flex items-center gap-2 transition-colors"
                                     >
                                         {translatingOwn ? <Loader2 size={14} className="animate-spin" /> : <Languages size={14} />}
                                         Traduire mon texte avant envoi
@@ -570,16 +562,16 @@ export default function AgentMessagesPage() {
                                 {/* Suggestions IA */}
                                 {(loadingSuggestions || replySuggestions.length > 0) && (
                                     <div className="mt-3 px-2">
-                                        <p className="text-[10px] text-gray-500 uppercase font-bold tracking-wider mb-2 flex items-center gap-1.5">
-                                            <Bot size={11} className="text-blue-400" />
+                                        <p className="text-xs text-panel-muted  font-medium  mb-2 flex items-center gap-1.5">
+                                            <Bot size={11} className="text-panel-muted" />
                                             Suggestions IA ({detectedClientLanguage})
-                                            {loadingSuggestions && <Loader2 size={10} className="animate-spin text-blue-400 ml-1" />}
+                                            {loadingSuggestions && <Loader2 size={10} className="animate-spin text-panel-muted ml-1" />}
                                         </p>
                                         <div className="flex flex-col gap-1.5">
                                             {loadingSuggestions && replySuggestions.length === 0 && (
                                                 <div className="flex gap-2">
                                                     {[1, 2, 3].map(i => (
-                                                        <div key={i} className="h-7 flex-1 bg-white/5 rounded-lg animate-pulse" />
+                                                        <div key={i} className="h-7 flex-1 bg-panel-badge rounded-lg " />
                                                     ))}
                                                 </div>
                                             )}
@@ -588,9 +580,9 @@ export default function AgentMessagesPage() {
                                                     key={i}
                                                     type="button"
                                                     onClick={() => setReplyText(s)}
-                                                    className="text-left text-xs text-gray-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 hover:border-blue-500/40 rounded-xl px-3 py-2 transition-all leading-relaxed"
+                                                    className="text-left text-xs text-panel-text bg-panel-surface hover:bg-panel-hover border border-panel-border hover:border-panel-border rounded-xl px-3 py-2 transition-colors leading-relaxed"
                                                 >
-                                                    <span className="text-blue-400 font-bold mr-1.5">#{i + 1}</span>{s}
+                                                    <span className="text-panel-muted font-medium mr-1.5">#{i + 1}</span>{s}
                                                 </button>
                                             ))}
                                         </div>
@@ -598,18 +590,18 @@ export default function AgentMessagesPage() {
                                 )}
 
                                 <div className="flex items-center gap-2 mt-4 px-2">
-                                    <AlertCircle size={10} className="text-blue-400" />
-                                    <p className="text-[10px] text-gray-400 font-medium">Répondez depuis cette console, l&apos;email sera envoyé via l&apos;adresse officielle.</p>
+                                    <AlertCircle size={10} className="text-panel-muted" />
+                                    <p className="text-xs text-panel-muted font-medium">Répondez depuis cette console, l&apos;email sera envoyé via l&apos;adresse officielle.</p>
                                 </div>
                             </div>
                         </>
                     ) : (
-                        <div className="flex flex-col items-center justify-center h-full text-gray-500 gap-4 p-8 bg-[url('/grid.svg')] bg-center opacity-70">
-                            <div className="w-20 h-20 rounded-3xl bg-white/[0.02] border border-white/10 flex items-center justify-center">
-                                <MessageSquare size={32} className="text-gray-600" />
+                        <div className="flex flex-col items-center justify-center h-full text-panel-muted gap-4 p-8 bg-[url('/grid.svg')] bg-center opacity-70">
+                            <div className="w-20 h-20 rounded-3xl bg-panel-badge border border-panel-border flex items-center justify-center">
+                                <MessageSquare size={32} className="text-panel-faint" />
                             </div>
                             <div className="text-center">
-                                <h3 className="text-white font-bold mb-1">Aucune discussion sélectionnée</h3>
+                                <h3 className="text-panel-heading font-medium mb-1">Aucune discussion sélectionnée</h3>
                                 <p className="text-sm">Cliquez sur un message dans la file pour ouvrir le chat</p>
                             </div>
                         </div>

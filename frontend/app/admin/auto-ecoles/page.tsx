@@ -10,6 +10,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Car, Plus, X, MapPin, Trash as Trash2, Pencil, FloppyDisk as Save, CircleNotch as Loader2, Eye, EyeSlash as EyeOff, ArrowClockwise as RefreshCw, Clock, CurrencyEur, Phone, Envelope as Mail, CloudArrowUp as UploadCloud, Check } from '@phosphor-icons/react'
+import { confirmer } from '@/components/panel/Retours'
 
 const ACCENT = '#008751'
 
@@ -35,9 +36,9 @@ const EMPTY: Draft = {
     features: [], telephone: '', email: '', is_active: true, order_index: 0,
 }
 
-const IN = 'w-full bg-transparent border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-[#008751] transition-colors'
+const IN = 'w-full bg-transparent border rounded-xl px-3 py-2.5 text-sm outline-none focus:border-panel-accent transition-colors'
 const inStyle = { borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text, #1a2332)' }
-const LABEL = 'flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest mb-1.5'
+const LABEL = 'flex items-center gap-1.5 text-xs font-medium   mb-1.5'
 const labelStyle = { color: 'var(--panel-text-muted, #6B7280)' }
 
 export default function AutoEcolesAdmin() {
@@ -102,7 +103,7 @@ export default function AutoEcolesAdmin() {
     }
 
     const remove = async (s: School) => {
-        if (!confirm(`Supprimer définitivement « ${s.nom} » ?`)) return
+        if (!await confirmer(`Supprimer définitivement « ${s.nom} » ?`)) return
         try {
             const res = await fetch(`/api/admin/driving-schools?id=${s.id}`, { method: 'DELETE', credentials: 'same-origin' })
             const data = await res.json()
@@ -131,21 +132,21 @@ export default function AutoEcolesAdmin() {
                         <Car size={22} style={{ color: ACCENT }} />
                     </div>
                     <div>
-                        <h1 className="text-xl font-black" style={{ color: 'var(--panel-text, #1a2332)' }}>Auto-écoles partenaires</h1>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading" style={{ color: 'var(--panel-text, #1a2332)' }}>Auto-écoles partenaires</h1>
                         <p className="text-xs" style={{ color: 'var(--panel-text-muted, #6B7280)' }}>Permis de Conduire Béninois : les clients choisissent parmi ces écoles.</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
-                    <button onClick={load} title="Rafraîchir" className="p-2.5 rounded-xl border transition-all hover:border-[#008751]" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text-muted, #6B7280)' }}>
+                    <button onClick={load} title="Rafraîchir" className="p-2.5 rounded-xl border transition-colors hover:border-panel-accent" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text-muted, #6B7280)' }}>
                         <RefreshCw size={16} />
                     </button>
-                    <button onClick={openNew} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-bold transition-all hover:opacity-90" style={{ background: ACCENT }}>
+                    <button onClick={openNew} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-panel-on-action text-sm font-medium transition-colors hover:opacity-90" style={{ background: ACCENT }}>
                         <Plus size={16} /> Ajouter une auto-école
                     </button>
                 </div>
             </div>
 
-            {err && <div className="mb-4 text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl p-3">{err}</div>}
+            {err && <div className="mb-4 text-sm text-panel-retard bg-panel-badge border border-panel-border-strong rounded-xl p-3">{err}</div>}
 
             {/* Liste */}
             {loading ? (
@@ -154,14 +155,14 @@ export default function AutoEcolesAdmin() {
                 <div className="text-center py-16 rounded-2xl border-2 border-dashed" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.1))' }}>
                     <Car size={30} className="mx-auto mb-3 opacity-40" style={{ color: ACCENT }} />
                     <p className="text-sm mb-4" style={{ color: 'var(--panel-text-muted, #6B7280)' }}>Aucune auto-école pour le moment.</p>
-                    <button onClick={openNew} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-bold" style={{ background: ACCENT }}>
+                    <button onClick={openNew} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-panel-on-action text-sm font-medium" style={{ background: ACCENT }}>
                         <Plus size={16} /> Ajouter la première
                     </button>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {schools.map(s => (
-                        <div key={s.id} className="rounded-2xl border p-4 flex gap-4" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.1))', background: 'var(--panel-surface, #fff)' }}>
+                        <div key={s.id} className="rounded-xl border p-4 flex gap-4" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.1))', background: 'var(--panel-surface, #fff)' }}>
                             <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 flex items-center justify-center" style={{ background: `${ACCENT}12` }}>
                                 {s.photo_url
                                     // eslint-disable-next-line @next/next/no-img-element
@@ -171,19 +172,19 @@ export default function AutoEcolesAdmin() {
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
-                                        <p className="font-black truncate" style={{ color: 'var(--panel-text, #1a2332)' }}>{s.nom}</p>
+                                        <p className="font-medium truncate" style={{ color: 'var(--panel-text, #1a2332)' }}>{s.nom}</p>
                                         {s.ville && <p className="text-xs flex items-center gap-1" style={{ color: 'var(--panel-text-muted, #6B7280)' }}><MapPin size={11} /> {s.ville}</p>}
                                     </div>
-                                    {!s.is_active && <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-gray-100 text-gray-400 shrink-0">Masquée</span>}
+                                    {!s.is_active && <span className="text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-full bg-panel-badge text-panel-muted shrink-0">Masquée</span>}
                                 </div>
                                 <div className="flex items-center gap-3 mt-1.5 text-xs" style={{ color: 'var(--panel-text-muted, #6B7280)' }}>
-                                    <span className="font-black" style={{ color: ACCENT }}>{s.price_eur ? `${s.price_eur} €` : 'Prix à définir'}</span>
+                                    <span className="font-medium" style={{ color: ACCENT }}>{s.price_eur ? `${s.price_eur} €` : 'Prix à définir'}</span>
                                     {s.duration && <span className="flex items-center gap-1"><Clock size={11} /> {s.duration}</span>}
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-3">
-                                    <button onClick={() => openEdit(s)} className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-all hover:border-[#008751]" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text, #1a2332)' }}><Pencil size={12} /> Éditer</button>
-                                    <button onClick={() => toggleActive(s)} title={s.is_active ? 'Masquer' : 'Afficher'} className="p-1.5 rounded-lg border transition-all hover:border-[#008751]" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text-muted, #6B7280)' }}>{s.is_active ? <Eye size={13} /> : <EyeOff size={13} />}</button>
-                                    <button onClick={() => remove(s)} title="Supprimer" className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-all"><Trash2 size={13} /></button>
+                                    <button onClick={() => openEdit(s)} className="flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border transition-colors hover:border-panel-accent" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text, #1a2332)' }}><Pencil size={12} /> Éditer</button>
+                                    <button onClick={() => toggleActive(s)} title={s.is_active ? 'Masquer' : 'Afficher'} className="p-1.5 rounded-lg border transition-colors hover:border-panel-accent" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text-muted, #6B7280)' }}>{s.is_active ? <Eye size={13} /> : <EyeOff size={13} />}</button>
+                                    <button onClick={() => remove(s)} title="Supprimer" className="p-1.5 rounded-lg text-panel-retard hover:bg-[var(--panel-danger)] transition-colors"><Trash2 size={13} /></button>
                                 </div>
                             </div>
                         </div>
@@ -195,14 +196,14 @@ export default function AutoEcolesAdmin() {
             <AnimatePresence>
                 {editing && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" onClick={close}>
+                        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--panel-overlay)] p-0 sm:p-4" onClick={close}>
                         <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
                             onClick={e => e.stopPropagation()}
                             className="w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6"
                             style={{ background: 'var(--panel-surface, #fff)' }}>
                             <div className="flex items-center justify-between mb-5">
-                                <h2 className="text-lg font-black" style={{ color: 'var(--panel-text, #1a2332)' }}>{editing === 'new' ? 'Nouvelle auto-école' : "Éditer l'auto-école"}</h2>
-                                <button aria-label="Fermer" onClick={close} className="p-2 rounded-lg hover:bg-gray-100"><X size={18} style={{ color: 'var(--panel-text-muted, #6B7280)' }} /></button>
+                                <h2 className="text-lg font-medium" style={{ color: 'var(--panel-text, #1a2332)' }}>{editing === 'new' ? 'Nouvelle auto-école' : "Éditer l'auto-école"}</h2>
+                                <button aria-label="Fermer" onClick={close} className="p-2 rounded-lg hover:bg-panel-hover"><X size={18} style={{ color: 'var(--panel-text-muted, #6B7280)' }} /></button>
                             </div>
 
                             {/* Photo */}
@@ -215,12 +216,12 @@ export default function AutoEcolesAdmin() {
                                             ? <img src={draft.photo_url} alt="" className="w-full h-full object-cover" />
                                             : <Car size={24} style={{ color: ACCENT }} />}
                                     </div>
-                                    <label className="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-all hover:border-[#008751]" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text, #1a2332)' }}>
+                                    <label className="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors hover:border-panel-accent" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text, #1a2332)' }}>
                                         {uploading ? <Loader2 size={14} className="animate-spin" /> : <UploadCloud size={14} />}
                                         {uploading ? 'Envoi…' : 'Choisir une image'}
                                         <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) uploadPhoto(f) }} />
                                     </label>
-                                    {draft.photo_url && <button onClick={() => setDraft(d => ({ ...d, photo_url: '' }))} className="text-xs text-red-500 hover:underline">Retirer</button>}
+                                    {draft.photo_url && <button onClick={() => setDraft(d => ({ ...d, photo_url: '' }))} className="text-xs text-panel-retard hover:underline">Retirer</button>}
                                 </div>
                             </div>
 
@@ -239,7 +240,7 @@ export default function AutoEcolesAdmin() {
                                 <div>
                                     <label className={LABEL} style={labelStyle}><CurrencyEur size={11} /> Prix (EUR) *</label>
                                     <input aria-label="Prix (EUR)" type="number" min="0" step="1" value={draft.price_eur ?? ''} onChange={e => setDraft(d => ({ ...d, price_eur: e.target.value === '' ? null : Number(e.target.value) }))} placeholder="Ex : 250" className={IN} style={inStyle} />
-                                    <p className="text-[10px] mt-1" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Encaissé en FCFA au taux BCEAO.</p>
+                                    <p className="text-xs mt-1" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Encaissé en FCFA au taux BCEAO.</p>
                                 </div>
                                 <div>
                                     <label className={LABEL} style={labelStyle}><Clock size={11} /> Durée</label>
@@ -256,14 +257,14 @@ export default function AutoEcolesAdmin() {
                             <div className="mb-3">
                                 <div className="flex items-center justify-between mb-1.5">
                                     <label className={LABEL} style={labelStyle}><Check size={11} /> Ce qui est inclus</label>
-                                    <button type="button" onClick={() => setDraft(d => ({ ...d, features: [...d.features, ''] }))} className="text-[10px] font-bold px-2.5 py-1 rounded-lg border transition-all hover:border-[#008751]" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: ACCENT }}>+ Ajouter</button>
+                                    <button type="button" onClick={() => setDraft(d => ({ ...d, features: [...d.features, ''] }))} className="text-xs font-medium px-2.5 py-1 rounded-lg border transition-colors hover:border-panel-accent" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: ACCENT }}>+ Ajouter</button>
                                 </div>
                                 <div className="space-y-2">
-                                    {draft.features.length === 0 && <p className="text-[11px] italic px-1" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Ex : « Cours de code », « 20 h de conduite », « Présentation à l’examen »…</p>}
+                                    {draft.features.length === 0 && <p className="text-xs italic px-1" style={{ color: 'var(--panel-text-muted, #9CA3AF)' }}>Ex : « Cours de code », « 20 h de conduite », « Présentation à l’examen »…</p>}
                                     {draft.features.map((f, i) => (
                                         <div key={i} className="flex items-center gap-2">
                                             <input aria-label="Prestation incluse" value={f} onChange={e => setDraft(d => { const nf = [...d.features]; nf[i] = e.target.value; return { ...d, features: nf } })} placeholder="Prestation incluse" className={IN} style={inStyle} />
-                                            <button aria-label="Supprimer" type="button" onClick={() => setDraft(d => ({ ...d, features: d.features.filter((_, k) => k !== i) }))} className="p-2 rounded-lg text-gray-400 hover:text-red-500 shrink-0"><Trash2 size={13} /></button>
+                                            <button aria-label="Supprimer" type="button" onClick={() => setDraft(d => ({ ...d, features: d.features.filter((_, k) => k !== i) }))} className="p-2 rounded-lg text-panel-muted hover:text-panel-retard shrink-0"><Trash2 size={13} /></button>
                                         </div>
                                     ))}
                                 </div>
@@ -287,15 +288,15 @@ export default function AutoEcolesAdmin() {
                                 </div>
                                 <label className="flex items-end gap-2 pb-2.5 cursor-pointer select-none">
                                     <input type="checkbox" checked={draft.is_active} onChange={e => setDraft(d => ({ ...d, is_active: e.target.checked }))} className="w-5 h-5 accent-[#008751]" />
-                                    <span className="text-sm font-bold" style={{ color: 'var(--panel-text, #1a2332)' }}>Visible pour les clients</span>
+                                    <span className="text-sm font-medium" style={{ color: 'var(--panel-text, #1a2332)' }}>Visible pour les clients</span>
                                 </label>
                             </div>
 
                             <div className="flex items-center gap-2">
-                                <button onClick={save} disabled={saving} className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-white text-sm font-black transition-all hover:opacity-90 disabled:opacity-60" style={{ background: ACCENT }}>
+                                <button onClick={save} disabled={saving} className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-panel-on-action text-sm font-medium transition-colors hover:opacity-90 disabled:opacity-60" style={{ background: ACCENT }}>
                                     {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Enregistrer
                                 </button>
-                                <button onClick={close} className="px-5 py-3 rounded-xl border text-sm font-bold transition-all" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text-muted, #6B7280)' }}>Annuler</button>
+                                <button onClick={close} className="px-5 py-3 rounded-xl border text-sm font-medium transition-colors" style={{ borderColor: 'var(--panel-border, rgba(0,0,0,0.12))', color: 'var(--panel-text-muted, #6B7280)' }}>Annuler</button>
                             </div>
                         </motion.div>
                     </motion.div>

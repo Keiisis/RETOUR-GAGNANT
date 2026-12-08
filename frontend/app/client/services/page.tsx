@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
-import { Briefcase, CheckCircle as CheckCircle2, Clock, WarningCircle as AlertCircle, CaretRight as ChevronRight, ArrowRight, ArrowSquareOut as ExternalLink, CircleNotch as Loader2, ArrowClockwise as RefreshCw, ShoppingBag, Globe, Users, Medal as Award, FileMagnifyingGlass as FileSearch, Package, CaretDown as ChevronDown, CaretUp as ChevronUp, Calendar, TrendUp as TrendingUp, Sparkle as Sparkles, Star, Lightning as Zap } from '@phosphor-icons/react';
+import { Briefcase, CheckCircle as CheckCircle2, Clock, WarningCircle as AlertCircle, CaretRight as ChevronRight, ArrowRight, ArrowSquareOut as ExternalLink, ArrowClockwise as RefreshCw, ShoppingBag, Globe, Users, Medal as Award, FileMagnifyingGlass as FileSearch, Package, CaretDown as ChevronDown, CaretUp as ChevronUp, Calendar, TrendUp as TrendingUp, Sparkle as Sparkles, Star, Lightning as Zap } from '@phosphor-icons/react';
 import { ServiceOrderDrawer, type OrderableService } from '@/components/client/ServiceOrderDrawer'
+import { pluriel } from '@/lib/utils'
 
 // ── Types ─────────────────────────────────────────────────────────
 interface Service {
@@ -58,47 +59,47 @@ interface Order {
 
 // ── Helpers ───────────────────────────────────────────────────────
 const STATUT_CONFIG: Record<string, { label: string; color: string; bg: string; dot: string }> = {
-    reception:    { label: 'Reçu',        color: 'text-[var(--panel-accent)]',    bg: 'bg-[var(--panel-accent-soft)]',    dot: 'bg-[var(--panel-accent)]' },
-    verification: { label: 'Vérification',color: 'text-[var(--panel-accent)]',  bg: 'bg-[var(--panel-accent-soft)]',  dot: 'bg-[var(--panel-accent)]' },
-    traitement:   { label: 'Traitement',  color: 'text-amber-400',   bg: 'bg-amber-500/15',   dot: 'bg-amber-400' },
-    validation:   { label: 'Validation',  color: 'text-[var(--panel-accent)]',  bg: 'bg-[var(--panel-accent-soft)]',  dot: 'bg-[var(--panel-accent)]' },
-    finalisation: { label: 'Finalisation',color: 'text-teal-400',    bg: 'bg-teal-500/15',    dot: 'bg-teal-400' },
-    termine:      { label: 'Terminé',     color: 'text-emerald-400', bg: 'bg-emerald-500/15', dot: 'bg-emerald-400' },
-    annule:       { label: 'Annulé',      color: 'text-gray-400',    bg: 'bg-gray-500/15',    dot: 'bg-gray-400' },
-    soumis:       { label: 'Soumis',      color: 'text-[var(--panel-accent)]',    bg: 'bg-[var(--panel-accent-soft)]',    dot: 'bg-[var(--panel-accent)]' },
-    en_traitement:{ label: 'En cours',    color: 'text-amber-400',   bg: 'bg-amber-500/15',   dot: 'bg-amber-400' },
-    approuve:     { label: 'Approuvé',    color: 'text-emerald-400', bg: 'bg-emerald-500/15', dot: 'bg-emerald-400' },
-    rejete:       { label: 'Rejeté',      color: 'text-red-400',     bg: 'bg-red-500/15',     dot: 'bg-red-400' },
+    reception:    { label: 'Reçu',        color: 'text-[var(--panel-accent)]',    bg: 'bg-[var(--panel-accent-soft)]',    dot: 'bg-panel-action' },
+    verification: { label: 'Vérification',color: 'text-[var(--panel-accent)]',  bg: 'bg-[var(--panel-accent-soft)]',  dot: 'bg-panel-action' },
+    traitement:   { label: 'Traitement',  color: 'text-panel-muted',   bg: 'bg-panel-badge',   dot: 'bg-panel-action' },
+    validation:   { label: 'Validation',  color: 'text-[var(--panel-accent)]',  bg: 'bg-[var(--panel-accent-soft)]',  dot: 'bg-panel-action' },
+    finalisation: { label: 'Finalisation',color: 'text-panel-accent',    bg: 'bg-panel-accent-soft',    dot: 'bg-panel-action' },
+    termine:      { label: 'Terminé',     color: 'text-panel-accent', bg: 'bg-panel-accent-soft', dot: 'bg-panel-action' },
+    annule:       { label: 'Annulé',      color: 'text-panel-muted',    bg: 'bg-panel-badge',    dot: 'bg-panel-faint' },
+    soumis:       { label: 'Soumis',      color: 'text-[var(--panel-accent)]',    bg: 'bg-[var(--panel-accent-soft)]',    dot: 'bg-panel-action' },
+    en_traitement:{ label: 'En cours',    color: 'text-panel-muted',   bg: 'bg-panel-badge',   dot: 'bg-panel-action' },
+    approuve:     { label: 'Approuvé',    color: 'text-panel-accent', bg: 'bg-panel-accent-soft', dot: 'bg-panel-action' },
+    rejete:       { label: 'Rejeté',      color: 'text-panel-retard',     bg: 'bg-panel-badge',     dot: 'bg-[var(--panel-danger)]' },
 }
 
 const PAYMENT_STATUS: Record<string, { label: string; color: string }> = {
-    pending:   { label: 'En attente',  color: 'text-amber-400' },
-    completed: { label: 'Réglé',       color: 'text-emerald-400' },
-    paid:      { label: 'Réglé',       color: 'text-emerald-400' },
-    succeeded: { label: 'Réglé',       color: 'text-emerald-400' },
-    failed:    { label: 'Échoué',      color: 'text-red-400' },
-    refunded:  { label: 'Remboursé',   color: 'text-gray-400' },
-    en_attente: { label: 'En attente', color: 'text-amber-400' },
-    'payé':    { label: 'Réglé',       color: 'text-emerald-400' },
-    gratuit:   { label: 'Gratuit',     color: 'text-emerald-400' },
+    pending:   { label: 'En attente',  color: 'text-panel-muted' },
+    completed: { label: 'Réglé',       color: 'text-panel-accent' },
+    paid:      { label: 'Réglé',       color: 'text-panel-accent' },
+    succeeded: { label: 'Réglé',       color: 'text-panel-accent' },
+    failed:    { label: 'Échoué',      color: 'text-panel-retard' },
+    refunded:  { label: 'Remboursé',   color: 'text-panel-muted' },
+    en_attente: { label: 'En attente', color: 'text-panel-muted' },
+    'payé':    { label: 'Réglé',       color: 'text-panel-accent' },
+    gratuit:   { label: 'Gratuit',     color: 'text-panel-accent' },
 }
 
 const SERVICE_TYPE_LABEL: Record<string, string> = {
     'nationalite': 'Nationalité béninoise',
-    'recherche-ancestrale': 'Recherche Ancestrale',
-    'transport': 'Transport & Logistique',
+    'recherche-ancestrale': 'Recherche ancestrale',
+    'transport': 'Transport & logistique',
     'sante': 'Santé',
-    'scolarite': 'Scolarité & Éducation',
-    'administratif': 'Démarches Admin.',
+    'scolarite': 'Scolarité & éducation',
+    'administratif': 'Démarches admin.',
 }
 
 const SERVICE_TYPE_COLOR: Record<string, string> = {
-    'nationalite': 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+    'nationalite': 'text-panel-muted bg-panel-badge border-panel-border-strong',
     'recherche-ancestrale': 'text-[var(--panel-accent)] bg-[var(--panel-accent-soft)] border-[var(--panel-accent)]/20',
     'transport': 'text-[var(--panel-accent)] bg-[var(--panel-accent-soft)] border-[var(--panel-accent)]/20',
-    'sante': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+    'sante': 'text-panel-accent bg-panel-accent-soft border-panel-border-strong',
     'scolarite': 'text-[var(--panel-accent)] bg-[var(--panel-accent-soft)] border-[var(--panel-accent)]/20',
-    'administratif': 'text-teal-400 bg-teal-500/10 border-teal-500/20',
+    'administratif': 'text-panel-accent bg-panel-accent-soft border-panel-border-strong',
 }
 
 // Services spéciaux mis en avant (fixes)
@@ -109,29 +110,29 @@ const FEATURED_SERVICES = [
         description: 'Récupérez votre nationalité béninoise. Service complet de A à Z avec accompagnement personnalisé.',
         icon: Award,
         color: 'from-amber-500 to-orange-600',
-        glow: 'shadow-[0_4px_20px_rgba(245,158,11,0.25)]',
-        badge: 'Service Phare',
+        glow: '',
+        badge: 'Service phare',
         href: '/nationalite/formulaire',
         ctaLabel: 'Déposer ma demande',
     },
     {
         id: 'recherche-ancestrale',
-        title: 'Recherche Ancestrale',
+        title: 'Recherche ancestrale',
         description: 'Retrouvez vos racines africaines. Recherche dans les archives et bases de données spécialisées.',
         icon: FileSearch,
-        color: 'bg-[var(--panel-accent)]',
-        glow: 'shadow-[0_4px_20px_rgba(168,85,247,0.25)]',
+        color: 'bg-panel-action',
+        glow: '',
         badge: 'Expertise IA',
         href: '/services#recherche-ancestrale',
         ctaLabel: 'En savoir plus',
     },
     {
         id: 'autres',
-        title: 'Autres Services',
+        title: 'Autres services',
         description: 'Transport, santé, scolarité, démarches administratives... Nous vous accompagnons sur tous vos projets.',
         icon: Globe,
         color: 'from-[var(--panel-accent)] to-[var(--panel-accent-soft)]',
-        glow: 'shadow-[0_4px_20px_rgba(59,130,246,0.25)]',
+        glow: '',
         badge: 'Multi-services',
         href: '/services',
         ctaLabel: 'Voir tous les services',
@@ -142,7 +143,7 @@ const FEATURED_SERVICES = [
         description: 'Produits, formations et ressources pour votre retour au Bénin. Livraison disponible.',
         icon: ShoppingBag,
         color: 'from-emerald-500 to-teal-600',
-        glow: 'shadow-[0_4px_20px_rgba(16,185,129,0.25)]',
+        glow: '',
         badge: 'Achat en ligne',
         href: '/boutique',
         ctaLabel: 'Explorer la boutique',
@@ -165,41 +166,41 @@ function DossierCard({ dossier, expanded, onToggle }: {
     expanded: boolean
     onToggle: () => void
 }) {
-    const s = STATUT_CONFIG[dossier.statut] || { label: dossier.statut, color: 'text-gray-400', bg: 'bg-gray-500/15', dot: 'bg-gray-400' }
+    const s = STATUT_CONFIG[dossier.statut] || { label: dossier.statut, color: 'text-panel-muted', bg: 'bg-panel-badge', dot: 'bg-panel-faint' }
     const etapes = Array.isArray(dossier.etapes) ? dossier.etapes : []
     const completedSteps = etapes.filter(e => e.status === 'completed').length
-    const typeColor = SERVICE_TYPE_COLOR[dossier.service_type] || 'text-gray-400 bg-gray-500/10 border-gray-500/20'
+    const typeColor = SERVICE_TYPE_COLOR[dossier.service_type] || 'text-panel-muted bg-panel-badge border-panel-border'
     const typeLabel = SERVICE_TYPE_LABEL[dossier.service_type] || dossier.service_type
 
     return (
         <motion.div layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-            className="bg-[#0a1221] border border-white/[0.06] rounded-2xl overflow-hidden hover:border-white/10 transition-colors">
+            className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden hover:border-panel-border transition-colors">
             <div className="p-5">
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${typeColor}`}>
+                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${typeColor}`}>
                                 {typeLabel}
                             </span>
-                            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${s.bg} ${s.color}`}>
+                            <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${s.bg} ${s.color}`}>
                                 <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 ${s.dot}`} />
                                 {s.label}
                             </span>
                         </div>
-                        <h3 className="text-white font-black text-base">{dossier.num_dossier}</h3>
-                        <p className="text-gray-500 text-[11px] mt-0.5">Créé le {fmtDate(dossier.created_at)}</p>
+                        <h3 className="text-panel-heading font-medium text-base">{dossier.num_dossier}</h3>
+                        <p className="text-panel-muted text-xs mt-0.5">Créé le {fmtDate(dossier.created_at)}</p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                        <p className={`text-2xl font-black ${s.color}`}>{dossier.progression}%</p>
-                        <p className="text-gray-600 text-[10px]">{completedSteps}/{etapes.length || '-'} étapes</p>
+                        <p className={`text-2xl font-medium ${s.color}`}>{dossier.progression}&#8239;%</p>
+                        <p className="text-panel-faint text-xs">{completedSteps}/{etapes.length || '-'} étapes</p>
                     </div>
                 </div>
 
                 {/* Barre de progression */}
-                <div className="h-2 bg-white/5 rounded-full overflow-hidden mb-4">
+                <div className="h-2 bg-panel-badge rounded-full overflow-hidden mb-4">
                     <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-[var(--panel-accent)] to-[var(--panel-accent-soft)]"
+                        className="h-full rounded-full   "
                         initial={{ width: 0 }}
                         animate={{ width: `${dossier.progression}%` }}
                         transition={{ duration: 1.2, ease: 'easeOut', delay: 0.2 }}
@@ -208,19 +209,19 @@ function DossierCard({ dossier, expanded, onToggle }: {
 
                 {/* Alerte documents manquants */}
                 {dossier.documents_manquants?.length > 0 && (
-                    <div className="mb-4 p-3 bg-amber-500/8 border border-amber-500/20 rounded-xl">
-                        <p className="text-amber-400 text-[11px] font-bold flex items-center gap-1.5 mb-2">
+                    <div className="mb-4 p-3 bg-panel-surface border border-panel-border-strong rounded-xl">
+                        <p className="text-panel-muted text-xs font-medium flex items-center gap-1.5 mb-2">
                             <AlertCircle size={11} /> Documents requis ({dossier.documents_manquants.length})
                         </p>
                         <ul className="space-y-1">
                             {dossier.documents_manquants.slice(0, 3).map((doc, i) => (
-                                <li key={i} className="flex items-center gap-1.5 text-[11px] text-gray-300">
-                                    <div className="w-1 h-1 rounded-full bg-amber-400 flex-shrink-0" />
+                                <li key={i} className="flex items-center gap-1.5 text-xs text-panel-text">
+                                    <div className="w-1 h-1 rounded-full bg-panel-attente flex-shrink-0" />
                                     {doc}
                                 </li>
                             ))}
                             {dossier.documents_manquants.length > 3 && (
-                                <li className="text-[10px] text-amber-400/60">+{dossier.documents_manquants.length - 3} autres</li>
+                                <li className="text-xs text-panel-muted">+{dossier.documents_manquants.length - 3} {pluriel(dossier.documents_manquants.length - 3, 'autre', 'autres')}</li>
                             )}
                         </ul>
                     </div>
@@ -228,12 +229,12 @@ function DossierCard({ dossier, expanded, onToggle }: {
 
                 {/* Note de l'agent */}
                 {dossier.notes && !expanded && (
-                    <p className="text-gray-500 text-[11px] italic line-clamp-1 mb-3">« {dossier.notes} »</p>
+                    <p className="text-panel-muted text-xs italic line-clamp-1 mb-3">« {dossier.notes} »</p>
                 )}
 
                 {/* Toggle étapes */}
                 <button type="button" onClick={onToggle}
-                    className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 hover:text-[var(--panel-accent)] transition-colors w-full">
+                    className="flex items-center gap-1.5 text-xs font-medium text-panel-muted hover:text-[var(--panel-accent)] transition-colors w-full">
                     {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                     {expanded ? 'Masquer les étapes' : `Voir les ${etapes.length || 'les'} étapes`}
                 </button>
@@ -244,36 +245,36 @@ function DossierCard({ dossier, expanded, onToggle }: {
                 {expanded && (
                     <motion.div
                         initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-                        className="overflow-hidden border-t border-white/[0.06]"
+                        className="overflow-hidden border-t border-panel-border"
                     >
                         <div className="p-5 space-y-2">
                             {etapes.map((etape, i) => {
                                 const done = etape.status === 'completed'
                                 const inProgress = etape.status === 'in_progress'
                                 return (
-                                    <div key={i} className={`flex items-center gap-3 p-3 rounded-xl ${done ? 'bg-emerald-500/8' : inProgress ? 'bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20' : 'bg-white/[0.02]'}`}>
-                                        <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-black ${done ? 'bg-emerald-500 text-white' : inProgress ? 'bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] border border-[var(--panel-accent)]/50' : 'bg-white/5 text-gray-600'}`}>
-                                            {done ? <CheckCircle2 size={13} /> : inProgress ? <Clock size={12} className="animate-pulse" /> : i + 1}
+                                    <div key={i} className={`flex items-center gap-3 p-3 rounded-xl ${done ? 'bg-panel-accent-soft' : inProgress ? 'bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20' : 'bg-panel-surface'}`}>
+                                        <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-medium ${done ? 'bg-panel-action text-panel-on-action' : inProgress ? 'bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] border border-[var(--panel-accent)]/50' : 'bg-panel-badge text-panel-faint'}`}>
+                                            {done ? <CheckCircle2 size={13} /> : inProgress ? <Clock size={12} className="" /> : i + 1}
                                         </div>
                                         <div className="flex-1 min-w-0">
-                                            <p className={`text-sm font-bold ${done ? 'text-emerald-400' : inProgress ? 'text-white' : 'text-gray-500'}`}>
+                                            <p className={`text-sm font-medium ${done ? 'text-panel-accent' : inProgress ? 'text-panel-heading' : 'text-panel-muted'}`}>
                                                 {etape.label || `Étape ${i + 1}`}
                                             </p>
                                             {etape.date && (
-                                                <p className="text-[10px] text-gray-600 flex items-center gap-1 mt-0.5">
+                                                <p className="text-xs text-panel-faint flex items-center gap-1 mt-0.5">
                                                     <Calendar size={9} />{fmtDate(etape.date)}
                                                 </p>
                                             )}
                                         </div>
-                                        {inProgress && <span className="text-[9px] font-black bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] px-2 py-0.5 rounded-full flex-shrink-0">EN COURS</span>}
+                                        {inProgress && <span className="text-xs font-medium bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] px-2 py-0.5 rounded-full flex-shrink-0">En cours</span>}
                                     </div>
                                 )
                             })}
 
                             {dossier.notes && (
-                                <div className="mt-2 p-3 bg-white/[0.02] border border-white/[0.05] rounded-xl">
-                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] mb-1">Note de l’agent</p>
-                                    <p className="text-sm text-gray-300 leading-relaxed">{dossier.notes}</p>
+                                <div className="mt-2 p-3 bg-panel-surface border border-panel-border rounded-xl">
+                                    <p className="text-xs font-medium text-panel-muted   mb-1">Note de l’agent</p>
+                                    <p className="text-sm text-panel-text leading-relaxed">{dossier.notes}</p>
                                 </div>
                             )}
                         </div>
@@ -284,11 +285,11 @@ function DossierCard({ dossier, expanded, onToggle }: {
             {/* Footer */}
             <div className="px-5 pb-4 flex items-center justify-between">
                 <Link href="/client/dossier"
-                    className="flex items-center gap-1.5 text-[11px] text-[var(--panel-accent)] hover:text-[var(--panel-accent)] font-bold transition-colors">
+                    className="flex items-center gap-1.5 text-xs text-[var(--panel-accent)] hover:text-[var(--panel-accent)] font-medium transition-colors">
                     Gérer ce dossier <ExternalLink size={10} />
                 </Link>
                 {dossier.updated_at && (
-                    <p className="text-[10px] text-gray-600">MàJ {fmtDate(dossier.updated_at)}</p>
+                    <p className="text-xs text-panel-faint">MàJ {fmtDate(dossier.updated_at)}</p>
                 )}
             </div>
         </motion.div>
@@ -416,15 +417,15 @@ export default function ClientServicesPage() {
             <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}>
                 <div className="flex items-center gap-2 mb-1">
                     <Briefcase size={14} className="text-[var(--panel-accent)]" />
-                    <span className="text-[10px] font-bold text-[var(--panel-accent)] uppercase tracking-[0.3em]">Espace Client</span>
+                    <span className="text-xs font-medium text-[var(--panel-accent)]  ">Espace client</span>
                 </div>
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-black text-white">Mes Services</h1>
-                        <p className="text-gray-500 text-sm mt-1">Commandez et suivez vos services en temps réel.</p>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Mes services</h1>
+                        <p className="text-panel-muted text-sm mt-1">Commandez et suivez vos services en temps réel.</p>
                     </div>
                     <button type="button" onClick={() => loadData(clientId, clientEmail, true)} disabled={refreshing}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] text-gray-400 hover:text-white text-[11px] font-bold transition-all disabled:opacity-50">
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-panel-surface hover:bg-panel-hover border border-panel-border text-panel-muted hover:text-panel-heading text-xs font-medium transition-colors disabled:opacity-50">
                         <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
                         Actualiser
                     </button>
@@ -432,18 +433,18 @@ export default function ClientServicesPage() {
             </motion.div>
 
             {/* Navigation sections */}
-            <div className="flex gap-1 bg-white/[0.03] border border-white/5 rounded-2xl p-1">
+            <div className="flex gap-1 bg-panel-surface border border-panel-border rounded-xl p-1">
                 {SECTIONS.map(section => (
                     <button key={section.id} type="button" onClick={() => setActiveSection(section.id)}
-                        className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-[11px] font-bold transition-all ${
+                        className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${
                             activeSection === section.id
                                 ? 'bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] border border-[var(--panel-accent)]/20'
-                                : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
+                                : 'text-panel-muted hover:text-panel-text hover:bg-panel-hover'
                         }`}>
                         <span className="hidden sm:inline">{section.label}</span>
                         <span className="sm:hidden">{section.label.split(' ')[0]}</span>
                         {section.count > 0 && (
-                            <span className={`min-w-[18px] h-[18px] text-[10px] font-black rounded-full flex items-center justify-center px-1 ${activeSection === section.id ? 'bg-[var(--panel-accent)] text-white' : 'bg-white/10 text-gray-400'}`}>
+                            <span className={`min-w-[18px] h-[18px] text-xs font-medium rounded-full flex items-center justify-center px-1 ${activeSection === section.id ? 'bg-panel-action text-panel-on-action' : 'bg-panel-active text-panel-muted'}`}>
                                 {section.count}
                             </span>
                         )}
@@ -458,47 +459,47 @@ export default function ClientServicesPage() {
 
                         {/* Nationalité applications */}
                         {nationalityApps.map(app => {
-                            const s = STATUT_CONFIG[app.status] || { label: app.status, color: 'text-gray-400', bg: 'bg-gray-500/15', dot: 'bg-gray-400' }
+                            const s = STATUT_CONFIG[app.status] || { label: app.status, color: 'text-panel-muted', bg: 'bg-panel-badge', dot: 'bg-panel-faint' }
                             return (
                                 <motion.div key={app.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-                                    className="bg-[#0a1221] border border-amber-500/20 rounded-2xl p-5">
+                                    className="bg-panel-surface border border-panel-border-strong rounded-xl p-5">
                                     <div className="flex items-start justify-between gap-3 mb-3">
                                         <div>
                                             <div className="flex items-center gap-2 mb-1">
-                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full text-amber-400 bg-amber-500/10 border border-amber-500/20">
+                                                <span className="text-xs font-medium px-2 py-0.5 rounded-full text-panel-muted bg-panel-badge border border-panel-border-strong">
                                                     Nationalité béninoise
                                                 </span>
-                                                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${s.bg} ${s.color}`}>
+                                                <span className={`text-xs font-medium px-2.5 py-0.5 rounded-full ${s.bg} ${s.color}`}>
                                                     <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 ${s.dot}`} />
                                                     {s.label}
                                                 </span>
                                             </div>
-                                            <h3 className="text-white font-black text-base">{app.reference}</h3>
-                                            <p className="text-gray-500 text-[11px] mt-0.5">Soumis le {fmtDate(app.created_at)}</p>
+                                            <h3 className="text-panel-heading font-medium text-base">{app.reference}</h3>
+                                            <p className="text-panel-muted text-xs mt-0.5">Soumis le {fmtDate(app.created_at)}</p>
                                         </div>
                                         <div className="text-right">
-                                            <p className={`text-xs font-bold ${PAYMENT_STATUS[app.payment_status]?.color || 'text-gray-400'}`}>
+                                            <p className={`text-xs font-medium ${PAYMENT_STATUS[app.payment_status]?.color || 'text-panel-muted'}`}>
                                                 {PAYMENT_STATUS[app.payment_status]?.label || app.payment_status}
                                             </p>
-                                            <p className="text-white font-mono font-black text-sm">{app.payment_status === 'gratuit' || !Number(app.amount) ? 'Gratuit' : `${fmtN(app.amount)} ${app.currency}`}</p>
+                                            <p className="text-panel-heading font-mono font-medium text-sm">{app.payment_status === 'gratuit' || !Number(app.amount) ? 'Gratuit' : `${fmtN(app.amount)} ${app.currency}`}</p>
                                         </div>
                                     </div>
 
                                     {/* Documents manquants Nationalité */}
                                     {app.missing_docs && app.missing_docs.length > 0 && (
-                                        <div className="mb-3 p-3 bg-amber-500/8 border border-amber-500/20 rounded-xl">
-                                            <p className="text-amber-400 text-[11px] font-bold flex items-center gap-1.5 mb-1.5">
+                                        <div className="mb-3 p-3 bg-panel-surface border border-panel-border-strong rounded-xl">
+                                            <p className="text-panel-muted text-xs font-medium flex items-center gap-1.5 mb-1.5">
                                                 <AlertCircle size={11} /> Documents manquants
                                             </p>
                                             {app.docs_deadline && (
-                                                <p className="text-amber-300/70 text-[10px] mb-1.5">
+                                                <p className="text-panel-muted text-xs mb-1.5">
                                                     Délai : {fmtDate(app.docs_deadline)}
                                                 </p>
                                             )}
                                             <ul className="space-y-1">
                                                 {app.missing_docs.map((d, i) => (
-                                                    <li key={i} className="flex items-center gap-1.5 text-[11px] text-gray-300">
-                                                        <div className="w-1 h-1 rounded-full bg-amber-400 flex-shrink-0" />
+                                                    <li key={i} className="flex items-center gap-1.5 text-xs text-panel-text">
+                                                        <div className="w-1 h-1 rounded-full bg-panel-attente flex-shrink-0" />
                                                         {d}
                                                     </li>
                                                 ))}
@@ -510,28 +511,28 @@ export default function ClientServicesPage() {
                                     {app.needs_recherche_ancestrale && !app.recherche_ancestrale_paid && (
                                         <div className="mb-3 p-3 bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20 rounded-xl flex items-center justify-between gap-3">
                                             <div>
-                                                <p className="text-[var(--panel-accent)] text-[11px] font-bold flex items-center gap-1.5 mb-0.5">
+                                                <p className="text-[var(--panel-accent)] text-xs font-medium flex items-center gap-1.5 mb-0.5">
                                                     <Star size={11} /> Recherche Ancestrale disponible
                                                 </p>
-                                                <p className="text-[var(--panel-accent)] text-[10px]">Complétez votre dossier avec une recherche dans les archives.</p>
+                                                <p className="text-[var(--panel-accent)] text-xs">Complétez votre dossier avec une recherche dans les archives.</p>
                                             </div>
                                             <Link href={withBack('/services#recherche-ancestrale')}
-                                                className="flex-shrink-0 flex items-center gap-1 text-[10px] font-bold px-3 py-1.5 rounded-lg bg-[var(--panel-accent-soft)] hover:bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] transition-all">
+                                                className="flex-shrink-0 flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--panel-accent-soft)] hover:bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] transition-colors">
                                                 En savoir plus <ArrowRight size={10} />
                                             </Link>
                                         </div>
                                     )}
 
                                     {app.recherche_ancestrale_paid && app.recherche_ancestrale_ref && (
-                                        <div className="mb-3 p-3 bg-emerald-500/8 border border-emerald-500/20 rounded-xl">
-                                            <p className="text-emerald-400 text-[11px] font-bold flex items-center gap-1.5">
+                                        <div className="mb-3 p-3 bg-panel-accent-soft border border-panel-border-strong rounded-xl">
+                                            <p className="text-panel-accent text-xs font-medium flex items-center gap-1.5">
                                                 <CheckCircle2 size={11} /> Recherche Ancestrale : {app.recherche_ancestrale_ref}
                                             </p>
                                         </div>
                                     )}
 
                                     <Link href="/client/dossier"
-                                        className="inline-flex items-center gap-1.5 text-[11px] text-[var(--panel-accent)] hover:text-[var(--panel-accent)] font-bold transition-colors">
+                                        className="inline-flex items-center gap-1.5 text-xs text-[var(--panel-accent)] hover:text-[var(--panel-accent)] font-medium transition-colors">
                                         Voir le suivi complet <ChevronRight size={11} />
                                     </Link>
                                 </motion.div>
@@ -551,15 +552,15 @@ export default function ClientServicesPage() {
                         {/* État vide */}
                         {!hasActiveServices && (
                             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                                className="bg-[#0a1221] border border-white/[0.06] rounded-2xl p-12 text-center">
+                                className="bg-panel-surface border border-panel-border rounded-xl p-12 text-center">
                                 <div className="w-16 h-16 rounded-2xl bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20 flex items-center justify-center mx-auto mb-4">
                                     <Briefcase size={28} className="text-[var(--panel-accent)]" />
                                 </div>
-                                <h2 className="text-white font-bold text-lg mb-2">Aucun service actif</h2>
-                                <p className="text-gray-500 text-sm mb-6">Vous n’avez pas encore de service en cours.<br />Découvrez ce que nous pouvons faire pour vous.</p>
+                                <h2 className="text-panel-heading font-medium text-lg mb-2">Aucun service actif</h2>
+                                <p className="text-panel-muted text-sm mb-6">Vous n’avez pas encore de service en cours.<br />Découvrez ce que nous pouvons faire pour vous.</p>
                                 <button type="button" onClick={() => setActiveSection('catalogue')}
                                     style={{ background: 'var(--panel-accent)' }}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold transition-all hover:-translate-y-px active:translate-y-0">
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-panel-on-action text-sm font-medium transition-colors  ">
                                     <Sparkles size={14} />
                                     Découvrir nos services
                                 </button>
@@ -574,7 +575,7 @@ export default function ClientServicesPage() {
 
                         {/* Services mis en avant */}
                         <div>
-                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
+                            <p className="text-xs font-medium text-panel-muted   mb-3 flex items-center gap-2">
                                 <Zap size={10} className="text-[var(--panel-accent)]" /> Services phares
                             </p>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -584,42 +585,42 @@ export default function ClientServicesPage() {
                                     const hasActive = isNat && nationalityApps.length > 0
                                     return (
                                         <motion.div key={svc.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                                            className="bg-[#0a1221] border border-white/[0.06] rounded-2xl p-5 hover:border-white/10 transition-all group">
+                                            className="bg-panel-surface border border-panel-border rounded-xl p-5 hover:border-panel-border transition-colors group">
                                             <div className="flex items-start gap-4">
-                                                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${svc.color} p-[1px] flex-shrink-0 ${svc.glow}`}>
-                                                    <div className="w-full h-full bg-[#0a1221] rounded-[10px] flex items-center justify-center">
-                                                        <Icon size={22} className="text-white/80" />
+                                                <div className={`w-12 h-12 rounded-xl  ${svc.color} p-[1px] flex-shrink-0 ${svc.glow}`}>
+                                                    <div className="w-full h-full bg-panel-surface rounded-[10px] flex items-center justify-center">
+                                                        <Icon size={22} className="text-panel-text" />
                                                     </div>
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                                                        <h3 className="text-white font-black text-sm">{svc.title}</h3>
-                                                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-white/5 text-gray-400 border border-white/8">
+                                                        <h3 className="text-panel-heading font-medium text-sm">{svc.title}</h3>
+                                                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-panel-badge text-panel-muted border border-panel-border">
                                                             {svc.badge}
                                                         </span>
                                                     </div>
-                                                    <p className="text-gray-500 text-xs leading-relaxed mb-4">{svc.description}</p>
+                                                    <p className="text-panel-muted text-xs leading-relaxed mb-4">{svc.description}</p>
                                                     {hasActive ? (
                                                         <div className="flex items-center gap-2">
-                                                            <span className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-bold">
+                                                            <span className="flex items-center gap-1.5 text-xs text-panel-accent font-medium">
                                                                 <CheckCircle2 size={11} /> Service actif
                                                             </span>
                                                             <button type="button" onClick={() => setActiveSection('actifs')}
-                                                                className="flex items-center gap-1 text-[10px] text-[var(--panel-accent)] hover:text-[var(--panel-accent)] font-bold transition-colors">
+                                                                className="flex items-center gap-1 text-xs text-[var(--panel-accent)] hover:text-[var(--panel-accent)] font-medium transition-colors">
                                                                 Voir le suivi <ChevronRight size={10} />
                                                             </button>
                                                         </div>
                                                     ) : isNat ? (
                                                         /* Nationalité béninoise → redirige vers formulaire externe */
                                                         <Link href={withBack(svc.href, clientEmail ? { email: clientEmail } : {})}
-                                                            className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-2 rounded-xl bg-gradient-to-r ${svc.color} text-white transition-all hover:opacity-90 ${svc.glow}`}>
+                                                            className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl  ${svc.color} text-panel-heading transition-colors hover:opacity-90 ${svc.glow}`}>
                                                             {svc.ctaLabel}
                                                             <ArrowRight size={12} />
                                                         </Link>
                                                     ) : svc.id === 'boutique' ? (
                                                         /* Boutique → redirige avec bannière retour */
                                                         <Link href={withBack(svc.href)}
-                                                            className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-2 rounded-xl bg-gradient-to-r ${svc.color} text-white transition-all hover:opacity-90 ${svc.glow}`}>
+                                                            className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl  ${svc.color} text-panel-heading transition-colors hover:opacity-90 ${svc.glow}`}>
                                                             {svc.ctaLabel}
                                                             <ArrowRight size={12} />
                                                         </Link>
@@ -636,7 +637,7 @@ export default function ClientServicesPage() {
                                                                     ? ['Recherche archives', 'Bases de données spécialisées', 'IA & Plan de composition de Famille']
                                                                     : ['Accompagnement personnalisé', 'Suivi en temps réel', 'Equipe dédiée'],
                                                             })}
-                                                            className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-2 rounded-xl bg-gradient-to-r ${svc.color} text-white transition-all hover:opacity-90 ${svc.glow}`}>
+                                                            className={`inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl  ${svc.color} text-panel-heading transition-colors hover:opacity-90 ${svc.glow}`}>
                                                             {svc.ctaLabel}
                                                             <ArrowRight size={12} />
                                                         </button>
@@ -652,15 +653,15 @@ export default function ClientServicesPage() {
                         {/* Services supplémentaires depuis la DB */}
                         {services.length > 0 && (
                             <div>
-                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-3 flex items-center gap-2">
-                                    <Globe size={10} className="text-gray-500" /> Tous nos services
+                                <p className="text-xs font-medium text-panel-muted   mb-3 flex items-center gap-2">
+                                    <Globe size={10} className="text-panel-muted" /> Tous nos services
                                 </p>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                     {services.map((svc, i) => (
                                         <motion.div key={svc.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-                                            className="bg-[#0a1221] border border-white/[0.06] rounded-xl p-4 hover:border-white/10 transition-all group">
-                                            <h4 className="text-white font-bold text-sm mb-1">{svc.title}</h4>
-                                            <p className="text-gray-500 text-[11px] leading-relaxed line-clamp-2 mb-3">{svc.description}</p>
+                                            className="bg-panel-surface border border-panel-border rounded-xl p-4 hover:border-panel-border transition-colors group">
+                                            <h4 className="text-panel-heading font-medium text-sm mb-1">{svc.title}</h4>
+                                            <p className="text-panel-muted text-xs leading-relaxed line-clamp-2 mb-3">{svc.description}</p>
                                             <button type="button"
                                                 onClick={() => setDrawerService({
                                                     id: svc.slug,
@@ -670,7 +671,7 @@ export default function ClientServicesPage() {
                                                     badge: 'Commander',
                                                     features: ['Accompagnement personnalisé', 'Suivi en temps réel'],
                                                 })}
-                                                className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--panel-accent)] hover:text-[var(--panel-accent)] transition-colors">
+                                                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--panel-accent)] hover:text-[var(--panel-accent)] transition-colors">
                                                 Commander ce service <ArrowRight size={10} />
                                             </button>
                                         </motion.div>
@@ -680,12 +681,12 @@ export default function ClientServicesPage() {
                         )}
 
                         {/* CTA contact */}
-                        <div className="bg-gradient-to-br from-[var(--panel-accent-soft)] to-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20 rounded-2xl p-6 text-center">
+                        <div className="   border border-[var(--panel-accent)]/20 rounded-xl p-6 text-center">
                             <Users size={24} className="text-[var(--panel-accent)] mx-auto mb-3" />
-                            <h3 className="text-white font-black text-lg mb-2">Besoin d’un conseil personnalisé ?</h3>
-                            <p className="text-gray-400 text-sm mb-4">Notre équipe vous accompagne dans le choix du service adapté à votre situation.</p>
+                            <h3 className="text-panel-heading font-medium text-lg mb-2">Besoin d’un conseil personnalisé ?</h3>
+                            <p className="text-panel-muted text-sm mb-4">Notre équipe vous accompagne dans le choix du service adapté à votre situation.</p>
                             <Link href="/client/messages"
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold transition-all hover:-translate-y-px active:translate-y-0">
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-panel-heading text-sm font-medium transition-colors  ">
                                 Contacter notre équipe
                                 <ArrowRight size={14} />
                             </Link>
@@ -697,54 +698,54 @@ export default function ClientServicesPage() {
                 {activeSection === 'commandes' && (
                     <motion.div key="commandes" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }} className="space-y-4">
                         {!hasOrders ? (
-                            <div className="bg-[#0a1221] border border-white/[0.06] rounded-2xl p-12 text-center">
-                                <ShoppingBag size={36} className="text-gray-700 mx-auto mb-4" />
-                                <h2 className="text-white font-bold text-lg mb-2">Aucune commande</h2>
-                                <p className="text-gray-500 text-sm mb-5">Vos achats depuis la boutique apparaîtront ici.</p>
+                            <div className="bg-panel-surface border border-panel-border rounded-xl p-12 text-center">
+                                <ShoppingBag size={36} className="text-panel-muted mx-auto mb-4" />
+                                <h2 className="text-panel-heading font-medium text-lg mb-2">Aucune commande</h2>
+                                <p className="text-panel-muted text-sm mb-5">Vos achats depuis la boutique apparaîtront ici.</p>
                                 <Link href="/boutique?back=/client/services"
                                     style={{ background: 'var(--panel-accent)' }}
-                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold transition-all hover:-translate-y-px active:translate-y-0">
+                                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-panel-on-action text-sm font-medium transition-colors  ">
                                     <Package size={14} />
                                     Visiter la boutique
                                 </Link>
                             </div>
                         ) : (
-                            <div className="bg-[#0a1221] border border-white/[0.06] rounded-2xl overflow-hidden">
-                                <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
-                                    <h2 className="font-black text-white text-sm flex items-center gap-2">
-                                        <ShoppingBag size={15} className="text-emerald-400" /> Historique commandes
+                            <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                                <div className="flex items-center justify-between p-5 border-b border-panel-border">
+                                    <h2 className="font-medium text-panel-heading text-sm flex items-center gap-2">
+                                        <ShoppingBag size={15} className="text-panel-accent" /> Historique commandes
                                     </h2>
-                                    <Link href="/boutique?back=/client/services" className="text-[11px] text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition-colors">
+                                    <Link href="/boutique?back=/client/services" className="text-xs text-panel-accent hover:text-panel-accent flex items-center gap-1 transition-colors">
                                         Boutique <ExternalLink size={10} />
                                     </Link>
                                 </div>
-                                <div className="divide-y divide-white/[0.04]">
+                                <div className="divide-y divide-panel-border">
                                     {orders.map(order => {
-                                        const ps = PAYMENT_STATUS[order.payment_status] || { label: order.payment_status, color: 'text-gray-400' }
+                                        const ps = PAYMENT_STATUS[order.payment_status] || { label: order.payment_status, color: 'text-panel-muted' }
                                         return (
                                             <div key={order.id} className="flex items-center gap-4 px-5 py-3.5">
-                                                <div className="p-2 rounded-lg bg-emerald-500/10 flex-shrink-0">
-                                                    <Package size={14} className="text-emerald-400" />
+                                                <div className="p-2 rounded-lg bg-panel-accent-soft flex-shrink-0">
+                                                    <Package size={14} className="text-panel-accent" />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="text-sm font-bold text-white truncate">{order.product_title || 'Produit'}</p>
+                                                    <p className="text-sm font-medium text-panel-heading truncate">{order.product_title || 'Produit'}</p>
                                                     <div className="flex items-center gap-3 mt-0.5">
-                                                        <p className="text-[10px] text-gray-600">{fmtDate(order.created_at)}</p>
-                                                        <span className={`text-[10px] font-bold ${ps.color}`}>{ps.label}</span>
+                                                        <p className="text-xs text-panel-faint">{fmtDate(order.created_at)}</p>
+                                                        <span className={`text-xs font-medium ${ps.color}`}>{ps.label}</span>
                                                     </div>
                                                 </div>
-                                                <p className="text-sm font-mono font-bold text-white flex-shrink-0">
+                                                <p className="text-sm font-mono font-medium text-panel-heading flex-shrink-0">
                                                     {fmtN(order.amount)} {order.currency || 'XOF'}
                                                 </p>
                                             </div>
                                         )
                                     })}
                                 </div>
-                                <div className="p-4 border-t border-white/[0.04] flex items-center justify-between">
-                                    <p className="text-[11px] text-gray-500">{orders.length} commande(s) au total</p>
+                                <div className="p-4 border-t border-panel-border flex items-center justify-between">
+                                    <p className="text-xs text-panel-muted">{orders.length} {pluriel(orders.length, 'commande', 'commandes')} au total</p>
                                     <div className="flex items-center gap-2">
-                                        <TrendingUp size={12} className="text-emerald-400" />
-                                        <p className="text-[11px] font-bold text-emerald-400">
+                                        <TrendingUp size={12} className="text-panel-accent" />
+                                        <p className="text-xs font-medium text-panel-accent">
                                             Total : {fmtN(orders.filter(o => o.payment_status === 'completed').reduce((s, o) => s + o.amount, 0))} XOF réglé
                                         </p>
                                     </div>

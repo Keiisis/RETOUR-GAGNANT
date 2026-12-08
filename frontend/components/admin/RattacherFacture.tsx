@@ -108,7 +108,7 @@ export default function RattacherFacture({
             {ouvert && (
                 <motion.div
                     initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                    className="fixed inset-0 z-[60] backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
+                    className="fixed inset-0 z-[60]  flex items-center justify-center p-4 sm:p-6"
                     style={{ background: 'color-mix(in srgb, var(--panel-bg) 78%, transparent)' }}
                     onClick={onFermer}
                 >
@@ -123,15 +123,15 @@ export default function RattacherFacture({
                         <div className="flex items-start justify-between gap-4 px-6 py-5 border-b shrink-0"
                             style={{ borderColor: 'var(--panel-border)' }}>
                             <div>
-                                <h3 className="text-lg font-black" style={{ color: 'var(--panel-text-heading)' }}>
+                                <h3 className="text-lg font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                                     Confirmer le paiement
                                 </h3>
-                                <p className="text-[11px] mt-0.5" style={{ color: 'var(--panel-text-muted)' }}>
+                                <p className="text-xs mt-0.5" style={{ color: 'var(--panel-text-muted)' }}>
                                     Choisissez la facture émise qui correspond à ce client. Sans elle, le
                                     dossier n’entre pas dans les recettes.
                                 </p>
                                 {attenduXof > 0 && (
-                                    <p className="text-[11px] mt-1.5 font-bold" style={{ color: 'var(--panel-text)' }}>
+                                    <p className="text-xs mt-1.5 font-medium" style={{ color: 'var(--panel-text)' }}>
                                         Montant attendu : {formatMontant(attendu!.montant, attendu!.devise)}
                                         {(attendu!.devise || 'XOF').toUpperCase() !== 'XOF' && (
                                             <span style={{ color: 'var(--panel-text-muted)' }}> · ≈ {formatMontant(Math.round(attenduXof), 'XOF')}</span>
@@ -154,7 +154,7 @@ export default function RattacherFacture({
                                     value={recherche}
                                     onChange={e => { setRecherche(e.target.value); charger(e.target.value) }}
                                     placeholder="Numéro, nom ou e-mail…"
-                                    className="w-full rounded-xl pl-9 pr-4 py-2.5 text-sm outline-none border focus:border-emerald-500/60"
+                                    className="w-full rounded-xl pl-9 pr-4 py-2.5 text-sm outline-none border focus:border-panel-accent"
                                     style={{
                                         background: 'var(--panel-surface-alt)',
                                         borderColor: 'var(--panel-border)',
@@ -167,7 +167,7 @@ export default function RattacherFacture({
                         <div className="overflow-y-auto min-h-0 flex-1 p-4 space-y-2">
                             {chargement ? (
                                 <div className="flex justify-center py-10">
-                                    <CircleNotch size={22} className="text-emerald-500 animate-spin" />
+                                    <CircleNotch size={22} className="text-panel-accent animate-spin" />
                                 </div>
                             ) : factures.length === 0 ? (
                                 <p className="text-center py-10 text-sm" style={{ color: 'var(--panel-text-muted)' }}>
@@ -189,44 +189,44 @@ export default function RattacherFacture({
                                         borderColor: f.suggeree && !liee ? 'rgba(16,185,129,0.35)' : 'var(--panel-border)',
                                     }}
                                 >
-                                    <Receipt size={16} className="shrink-0 text-emerald-500" />
+                                    <Receipt size={16} className="shrink-0 text-panel-accent" />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="text-sm font-black" style={{ color: 'var(--panel-text-heading)' }}>
+                                            <span className="text-sm font-medium" style={{ color: 'var(--panel-text-heading)' }}>
                                                 {f.numero}
                                             </span>
                                             {f.suggeree && (
-                                                <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">
+                                                <span className="text-xs font-medium   px-2 py-0.5 rounded-full bg-panel-accent-soft text-panel-accent">
                                                     Même e-mail
                                                 </span>
                                             )}
                                             {liee && (
-                                                <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-slate-500/15" style={{ color: 'var(--panel-text-muted)' }}>
+                                                <span className="text-xs font-medium   px-2 py-0.5 rounded-full bg-panel-badge" style={{ color: 'var(--panel-text-muted)' }}>
                                                     {liee}
                                                 </span>
                                             )}
                                             {!liee && ok !== null && (
-                                                <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${ok ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>
+                                                <span className={`text-xs font-medium   px-2 py-0.5 rounded-full ${ok ? 'bg-panel-accent-soft text-panel-accent' : 'bg-panel-badge text-panel-muted'}`}>
                                                     {ok ? 'Montant conforme' : 'Montant différent'}
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-[11px] truncate" style={{ color: 'var(--panel-text-muted)' }}>
+                                        <p className="text-xs truncate" style={{ color: 'var(--panel-text-muted)' }}>
                                             {[f.client_prenom, f.client_nom].filter(Boolean).join(' ') || '—'}
                                             {f.client_email ? ` · ${f.client_email}` : ''}
                                         </p>
                                     </div>
                                     <div className="text-right shrink-0">
-                                        <p className="text-sm font-black font-mono" style={{ color: 'var(--panel-text-heading)' }}>
+                                        <p className="text-sm font-medium font-mono" style={{ color: 'var(--panel-text-heading)' }}>
                                             {formatMontant(Number(f.total) || 0, f.currency)}
                                         </p>
-                                        <p className="text-[10px]" style={{ color: 'var(--panel-text-faint)' }}>
+                                        <p className="text-xs" style={{ color: 'var(--panel-text-faint)' }}>
                                             {f.status === 'paye' ? 'payée' : (f.status || '—')}
                                             {' · '}{new Date(f.created_at).toLocaleDateString('fr-FR')}
                                         </p>
                                     </div>
                                     {enCours === f.id
-                                        ? <CircleNotch size={16} className="animate-spin text-emerald-500 shrink-0" />
+                                        ? <CircleNotch size={16} className="animate-spin text-panel-accent shrink-0" />
                                         : <CheckCircle size={16} className="shrink-0" style={{ color: 'var(--panel-text-faint)' }} />}
                                 </button>
                                 )
@@ -235,9 +235,9 @@ export default function RattacherFacture({
 
                         {erreur && (
                             <div className="px-6 py-4 border-t shrink-0" style={{ borderColor: 'var(--panel-border)' }}>
-                                <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3">
-                                    <WarningCircle size={15} className="text-amber-400 shrink-0 mt-0.5" />
-                                    <p className="text-xs text-amber-300 [[data-theme=light]_&]:text-amber-700">
+                                <div className="flex items-start gap-2 rounded-xl bg-panel-surface border border-panel-border-strong p-3">
+                                    <WarningCircle size={15} className="text-panel-muted shrink-0 mt-0.5" />
+                                    <p className="text-xs text-panel-muted">
                                         {erreur}
                                         {migration && (
                                             <> Exécutez <code className="font-mono">20260904_rattachement_facture.sql</code> dans Supabase.</>

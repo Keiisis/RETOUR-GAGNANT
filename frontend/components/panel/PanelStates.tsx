@@ -35,29 +35,20 @@ export function EmptyState({
     action?: { label: string; href: string }
     compact?: boolean
 }) {
+    // Dessin des maquettes (phase 2 unslop, 08/12) : titre, une ligne, l'action en vert ; pas de tuile colorée.
     return (
-        <div className={`text-center ${compact ? 'py-10 px-6' : 'py-16 px-6'}`}>
-            <div
-                className="mx-auto mb-4 flex items-center justify-center rounded-2xl"
-                style={{
-                    width: compact ? 44 : 56,
-                    height: compact ? 44 : 56,
-                    background: 'var(--panel-accent-soft)',
-                }}
-            >
-                <Icon size={compact ? 20 : 24} strokeWidth={1.6} style={{ color: 'var(--panel-accent)' }} />
-            </div>
-            <p className="font-semibold text-[15px]" style={{ color: 'var(--panel-text-heading)' }}>{title}</p>
+        <div className={`text-center ${compact ? 'py-8 px-5' : 'py-12 px-6'}`}>
+            <Icon size={20} className="mx-auto mb-3 text-panel-faint" />
+            <p className="text-sm font-medium text-panel-heading">{title}</p>
             {body ? (
-                <p className="text-[13px] mt-1.5 mx-auto leading-relaxed" style={{ color: 'var(--panel-text-muted)', maxWidth: '38ch' }}>
+                <p className="mx-auto mt-1 text-sm text-panel-muted" style={{ maxWidth: '44ch' }}>
                     {body}
                 </p>
             ) : null}
             {action ? (
                 <Link
                     href={action.href}
-                    className="inline-flex items-center justify-center mt-5 px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all hover:-translate-y-px active:translate-y-0"
-                    style={{ background: 'var(--panel-accent)', color: 'var(--panel-on-accent, #FFFFFF)' }}
+                    className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-panel-action px-4 text-sm font-medium text-panel-on-action transition-colors hover:bg-panel-action-hover"
                 >
                     {action.label}
                 </Link>
@@ -76,7 +67,7 @@ export function RowSkeleton({ rows = 4 }: { rows?: number }) {
                     className="flex items-center gap-4 px-5 py-4 border-b last:border-b-0"
                     style={{ borderColor: 'var(--panel-divider)' }}
                 >
-                    <Shimmer className="w-10 h-10 rounded-xl shrink-0" />
+                    <Shimmer className="w-8 h-8 rounded-lg shrink-0" />
                     <div className="flex-1 min-w-0 space-y-2">
                         <Shimmer className="h-3 rounded" style={{ width: `${58 - i * 6}%` }} />
                         <Shimmer className="h-2.5 rounded" style={{ width: `${34 - i * 3}%` }} />

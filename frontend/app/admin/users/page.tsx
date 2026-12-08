@@ -3,8 +3,8 @@
 import { useTranslation, T } from '@/lib/translation';
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { UserGear as UserCog, MagnifyingGlass as Search, CircleNotch as Loader2, Plus, Trash as Trash2, Shield, User, Eye, EyeSlash as EyeOff, Envelope as Mail, ArrowClockwise as RefreshCw, CheckCircle as CheckCircle2, XCircle, Clock, Pencil as Edit2, X, Key as KeyRound, Warning as AlertTriangle, WifiHigh as Wifi, WifiSlash as WifiOff, Users, Crown, UserCircleCheck as UserCheck, Lock } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils'
+import { UserGear as UserCog, MagnifyingGlass as Search, CircleNotch as Loader2, Plus, Trash as Trash2, Shield, User, Eye, EyeSlash as EyeOff, Envelope as Mail, ArrowClockwise as RefreshCw, CheckCircle as CheckCircle2, XCircle, Pencil as Edit2, X, Key as KeyRound, Warning as AlertTriangle, WifiHigh as Wifi, WifiSlash as WifiOff, Crown } from '@phosphor-icons/react';
+import { cn, pluriel } from '@/lib/utils'
 import { visibleInterval } from '@/lib/visible-interval'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -24,10 +24,9 @@ interface Toast { id: number; type: 'success' | 'error' | 'info'; message: strin
 const ROLES = [
     { value: 'agent', label: 'Agent', color: '#008751', Icon: User, desc: 'Leads, dossiers, messages, agenda' },
     { value: 'admin', label: 'Admin', color: '#FCD116', Icon: Shield, desc: 'Paramètres, boutique, services, contenu' },
-    { value: 'superadmin', label: 'Super Admin', color: '#E8112D', Icon: Crown, desc: 'Tous droits, gestion des admins incluse' },
+    { value: 'superadmin', label: 'Super admin', color: '#E8112D', Icon: Crown, desc: 'Tous droits, gestion des admins incluse' },
 ]
 
-const roleColor = (r: string) => ROLES.find(x => x.value === r)?.color ?? '#6b7280'
 
 // ─── Toast Component ──────────────────────────────────────────────────────────
 function ToastContainer({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) => void }) {
@@ -41,10 +40,10 @@ function ToastContainer({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: nu
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         className={cn(
-                            'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-bold shadow-2xl',
-                            t.type === 'success' ? 'bg-[#008751]/20 border-[#008751]/40 text-[#00c97a]' :
-                                t.type === 'error' ? 'bg-[#E8112D]/20 border-[#E8112D]/40 text-[#ff6b7a]' :
-                                    'bg-white/10 border-white/10 text-white'
+                            'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border text-sm font-medium shadow-2xl',
+                            t.type === 'success' ? 'bg-panel-accent-soft border-panel-border-strong text-panel-muted' :
+                                t.type === 'error' ? 'bg-panel-badge border-panel-border text-panel-retard' :
+                                    'bg-panel-active border-panel-border text-panel-heading'
                         )}
                     >
                         {t.type === 'success' ? <CheckCircle2 size={16} /> : t.type === 'error' ? <XCircle size={16} /> : <UserCog size={16} />}
@@ -67,44 +66,44 @@ function DeleteModal({ user, onConfirm, onCancel, loading }: {
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <motion.div
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                className="absolute inset-0 bg-panel-bg "
                 onClick={onCancel}
             />
             <motion.div
                 initial={{ opacity: 0, scale: 0.9, y: 20 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                className="relative bg-[#0a0f18] border border-red-500/20 rounded-2xl p-8 w-full max-w-md space-y-6 shadow-2xl"
+                className="relative bg-panel-surface border border-panel-border rounded-xl p-8 w-full max-w-md space-y-6 shadow-2xl"
             >
                 <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
-                        <AlertTriangle size={24} className="text-red-500" />
+                    <div className="w-14 h-14 rounded-2xl bg-panel-badge border border-panel-border flex items-center justify-center">
+                        <AlertTriangle size={24} className="text-panel-retard" />
                     </div>
                     <div>
-                        <p className="text-[10px] font-black text-red-500 uppercase tracking-widest"><T>Action irréversible</T></p>
-                        <h3 className="text-xl font-black text-white"><T>Supprimer ce compte</T></h3>
+                        <p className="text-xs font-medium text-panel-retard  "><T>Action irréversible</T></p>
+                        <h3 className="text-xl font-medium text-panel-heading"><T>Supprimer ce compte</T></h3>
                     </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-white/[0.03] border border-white/5">
-                    <p className="text-sm font-bold text-white">{user.full_name}</p>
-                    <p className="text-[10px] text-gray-500 mt-0.5">{user.email}</p>
-                    <span className="inline-block mt-2 text-[9px] font-black uppercase px-2 py-0.5 rounded-full"
-                        style={{ color: roleColor(user.role), backgroundColor: roleColor(user.role) + '20', border: `1px solid ${roleColor(user.role)}30` }}>
+                <div className="p-4 rounded-xl bg-panel-surface border border-panel-border">
+                    <p className="text-sm font-medium text-panel-heading">{user.full_name}</p>
+                    <p className="text-xs text-panel-muted mt-0.5">{user.email}</p>
+                    <span className="inline-block mt-2 text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-full"
+                        style={{ color: 'var(--panel-text-heading)', backgroundColor: 'var(--panel-badge-bg)', border: '1px solid var(--panel-border-strong)' }}>
                         {user.role}
                     </span>
                 </div>
 
-                <p className="text-sm text-gray-400">
-                    Le compte sera <span className="text-red-400 font-bold"><T>définitivement supprimé</T></span> de Supabase Auth et de la base de données. Cet agent ne pourra plus se connecter.
+                <p className="text-sm text-panel-muted">
+                    Le compte sera <span className="text-panel-retard font-medium"><T>définitivement supprimé</T></span> de Supabase Auth et de la base de données. Cet agent ne pourra plus se connecter.
                 </p>
 
                 <div className="flex gap-3">
                     <button type="button" onClick={onCancel}
-                        className="flex-1 py-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 font-black text-xs tracking-widest hover:bg-white/10 transition-colors">
+                        className="flex-1 py-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted font-medium text-xs  hover:bg-panel-hover transition-colors">
                         ANNULER
                     </button>
                     <button type="button" onClick={onConfirm} disabled={loading}
-                        className="flex-1 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-xs tracking-widest transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
+                        className="flex-1 py-3 rounded-xl bg-[var(--panel-danger)] hover:bg-[var(--panel-danger)] text-panel-on-action font-medium text-xs  transition-colors flex items-center justify-center gap-2 disabled:opacity-50">
                         {loading ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                         SUPPRIMER
                     </button>
@@ -172,26 +171,26 @@ function UserDrawer({ mode, user, onClose, onSaved, toast }: {
         <div className="fixed inset-0 z-[90] flex">
             <motion.div
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                className="flex-1 bg-black/60 backdrop-blur-sm"
+                className="flex-1 bg-panel-bg "
                 onClick={onClose}
             />
             <motion.div
                 initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
                 transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-                className="w-full max-w-lg bg-[#070c14] border-l border-white/10 flex flex-col h-full overflow-y-auto"
+                className="w-full max-w-lg bg-panel-surface border-l border-panel-border flex flex-col h-full overflow-y-auto"
             >
                 {/* Drawer header */}
-                <div className="flex items-center justify-between p-6 border-b border-white/5 sticky top-0 bg-[#070c14] z-10">
+                <div className="flex items-center justify-between p-6 border-b border-panel-border sticky top-0 bg-panel-surface z-10">
                     <div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-[#FCD116]">
+                        <p className="text-xs font-medium   text-panel-accent">
                             {mode === 'create' ? 'Nouveau Compte' : 'Modifier le Compte'}
                         </p>
-                        <h2 className="text-xl font-black text-white">
+                        <h2 className="text-xl font-medium text-panel-heading">
                             {mode === 'create' ? 'Créer un utilisateur' : user?.full_name}
                         </h2>
                     </div>
                     <button aria-label="Fermer" type="button" onClick={onClose}
-                        className="p-2 rounded-xl bg-white/5 text-gray-400 hover:text-white transition-colors">
+                        className="p-2 rounded-xl bg-panel-badge text-panel-muted hover:text-panel-heading transition-colors">
                         <X size={18} />
                     </button>
                 </div>
@@ -199,16 +198,16 @@ function UserDrawer({ mode, user, onClose, onSaved, toast }: {
                 {/* Drawer body */}
                 <div className="flex-1 p-6 space-y-6">
                     {/* Avatar preview */}
-                    <div className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.03] border border-white/5">
-                        <div className="w-14 h-14 rounded-2xl flex items-center justify-center font-black text-xl flex-shrink-0"
-                            style={{ backgroundColor: roleColor(role) + '20', color: roleColor(role) }}>
+                    <div className="flex items-center gap-4 p-4 rounded-xl bg-panel-surface border border-panel-border">
+                        <div className="w-14 h-14 rounded-2xl flex items-center justify-center font-medium text-xl flex-shrink-0"
+                            style={{ backgroundColor: 'var(--panel-badge-bg)', color: 'var(--panel-text-heading)' }}>
                             {(fullName || '?').charAt(0).toUpperCase()}
                         </div>
                         <div>
-                            <p className="text-sm font-bold text-white">{fullName || 'Nom complet'}</p>
-                            <p className="text-[10px] text-gray-500">{email || 'email@exemple.com'}</p>
-                            <span className="inline-block mt-1 text-[9px] font-black uppercase px-2 py-0.5 rounded-full"
-                                style={{ color: roleColor(role), backgroundColor: roleColor(role) + '20' }}>
+                            <p className="text-sm font-medium text-panel-heading">{fullName || 'Nom complet'}</p>
+                            <p className="text-xs text-panel-muted">{email || 'email@exemple.com'}</p>
+                            <span className="inline-block mt-1 text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-full"
+                                style={{ color: 'var(--panel-text-heading)', backgroundColor: 'var(--panel-badge-bg)' }}>
                                 {role}
                             </span>
                         </div>
@@ -216,37 +215,37 @@ function UserDrawer({ mode, user, onClose, onSaved, toast }: {
 
                     {/* Nom */}
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Nom complet *</T></label>
+                        <label className="text-xs font-medium text-panel-muted   mb-2 block"><T>Nom complet *</T></label>
                         <input aria-label="Nom complet" type="text" value={fullName} onChange={e => setFullName(e.target.value)}
-                            placeholder={t("Prénom et Nom")}
-                            className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors" />
+                            placeholder={t("Prénom et nom")}
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors" />
                     </div>
 
                     {/* Email */}
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <label className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-2">
                             <Mail size={11} /> Email *
-                            {mode === 'edit' && <span className="font-normal normal-case text-gray-600"><T>(non modifiable après création)</T></span>}
+                            {mode === 'edit' && <span className="font-normal normal-case text-panel-faint"><T>(non modifiable après création)</T></span>}
                         </label>
                         <input type="email" value={email} onChange={e => setEmail(e.target.value)}
                             placeholder={t("agent@retourgagnant.com")}
                             disabled={mode === 'edit'}
-                            className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" />
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed" />
                     </div>
 
                     {/* Password */}
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <label className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-2">
                             <KeyRound size={11} /> {mode === 'create' ? 'Mot de passe *' : 'Nouveau mot de passe'}
-                            {mode === 'edit' && <span className="font-normal normal-case text-gray-600"><T>(laisser vide = inchangé)</T></span>}
+                            {mode === 'edit' && <span className="font-normal normal-case text-panel-faint"><T>(laisser vide = inchangé)</T></span>}
                         </label>
                         <div className="relative">
                             <input type={showPassword ? 'text' : 'password'} value={password}
                                 onChange={e => setPassword(e.target.value)}
                                 placeholder={mode === 'create' ? 'Minimum 6 caractères' : '••••••••'}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 pr-12 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors" />
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 pr-12 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors" />
                             <button type="button" onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-panel-muted hover:text-panel-heading transition-colors"
                                 title={showPassword ? 'Masquer' : 'Afficher'}>
                                 {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                             </button>
@@ -255,17 +254,17 @@ function UserDrawer({ mode, user, onClose, onSaved, toast }: {
 
                     {/* Role */}
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block"><T>Rôle *</T></label>
+                        <label className="text-xs font-medium text-panel-muted   mb-3 block"><T>Rôle *</T></label>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             {ROLES.map(r => (
                                 <button key={r.value} type="button" onClick={() => setRole(r.value)}
-                                    className={cn('p-3 rounded-xl border text-left transition-all',
-                                        role === r.value ? 'border-opacity-40 bg-opacity-10' : 'border-white/5 bg-white/[0.02] hover:border-white/10'
+                                    className={cn('p-3 rounded-xl border text-left transition-colors',
+                                        role === r.value ? 'border-opacity-40 bg-opacity-10' : 'border-panel-border bg-panel-badge hover:border-panel-border'
                                     )}
-                                    style={role === r.value ? { borderColor: r.color + '40', backgroundColor: r.color + '12' } : {}}>
-                                    <r.Icon size={16} className="mb-1.5" style={{ color: role === r.value ? r.color : '#6b7280' }} />
-                                    <p className="text-[10px] font-black text-white">{r.label}</p>
-                                    <p className="text-[8px] text-gray-600 mt-0.5 leading-relaxed">{r.desc}</p>
+                                    style={role === r.value ? { borderColor: 'var(--panel-accent)', backgroundColor: 'var(--panel-accent-soft)' } : {}}>
+                                    <r.Icon size={16} className="mb-1.5" style={{ color: role === r.value ? 'var(--panel-accent)' : 'var(--panel-text-faint)' }} />
+                                    <p className="text-xs font-medium text-panel-heading">{r.label}</p>
+                                    <p className="text-xs text-panel-faint mt-0.5 leading-relaxed">{r.desc}</p>
                                 </button>
                             ))}
                         </div>
@@ -273,33 +272,33 @@ function UserDrawer({ mode, user, onClose, onSaved, toast }: {
 
                     {/* Active toggle (edit only) */}
                     {mode === 'edit' && (
-                        <div className="flex items-center justify-between p-4 rounded-xl bg-white/[0.03] border border-white/5">
+                        <div className="flex items-center justify-between p-4 rounded-xl bg-panel-surface border border-panel-border">
                             <div>
-                                <p className="text-sm font-bold text-white"><T>Compte actif</T></p>
-                                <p className="text-[10px] text-gray-500"><T>L&apos;agent peut se connecter</T></p>
+                                <p className="text-sm font-medium text-panel-heading"><T>Compte actif</T></p>
+                                <p className="text-xs text-panel-muted"><T>L&apos;agent peut se connecter</T></p>
                             </div>
                             <button type="button" onClick={() => setIsActive(!isActive)}
-                                className={cn('w-12 h-6 rounded-full transition-colors relative', isActive ? 'bg-[#008751]' : 'bg-white/10')}
+                                className={cn('w-12 h-6 rounded-full transition-colors relative', isActive ? 'bg-panel-action' : 'bg-panel-active')}
                                 title={isActive ? 'Désactiver' : 'Activer'}>
-                                <span className={cn('absolute top-1 w-4 h-4 bg-white rounded-full transition-all', isActive ? 'left-7' : 'left-1')} />
+                                <span className={cn('absolute top-1 w-4 h-4 bg-white rounded-full transition-colors', isActive ? 'left-7' : 'left-1')} />
                             </button>
                         </div>
                     )}
 
                     {err && (
-                        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold">{err}</div>
+                        <div className="p-3 rounded-xl bg-panel-surface border border-panel-border text-panel-retard text-xs font-medium">{err}</div>
                     )}
                 </div>
 
                 {/* Drawer footer */}
-                <div className="p-6 border-t border-white/5 sticky bottom-0 bg-[#070c14] flex gap-3">
+                <div className="p-6 border-t border-panel-border sticky bottom-0 bg-panel-surface flex gap-3">
                     <button type="button" onClick={onClose}
-                        className="flex-1 py-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 font-black text-xs tracking-widest hover:bg-white/10 transition-colors">
+                        className="flex-1 py-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted font-medium text-xs  hover:bg-panel-hover transition-colors">
                         ANNULER
                     </button>
                     <button type="button" onClick={handleSave} disabled={saving}
-                        className="flex-1 py-3 rounded-xl text-white font-black text-xs tracking-widest transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                        style={{ backgroundColor: mode === 'create' ? '#008751' : '#FCD116', color: mode === 'create' ? 'white' : 'black' }}>
+                        className="flex-1 py-3 rounded-xl text-panel-heading font-medium text-xs  transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                        style={{ backgroundColor: 'var(--panel-action)', color: 'var(--panel-on-action)' }}>
                         {saving ? <Loader2 size={14} className="animate-spin" /> : mode === 'create' ? <Plus size={14} /> : <CheckCircle2 size={14} />}
                         {mode === 'create' ? 'CRÉER LE COMPTE' : 'SAUVEGARDER'}
                     </button>
@@ -418,56 +417,28 @@ export default function AdminUsersPage() {
             <div className="space-y-8 animate-in fade-in duration-700">
                 {/* ── Header ─────────────────────────────────────────── */}
                 <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
-                    <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-[#FCD116]">
-                            <UserCog size={18} />
-                            <span className="text-[10px] font-bold uppercase tracking-[0.4em]"><T>Gestion des Accès</T></span>
-                        </div>
-                        <h1 className="text-4xl font-black text-white font-heading tracking-tighter">
-                            UTILISATEURS <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FCD116] to-[#E8112D]"><T>SYSTÈME</T></span>
-                        </h1>
+                    <div>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Utilisateurs</T></h1>
+                        <p className="mt-1 text-sm text-panel-muted">{t(pluriel(stats.total, '{n} compte', '{n} comptes'), { n: stats.total })} : {t(pluriel(stats.agents, '{n} agent', '{n} agents'), { n: stats.agents })}, {t(pluriel(stats.admins, '{n} administrateur', '{n} administrateurs'), { n: stats.admins })}, {t('{n} en ligne', { n: stats.online })}</p>
                     </div>
                     <div className="flex items-center gap-3 flex-wrap">
                         <button type="button" onClick={fetchUsers}
-                            className="p-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors"
-                            title={t("Rafraîchir la liste")}>
+                            className="grid h-9 w-9 place-items-center rounded-lg text-panel-muted hover:bg-panel-hover hover:text-panel-heading transition-colors"
+                            title={t("Rafraîchir la liste")} aria-label={t("Rafraîchir la liste")}>
                             <RefreshCw size={16} />
                         </button>
                         <div className="relative">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" size={15} />
+                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-panel-muted" size={15} />
                             <input type="text" placeholder={t("Rechercher...")} value={search}
                                 onChange={e => setSearch(e.target.value)}
-                                className="bg-[#0a0f18] border border-white/5 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-[#FCD116]/30 text-sm w-full sm:w-52" />
+                                aria-label={t("Rechercher un compte")}
+                                className="h-9 bg-panel-surface border border-panel-border-strong rounded-lg pl-10 pr-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm w-full sm:w-60" />
                         </div>
                         <button type="button" onClick={() => { setEditingUser(undefined); setDrawerMode('create') }}
-                            className="flex items-center gap-2 bg-[#008751] hover:bg-[#00a36b] text-white font-black text-xs tracking-widest px-5 py-3 rounded-xl transition-all shadow-lg">
-                            <Plus size={16} /> CRÉER UN COMPTE
+                            className="inline-flex h-9 items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-sm px-4 rounded-lg transition-colors">
+                            <Plus size={16} /> {t('Nouveau compte')}
                         </button>
                     </div>
-                </div>
-
-                {/* ── Stats ──────────────────────────────────────────── */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[
-                        { label: 'Total comptes', value: stats.total, icon: Users, color: '#6b7280' },
-                        { label: 'En ligne', value: stats.online, icon: Wifi, color: '#10b981', pulse: stats.online > 0 },
-                        { label: 'Agents', value: stats.agents, icon: UserCheck, color: '#008751' },
-                        { label: 'Admins', value: stats.admins, icon: Lock, color: '#FCD116' },
-                    ].map(s => (
-                        <div key={s.label} className="p-5 rounded-2xl bg-[#0a0f18] border border-white/5 flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                                style={{ backgroundColor: s.color + '15' }}>
-                                <s.icon size={18} style={{ color: s.color }} />
-                            </div>
-                            <div>
-                                <p className="text-2xl font-black text-white">{s.value}</p>
-                                <p className="text-[10px] text-gray-500 uppercase tracking-widest">{s.label}</p>
-                            </div>
-                            {s.pulse && s.value > 0 && (
-                                <span className="ml-auto w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                            )}
-                        </div>
-                    ))}
                 </div>
 
                 {/* ── Role filter tabs ────────────────────────────────── */}
@@ -475,15 +446,15 @@ export default function AdminUsersPage() {
                     {([
                         { value: 'all', label: `Tous (${users.length})` },
                         { value: 'agent', label: `Agents (${stats.agents})` },
-                        { value: 'admin', label: `Admins (${users.filter(u => u.role === 'admin').length})` },
-                        { value: 'superadmin', label: `Super Admins (${users.filter(u => u.role === 'superadmin').length})` },
+                        { value: 'admin', label: `Administrateurs (${users.filter(u => u.role === 'admin').length})` },
+                        { value: 'superadmin', label: `Super-administrateurs (${users.filter(u => u.role === 'superadmin').length})` },
                     ] as const).map(tab => (
                         <button key={tab.value} type="button" onClick={() => setRoleFilter(tab.value)}
                             className={cn(
-                                'px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all',
+                                'h-8 px-3 rounded-lg text-sm border transition-colors',
                                 roleFilter === tab.value
-                                    ? 'bg-white/10 border-white/20 text-white'
-                                    : 'bg-white/[0.02] border-white/5 text-gray-500 hover:border-white/10 hover:text-gray-300'
+                                    ? 'bg-panel-surface border-panel-border-strong text-panel-heading'
+                                    : 'bg-transparent border-transparent text-panel-muted hover:text-panel-heading'
                             )}>
                             {tab.label}
                         </button>
@@ -493,16 +464,16 @@ export default function AdminUsersPage() {
                 {/* ── Users Grid ─────────────────────────────────────── */}
                 {loading ? (
                     <div className="flex justify-center py-24">
-                        <Loader2 className="animate-spin text-[#FCD116]" size={36} />
+                        <Loader2 className="animate-spin text-panel-accent" size={36} />
                     </div>
                 ) : filtered.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 space-y-4">
-                        <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center">
-                            <UserCog size={28} className="text-gray-700" />
+                        <div className="w-16 h-16 rounded-2xl bg-panel-badge flex items-center justify-center">
+                            <UserCog size={28} className="text-panel-muted" />
                         </div>
-                        <p className="text-gray-500 text-xs font-bold uppercase tracking-widest"><T>Aucun utilisateur trouvé</T></p>
+                        <p className="text-panel-muted text-xs font-medium  "><T>Aucun utilisateur trouvé</T></p>
                         <button type="button" onClick={() => { setEditingUser(undefined); setDrawerMode('create') }}
-                            className="text-[#008751] text-xs font-bold hover:underline">
+                            className="text-panel-accent text-xs font-medium hover:underline">
                             + Créer le premier compte
                         </button>
                     </div>
@@ -519,27 +490,27 @@ export default function AdminUsersPage() {
                                         initial={{ opacity: 0, scale: 0.96 }}
                                         animate={{ opacity: 1, scale: 1 }}
                                         exit={{ opacity: 0, scale: 0.96 }}
-                                        className="bg-[#0a0f18] border border-white/5 rounded-2xl p-5 space-y-4 hover:border-white/10 transition-all group"
+                                        className="bg-panel-surface border border-panel-border rounded-xl p-5 space-y-4 hover:border-panel-border transition-colors group"
                                     >
                                         {/* Card header */}
                                         <div className="flex items-start justify-between">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-lg relative flex-shrink-0"
-                                                    style={{ backgroundColor: (rInfo?.color ?? '#6b7280') + '15', color: rInfo?.color ?? '#6b7280' }}>
+                                                <div className="w-12 h-12 rounded-2xl flex items-center justify-center font-medium text-lg relative flex-shrink-0"
+                                                    style={{ backgroundColor: 'var(--panel-badge-bg)', color: 'var(--panel-text-heading)' }}>
                                                     {(user.full_name || 'U').charAt(0).toUpperCase()}
                                                     {online && (
-                                                        <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-[#0a0f18]" />
+                                                        <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-panel-action rounded-full border-2 border-panel-border" />
                                                     )}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-bold text-white truncate">{user.full_name}</p>
-                                                    <p className="text-[10px] text-gray-500 truncate">{user.email}</p>
+                                                    <p className="text-sm font-medium text-panel-heading truncate">{user.full_name}</p>
+                                                    <p className="text-xs text-panel-muted truncate">{user.email}</p>
                                                 </div>
                                             </div>
                                             {/* Active toggle */}
                                             <button type="button" onClick={() => toggleActive(user)}
                                                 className={cn('p-1.5 rounded-lg transition-colors flex-shrink-0',
-                                                    user.is_active ? 'text-[#008751] hover:bg-[#008751]/10' : 'text-gray-600 hover:bg-white/5'
+                                                    user.is_active ? 'text-panel-accent hover:bg-panel-hover' : 'text-panel-faint hover:bg-panel-hover'
                                                 )}
                                                 title={user.is_active ? 'Désactiver le compte' : 'Activer le compte'}>
                                                 {user.is_active ? <Eye size={14} /> : <EyeOff size={14} />}
@@ -548,16 +519,16 @@ export default function AdminUsersPage() {
 
                                         {/* Role badge + status */}
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border"
-                                                style={{ color: rInfo?.color, backgroundColor: (rInfo?.color ?? '#6b7280') + '15', borderColor: (rInfo?.color ?? '#6b7280') + '30' }}>
+                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium   border"
+                                                style={{ color: 'var(--panel-text-heading)', backgroundColor: 'var(--panel-badge-bg)', borderColor: 'var(--panel-border-strong)' }}>
                                                 {rInfo ? <rInfo.Icon size={9} /> : <User size={9} />}
                                                 {user.role}
                                             </span>
                                             <span className={cn(
-                                                'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-wider border',
+                                                'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium   border',
                                                 user.is_active
-                                                    ? 'bg-[#008751]/10 text-[#008751] border-[#008751]/20'
-                                                    : 'bg-white/5 text-gray-600 border-white/5'
+                                                    ? 'bg-panel-accent-soft text-panel-accent border-panel-border-strong'
+                                                    : 'bg-panel-badge text-panel-faint border-panel-border'
                                             )}>
                                                 {user.is_active ? <CheckCircle2 size={9} /> : <XCircle size={9} />}
                                                 {user.is_active ? 'Actif' : 'Inactif'}
@@ -566,8 +537,8 @@ export default function AdminUsersPage() {
 
                                         {/* Last seen */}
                                         <div className="flex items-center gap-1.5">
-                                            {online ? <Wifi size={10} className="text-emerald-400" /> : <WifiOff size={10} className="text-gray-700" />}
-                                            <span className="text-[10px] text-gray-500">
+                                            {online ? <Wifi size={10} className="text-panel-accent" /> : <WifiOff size={10} className="text-panel-muted" />}
+                                            <span className="text-xs text-panel-muted">
                                                 {online ? 'En ligne maintenant' :
                                                     (user.last_seen_at && !isNaN(new Date(user.last_seen_at).getTime()))
                                                         ? `Vu le ${new Date(user.last_seen_at).toLocaleDateString('fr-FR')} à ${new Date(user.last_seen_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
@@ -577,15 +548,15 @@ export default function AdminUsersPage() {
                                         </div>
 
                                         {/* Actions */}
-                                        <div className="flex items-center gap-2 pt-1 border-t border-white/5">
+                                        <div className="flex items-center gap-2 pt-1 border-t border-panel-border">
                                             <button type="button"
                                                 onClick={() => { setEditingUser(user); setDrawerMode('edit') }}
-                                                className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/5 text-gray-400 border border-white/5 hover:bg-white/10 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest">
+                                                className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-panel-surface text-panel-muted border border-panel-border hover:bg-panel-hover hover:text-panel-heading transition-colors text-xs font-medium  ">
                                                 <Edit2 size={11} /> Modifier
                                             </button>
                                             {user.role !== 'superadmin' && (
                                                 <button type="button" onClick={() => setDeletingUser(user)}
-                                                    className="p-2 rounded-xl bg-red-500/10 text-red-500 border border-red-500/10 hover:bg-red-500 hover:text-white transition-all"
+                                                    className="p-2 rounded-xl bg-panel-surface text-panel-retard border border-panel-border hover:bg-[var(--panel-danger)] hover:text-panel-on-action transition-colors"
                                                     title={t("Supprimer le compte")}>
                                                     <Trash2 size={13} />
                                                 </button>

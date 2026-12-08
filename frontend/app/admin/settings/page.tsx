@@ -3,9 +3,9 @@
 import { useTranslation, T } from '@/lib/translation';
 import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Gear as Settings, FloppyDisk as Save, CircleNotch as Loader2, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, Palette, ShareNetwork as Share2, Globe, CreditCard, Envelope as Mail, MonitorPlay, Pencil as Edit2, X, ArrowClockwise as RefreshCw, Database, ShieldCheck } from '@phosphor-icons/react';
+import { Gear as Settings, FloppyDisk as Save, CircleNotch as Loader2, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, Palette, Globe, CreditCard, Envelope as Mail, MonitorPlay, Pencil as Edit2, X, ArrowClockwise as RefreshCw, Database, ShieldCheck } from '@phosphor-icons/react';
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
+import { cn, pluriel } from '@/lib/utils'
 
 interface Setting {
     key: string
@@ -57,7 +57,7 @@ const CATEGORY_META: Record<string, { label: string; icon: typeof Settings; colo
         description: 'Personnalisation visuelle du site public',
     },
     radar: {
-        label: 'Radar IA Configuration',
+        label: 'Recherche de prestataires',
         icon: Globe,
         color: '#FCD116',
         description: 'Moteur de recherche intelligent & LLMs',
@@ -154,8 +154,8 @@ export default function AdminSettingsPage() {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, scale: 0.95 }}
                             className={cn(
-                                'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-bold pointer-events-auto border',
-                                t.type === 'success' ? 'bg-[#0a1a0f] border-[#008751]/30 text-[#00c870]' : 'bg-[#1a0a0a] border-[#E8112D]/30 text-[#ff4d4d]'
+                                'flex items-center gap-3 px-5 py-3.5 rounded-2xl shadow-xl text-sm font-medium pointer-events-auto border',
+                                t.type === 'success' ? 'bg-panel-surface border-panel-border-strong text-panel-accent' : 'bg-panel-surface border-panel-border text-panel-muted'
                             )}
                         >
                             {t.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -168,21 +168,17 @@ export default function AdminSettingsPage() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-[#FCD116]">
-                        <Settings size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.5em]"><T>Configuration du Système</T></span>
-                    </div>
-                    <h1 className="text-4xl font-black text-white font-heading tracking-tighter">
-                        PARAMÈTRES <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FCD116] to-[#008751]"><T>SYSTÈME</T></span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Paramètres <span className=" text-panel-heading   "><T>système</T></span>
                     </h1>
-                    <p className="text-sm text-gray-500">
-                        {settings.length} paramètre(s) configuré(s) : modifiables en temps réel
+                    <p className="text-sm text-panel-muted">
+                        {settings.length} {pluriel(settings.length, 'paramètre configuré', 'paramètres configurés')} : modifiables en temps réel
                     </p>
                 </div>
                 <button
                     type="button"
                     onClick={fetchSettings}
-                    className="p-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors"
+                    className="p-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-heading transition-colors"
                     title={t("Rafraîchir")}
                 >
                     <RefreshCw size={16} />
@@ -190,35 +186,35 @@ export default function AdminSettingsPage() {
             </div>
 
             {error && (
-                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">{error}</div>
+                <div className="p-4 rounded-xl bg-panel-surface border border-panel-border text-panel-retard text-sm">{error}</div>
             )}
 
             {/* General Settings : inline editing */}
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl overflow-hidden">
-                <div className="flex items-center gap-4 p-6 border-b border-white/5 bg-white/[0.02]">
+            <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                <div className="flex items-center gap-4 p-6 border-b border-panel-border bg-panel-badge">
                     <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: '#FCD116' + '20', border: '1px solid #FCD116' + '40' }}>
                         <Globe size={18} style={{ color: '#FCD116' }} />
                     </div>
                     <div>
-                        <p className="text-sm font-black text-white"><T>Informations Générales</T></p>
-                        <p className="text-[10px] text-gray-500 mt-0.5"><T>Identité du site, contacts officiels et réseaux sociaux</T></p>
+                        <p className="text-sm font-medium text-panel-heading"><T>Informations générales</T></p>
+                        <p className="text-xs text-panel-muted mt-0.5"><T>Identité du site, contacts officiels et réseaux sociaux</T></p>
                     </div>
                 </div>
 
                 {loading ? (
                     <div className="flex justify-center py-16">
-                        <Loader2 className="animate-spin text-[#FCD116]" size={32} />
+                        <Loader2 className="animate-spin text-panel-accent" size={32} />
                     </div>
                 ) : (
-                    <div className="divide-y divide-white/5">
+                    <div className="divide-y divide-panel-border">
                         {generalSettings.map(setting => {
                             const meta = KEY_META[setting.key]
                             const isEditing = editingKey === setting.key
                             return (
-                                <div key={setting.key} className="px-6 py-4 hover:bg-white/[0.015] transition-colors group">
+                                <div key={setting.key} className="px-6 py-4 hover:bg-panel-hover transition-colors group">
                                     <div className="flex items-center justify-between gap-4">
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1">
+                                            <p className="text-xs font-medium text-panel-muted   mb-1">
                                                 {meta?.label || setting.key}
                                             </p>
                                             {isEditing ? (
@@ -229,14 +225,14 @@ export default function AdminSettingsPage() {
                                                                 type="color"
                                                                 value={editValue}
                                                                 onChange={e => setEditValue(e.target.value)}
-                                                                className="w-10 h-10 rounded-lg border border-white/10 bg-transparent cursor-pointer"
+                                                                className="w-10 h-10 rounded-lg border border-panel-border bg-transparent cursor-pointer"
                                                                 title={meta?.label || setting.key}
                                                             />
                                                             <input
                                                                 type="text"
                                                                 value={editValue}
                                                                 onChange={e => setEditValue(e.target.value)}
-                                                                className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-[#FCD116]/40 w-32"
+                                                                className="bg-panel-surface border border-panel-border rounded-xl px-3 py-2 text-sm text-panel-heading font-mono focus:outline-none focus:border-panel-accent w-32"
                                                                 title={t("Code couleur hex")}
                                                                 placeholder={t("#FCD116")}
                                                             />
@@ -250,7 +246,7 @@ export default function AdminSettingsPage() {
                                                             onKeyDown={e => { if (e.key === 'Enter') saveEdit(setting); if (e.key === 'Escape') cancelEdit() }}
                                                             autoFocus
                                                             title={meta?.label || setting.key}
-                                                            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FCD116]/40 transition-colors"
+                                                            className="flex-1 bg-panel-surface border border-panel-border rounded-xl px-4 py-2.5 text-sm text-panel-heading focus:outline-none focus:border-panel-accent transition-colors"
                                                         />
                                                     )}
                                                     <button
@@ -258,7 +254,7 @@ export default function AdminSettingsPage() {
                                                         onClick={() => saveEdit(setting)}
                                                         disabled={saving}
                                                         title={t("Sauvegarder")}
-                                                        className="p-2.5 rounded-xl bg-[#008751]/20 text-[#008751] hover:bg-[#008751]/30 transition-colors disabled:opacity-40"
+                                                        className="p-2.5 rounded-xl bg-panel-accent-soft text-panel-accent hover:bg-panel-hover transition-colors disabled:opacity-40"
                                                     >
                                                         {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                                                     </button>
@@ -266,7 +262,7 @@ export default function AdminSettingsPage() {
                                                         type="button"
                                                         onClick={cancelEdit}
                                                         title={t("Annuler")}
-                                                        className="p-2.5 rounded-xl bg-white/5 text-gray-500 hover:text-white transition-colors"
+                                                        className="p-2.5 rounded-xl bg-panel-badge text-panel-muted hover:text-panel-heading transition-colors"
                                                     >
                                                         <X size={14} />
                                                     </button>
@@ -275,12 +271,12 @@ export default function AdminSettingsPage() {
                                                 <div className="flex items-center gap-2">
                                                     {meta?.type === 'color' ? (
                                                         <div className="flex items-center gap-2">
-                                                            <div className="w-5 h-5 rounded-md border border-white/20 flex-shrink-0" style={{ backgroundColor: setting.value || '#FCD116' }} />
-                                                            <span className="text-sm font-mono text-white/80">{setting.value || '-'}</span>
+                                                            <div className="w-5 h-5 rounded-md border border-panel-border-strong flex-shrink-0" style={{ backgroundColor: setting.value || '#FCD116' }} />
+                                                            <span className="text-sm font-mono text-panel-heading">{setting.value || '-'}</span>
                                                         </div>
                                                     ) : (
-                                                        <span className="text-sm text-white/80 truncate max-w-xs">
-                                                            {setting.value || <span className="text-gray-600 italic"><T>Non défini</T></span>}
+                                                        <span className="text-sm text-panel-text truncate max-w-xs">
+                                                            {setting.value || <span className="text-panel-faint italic"><T>Non défini</T></span>}
                                                         </span>
                                                     )}
                                                 </div>
@@ -291,7 +287,7 @@ export default function AdminSettingsPage() {
                                                 type="button"
                                                 onClick={() => startEdit(setting)}
                                                 title={t("Modifier")}
-                                                className="p-2 rounded-xl bg-white/5 border border-white/5 text-gray-600 hover:text-white hover:bg-white/10 transition-all opacity-0 group-hover:opacity-100"
+                                                className="p-2 rounded-xl bg-panel-surface border border-panel-border text-panel-faint hover:text-panel-heading hover:bg-panel-hover transition-colors opacity-0 group-hover:opacity-100"
                                             >
                                                 <Edit2 size={13} />
                                             </button>
@@ -302,8 +298,8 @@ export default function AdminSettingsPage() {
                         })}
                         {generalSettings.length === 0 && !loading && (
                             <div className="p-12 text-center">
-                                <Database size={32} className="mx-auto mb-3 text-gray-700" />
-                                <p className="text-gray-500 text-sm"><T>Aucun paramètre général trouvé</T></p>
+                                <Database size={32} className="mx-auto mb-3 text-panel-muted" />
+                                <p className="text-panel-muted text-sm"><T>Aucun paramètre général trouvé</T></p>
                             </div>
                         )}
                     </div>
@@ -313,7 +309,7 @@ export default function AdminSettingsPage() {
             {/* Autres catégories avec données en DB (non general) */}
             {otherCategories.length > 0 && (
                 <div className="space-y-4">
-                    <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]"><T>Autres catégories en base</T></p>
+                    <p className="text-xs font-medium text-panel-muted  "><T>Autres catégories en base</T></p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {otherCategories.map(cat => {
                             const meta = CATEGORY_META[cat]
@@ -321,22 +317,22 @@ export default function AdminSettingsPage() {
                             const subPage = SUB_PAGE_CATEGORIES[cat]
                             if (subPage) return null // on affiche les shortcuts en bas
                             return (
-                                <div key={cat} className="bg-[#0a0f18] border border-white/5 rounded-2xl p-5">
+                                <div key={cat} className="bg-panel-surface border border-panel-border rounded-xl p-5">
                                     <div className="flex items-center gap-3 mb-4">
                                         <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: (meta?.color || '#FCD116') + '20' }}>
                                             <Database size={14} style={{ color: meta?.color || '#FCD116' }} />
                                         </div>
-                                        <p className="text-xs font-black text-white uppercase tracking-wider">{meta?.label || cat}</p>
+                                        <p className="text-xs font-medium text-panel-heading  ">{meta?.label || cat}</p>
                                     </div>
                                     <div className="space-y-2">
                                         {catSettings.slice(0, 4).map(s => (
                                             <div key={s.key} className="flex justify-between items-center text-xs">
-                                                <span className="text-gray-500">{KEY_META[s.key]?.label || s.key}</span>
-                                                <span className="text-white/60 font-mono truncate max-w-[140px]">{s.value || '-'}</span>
+                                                <span className="text-panel-muted">{KEY_META[s.key]?.label || s.key}</span>
+                                                <span className="text-panel-muted font-mono truncate max-w-[140px]">{s.value || '-'}</span>
                                             </div>
                                         ))}
                                         {catSettings.length > 4 && (
-                                            <p className="text-[10px] text-gray-600">+{catSettings.length - 4} autres...</p>
+                                            <p className="text-xs text-panel-faint">+{catSettings.length - 4} {pluriel(catSettings.length - 4, 'autre', 'autres')}...</p>
                                         )}
                                     </div>
                                 </div>
@@ -348,7 +344,7 @@ export default function AdminSettingsPage() {
 
             {/* Shortcuts vers sous-pages dédiées */}
             <div className="space-y-4">
-                <p className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]"><T>Configurations avancées</T></p>
+                <p className="text-xs font-medium text-panel-muted  "><T>Configurations avancées</T></p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {[
                         {
@@ -362,7 +358,7 @@ export default function AdminSettingsPage() {
                             href: '/admin/settings/payment',
                             icon: CreditCard,
                             color: '#FCD116',
-                            title: 'Passerelles de Paiement',
+                            title: 'Passerelles de paiement',
                             desc: 'Kkiapay, FedaPay, Zeyow, Stripe, PayPal : sandbox/production.',
                         },
                         {
@@ -376,7 +372,7 @@ export default function AdminSettingsPage() {
                             href: '/admin/settings/frontend',
                             icon: MonitorPlay,
                             color: '#a855f7',
-                            title: 'Personnalisation Frontend',
+                            title: 'Personnalisation frontend',
                             desc: 'Vidéo d\'accueil, textes, navigation, identité visuelle publique.',
                             colSpan: 2,
                         },
@@ -385,24 +381,24 @@ export default function AdminSettingsPage() {
                             key={href}
                             href={href}
                             className={cn(
-                                'group flex items-center justify-between gap-5 p-6 bg-[#0a0f18] border border-white/5 rounded-2xl transition-all hover:border-white/10',
+                                'group flex items-center justify-between gap-5 p-6 bg-panel-surface border border-panel-border rounded-xl transition-colors hover:border-panel-border',
                                 colSpan === 2 ? 'md:col-span-2' : ''
                             )}
                             style={{ '--hover-color': color } as React.CSSProperties}
                         >
                             <div className="flex items-center gap-5">
                                 <div
-                                    className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center transition-all group-hover:scale-105"
+                                    className="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center transition-colors "
                                     style={{ backgroundColor: color + '15', border: `1px solid ${color}30` }}
                                 >
                                     <Icon size={22} style={{ color }} />
                                 </div>
                                 <div>
-                                    <h3 className="text-sm font-black text-white">{title}</h3>
-                                    <p className="text-[11px] text-gray-500 mt-0.5 max-w-xs">{desc}</p>
+                                    <h3 className="text-sm font-medium text-panel-heading">{title}</h3>
+                                    <p className="text-xs text-panel-muted mt-0.5 max-w-xs">{desc}</p>
                                 </div>
                             </div>
-                            <Settings size={18} className="text-gray-700 group-hover:text-gray-400 transition-colors shrink-0" />
+                            <Settings size={18} className="text-panel-muted group-hover:text-panel-muted transition-colors shrink-0" />
                         </Link>
                     ))}
                 </div>
@@ -410,15 +406,15 @@ export default function AdminSettingsPage() {
 
             {/* Palette d'identité */}
             {generalSettings.length > 0 && (
-                <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6">
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
                     <div className="flex items-center gap-3 mb-5">
-                        <Palette size={16} className="text-[#FCD116]" />
-                        <p className="text-xs font-black text-white uppercase tracking-wider"><T>Aperçu Identité Visuelle</T></p>
+                        <Palette size={16} className="text-panel-accent" />
+                        <p className="text-xs font-medium text-panel-heading  "><T>Aperçu identité visuelle</T></p>
                     </div>
                     <div className="flex flex-wrap items-center gap-4">
                         {/* Logo */}
                         {generalSettings.find(s => s.key === 'logo_url')?.value && (
-                            <div className="w-14 h-14 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center overflow-hidden">
+                            <div className="w-14 h-14 rounded-xl bg-panel-badge border border-panel-border flex items-center justify-center overflow-hidden">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src={generalSettings.find(s => s.key === 'logo_url')?.value}
@@ -434,25 +430,25 @@ export default function AdminSettingsPage() {
                                 if (!s?.value) return null
                                 return (
                                     <div key={key} className="text-center">
-                                        <div className="w-10 h-10 rounded-xl border border-white/20" style={{ backgroundColor: s.value }} />
-                                        <p className="text-[9px] text-gray-600 font-mono mt-1">{s.value}</p>
+                                        <div className="w-10 h-10 rounded-xl border border-panel-border-strong" style={{ backgroundColor: s.value }} />
+                                        <p className="text-xs text-panel-faint font-mono mt-1">{s.value}</p>
                                     </div>
                                 )
                             })}
                             {/* Couleurs Bénin fixes */}
                             {['#FCD116', '#008751', '#E8112D'].map(c => (
                                 <div key={c} className="text-center">
-                                    <div className="w-10 h-10 rounded-xl border border-white/20 opacity-40" style={{ backgroundColor: c }} />
-                                    <p className="text-[9px] text-gray-600 font-mono mt-1">{c}</p>
+                                    <div className="w-10 h-10 rounded-xl border border-panel-border-strong opacity-40" style={{ backgroundColor: c }} />
+                                    <p className="text-xs text-panel-faint font-mono mt-1">{c}</p>
                                 </div>
                             ))}
                         </div>
                         {/* Site title + slogan */}
                         <div className="ml-2">
-                            <p className="text-sm font-black text-white">
+                            <p className="text-sm font-medium text-panel-heading">
                                 {generalSettings.find(s => s.key === 'site_title')?.value || 'Retour Gagnant'}
                             </p>
-                            <p className="text-[11px] text-gray-500 mt-0.5 max-w-xs truncate">
+                            <p className="text-xs text-panel-muted mt-0.5 max-w-xs truncate">
                                 {generalSettings.find(s => s.key === 'site_slogan')?.value || ''}
                             </p>
                         </div>

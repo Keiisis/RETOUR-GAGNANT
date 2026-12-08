@@ -311,9 +311,9 @@ export default function ClientPayerPage() {
             label: 'Kkiapay',
             sublabel: 'Mobile Money, CB locale',
             icon: Smartphone,
-            color: 'text-orange-400',
-            bg: 'bg-orange-500/10 border-orange-500/20',
-            hoverBg: 'hover:bg-orange-500/15',
+            color: 'text-panel-muted',
+            bg: 'bg-panel-badge border-panel-border',
+            hoverBg: 'hover:bg-panel-hover',
             enabled: settings?.kkiapay_enabled === 'true' && !!settings?.kkiapay_public_key,
             action: payWithKkiapay,
             inline: false,
@@ -321,7 +321,7 @@ export default function ClientPayerPage() {
         {
             id: 'fedapay',
             label: 'FedaPay',
-            sublabel: 'Mobile Money, Virement',
+            sublabel: 'Mobile Money, virement',
             icon: Smartphone,
             color: 'text-[var(--panel-accent)]',
             bg: 'bg-[var(--panel-accent-soft)] border-[var(--panel-accent)]/20',
@@ -359,25 +359,24 @@ export default function ClientPayerPage() {
     return (
         <div className="max-w-xl mx-auto space-y-5">
             {/* Back */}
-            <Link href={`/client/documents/${id}`} className="inline-flex items-center gap-2 text-gray-500 hover:text-white text-sm transition-colors">
+            <Link href={`/client/documents/${id}`} className="inline-flex items-center gap-2 text-panel-muted hover:text-panel-heading text-sm transition-colors">
                 <ArrowLeft size={15} /> Retour au document
             </Link>
 
             {/* Invoice header */}
             <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
-                className="bg-[#0a1221] border border-white/[0.06] rounded-2xl p-6">
+                className="bg-panel-surface border border-panel-border rounded-xl p-6">
                 <div className="flex items-center gap-4 mb-4">
-                    <div className="p-3 rounded-xl bg-emerald-500/15 text-emerald-400">
+                    <div className="p-3 rounded-xl bg-panel-accent-soft text-panel-accent">
                         <Receipt size={24} />
                     </div>
                     <div>
-                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em]">Facture</p>
-                        <h1 className="text-xl font-black text-white">{doc.numero}</h1>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">{doc.numero}</h1>
                     </div>
                 </div>
-                <div className="bg-white/[0.03] rounded-xl p-4 space-y-3">
+                <div className="bg-panel-badge rounded-xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-400">Montant à payer</span>
+                        <span className="text-sm text-panel-muted">Montant à payer</span>
                         <CurrencySelector
                             value={selectedCurrency}
                             onChange={setSelectedCurrency}
@@ -385,14 +384,14 @@ export default function ClientPayerPage() {
                         />
                     </div>
                     <div className="flex items-center justify-between">
-                        <span className="text-2xl font-black text-white font-mono">
+                        <span className="text-2xl font-medium text-panel-heading font-mono">
                             {selectedCurrency === 'XOF'
                                 ? fmtN(doc.total, 'XOF')
                                 : formatPriceWithMargin(doc.total, selectedCurrency)
                             }
                         </span>
                         {selectedCurrency !== 'XOF' && (
-                            <span className="text-[10px] text-gray-500 bg-white/5 border border-white/10 px-2 py-1 rounded-full">
+                            <span className="text-xs text-panel-muted bg-panel-badge border border-panel-border px-2 py-1 rounded-full">
                                 encaissé en {formatPrice(doc.total, 'XOF').replace(/\s/g, '\u00A0')} XOF
                             </span>
                         )}
@@ -403,53 +402,53 @@ export default function ClientPayerPage() {
             <AnimatePresence mode="wait">
                 {step === 'success' ? (
                     <motion.div key="success" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-                        className="bg-[#0a1221] border border-emerald-500/20 rounded-2xl p-8 text-center">
-                        <div className="w-16 h-16 rounded-full bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto mb-4">
-                            <CheckCircle2 size={32} className="text-emerald-400" />
+                        className="bg-panel-surface border border-panel-border-strong rounded-xl p-8 text-center">
+                        <div className="w-16 h-16 rounded-full bg-panel-accent-soft border border-panel-border-strong flex items-center justify-center mx-auto mb-4">
+                            <CheckCircle2 size={32} className="text-panel-accent" />
                         </div>
-                        <h2 className="text-xl font-black text-white mb-2">Paiement confirmé !</h2>
-                        <p className="text-gray-400 text-sm mb-5">Votre paiement a été enregistré avec succès.</p>
+                        <h2 className="text-xl font-medium text-panel-heading mb-2">Paiement confirmé !</h2>
+                        <p className="text-panel-muted text-sm mb-5">Votre paiement a été enregistré avec succès.</p>
                         <Link href="/client/documents"
-                            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 rounded-xl text-emerald-400 font-bold text-sm transition-all">
+                            className="inline-flex items-center gap-2 px-5 py-2.5 bg-panel-accent-soft hover:bg-panel-hover border border-panel-border-strong rounded-xl text-panel-accent font-medium text-sm transition-colors">
                             Mes documents <ChevronRight size={14} />
                         </Link>
                     </motion.div>
 
                 ) : step === 'error' ? (
                     <motion.div key="error" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-                        className="bg-[#0a1221] border border-red-500/20 rounded-2xl p-8 text-center">
-                        <AlertCircle size={32} className="text-red-400 mx-auto mb-3" />
-                        <h2 className="text-xl font-black text-white mb-2">Paiement échoué</h2>
-                        <p className="text-red-400/80 text-sm mb-5">{error}</p>
+                        className="bg-panel-surface border border-panel-border rounded-xl p-8 text-center">
+                        <AlertCircle size={32} className="text-panel-retard mx-auto mb-3" />
+                        <h2 className="text-xl font-medium text-panel-heading mb-2">Paiement échoué</h2>
+                        <p className="text-panel-retard text-sm mb-5">{error}</p>
                         <button onClick={() => { setStep('select'); setError('') }}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] rounded-xl text-white font-bold text-sm transition-all">
+                            className="inline-flex items-center gap-2 px-5 py-2.5 bg-panel-surface hover:bg-panel-hover border border-panel-border rounded-xl text-panel-heading font-medium text-sm transition-colors">
                             Réessayer
                         </button>
                     </motion.div>
 
                 ) : step === 'processing' ? (
                     <motion.div key="processing" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                        className="bg-[#0a1221] border border-white/[0.06] rounded-2xl p-12 text-center">
+                        className="bg-panel-surface border border-panel-border rounded-xl p-12 text-center">
                         <Loader2 className="animate-spin text-[var(--panel-accent)] mx-auto mb-3" size={32} />
-                        <p className="text-white font-bold">Traitement en cours...</p>
-                        <p className="text-gray-500 text-sm mt-1">Ne fermez pas cette page.</p>
+                        <p className="text-panel-heading font-medium">Traitement en cours...</p>
+                        <p className="text-panel-muted text-sm mt-1">Ne fermez pas cette page.</p>
                     </motion.div>
 
                 ) : (
                     <motion.div key="select" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                        className="bg-[#0a1221] border border-white/[0.06] rounded-2xl overflow-hidden">
-                        <div className="p-5 border-b border-white/[0.06]">
+                        className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                        <div className="p-5 border-b border-panel-border">
                             <div className="flex items-center gap-2">
                                 <Shield size={15} className="text-[var(--panel-accent)]" />
-                                <h2 className="font-black text-white text-sm">Choisissez votre moyen de paiement</h2>
+                                <h2 className="font-medium text-panel-heading text-sm">Choisissez votre moyen de paiement</h2>
                             </div>
                         </div>
 
                         {providers.length === 0 ? (
                             <div className="p-8 text-center">
-                                <Lock size={28} className="text-gray-600 mx-auto mb-3" />
-                                <p className="text-gray-400 font-bold text-sm">Aucun moyen de paiement configuré</p>
-                                <p className="text-gray-600 text-xs mt-1">Contactez votre agent pour procéder au paiement.</p>
+                                <Lock size={28} className="text-panel-faint mx-auto mb-3" />
+                                <p className="text-panel-muted font-medium text-sm">Aucun moyen de paiement configuré</p>
+                                <p className="text-panel-faint text-xs mt-1">Contactez votre agent pour procéder au paiement.</p>
                             </div>
                         ) : (
                             <div className="p-4 space-y-3">
@@ -460,27 +459,27 @@ export default function ClientPayerPage() {
                                         <div key={provider.id}>
                                             <button
                                                 disabled={provider.inline && isSelected}
-                                                className={`w-full flex items-center gap-4 p-4 rounded-xl border transition-all text-left ${
+                                                className={`w-full flex items-center gap-4 p-4 rounded-xl border transition-colors text-left ${
                                                     isSelected
                                                         ? `${provider.bg} border-opacity-50`
-                                                        : `bg-white/[0.02] border-white/[0.06] ${provider.hoverBg} hover:border-white/10`
+                                                        : `bg-panel-badge border-panel-border ${provider.hoverBg} hover:border-panel-border`
                                                 }`}
                                                 onClick={provider.action}
                                             >
-                                                <div className={`p-2.5 rounded-xl ${isSelected ? provider.bg : 'bg-white/5'}`}>
-                                                    <Icon size={18} className={isSelected ? provider.color : 'text-gray-400'} />
+                                                <div className={`p-2.5 rounded-xl ${isSelected ? provider.bg : 'bg-panel-badge'}`}>
+                                                    <Icon size={18} className={isSelected ? provider.color : 'text-panel-muted'} />
                                                 </div>
                                                 <div className="flex-1">
-                                                    <p className={`font-bold text-sm ${isSelected ? 'text-white' : 'text-gray-300'}`}>{provider.label}</p>
-                                                    <p className="text-[11px] text-gray-500">{provider.sublabel}</p>
+                                                    <p className={`font-medium text-sm ${isSelected ? 'text-panel-heading' : 'text-panel-text'}`}>{provider.label}</p>
+                                                    <p className="text-xs text-panel-muted">{provider.sublabel}</p>
                                                 </div>
                                                 {!provider.inline && (
-                                                    <div className={`flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-lg ${provider.bg} ${provider.color}`}>
+                                                    <div className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg ${provider.bg} ${provider.color}`}>
                                                         Payer <ChevronRight size={12} />
                                                     </div>
                                                 )}
                                                 {provider.inline && !isSelected && (
-                                                    <ChevronRight size={15} className="text-gray-600" />
+                                                    <ChevronRight size={15} className="text-panel-faint" />
                                                 )}
                                             </button>
                                             {/* PayPal inline buttons */}
@@ -498,10 +497,10 @@ export default function ClientPayerPage() {
                         )}
 
                         <div className="px-5 pb-5 flex items-start gap-2">
-                            <Lock size={11} className="text-gray-600 mt-0.5 shrink-0" />
-                            <p className="text-[10px] text-gray-600">
+                            <Lock size={11} className="text-panel-faint mt-0.5 shrink-0" />
+                            <p className="text-xs text-panel-faint">
                                 Vos nom, e-mail et téléphone servent uniquement à traiter ce paiement, établir le reçu et suivre votre dossier. Vos données bancaires sont gérées par le prestataire de paiement sécurisé et ne sont jamais stockées sur nos serveurs.{' '}
-                                <a href="/confidentialite" target="_blank" rel="noopener noreferrer" className="underline hover:text-gray-400">Politique de confidentialité</a>.
+                                <a href="/confidentialite" target="_blank" rel="noopener noreferrer" className="underline hover:text-panel-muted">Politique de confidentialité</a>.
                             </p>
                         </div>
                     </motion.div>

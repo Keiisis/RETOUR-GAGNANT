@@ -59,20 +59,20 @@ export default function CreateUserPage() {
     if (success) {
         return (
             <div className="flex flex-col items-center justify-center py-32 space-y-6 animate-in fade-in duration-500">
-                <div className="w-24 h-24 rounded-2xl bg-[#008751]/20 border-2 border-[#008751]/40 flex items-center justify-center">
-                    <CheckCircle2 size={40} className="text-[#008751]" />
+                <div className="w-24 h-24 rounded-2xl bg-panel-accent-soft border-2 border-panel-border-strong flex items-center justify-center">
+                    <CheckCircle2 size={40} className="text-panel-accent" />
                 </div>
-                <h2 className="text-3xl font-black text-white font-heading tracking-tighter">
-                    {wasUpdated ? 'Compte Mis à Jour !' : 'Compte Créé !'}
+                <h2 className="text-3xl font-medium text-panel-heading font-heading tracking-tighter">
+                    {wasUpdated ? 'Compte Mis à Jour !' : 'Compte créé !'}
                 </h2>
-                <p className="text-gray-400 text-sm text-center max-w-xs">
+                <p className="text-panel-muted text-sm text-center max-w-xs">
                     {wasUpdated
-                        ? <><T>Le compte existant de</T> <span className="text-white font-bold">{fullName}</span> <T>a été mis à jour avec le nouveau mot de passe.</T></>
-                        : <><span className="text-white font-bold">{fullName}</span> <T>peut maintenant se connecter avec ses identifiants.</T></>
+                        ? <><T>Le compte existant de</T> <span className="text-panel-heading font-medium">{fullName}</span> <T>a été mis à jour avec le nouveau mot de passe.</T></>
+                        : <><span className="text-panel-heading font-medium">{fullName}</span> <T>peut maintenant se connecter avec ses identifiants.</T></>
                     }
                 </p>
-                <p className="text-[10px] text-gray-600 font-mono bg-white/5 px-4 py-2 rounded-lg">{email}</p>
-                <p className="text-[10px] text-gray-600"><T>Redirection en cours...</T></p>
+                <p className="text-xs text-panel-faint font-mono bg-panel-badge px-4 py-2 rounded-lg">{email}</p>
+                <p className="text-xs text-panel-faint"><T>Redirection en cours...</T></p>
             </div>
         )
     }
@@ -83,45 +83,41 @@ export default function CreateUserPage() {
             <div className="flex items-center gap-4">
                 <Link
                     href="/admin/users"
-                    className="p-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors"
+                    className="p-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-heading transition-colors"
                     title={t("Retour")}
                 >
                     <ArrowLeft size={18} />
                 </Link>
                 <div>
-                    <div className="flex items-center gap-2 text-[#FCD116]">
-                        <UserPlus size={16} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.4em]"><T>Nouveau Compte</T></span>
-                    </div>
-                    <h1 className="text-3xl font-black text-white font-heading tracking-tighter">
-                        Créer un Utilisateur
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Créer un utilisateur
                     </h1>
                 </div>
             </div>
 
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl overflow-hidden">
-                <div className="p-8 border-b border-white/5">
-                    <p className="text-sm font-black text-white"><T>Informations du Compte</T></p>
-                    <p className="text-[10px] text-gray-500 mt-1"><T>Le compte est créé immédiatement, sans email de confirmation.</T></p>
+            <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                <div className="p-8 border-b border-panel-border">
+                    <p className="text-sm font-medium text-panel-heading"><T>Informations du compte</T></p>
+                    <p className="text-xs text-panel-muted mt-1"><T>Le compte est créé immédiatement, sans email de confirmation.</T></p>
                 </div>
                 <div className="p-8 space-y-6">
                     {/* Full Name */}
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                        <label className="text-xs font-medium text-panel-muted   mb-2 block">
                             Nom complet *
                         </label>
                         <input aria-label="Nom complet"
                             type="text"
                             value={fullName}
                             onChange={e => setFullName(e.target.value)}
-                            placeholder={t("Prénom et Nom")}
-                            className="w-full bg-white/5 border border-white/5 rounded-xl py-3.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
+                            placeholder={t("Prénom et nom")}
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                         />
                     </div>
 
                     {/* Email */}
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                        <label className="text-xs font-medium text-panel-muted   mb-2 block">
                             Email *
                         </label>
                         <input aria-label="Email"
@@ -129,13 +125,13 @@ export default function CreateUserPage() {
                             value={email}
                             onChange={e => setEmail(e.target.value)}
                             placeholder={t("agent@retourgagnant.com")}
-                            className="w-full bg-white/5 border border-white/5 rounded-xl py-3.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                         />
                     </div>
 
                     {/* Password */}
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
+                        <label className="text-xs font-medium text-panel-muted   mb-2 block">
                             Mot de passe *
                         </label>
                         <div className="relative">
@@ -144,12 +140,12 @@ export default function CreateUserPage() {
                                 value={password}
                                 onChange={e => setPassword(e.target.value)}
                                 placeholder={t("Minimum 6 caractères")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3.5 px-4 pr-12 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3.5 px-4 pr-12 text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-panel-muted hover:text-panel-heading transition-colors"
                                 title={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                             >
                                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -159,37 +155,37 @@ export default function CreateUserPage() {
 
                     {/* Role */}
                     <div>
-                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block">
+                        <label className="text-xs font-medium text-panel-muted   mb-3 block">
                             Rôle *
                         </label>
                         <div className="grid grid-cols-2 gap-3">
                             {([
                                 { value: 'agent' as const, label: 'Agent', icon: User, desc: 'Leads, dossiers, messages, agenda', color: '#008751' },
                                 { value: 'admin' as const, label: 'Admin', icon: Shield, desc: 'Paramètres, boutique, services, contenu', color: '#FCD116' },
-                                { value: 'superadmin' as const, label: 'Super Admin', icon: Shield, desc: 'Tous droits, gestion des admins incluse', color: '#E8112D' },
+                                { value: 'superadmin' as const, label: 'Super admin', icon: Shield, desc: 'Tous droits, gestion des admins incluse', color: '#E8112D' },
                             ]).map(r => (
                                 <button
                                     key={r.value}
                                     type="button"
                                     onClick={() => setRole(r.value)}
                                     className={cn(
-                                        'p-4 rounded-xl border text-left transition-all',
+                                        'p-4 rounded-xl border text-left transition-colors',
                                         role === r.value
-                                            ? 'border-white/20 bg-white/5'
-                                            : 'border-white/5 bg-white/[0.02] hover:border-white/10'
+                                            ? 'border-panel-border-strong bg-panel-badge'
+                                            : 'border-panel-border bg-panel-badge hover:border-panel-border'
                                     )}
                                     style={role === r.value ? { borderColor: r.color + '40', backgroundColor: r.color + '10' } : {}}
                                 >
                                     <r.icon size={18} className="mb-2" style={{ color: role === r.value ? r.color : '#6b7280' }} />
-                                    <p className="text-xs font-bold text-white">{r.label}</p>
-                                    <p className="text-[9px] text-gray-500 mt-0.5 leading-relaxed">{r.desc}</p>
+                                    <p className="text-xs font-medium text-panel-heading">{r.label}</p>
+                                    <p className="text-xs text-panel-muted mt-0.5 leading-relaxed">{r.desc}</p>
                                 </button>
                             ))}
                         </div>
                     </div>
 
                     {error && (
-                        <div className="p-4 rounded-xl bg-[#E8112D]/10 border border-[#E8112D]/20 text-[#E8112D] text-xs font-bold">
+                        <div className="p-4 rounded-xl bg-panel-surface border border-panel-border text-panel-retard text-xs font-medium">
                             {error}
                         </div>
                     )}
@@ -198,7 +194,7 @@ export default function CreateUserPage() {
                         type="button"
                         onClick={handleCreate}
                         disabled={isLoading || !email || !password || !fullName}
-                        className="w-full h-14 rounded-xl bg-[#008751] hover:bg-[#00a36b] text-white font-black text-sm tracking-widest flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        className="w-full h-14 rounded-xl bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-sm  flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                         {isLoading ? <Loader2 size={18} className="animate-spin" /> : <UserPlus size={18} />}
                         CRÉER LE COMPTE

@@ -114,11 +114,11 @@ export default function ClientLoginPage() {
                         className="mb-5"
                     >
                         <BrandSeal inner="#F8F5EE">
-                            <User size={30} strokeWidth={1.75} className="text-[#008751]" />
+                            <User size={30} strokeWidth={1.75} className="text-panel-accent" />
                         </BrandSeal>
                     </motion.div>
-                    <h1 className="font-display text-[32px] leading-none text-[#1F1B16] tracking-tight">Mon espace</h1>
-                    <p className="text-[#6B6155] mt-2.5 uppercase tracking-[0.28em] text-[9px] font-semibold">
+                    <h1 className="font-display text-[32px] leading-none text-panel-heading tracking-tight">Mon espace</h1>
+                    <p className="text-panel-muted mt-2.5   text-xs font-semibold">
                         Retour Gagnant Bénin · Portail client
                     </p>
                 </div>
@@ -127,19 +127,19 @@ export default function ClientLoginPage() {
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.16, duration: 0.5 }}
-                    className="bg-white border border-[#E6DFD1] rounded-2xl p-7 shadow-[0_18px_50px_-24px_rgba(31,27,22,0.35)] relative overflow-hidden"
+                    className="bg-panel-surface border border-panel-border rounded-xl p-7 relative overflow-hidden"
                 >
                     {/* Filet tricolore latéral : la carte se lit comme un document officiel */}
-                    <span aria-hidden className="absolute left-0 top-0 bottom-0 w-[3px] bg-gradient-to-b from-[#008751] via-[#FCD116] to-[#E8112D]" />
+                    <span aria-hidden className="bg-panel-action absolute left-0 top-0 bottom-0 w-[3px]    " />
                     <AnimatePresence>
                         {success && (
-                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 z-20 flex items-center justify-center bg-white/95 rounded-2xl">
+                            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="absolute inset-0 z-20 flex items-center justify-center bg-panel-surface rounded-2xl">
                                 <div className="flex flex-col items-center gap-3">
-                                    <div className="w-14 h-14 rounded-full bg-[#008751]/10 border border-[#008751]/25 flex items-center justify-center">
-                                        <CheckCircle2 size={28} strokeWidth={1.75} className="text-[#008751]" />
+                                    <div className="w-14 h-14 rounded-full bg-panel-accent-soft border border-panel-border-strong flex items-center justify-center">
+                                        <CheckCircle2 size={28} strokeWidth={1.75} className="text-panel-accent" />
                                     </div>
-                                    <p className="text-sm font-bold text-[#1F1B16]">Connexion réussie</p>
-                                    <p className="text-[10px] text-[#6B6155] uppercase tracking-widest">Redirection…</p>
+                                    <p className="text-sm font-medium text-panel-heading">Connexion réussie</p>
+                                    <p className="text-xs text-panel-muted  ">Redirection…</p>
                                 </div>
                             </motion.div>
                         )}
@@ -149,37 +149,37 @@ export default function ClientLoginPage() {
                     <AnimatePresence>
                         {error === 'email_not_confirmed' && (
                             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mb-5 overflow-hidden">
-                                <div className="p-4 rounded-xl bg-[#FEF6E4] border border-[#E8C57A] space-y-3">
+                                <div className="p-4 rounded-xl bg-panel-badge border border-panel-border-strong space-y-3">
                                     <div className="flex items-start gap-2.5">
-                                        <AlertCircle size={15} className="text-[#96650B] flex-shrink-0 mt-0.5" />
+                                        <AlertCircle size={15} className="text-panel-muted flex-shrink-0 mt-0.5" />
                                         <div>
-                                            <p className="text-[#7A5208] text-[12px] font-bold mb-0.5">Email non confirmé</p>
-                                            <p className="text-[#8A6414] text-[11px] leading-relaxed">
+                                            <p className="text-panel-muted text-[12px] font-medium mb-0.5">Email non confirmé</p>
+                                            <p className="text-panel-muted text-xs leading-relaxed">
                                                 Votre compte existe mais votre email n&apos;est pas encore vérifié. Vérifiez votre boîte mail (y compris les spams).
                                             </p>
                                         </div>
                                     </div>
                                     {resendStatus === 'idle' && (
                                         <button type="button" onClick={handleResendConfirmation}
-                                            className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-[#F7E6BF] hover:bg-[#F2DCA8] text-[#7A5208] text-[11px] font-bold transition-all border border-[#E4C177]">
+                                            className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-panel-badge hover:bg-panel-hover text-panel-muted text-xs font-medium transition-colors border border-panel-border-strong">
                                             <RefreshCw size={12} />
                                             Renvoyer l&apos;email de confirmation
                                         </button>
                                     )}
                                     {resendStatus === 'loading' && (
-                                        <div className="flex items-center justify-center gap-2 py-2 text-[#8A6414] text-[11px]">
+                                        <div className="flex items-center justify-center gap-2 py-2 text-panel-muted text-xs">
                                             <Loader2 size={12} className="animate-spin" />
                                             Envoi en cours…
                                         </div>
                                     )}
                                     {resendStatus === 'sent' && (
-                                        <div className="flex items-center gap-2 py-2 text-[#00623A] text-[11px] font-bold">
+                                        <div className="flex items-center gap-2 py-2 text-panel-muted text-xs font-medium">
                                             <CheckCircle2 size={12} />
                                             Email envoyé. Vérifiez votre boîte mail.
                                         </div>
                                     )}
                                     {resendStatus === 'error' && (
-                                        <p className="text-[#B3261E] text-[11px] text-center">Envoi impossible. Réessayez dans quelques minutes.</p>
+                                        <p className="text-panel-muted text-xs text-center">Envoi impossible. Réessayez dans quelques minutes.</p>
                                     )}
                                 </div>
                             </motion.div>
@@ -190,9 +190,9 @@ export default function ClientLoginPage() {
                     <AnimatePresence>
                         {(error === 'invalid_credentials' || error === 'generic') && (
                             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mb-5 overflow-hidden">
-                                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FDECEA] border border-[#F1B5AE]">
-                                    <AlertCircle size={15} className="text-[#B3261E] flex-shrink-0 mt-0.5" />
-                                    <p className="text-[#8C1D18] text-[12px]">
+                                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-panel-badge border border-panel-border-strong">
+                                    <AlertCircle size={15} className="text-panel-muted flex-shrink-0 mt-0.5" />
+                                    <p className="text-panel-muted text-[12px]">
                                         {error === 'invalid_credentials'
                                             ? 'Identifiants incorrects. Vérifiez votre email et mot de passe.'
                                             : 'Une erreur est survenue. Veuillez réessayer.'}
@@ -204,57 +204,57 @@ export default function ClientLoginPage() {
 
                     <form onSubmit={handleSubmit} className="space-y-5">
                         <div className="space-y-1.5">
-                            <label htmlFor="client-email" className="block text-[14px] font-semibold text-[#5C5347]">E-mail</label>
+                            <label htmlFor="client-email" className="block text-[14px] font-semibold text-panel-muted">E-mail</label>
                             <div className="relative">
-                                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9A9083]" size={15} />
+                                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-panel-muted" size={15} />
                                 <input id="client-email" type="email" required value={email} onChange={e => setEmail(e.target.value)}
                                     placeholder="votre@email.com" autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                                    className="w-full h-14 bg-[#FBF9F4] border border-[#D9D0BF] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl pl-11 pr-4 text-[#1F1B16] placeholder:text-[#8A8073] focus:outline-none text-base transition-all" />
+                                    className="w-full h-14 bg-panel-surface border border-panel-border focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft rounded-xl pl-11 pr-4 text-panel-heading placeholder:text-panel-muted focus:outline-none text-base transition-colors" />
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <label htmlFor="client-password" className="block text-[14px] font-semibold text-[#5C5347]">Mot de passe</label>
-                                <Link href="/client/reset-password" className="inline-flex min-h-11 items-center text-[14px] text-[#00703F] hover:text-[#00623A] transition-colors font-semibold">
+                                <label htmlFor="client-password" className="block text-[14px] font-semibold text-panel-muted">Mot de passe</label>
+                                <Link href="/client/reset-password" className="inline-flex min-h-11 items-center text-[14px] text-panel-accent hover:text-panel-muted transition-colors font-semibold">
                                     Mot de passe oublié ?
                                 </Link>
                             </div>
                             <div className="relative">
-                                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9A9083]" size={15} />
+                                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-panel-muted" size={15} />
                                 <input id="client-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={e => setPassword(e.target.value)}
                                     placeholder="••••••••" autoComplete="current-password"
-                                    className="w-full h-14 bg-[#FBF9F4] border border-[#D9D0BF] focus:border-[#008751] focus:ring-2 focus:ring-[#008751]/15 rounded-xl pl-11 pr-14 text-[#1F1B16] placeholder:text-[#8A8073] focus:outline-none text-base transition-all" />
+                                    className="w-full h-14 bg-panel-surface border border-panel-border focus:border-panel-accent focus:ring-2 focus:ring-panel-accent-soft rounded-xl pl-11 pr-14 text-panel-heading placeholder:text-panel-muted focus:outline-none text-base transition-colors" />
                                 <button type="button" onClick={() => setShowPassword(!showPassword)}
                                     aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                                    className="absolute right-1 top-1/2 -translate-y-1/2 grid h-12 w-12 place-items-center rounded-xl text-[#6B6155] hover:text-[#008751] transition-colors" tabIndex={-1}>
+                                    className="absolute right-1 top-1/2 -translate-y-1/2 grid h-12 w-12 place-items-center rounded-xl text-panel-muted hover:text-panel-accent transition-colors" tabIndex={-1}>
                                     {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                                 </button>
                             </div>
                         </div>
 
                         <button type="submit" disabled={isLoading || success}
-                            className="w-full bg-[#008751] hover:bg-[#00623A] text-white font-bold h-14 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 group shadow-[0_10px_26px_-10px_rgba(0,135,81,0.6)] hover:shadow-[0_14px_32px_-10px_rgba(0,135,81,0.7)] hover:-translate-y-px active:translate-y-0 transition-all">
+                            className="w-full bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium h-14 rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 group     transition-colors">
                             {isLoading ? <Loader2 className="animate-spin" size={18} /> : (
                                 <>
                                     <span className="text-[16px]">Se connecter</span>
-                                    <ArrowRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                                    <ArrowRight size={15} className=" transition-transform" />
                                 </>
                             )}
                         </button>
                     </form>
 
-                    <div className="mt-6 pt-5 border-t border-[#EDE6D8] text-center">
-                        <p className="text-[12px] text-[#6B6155]">
+                    <div className="mt-6 pt-5 border-t border-panel-border text-center">
+                        <p className="text-[12px] text-panel-muted">
                             Pas encore de compte ?{' '}
-                            <Link href={`/client/register${typeof window !== 'undefined' ? window.location.search : ''}`} className="inline-flex min-h-11 items-center text-[#00703F] font-bold hover:text-[#00623A] transition-colors">
+                            <Link href={`/client/register${typeof window !== 'undefined' ? window.location.search : ''}`} className="inline-flex min-h-11 items-center text-panel-accent font-medium hover:text-panel-muted transition-colors">
                                 Créer mon compte
                             </Link>
                         </p>
                     </div>
                 </motion.div>
 
-                <p className="text-center mt-5 text-[#9A9083] text-[10px]">
+                <p className="text-center mt-5 text-panel-muted text-xs">
                     © {new Date().getFullYear()} Retour Gagnant Bénin · Espace client sécurisé
                 </p>
             </motion.div>

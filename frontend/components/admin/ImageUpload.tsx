@@ -35,7 +35,7 @@ export function ImageUpload({
             return
         }
         if (file.size > 5 * 1024 * 1024) {
-            setError('Taille maximale: 5 Mo')
+            setError('Taille maximale: 5 mo')
             return
         }
 
@@ -99,30 +99,30 @@ export function ImageUpload({
         <div className={cn('space-y-2', className)}>
             {value ? (
                 // Preview
-                <div className="relative rounded-2xl overflow-hidden border border-white/10 group">
+                <div className="relative rounded-2xl overflow-hidden border border-panel-border group">
                     <div className="relative w-full h-48">
                         <Image src={value} alt={t("Preview")} fill className="object-cover" />
                     </div>
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                    <div className="absolute inset-0 bg-panel-bg opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
                         <button
                             type="button"
                             onClick={() => inputRef.current?.click()}
-                            className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-bold backdrop-blur-sm hover:bg-white/20 transition-colors"
+                            className="px-4 py-2 rounded-xl bg-panel-active text-panel-heading text-xs font-medium  hover:bg-panel-hover transition-colors"
                         >
                             Changer
                         </button>
                         <button
                             type="button"
                             onClick={removeImage}
-                            className="p-2 rounded-xl bg-[#E8112D]/20 text-[#E8112D] hover:bg-[#E8112D]/40 transition-colors"
+                            className="p-2 rounded-xl bg-panel-badge text-panel-retard hover:bg-panel-hover transition-colors"
                             title={t("Supprimer l'image")}
                         >
                             <X size={16} />
                         </button>
                     </div>
                     <div className="absolute top-3 right-3">
-                        <div className="w-6 h-6 rounded-full bg-[#008751] flex items-center justify-center">
-                            <CheckCircle2 size={14} className="text-white" />
+                        <div className="w-6 h-6 rounded-full bg-panel-action flex items-center justify-center">
+                            <CheckCircle2 size={14} className="text-panel-on-action" />
                         </div>
                     </div>
                 </div>
@@ -134,26 +134,26 @@ export function ImageUpload({
                     onDrop={handleDrop}
                     onClick={() => inputRef.current?.click()}
                     className={cn(
-                        'relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed cursor-pointer transition-all',
+                        'relative flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed cursor-pointer transition-colors',
                         dragOver
-                            ? 'border-[#FCD116] bg-[#FCD116]/5'
-                            : 'border-white/10 hover:border-white/20 bg-white/[0.02]',
+                            ? 'border-panel-accent bg-panel-badge'
+                            : 'border-panel-border hover:border-panel-border-strong bg-panel-badge',
                         uploading && 'pointer-events-none opacity-60'
                     )}
                 >
                     {uploading ? (
                         <>
-                            <Loader2 size={32} className="animate-spin text-[#FCD116] mb-3" />
-                            <p className="text-xs text-gray-400 font-bold"><T>Upload en cours...</T></p>
+                            <Loader2 size={32} className="animate-spin text-panel-accent mb-3" />
+                            <p className="text-xs text-panel-muted font-medium"><T>Upload en cours...</T></p>
                         </>
                     ) : (
                         <>
-                            <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center mb-4">
-                                <Upload size={24} className="text-gray-400" />
+                            <div className="w-14 h-14 rounded-2xl bg-panel-badge border border-panel-border flex items-center justify-center mb-4">
+                                <Upload size={24} className="text-panel-muted" />
                             </div>
-                            <p className="text-sm font-bold text-white mb-1"><T>Glissez une image ici</T></p>
-                            <p className="text-[10px] text-gray-500 uppercase tracking-widest"><T>ou cliquez pour parcourir</T></p>
-                            <p className="text-[9px] text-gray-600 mt-2"><T>JPG, PNG, WebP : Max 5 Mo</T></p>
+                            <p className="text-sm font-medium text-panel-heading mb-1"><T>Glissez une image ici</T></p>
+                            <p className="text-xs text-panel-muted  "><T>ou cliquez pour parcourir</T></p>
+                            <p className="text-xs text-panel-faint mt-2"><T>JPG, PNG, WebP : Max 5 mo</T></p>
                         </>
                     )}
                 </div>
@@ -161,25 +161,25 @@ export function ImageUpload({
 
             {/* URL manuelle */}
             <div className="flex items-center gap-2">
-                <div className="flex-1 h-px bg-white/5" />
-                <span className="text-[9px] text-gray-600 font-bold uppercase tracking-widest"><T>ou URL directe</T></span>
-                <div className="flex-1 h-px bg-white/5" />
+                <div className="flex-1 h-px bg-panel-badge" />
+                <span className="text-xs text-panel-faint font-medium  "><T>ou URL directe</T></span>
+                <div className="flex-1 h-px bg-panel-badge" />
             </div>
             <div className="relative">
-                <ImageIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
+                <ImageIcon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-faint" />
                 <input
                     type="url"
                     value={value}
                     onChange={e => onChange(e.target.value)}
                     placeholder="https://example.com/image.jpg"
-                    className="w-full bg-white/5 border border-white/5 rounded-xl py-2.5 pl-9 pr-4 text-white text-xs focus:outline-none focus:border-[#FCD116]/30 transition-colors font-mono"
+                    className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 pl-9 pr-4 text-panel-heading text-xs focus:outline-none focus:border-panel-accent transition-colors font-mono"
                     aria-label={t("URL directe de l'image")}
                     title={t("URL de l'image")}
                 />
             </div>
 
             {error && (
-                <p className="text-[10px] text-[#E8112D] font-bold">{error}</p>
+                <p className="text-xs text-panel-retard font-medium">{error}</p>
             )}
 
             <input

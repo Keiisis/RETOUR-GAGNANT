@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { statutRdv } from '@/lib/constants/statuts'
 import { CalendarDots as CalendarDays, Plus, Clock, MapPin, User, VideoCamera as Video, Phone, Envelope as Mail, CaretLeft as ChevronLeft, CaretRight as ChevronRight, X, CircleNotch as Loader2, ArrowSquareOut as ExternalLink, Trash as Trash2, PaperPlaneTilt as Send, CheckCircle } from '@phosphor-icons/react';
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface Event {
     id: string
@@ -32,10 +34,10 @@ interface RDV {
 }
 
 const typeConfig: Record<string, { color: string; icon: typeof MapPin; label: string }> = {
-    visite: { color: 'bg-blue-500/20 text-blue-400 border-blue-500/30', icon: MapPin, label: 'Visite' },
-    appel: { color: 'bg-green-500/20 text-green-400 border-green-500/30', icon: Phone, label: 'Appel' },
-    reunion: { color: 'bg-purple-500/20 text-purple-400 border-purple-500/30', icon: Video, label: 'Réunion' },
-    rdv_client: { color: 'bg-amber-500/20 text-amber-400 border-amber-500/30', icon: User, label: 'RDV Client' },
+    visite: { color: 'bg-panel-badge text-panel-heading border-panel-border', icon: MapPin, label: 'Visite' },
+    appel: { color: 'bg-panel-badge text-panel-heading border-panel-border-strong', icon: Phone, label: 'Appel' },
+    reunion: { color: 'bg-panel-badge text-panel-heading border-panel-border', icon: Video, label: 'Réunion' },
+    rdv_client: { color: 'bg-panel-badge text-panel-heading border-panel-border-strong', icon: User, label: 'RDV client' },
 }
 
 export default function AgentAgendaPage() {
@@ -91,14 +93,14 @@ export default function AgentAgendaPage() {
         if (!newTitle.trim() || !newDate) return
         setSaving(true)
         const { data: { user } } = await supabase.auth.getUser()
-        if (!user) { setSaving(false); alert('Session expirée : reconnectez-vous.'); return }
+        if (!user) { setSaving(false); annoncer('Session expirée : reconnectez-vous.'); return }
 
         const { error } = await supabase.from('agent_events').insert({
             agent_id: user.id, title: newTitle, date: newDate, time: newTime,
             type: newType, client: newClient, location: newLocation,
         })
         // Modale et saisie conservées si l'événement n'a pas été créé.
-        if (error) { setSaving(false); alert(`Création impossible : ${error.message}`); return }
+        if (error) { setSaving(false); annoncer(`Création impossible : ${error.message}`); return }
 
         await fetchData()
         setShowModal(false)
@@ -109,7 +111,7 @@ export default function AgentAgendaPage() {
 
     const handleDeleteEvent = async (id: string) => {
         const { error } = await supabase.from('agent_events').delete().eq('id', id)
-        if (error) { alert(`Suppression impossible : ${error.message}`); return }
+        if (error) { annoncer(`Suppression impossible : ${error.message}`); return }
         setEvents(prev => prev.filter(e => e.id !== id))
     }
 
@@ -160,10 +162,10 @@ export default function AgentAgendaPage() {
             } else {
                 // Échec affiché : le message saisi reste en place pour un nouvel essai.
                 const data = await res.json().catch(() => ({}))
-                alert(`Email non envoyé : ${data.error || `erreur ${res.status}`}`)
+                annoncer(`Email non envoyé : ${data.error || `erreur ${res.status}`}`)
             }
         } catch (e) {
-            alert(`Email non envoyé : ${e instanceof Error ? e.message : 'réseau indisponible'}`)
+            annoncer(`Email non envoyé : ${e instanceof Error ? e.message : 'réseau indisponible'}`)
         }
         setSendingEmail(false)
     }
@@ -182,7 +184,7 @@ export default function AgentAgendaPage() {
         }).catch(() => null)
         if (!res || !res.ok) {
             const data = res ? await res.json().catch(() => ({})) : {}
-            alert(`Mise à jour du statut impossible : ${data.error || (res ? `erreur ${res.status}` : 'réseau indisponible')}`)
+            annoncer(`Mise à jour du statut impossible : ${data.error || (res ? `erreur ${res.status}` : 'réseau indisponible')}`)
             return
         }
         const applyUpdate = (r: RDV): RDV => r.id === rdvId ? { ...r, statut } : r
@@ -231,36 +233,36 @@ export default function AgentAgendaPage() {
     const selectedDayItems = selectedDay ? getItemsForDay(selectedDay) : null
 
     if (loading) {
-        return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" /></div>
+        return <div className="flex items-center justify-center h-96"><div className="w-8 h-8 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin" /></div>
     }
 
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-black text-white">Agenda</h1>
-                    <p className="text-gray-500 text-sm mt-1">{events.length} événement(s) • {rdvList.length} demande(s) de RDV</p>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Agenda</h1>
+                    <p className="text-panel-muted text-sm mt-1">{events.length} {pluriel(events.length, 'événement', 'événements')} • {rdvList.length} {pluriel(rdvList.length, 'demande', 'demandes')} de RDV</p>
                 </div>
-                <button type="button" onClick={() => { setNewDate(''); setShowModal(true) }} className="flex items-center gap-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-500/30 transition-all">
+                <button type="button" onClick={() => { setNewDate(''); setShowModal(true) }} className="flex items-center gap-2 bg-panel-accent-soft text-panel-accent border border-panel-border-strong px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-panel-hover transition-colors">
                     <Plus size={16} /> Nouvel Événement
                 </button>
             </div>
 
             {erreur && (
-                <div className="px-4 py-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-sm font-semibold">{erreur}</div>
+                <div className="px-4 py-3 rounded-xl border border-panel-border bg-panel-surface text-panel-retard text-sm font-semibold">{erreur}</div>
             )}
 
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
                 {/* Calendar */}
-                <div className="xl:col-span-2 bg-white/[0.03] border border-white/5 rounded-2xl p-6">
+                <div className="xl:col-span-2 bg-panel-surface border border-panel-border rounded-xl p-6">
                     <div className="flex items-center justify-between mb-6">
-                        <button type="button" onClick={prevMonth} className="text-gray-500 hover:text-white transition-colors" title="Mois précédent" aria-label="Mois précédent"><ChevronLeft size={20} /></button>
-                        <h2 className="text-lg font-bold text-white capitalize">{mounted ? currentDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : ''}</h2>
-                        <button type="button" onClick={nextMonth} className="text-gray-500 hover:text-white transition-colors" title="Mois suivant" aria-label="Mois suivant"><ChevronRight size={20} /></button>
+                        <button type="button" onClick={prevMonth} className="text-panel-muted hover:text-panel-heading transition-colors" title="Mois précédent" aria-label="Mois précédent"><ChevronLeft size={20} /></button>
+                        <h2 className="text-lg font-medium text-panel-heading capitalize">{mounted ? currentDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : ''}</h2>
+                        <button type="button" onClick={nextMonth} className="text-panel-muted hover:text-panel-heading transition-colors" title="Mois suivant" aria-label="Mois suivant"><ChevronRight size={20} /></button>
                     </div>
                     <div className="grid grid-cols-7 gap-1">
                         {['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map(d => (
-                            <div key={d} className="text-center text-[10px] font-bold text-gray-500 uppercase py-2">{d}</div>
+                            <div key={d} className="text-center text-xs font-medium text-panel-muted uppercase py-2">{d}</div>
                         ))}
                         {Array.from({ length: adjustedFirstDay }).map((_, i) => <div key={`empty-${i}`} />)}
                         {Array.from({ length: daysInMonth }).map((_, i) => {
@@ -273,25 +275,25 @@ export default function AgentAgendaPage() {
                                     type="button"
                                     key={day}
                                     onClick={() => setSelectedDay(isSelected ? null : day)}
-                                    className={`relative p-2 rounded-xl text-center min-h-[60px] transition-all w-full ${
+                                    className={`relative p-2 rounded-xl text-center min-h-[60px] transition-colors w-full ${
                                         isSelected
-                                            ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold'
+                                            ? 'bg-panel-accent-soft border border-panel-border-strong text-panel-accent font-medium'
                                             : isToday(day)
-                                            ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold hover:bg-emerald-500/15'
-                                            : 'hover:bg-white/[0.05] text-gray-400 border border-transparent'
+                                            ? 'bg-panel-accent-soft border border-panel-border-strong text-panel-accent font-medium hover:bg-panel-hover'
+                                            : 'hover:bg-panel-hover text-panel-muted border border-transparent'
                                     }`}
                                 >
                                     <span className="text-xs">{day}</span>
                                     {hasItems && (
                                         <div className="flex justify-center gap-0.5 mt-1">
                                             {dayEvents.slice(0, 2).map(e => (
-                                                <span key={e.id} className={`w-1.5 h-1.5 rounded-full ${typeConfig[e.type]?.color.split(' ')[0] || 'bg-gray-500'}`} />
+                                                <span key={e.id} className={`w-1.5 h-1.5 rounded-full ${typeConfig[e.type]?.color.split(' ')[0] || 'bg-panel-faint'}`} />
                                             ))}
                                             {dayRdvs.slice(0, 2).map(r => (
-                                                <span key={r.id} className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                                                <span key={r.id} className="w-1.5 h-1.5 rounded-full bg-panel-attente" />
                                             ))}
                                             {(dayEvents.length + dayRdvs.length) > 4 && (
-                                                <span className="w-1.5 h-1.5 rounded-full bg-gray-500" />
+                                                <span className="w-1.5 h-1.5 rounded-full bg-panel-faint" />
                                             )}
                                         </div>
                                     )}
@@ -307,27 +309,27 @@ export default function AgentAgendaPage() {
                         {selectedDay && selectedDayItems ? (
                             <motion.div key="day-detail" initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-4">
                                 {/* Day header */}
-                                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-5">
+                                <div className="bg-panel-accent-soft border border-panel-border-strong rounded-xl p-5">
                                     <div className="flex items-center justify-between mb-3">
                                         <div>
-                                            <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">
+                                            <p className="text-xs font-medium text-panel-accent  ">
                                                 {mounted && selectedDayItems?.dateStr && !isNaN(new Date(selectedDayItems.dateStr + 'T12:00:00').getTime()) ? new Date(selectedDayItems.dateStr + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : '-'}
                                             </p>
-                                            <p className="text-xs text-gray-500 mt-0.5">
-                                                {selectedDayItems.events.length + selectedDayItems.rdvs.length} élément(s)
+                                            <p className="text-xs text-panel-muted mt-0.5">
+                                                {selectedDayItems.events.length + selectedDayItems.rdvs.length} {pluriel(selectedDayItems.events.length + selectedDayItems.rdvs.length, 'élément', 'éléments')}
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <button
                                                 type="button"
                                                 onClick={() => openAddEventForDay(selectedDay)}
-                                                className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 transition-all"
+                                                className="p-1.5 rounded-lg bg-panel-accent-soft text-panel-accent hover:bg-panel-hover transition-colors"
                                                 title="Ajouter un événement"
                                                 aria-label="Ajouter un événement"
                                             >
                                                 <Plus size={14} />
                                             </button>
-                                            <button type="button" onClick={() => setSelectedDay(null)} className="text-gray-500 hover:text-white" title="Fermer" aria-label="Fermer">
+                                            <button type="button" onClick={() => setSelectedDay(null)} className="text-panel-muted hover:text-panel-heading" title="Fermer" aria-label="Fermer">
                                                 <X size={14} />
                                             </button>
                                         </div>
@@ -336,7 +338,7 @@ export default function AgentAgendaPage() {
                                     {/* Events for this day */}
                                     <div className="space-y-2">
                                         {selectedDayItems.events.length === 0 && selectedDayItems.rdvs.length === 0 ? (
-                                            <p className="text-xs text-gray-500 text-center py-3">Aucun événement ce jour</p>
+                                            <p className="text-xs text-panel-muted text-center py-3">Aucun événement ce jour</p>
                                         ) : (
                                             <>
                                                 {selectedDayItems.events.map(event => {
@@ -344,25 +346,25 @@ export default function AgentAgendaPage() {
                                                     const Icon = config.icon
                                                     return (
                                                         <div key={event.id} className={`p-3 rounded-xl border ${config.color} group relative`}>
-                                                            <button type="button" onClick={() => handleDeleteEvent(event.id)} className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all" title="Supprimer" aria-label="Supprimer l'événement"><Trash2 size={11} /></button>
+                                                            <button type="button" onClick={() => handleDeleteEvent(event.id)} className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-panel-muted hover:text-panel-retard transition-colors" title="Supprimer" aria-label="Supprimer l'événement"><Trash2 size={11} /></button>
                                                             <div className="flex items-start gap-2">
                                                                 <Icon size={13} className="mt-0.5 flex-shrink-0" />
                                                                 <div>
-                                                                    <p className="text-xs font-bold pr-4">{event.title}</p>
-                                                                    <p className="text-[10px] opacity-70">{event.time}{event.location && ` : ${event.location}`}</p>
-                                                                    {event.client && <p className="text-[10px] opacity-60">{event.client}</p>}
+                                                                    <p className="text-xs font-medium pr-4">{event.title}</p>
+                                                                    <p className="text-xs">{event.time}{event.location && ` : ${event.location}`}</p>
+                                                                    {event.client && <p className="text-xs opacity-60">{event.client}</p>}
                                                                 </div>
                                                             </div>
                                                         </div>
                                                     )
                                                 })}
                                                 {selectedDayItems.rdvs.map(rdv => (
-                                                    <div key={rdv.id} onClick={() => setSelectedRDV(rdv)} className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 hover:border-amber-500/40 cursor-pointer transition-all">
+                                                    <div key={rdv.id} onClick={() => setSelectedRDV(rdv)} className="p-3 rounded-xl bg-panel-surface border border-panel-border-strong hover:border-panel-border-strong cursor-pointer transition-colors">
                                                         <div className="flex items-center justify-between">
-                                                            <p className="text-xs font-bold text-white">{getClientName(rdv)}</p>
-                                                            <ExternalLink size={10} className="text-gray-500" />
+                                                            <p className="text-xs font-medium text-panel-heading">{getClientName(rdv)}</p>
+                                                            <ExternalLink size={10} className="text-panel-muted" />
                                                         </div>
-                                                        <p className="text-[10px] text-gray-500 mt-0.5 line-clamp-1">{rdv.heure} : {rdv.motif}</p>
+                                                        <p className="text-xs text-panel-muted mt-0.5 line-clamp-1">{rdv.heure} : {rdv.motif}</p>
                                                     </div>
                                                 ))}
                                             </>
@@ -373,50 +375,50 @@ export default function AgentAgendaPage() {
                         ) : (
                             <motion.div key="upcoming" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="space-y-4">
                                 {/* RDV from clients */}
-                                <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                                    <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-                                        <CalendarDays size={14} className="text-amber-400" /> Demandes de RDV ({rdvList.length})
+                                <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                                    <h3 className="text-sm font-medium text-panel-heading mb-3 flex items-center gap-2">
+                                        <CalendarDays size={14} className="text-panel-muted" /> Demandes de RDV ({rdvList.length})
                                     </h3>
                                     <div className="space-y-2 max-h-72 overflow-y-auto">
                                         {sortedRDVs.length === 0 ? (
-                                            <p className="text-gray-500 text-xs text-center py-4">Aucune demande de RDV</p>
+                                            <p className="text-panel-muted text-xs text-center py-4">Aucune demande de RDV</p>
                                         ) : sortedRDVs.map(rdv => (
-                                            <div key={rdv.id} onClick={() => setSelectedRDV(rdv)} className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/10 hover:border-amber-500/30 cursor-pointer transition-all">
+                                            <div key={rdv.id} onClick={() => setSelectedRDV(rdv)} className="p-3 rounded-xl bg-panel-surface border border-panel-border-strong hover:border-panel-border-strong cursor-pointer transition-colors">
                                                 <div className="flex items-center justify-between">
-                                                    <p className="text-xs font-bold text-white">{getClientName(rdv)}</p>
-                                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${statutRdv(rdv.statut).badge}`}>
+                                                    <p className="text-xs font-medium text-panel-heading">{getClientName(rdv)}</p>
+                                                    <span className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${statutRdv(rdv.statut).badge}`}>
                                                         {statutRdv(rdv.statut).label}
                                                     </span>
                                                 </div>
-                                                <p className="text-[10px] text-gray-500 mt-0.5">
+                                                <p className="text-xs text-panel-muted mt-0.5">
                                                     {rdv.date && !isNaN(new Date(rdv.date + 'T12:00:00').getTime()) ? new Date(rdv.date + 'T12:00:00').toLocaleDateString('fr-FR') : 'Date à confirmer'}{rdv.heure ? ` à ${rdv.heure}` : ''}
                                                 </p>
-                                                <p className="text-[10px] text-gray-600 mt-0.5 line-clamp-1">{rdv.motif}</p>
+                                                <p className="text-xs text-panel-faint mt-0.5 line-clamp-1">{rdv.motif}</p>
                                             </div>
                                         ))}
                                     </div>
                                 </div>
 
                                 {/* Upcoming agent events */}
-                                <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-5">
-                                    <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-                                        <Clock size={14} className="text-emerald-400" /> Mes événements
+                                <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
+                                    <h3 className="text-sm font-medium text-panel-heading mb-3 flex items-center gap-2">
+                                        <Clock size={14} className="text-panel-accent" /> Mes événements
                                     </h3>
                                     <div className="space-y-2">
                                         {upcomingEvents.length === 0 ? (
-                                            <p className="text-gray-500 text-xs text-center py-4">Aucun événement planifié</p>
+                                            <p className="text-panel-muted text-xs text-center py-4">Aucun événement planifié</p>
                                         ) : upcomingEvents.map(event => {
                                             const config = typeConfig[event.type] || typeConfig.rdv_client
                                             const Icon = config.icon
                                             return (
                                                 <div key={event.id} className={`p-3 rounded-xl border ${config.color} group relative`}>
-                                                    <button type="button" onClick={() => handleDeleteEvent(event.id)} className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all" title="Supprimer" aria-label="Supprimer l'événement"><X size={12} /></button>
+                                                    <button type="button" onClick={() => handleDeleteEvent(event.id)} className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-panel-muted hover:text-panel-retard transition-colors" title="Supprimer" aria-label="Supprimer l'événement"><X size={12} /></button>
                                                     <div className="flex items-start gap-2">
                                                         <Icon size={14} className="mt-0.5 flex-shrink-0" />
                                                         <div>
-                                                            <p className="text-xs font-bold">{event.title}</p>
-                                                            <p className="text-[10px] opacity-70 mt-0.5">{event.date && !isNaN(new Date(event.date).getTime()) ? new Date(event.date).toLocaleDateString('fr-FR') : '-'} à {event.time}</p>
-                                                            {event.client && <p className="text-[10px] opacity-60">{event.client}</p>}
+                                                            <p className="text-xs font-medium">{event.title}</p>
+                                                            <p className="text-xs mt-0.5">{event.date && !isNaN(new Date(event.date).getTime()) ? new Date(event.date).toLocaleDateString('fr-FR') : '-'} à {event.time}</p>
+                                                            {event.client && <p className="text-xs opacity-60">{event.client}</p>}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -433,96 +435,96 @@ export default function AgentAgendaPage() {
             {/* RDV Detail Modal */}
             <AnimatePresence>
                 {selectedRDV && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => { setSelectedRDV(null); setReplyMode(false); setReplyMsg(''); setEmailSent(false) }}>
-                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-[#0a0f14] border border-white/10 rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-[var(--panel-overlay)] flex items-center justify-center z-50 p-4" onClick={() => { setSelectedRDV(null); setReplyMode(false); setReplyMsg(''); setEmailSent(false) }}>
+                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-panel-surface border border-panel-border rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
                             <div className="flex items-center justify-between mb-4">
-                                <h3 className="text-lg font-bold text-white">Demande de Rendez-vous</h3>
-                                <button type="button" onClick={() => { setSelectedRDV(null); setReplyMode(false); setReplyMsg(''); setEmailSent(false) }} className="text-gray-500 hover:text-white" title="Fermer" aria-label="Fermer"><X size={18} /></button>
+                                <h3 className="text-lg font-medium text-panel-heading">Demande de rendez-vous</h3>
+                                <button type="button" onClick={() => { setSelectedRDV(null); setReplyMode(false); setReplyMsg(''); setEmailSent(false) }} className="text-panel-muted hover:text-panel-heading" title="Fermer" aria-label="Fermer"><X size={18} /></button>
                             </div>
                             <div className="space-y-3">
                                 {/* Statut */}
-                                <span className={`inline-flex items-center text-[11px] font-bold px-3 py-1 rounded-full ${statutRdv(selectedRDV.statut).badge}`}>
+                                <span className={`inline-flex items-center text-xs font-medium px-3 py-1 rounded-full ${statutRdv(selectedRDV.statut).badge}`}>
                                     {selectedRDV.statut === 'en_attente' ? 'En attente de confirmation' : statutRdv(selectedRDV.statut).label}
                                 </span>
 
                                 {/* Infos client */}
-                                <div className="bg-white/5 rounded-xl p-4 space-y-2">
-                                    <div className="flex items-center gap-2 text-sm text-gray-300"><User size={14} className="text-emerald-400" /> {getClientName(selectedRDV)}</div>
-                                    <div className="flex items-center gap-2 text-sm text-gray-300"><Mail size={14} className="text-emerald-400" /> {selectedRDV.client_email}</div>
-                                    {getVisitorPhone(selectedRDV) && <div className="flex items-center gap-2 text-sm text-gray-300"><Phone size={14} className="text-emerald-400" /> {getVisitorPhone(selectedRDV)}</div>}
-                                    <div className="flex items-center gap-2 text-sm text-gray-300">
-                                        <CalendarDays size={14} className="text-emerald-400" />
+                                <div className="bg-panel-badge rounded-xl p-4 space-y-2">
+                                    <div className="flex items-center gap-2 text-sm text-panel-text"><User size={14} className="text-panel-accent" /> {getClientName(selectedRDV)}</div>
+                                    <div className="flex items-center gap-2 text-sm text-panel-text"><Mail size={14} className="text-panel-accent" /> {selectedRDV.client_email}</div>
+                                    {getVisitorPhone(selectedRDV) && <div className="flex items-center gap-2 text-sm text-panel-text"><Phone size={14} className="text-panel-accent" /> {getVisitorPhone(selectedRDV)}</div>}
+                                    <div className="flex items-center gap-2 text-sm text-panel-text">
+                                        <CalendarDays size={14} className="text-panel-accent" />
                                      {selectedRDV.date && !isNaN(new Date(selectedRDV.date + 'T12:00:00').getTime())
                                             ? new Date(selectedRDV.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
                                             : 'Date à confirmer'
                                         }{selectedRDV.heure ? ` à ${selectedRDV.heure}` : ''}
                                     </div>
-                                    <div className="flex items-center gap-2 text-sm text-gray-300">
-                                        {selectedRDV.type === 'presentiel' ? <MapPin size={14} className="text-emerald-400" /> : selectedRDV.type === 'visio' ? <Video size={14} className="text-emerald-400" /> : <Phone size={14} className="text-emerald-400" />}
+                                    <div className="flex items-center gap-2 text-sm text-panel-text">
+                                        {selectedRDV.type === 'presentiel' ? <MapPin size={14} className="text-panel-accent" /> : selectedRDV.type === 'visio' ? <Video size={14} className="text-panel-accent" /> : <Phone size={14} className="text-panel-accent" />}
                                         {selectedRDV.type === 'presentiel' ? 'Présentiel' : selectedRDV.type === 'visio' ? 'Visioconférence' : 'Téléphone'}
                                     </div>
                                 </div>
 
                                 {/* Motif */}
-                                <div className="bg-white/5 rounded-xl p-4">
-                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Motif</p>
-                                    <p className="text-sm text-gray-300">{selectedRDV.motif}</p>
+                                <div className="bg-panel-badge rounded-xl p-4">
+                                    <p className="text-xs font-medium text-panel-muted   mb-1">Motif</p>
+                                    <p className="text-sm text-panel-text">{selectedRDV.motif}</p>
                                 </div>
 
                                 {/* Notes : hide internal __VISITOR__ prefix, show only the message part */}
                                 {selectedRDV.notes && (() => {
                                     const displayNotes = selectedRDV.notes.replace(/^__VISITOR__:[^\n]*\n?---\n?/m, '').replace(/^__VISITOR__:[^\n]*/m, '').replace(/^Message:\s*/m, '').trim()
                                     return displayNotes ? (
-                                        <div className="bg-white/5 rounded-xl p-4">
-                                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Message du client</p>
-                                            <p className="text-sm text-gray-300">{displayNotes}</p>
+                                        <div className="bg-panel-badge rounded-xl p-4">
+                                            <p className="text-xs font-medium text-panel-muted   mb-1">Message du client</p>
+                                            <p className="text-sm text-panel-text">{displayNotes}</p>
                                         </div>
                                     ) : null
                                 })()}
 
-                                 <p className="text-[10px] text-gray-500">Reçu le {selectedRDV.created_at && !isNaN(new Date(selectedRDV.created_at).getTime()) ? new Date(selectedRDV.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'}</p>
+                                 <p className="text-xs text-panel-muted">Reçu le {selectedRDV.created_at && !isNaN(new Date(selectedRDV.created_at).getTime()) ? new Date(selectedRDV.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'}</p>
 
                                 {/* Actions statut */}
                                 {selectedRDV.statut === 'en_attente' && (
                                     <div className="flex gap-2">
-                                        <button type="button" onClick={() => updateRdvStatus(selectedRDV.id, 'confirme')} className="flex-1 py-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold hover:bg-emerald-500/30 transition-all"> Confirmer</button>
-                                        <button type="button" onClick={() => updateRdvStatus(selectedRDV.id, 'annule')} className="flex-1 py-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-bold hover:bg-red-500/20 transition-all"> Annuler</button>
+                                        <button type="button" onClick={() => updateRdvStatus(selectedRDV.id, 'confirme')} className="flex-1 py-2 rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong text-xs font-medium hover:bg-panel-hover transition-colors"> Confirmer</button>
+                                        <button type="button" onClick={() => updateRdvStatus(selectedRDV.id, 'annule')} className="flex-1 py-2 rounded-xl bg-panel-surface text-panel-retard border border-panel-border text-xs font-medium hover:bg-panel-hover transition-colors"> Annuler</button>
                                     </div>
                                 )}
                                 {selectedRDV.statut === 'confirme' && (
-                                    <button type="button" onClick={() => updateRdvStatus(selectedRDV.id, 'termine')} className="w-full py-2 rounded-xl bg-gray-500/10 text-gray-400 border border-gray-500/20 text-xs font-bold hover:bg-gray-500/20 transition-all">Marquer comme terminé</button>
+                                    <button type="button" onClick={() => updateRdvStatus(selectedRDV.id, 'termine')} className="w-full py-2 rounded-xl bg-panel-surface text-panel-muted border border-panel-border text-xs font-medium hover:bg-panel-badge transition-colors">Marquer comme terminé</button>
                                 )}
 
                                 {/* Contacter : inline email reply ou WhatsApp */}
-                                <div className="border-t border-white/5 pt-4 space-y-3">
+                                <div className="border-t border-panel-border pt-4 space-y-3">
                                     {!replyMode ? (
                                         <div className="flex gap-2">
-                                            <button type="button" onClick={() => setReplyMode(true)} className="flex-1 flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 font-bold hover:bg-blue-500/30 transition-all">
+                                            <button type="button" onClick={() => setReplyMode(true)} className="flex-1 flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-xl bg-panel-surface text-panel-muted border border-panel-border font-medium hover:bg-panel-hover transition-colors">
                                                 <Mail size={12} /> Répondre par email
                                             </button>
                                             {getVisitorPhone(selectedRDV) && (
-                                                <a href={`https://wa.me/${getVisitorPhone(selectedRDV)!.replace(/\s+/g, '')}`} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-xl bg-green-500/20 text-green-400 border border-green-500/30 font-bold hover:bg-green-500/30 transition-all">
+                                                <a href={`https://wa.me/${getVisitorPhone(selectedRDV)!.replace(/\s+/g, '')}`} target="_blank" rel="noopener noreferrer" className="flex-1 flex items-center justify-center gap-1.5 text-xs py-2.5 rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong font-medium hover:bg-panel-hover transition-colors">
                                                     <Phone size={12} /> WhatsApp
                                                 </a>
                                             )}
                                         </div>
                                     ) : emailSent ? (
-                                        <div className="flex items-center justify-center gap-2 text-emerald-400 text-sm font-bold py-3">
+                                        <div className="flex items-center justify-center gap-2 text-panel-accent text-sm font-medium py-3">
                                             <CheckCircle size={16} /> Email envoyé !
                                         </div>
                                     ) : (
                                         <div className="space-y-2">
-                                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1"><Mail size={10} /> Réponse à {selectedRDV.client_email}</p>
+                                            <p className="text-xs font-medium text-panel-muted   flex items-center gap-1"><Mail size={10} /> Réponse à {selectedRDV.client_email}</p>
                                             <textarea aria-label="Écrivez votre réponse..."
                                                 value={replyMsg}
                                                 onChange={e => setReplyMsg(e.target.value)}
                                                 placeholder="Écrivez votre réponse..."
                                                 rows={4}
-                                                className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-blue-500/50 resize-none"
+                                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-border resize-none"
                                             />
                                             <div className="flex gap-2">
-                                                <button type="button" onClick={() => { setReplyMode(false); setReplyMsg('') }} className="px-4 py-2 rounded-xl border border-white/10 text-gray-400 text-xs font-bold">Annuler</button>
-                                                <button type="button" onClick={sendEmailReply} disabled={sendingEmail || !replyMsg.trim()} className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-bold hover:bg-blue-500/30 disabled:opacity-50 transition-all">
+                                                <button type="button" onClick={() => { setReplyMode(false); setReplyMsg('') }} className="px-4 py-2 rounded-xl border border-panel-border text-panel-muted text-xs font-medium">Annuler</button>
+                                                <button type="button" onClick={sendEmailReply} disabled={sendingEmail || !replyMsg.trim()} className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-panel-surface text-panel-muted border border-panel-border text-xs font-medium hover:bg-panel-hover disabled:opacity-50 transition-colors">
                                                     {sendingEmail ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
                                                     {sendingEmail ? 'Envoi…' : 'Envoyer'}
                                                 </button>
@@ -539,26 +541,26 @@ export default function AgentAgendaPage() {
             {/* Add Event Modal */}
             <AnimatePresence>
                 {showModal && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowModal(false)}>
-                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-[#0a0f14] border border-white/10 rounded-2xl p-6 w-full max-w-md">
-                            <h3 className="text-lg font-bold text-white mb-4">Nouvel Événement</h3>
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-[var(--panel-overlay)] flex items-center justify-center z-50 p-4" onClick={() => setShowModal(false)}>
+                        <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-panel-surface border border-panel-border rounded-xl p-6 w-full max-w-md">
+                            <h3 className="text-lg font-medium text-panel-heading mb-4">Nouvel événement</h3>
                             <div className="space-y-3">
-                                <input aria-label="Titre" type="text" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Titre" title="Titre" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Titre" type="text" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Titre" title="Titre" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} title="Date" className="bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50" />
-                                    <input type="time" value={newTime} onChange={e => setNewTime(e.target.value)} title="Heure" className="bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50" />
+                                    <input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} title="Date" className="bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent" />
+                                    <input type="time" value={newTime} onChange={e => setNewTime(e.target.value)} title="Heure" className="bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent" />
                                 </div>
-                                <select value={newType} onChange={e => setNewType(e.target.value)} title="Type" aria-label="Type d'événement" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-emerald-500/50">
-                                    <option value="rdv_client">RDV Client</option>
+                                <select value={newType} onChange={e => setNewType(e.target.value)} title="Type" aria-label="Type d'événement" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm focus:outline-none focus:border-panel-accent">
+                                    <option value="rdv_client">RDV client</option>
                                     <option value="appel">Appel</option>
-                                    <option value="visite">Visite Terrain</option>
+                                    <option value="visite">Visite terrain</option>
                                     <option value="reunion">Réunion</option>
                                 </select>
-                                <input aria-label="Client (optionnel)" type="text" value={newClient} onChange={e => setNewClient(e.target.value)} placeholder="Client (optionnel)" title="Client" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
-                                <input aria-label="Lieu (optionnel)" type="text" value={newLocation} onChange={e => setNewLocation(e.target.value)} placeholder="Lieu (optionnel)" title="Lieu" className="w-full bg-white/5 border border-white/10 rounded-xl py-2.5 px-4 text-white text-sm placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50" />
+                                <input aria-label="Client (optionnel)" type="text" value={newClient} onChange={e => setNewClient(e.target.value)} placeholder="Client (optionnel)" title="Client" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
+                                <input aria-label="Lieu (optionnel)" type="text" value={newLocation} onChange={e => setNewLocation(e.target.value)} placeholder="Lieu (optionnel)" title="Lieu" className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-4 text-panel-heading text-sm placeholder:text-panel-faint focus:outline-none focus:border-panel-accent" />
                                 <div className="flex gap-3 pt-2">
-                                    <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-400 text-sm font-bold">Annuler</button>
-                                    <button type="button" onClick={handleAddEvent} disabled={saving || !newTitle.trim() || !newDate} className="flex-1 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+                                    <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-2.5 rounded-xl border border-panel-border text-panel-muted text-sm font-medium">Annuler</button>
+                                    <button type="button" onClick={handleAddEvent} disabled={saving || !newTitle.trim() || !newDate} className="flex-1 py-2.5 rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50">
                                         {saving ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Ajouter
                                     </button>
                                 </div>

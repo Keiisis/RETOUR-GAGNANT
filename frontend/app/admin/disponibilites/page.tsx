@@ -8,8 +8,8 @@
 // ══════════════════════════════════════════════════════════════
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { CalendarDots as CalendarDays, Plus, Trash as Trash2, CircleNotch as Loader2, ArrowClockwise as RefreshCw, Warning as AlertTriangle, Clock, Eye, EyeSlash as EyeOff, CalendarX as CalendarX2, CalendarCheck as CalendarCheck2, Users } from '@phosphor-icons/react';
+import { motion } from 'framer-motion'
+import { Plus, Trash as Trash2, CircleNotch as Loader2, ArrowClockwise as RefreshCw, Warning as AlertTriangle, Clock, Eye, EyeSlash as EyeOff, CalendarX as CalendarX2, CalendarCheck as CalendarCheck2, Users } from '@phosphor-icons/react';
 
 const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
 const ACCENT = '#008751'
@@ -94,7 +94,7 @@ export default function DisponibilitesPage() {
         borderColor: 'var(--panel-border, rgba(255,255,255,0.08))',
     }
     const lblStyle = { color: 'var(--panel-text-muted, #9CA3AF)' }
-    const field = 'w-full bg-transparent border rounded-xl px-3 py-2 text-[13px] outline-none focus:border-[#008751] transition-colors'
+    const field = 'w-full bg-transparent border rounded-xl px-3 py-2 text-[13px] outline-none focus:border-panel-accent transition-colors'
     const fieldStyle = { borderColor: 'var(--panel-border, rgba(255,255,255,0.12))', color: 'var(--panel-text, #E5E7EB)' }
 
     return (
@@ -103,9 +103,7 @@ export default function DisponibilitesPage() {
 
                 <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
                     <div>
-                        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#008751]">Rendez-vous</span>
-                        <h1 className="text-2xl font-black flex items-center gap-2.5 mt-1" style={{ color: 'var(--panel-text-heading, #fff)' }}>
-                            <CalendarDays size={22} style={{ color: ACCENT }} /> Disponibilités
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading flex items-center gap-2.5 mt-1" style={{ color: 'var(--panel-text-heading, #fff)' }}> Disponibilités
                         </h1>
                         <p className="text-xs mt-1 max-w-2xl leading-relaxed" style={lblStyle}>
                             Les créneaux proposés aux clients sont calculés automatiquement : horaires récurrents, moins les
@@ -113,13 +111,13 @@ export default function DisponibilitesPage() {
                         </p>
                     </div>
                     <button type="button" onClick={load} title="Rafraîchir"
-                        className="p-2.5 rounded-xl border transition-colors hover:text-white" style={{ ...card, color: 'var(--panel-text-muted, #9CA3AF)' }}>
+                        className="p-2.5 rounded-xl border transition-colors hover:text-panel-heading" style={{ ...card, color: 'var(--panel-text-muted, #9CA3AF)' }}>
                         <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
                     </button>
                 </div>
 
                 {error && (
-                    <div className="mb-5 rounded-2xl border px-4 py-3 text-[13px] flex items-start gap-2.5"
+                    <div className="mb-5 rounded-xl border px-4 py-3 text-[13px] flex items-start gap-2.5"
                         style={{ backgroundColor: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.25)', color: 'var(--panel-text, #E5E7EB)' }}>
                         <AlertTriangle size={15} className="mt-0.5 shrink-0" style={{ color: '#ef4444' }} /><span>{error}</span>
                     </div>
@@ -131,22 +129,22 @@ export default function DisponibilitesPage() {
                     <div className="space-y-6">
 
                         {/* ── Horaires récurrents ── */}
-                        <section className="border rounded-2xl p-5" style={card}>
-                            <h2 className="flex items-center gap-2 text-sm font-black mb-4" style={{ color: 'var(--panel-text-heading, #fff)' }}>
+                        <section className="border rounded-xl p-5" style={card}>
+                            <h2 className="flex items-center gap-2 text-sm font-medium mb-4" style={{ color: 'var(--panel-text-heading, #fff)' }}>
                                 <Clock size={15} style={{ color: ACCENT }} /> Horaires d&apos;ouverture
                             </h2>
 
                             <div className="space-y-3 mb-5">
                                 {JOURS.map((nom, wd) => (
                                     <div key={wd} className="flex items-start gap-3 flex-wrap">
-                                        <span className="w-24 text-[12px] font-bold pt-1.5 shrink-0" style={lblStyle}>{nom}</span>
+                                        <span className="w-24 text-[12px] font-medium pt-1.5 shrink-0" style={lblStyle}>{nom}</span>
                                         <div className="flex-1 flex flex-wrap gap-2 min-w-[220px]">
                                             {(parJour[wd] || []).length === 0 && (
-                                                <span className="text-[11px] italic pt-1.5" style={{ color: 'var(--panel-text-muted, #6B7280)' }}>Fermé</span>
+                                                <span className="text-xs italic pt-1.5" style={{ color: 'var(--panel-text-muted, #6B7280)' }}>Fermé</span>
                                             )}
                                             {(parJour[wd] || []).map(r => (
                                                 <span key={r.id}
-                                                    className="inline-flex items-center gap-2 text-[11px] font-bold px-2.5 py-1.5 rounded-xl border"
+                                                    className="inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1.5 rounded-xl border"
                                                     style={{
                                                         borderColor: r.is_active ? 'rgba(0,135,81,0.35)' : 'var(--panel-border, rgba(255,255,255,0.1))',
                                                         backgroundColor: r.is_active ? 'rgba(0,135,81,0.08)' : 'transparent',
@@ -160,7 +158,7 @@ export default function DisponibilitesPage() {
                                                         {r.is_active ? <Eye size={11} /> : <EyeOff size={11} />}
                                                     </button>
                                                     <button type="button" title="Supprimer" onClick={() => remove(r.id, 'rule')}
-                                                        className="opacity-60 hover:opacity-100 hover:text-red-400"><Trash2 size={11} /></button>
+                                                        className="opacity-60 hover:opacity-100 hover:text-panel-retard"><Trash2 size={11} /></button>
                                                 </span>
                                             ))}
                                         </div>
@@ -182,19 +180,18 @@ export default function DisponibilitesPage() {
                                 <input type="number" min={1} title="RDV simultanés" className={field} style={fieldStyle}
                                     value={newRule.capacity} onChange={e => setNewRule({ ...newRule, capacity: Number(e.target.value) })} />
                                 <button type="button" disabled={saving} onClick={() => post({ kind: 'rule', ...newRule })}
-                                    className="flex items-center justify-center gap-1.5 rounded-xl text-[12px] font-black text-white disabled:opacity-50 transition-all hover:brightness-110"
-                                    style={{ backgroundColor: ACCENT }}>
+                                    className="flex items-center justify-center gap-1.5 rounded-xl bg-panel-action text-[12px] font-medium text-panel-on-action transition-colors hover:bg-panel-action-hover disabled:opacity-50">
                                     <Plus size={14} /> Ajouter
                                 </button>
                             </div>
                         </section>
 
                         {/* ── Exceptions ── */}
-                        <section className="border rounded-2xl p-5" style={card}>
-                            <h2 className="flex items-center gap-2 text-sm font-black mb-1" style={{ color: 'var(--panel-text-heading, #fff)' }}>
-                                <CalendarX2 size={15} className="text-amber-400" /> Fermetures & ouvertures exceptionnelles
+                        <section className="border rounded-xl p-5" style={card}>
+                            <h2 className="flex items-center gap-2 text-sm font-medium mb-1" style={{ color: 'var(--panel-text-heading, #fff)' }}>
+                                <CalendarX2 size={15} className="text-panel-muted" /> Fermetures & ouvertures exceptionnelles
                             </h2>
-                            <p className="text-[11px] mb-4" style={lblStyle}>
+                            <p className="text-xs mb-4" style={lblStyle}>
                                 Sans heures : journée entière. Avec heures : uniquement cette plage.
                             </p>
 
@@ -205,17 +202,17 @@ export default function DisponibilitesPage() {
                                 {exceptions.map(e => (
                                     <div key={e.id} className="flex items-center gap-3 rounded-xl px-3 py-2 border" style={card}>
                                         {e.kind === 'closed'
-                                            ? <CalendarX2 size={14} className="text-red-400 shrink-0" />
-                                            : <CalendarCheck2 size={14} className="text-emerald-400 shrink-0" />}
-                                        <span className="text-[12px] font-bold font-mono" style={{ color: 'var(--panel-text, #E5E7EB)' }}>
+                                            ? <CalendarX2 size={14} className="text-panel-retard shrink-0" />
+                                            : <CalendarCheck2 size={14} className="text-panel-accent shrink-0" />}
+                                        <span className="text-[12px] font-medium font-mono" style={{ color: 'var(--panel-text, #E5E7EB)' }}>
                                             {new Date(e.date + 'T12:00:00Z').toLocaleDateString('fr-FR')}
                                         </span>
-                                        <span className="text-[11px]" style={lblStyle}>
+                                        <span className="text-xs" style={lblStyle}>
                                             {e.start_time ? `${e.start_time.slice(0, 5)}–${(e.end_time || '').slice(0, 5)}` : 'Journée entière'}
                                             {e.reason ? ` · ${e.reason}` : ''}
                                         </span>
                                         <button type="button" title="Supprimer" onClick={() => remove(e.id, 'exception')}
-                                            className="ml-auto p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-all"><Trash2 size={13} /></button>
+                                            className="ml-auto p-1.5 rounded-lg text-panel-muted hover:text-panel-retard hover:bg-panel-hover transition-colors"><Trash2 size={13} /></button>
                                     </div>
                                 ))}
                             </div>
@@ -240,39 +237,38 @@ export default function DisponibilitesPage() {
                                         start_time: newExc.start_time || null, end_time: newExc.end_time || null,
                                         reason: newExc.reason || null,
                                     })}
-                                    className="flex items-center justify-center gap-1.5 rounded-xl text-[12px] font-black text-white disabled:opacity-50 transition-all hover:brightness-110"
-                                    style={{ backgroundColor: '#B45309' }}>
+                                    className="flex items-center justify-center gap-1.5 rounded-xl bg-panel-action text-[12px] font-medium text-panel-on-action transition-colors hover:bg-panel-action-hover disabled:opacity-50">
                                     <Plus size={14} /> Ajouter
                                 </button>
                             </div>
                         </section>
 
                         {/* ── Aperçu 7 jours ── */}
-                        <section className="border rounded-2xl p-5" style={card}>
-                            <h2 className="text-sm font-black mb-1" style={{ color: 'var(--panel-text-heading, #fff)' }}>
+                        <section className="border rounded-xl p-5" style={card}>
+                            <h2 className="text-sm font-medium mb-1" style={{ color: 'var(--panel-text-heading, #fff)' }}>
                                 Aperçu : ce que voit le client
                             </h2>
-                            <p className="text-[11px] mb-4" style={lblStyle}>7 prochains jours, créneaux réellement réservables.</p>
+                            <p className="text-xs mb-4" style={lblStyle}>7 prochains jours, créneaux réellement réservables.</p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                 {apercu.map(j => (
                                     <motion.div key={j.date} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
                                         className="border rounded-xl p-3" style={card}>
-                                        <p className="text-[11px] font-black mb-2" style={{ color: 'var(--panel-text-heading, #fff)' }}>
+                                        <p className="text-xs font-medium mb-2" style={{ color: 'var(--panel-text-heading, #fff)' }}>
                                             {new Date(j.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' })}
                                         </p>
                                         {j.ferme ? (
-                                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                            <span className="text-xs font-medium px-2 py-0.5 rounded-full"
                                                 style={{ backgroundColor: 'rgba(107,114,128,0.15)', color: '#9CA3AF' }}>
                                                 {j.motif || 'Fermé'}
                                             </span>
                                         ) : (
                                             <div className="flex flex-wrap gap-1">
                                                 {j.slots.slice(0, 10).map(s => (
-                                                    <span key={s.heure} className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
+                                                    <span key={s.heure} className="text-xs font-medium px-1.5 py-0.5 rounded-md"
                                                         style={{ backgroundColor: 'rgba(0,135,81,0.12)', color: '#00c870' }}>{s.heure}</span>
                                                 ))}
                                                 {j.slots.length > 10 && (
-                                                    <span className="text-[10px]" style={lblStyle}>+{j.slots.length - 10}</span>
+                                                    <span className="text-xs" style={lblStyle}>+{j.slots.length - 10}</span>
                                                 )}
                                             </div>
                                         )}

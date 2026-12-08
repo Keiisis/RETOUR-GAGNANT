@@ -17,6 +17,8 @@ import { EmptyState, RowSkeleton } from '@/components/panel/PanelStates'
 import { formatPrice, type CurrencyCode } from '@/lib/currency'
 import ChoixLangueDocument, { useLangueDocument } from '@/components/shared/ChoixLangueDocument'
 import JustificatifsClient from '@/components/sejours/JustificatifsClient'
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface Doc {
     id: string
@@ -110,7 +112,7 @@ export default function TelechargementsPage() {
     const surUn = async (doc: Doc) => {
         setBusy(doc.id)
         const ok = await telecharger(doc)
-        if (!ok) alert('Téléchargement impossible pour cette pièce.')
+        if (!ok) annoncer('Téléchargement impossible pour cette pièce.')
         setBusy(null)
     }
 
@@ -123,26 +125,23 @@ export default function TelechargementsPage() {
             await new Promise(r => setTimeout(r, 400)) // laisse le navigateur souffler
         }
         setToutEnCours(false)
-        if (echecs > 0) alert(`${echecs} pièce(s) n'ont pas pu être téléchargées.`)
+        if (echecs > 0) annoncer(`${echecs} ${pluriel(echecs, "pièce n'a pas pu être téléchargée", "pièces n'ont pas pu être téléchargées")}.`)
     }
 
     return (
-        <div className="p-5 md:p-8 max-w-4xl mx-auto text-white">
+        <div className="p-5 md:p-8 max-w-4xl mx-auto text-panel-heading">
             <header className="flex items-center justify-between gap-3 mb-6 flex-wrap">
                 <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                        <Download className="w-6 h-6 text-white" />
-                    </div>
                     <div>
-                        <h1 className="text-2xl font-bold">Téléchargements</h1>
-                        <p className="text-sm text-gray-400">Toutes vos factures et commandes, au même endroit</p>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Téléchargements</h1>
+                        <p className="text-sm text-panel-muted">Toutes vos factures et commandes, au même endroit</p>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                    <ChoixLangueDocument value={langue} onChange={setLangue} className="text-gray-300" titre="Langue des factures" />
+                    <ChoixLangueDocument value={langue} onChange={setLangue} className="text-panel-text" titre="Langue des factures" />
                     {docs.length > 0 && (
                         <button onClick={surTout} disabled={toutEnCours}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 transition disabled:opacity-50">
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-panel-action text-panel-on-action hover:bg-panel-action-hover transition disabled:opacity-50">
                             {toutEnCours ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                             Tout télécharger ({docs.length})
                         </button>
@@ -165,7 +164,7 @@ export default function TelechargementsPage() {
                 <div className="space-y-2.5">
                     {docs.map(doc => (
                         <div key={`${doc.type}-${doc.id}`}
-                            className="flex items-center justify-between gap-3 bg-white/[0.03] border border-white/[0.08] rounded-2xl p-4">
+                            className="flex items-center justify-between gap-3 bg-panel-surface border border-panel-border rounded-xl p-4">
                             <div className="flex items-center gap-3 min-w-0">
                                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${doc.type === 'facture' ? 'bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20' : 'bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20'}`}>
                                     {doc.type === 'facture'
@@ -173,19 +172,19 @@ export default function TelechargementsPage() {
                                         : <ShoppingBag className="w-5 h-5 text-[var(--panel-accent)]" />}
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="font-bold text-sm truncate">{doc.libelle} · {doc.ref}</p>
-                                    <div className="flex items-center gap-2 mt-0.5 text-[11px] text-gray-500">
+                                    <p className="font-medium text-sm truncate">{doc.libelle} · {doc.ref}</p>
+                                    <div className="flex items-center gap-2 mt-0.5 text-xs text-panel-muted">
                                         <span>{formatPrice(doc.montant, doc.devise as CurrencyCode)}</span>
                                         <span>·</span>
                                         <span>{new Date(doc.date).toLocaleDateString('fr-FR')}</span>
-                                        <span className={`inline-flex items-center gap-1 ${doc.paye ? 'text-emerald-400' : 'text-amber-400'}`}>
+                                        <span className={`inline-flex items-center gap-1 ${doc.paye ? 'text-panel-accent' : 'text-panel-muted'}`}>
                                             {doc.paye ? <><CheckCircle2 size={11} /> Payé</> : <><Clock size={11} /> À régler</>}
                                         </span>
                                     </div>
                                 </div>
                             </div>
                             <button onClick={() => surUn(doc)} disabled={busy === doc.id}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/10 transition flex-shrink-0 disabled:opacity-50">
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-panel-badge hover:bg-panel-hover border border-panel-border transition flex-shrink-0 disabled:opacity-50">
                                 {busy === doc.id ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
                                 PDF
                             </button>

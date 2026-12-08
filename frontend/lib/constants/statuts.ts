@@ -21,27 +21,29 @@ export interface DefStatut<V extends string = string> {
     label: string
     hex: string
     badge: string
+    etat: EtatPastille
 }
 
 type Palette = 'gris' | 'bleu' | 'cyan' | 'ambre' | 'jaune' | 'violet' | 'emeraude' | 'vert' | 'rouge' | 'orange' | 'zinc' | 'ciel'
 
-const BADGE: Record<Palette, { hex: string; badge: string }> = {
-    gris:     { hex: '#6b7280', badge: 'bg-gray-500/15 text-gray-400 border border-gray-500/25' },
-    ciel:     { hex: '#0ea5e9', badge: 'bg-sky-500/15 text-sky-400 border border-sky-500/25' },
-    bleu:     { hex: '#3b82f6', badge: 'bg-blue-500/15 text-blue-400 border border-blue-500/25' },
-    cyan:     { hex: '#06b6d4', badge: 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/25' },
-    ambre:    { hex: '#f59e0b', badge: 'bg-amber-500/15 text-amber-400 border border-amber-500/25' },
-    jaune:    { hex: '#FCD116', badge: 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/25' },
-    violet:   { hex: '#8b5cf6', badge: 'bg-purple-500/15 text-purple-400 border border-purple-500/25' },
-    emeraude: { hex: '#10b981', badge: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25' },
-    vert:     { hex: '#008751', badge: 'bg-green-500/15 text-green-400 border border-green-500/25' },
-    rouge:    { hex: '#ef4444', badge: 'bg-red-500/15 text-red-400 border border-red-500/25' },
-    orange:   { hex: '#f97316', badge: 'bg-orange-500/15 text-orange-400 border border-orange-500/25' },
-    zinc:     { hex: '#71717a', badge: 'bg-zinc-500/15 text-zinc-400 border border-zinc-500/25' },
+// Pastille d'état des panneaux (phase 2 unslop, 08/12) : aux couleurs du drapeau seulement.
+// vert = fait ou payé ; jaune = en attente ou en cours ; rouge = en retard ou refusé ;
+// neutre (anneau gris) = sans suite (brouillon, annulé, terminé sans objet).
+// `badge` pose la classe .panel-etat (point + libellé gris, globals.css) ; `hex` reste pour les graphiques et PDF.
+export type EtatPastille = 'ok' | 'attente' | 'retard' | 'neutre'
+const ETAT: Record<Palette, EtatPastille> = {
+    gris: 'neutre', zinc: 'neutre', ciel: 'attente', bleu: 'attente', cyan: 'attente', ambre: 'attente', jaune: 'attente',
+    violet: 'attente', emeraude: 'ok', vert: 'ok', rouge: 'retard', orange: 'retard',
 }
+const HEX: Record<Palette, string> = {
+    gris: '#6b7280', ciel: '#0ea5e9', bleu: '#3b82f6', cyan: '#06b6d4', ambre: '#f59e0b', jaune: '#FCD116', violet: '#8b5cf6',
+    emeraude: '#10b981', vert: '#008751', rouge: '#ef4444', orange: '#f97316', zinc: '#71717a',
+}
+const BADGE = Object.fromEntries((Object.keys(ETAT) as Palette[]).map(p => [p, { hex: HEX[p], etat: ETAT[p], badge: `panel-etat panel-etat-${ETAT[p]}` }])) as Record<Palette, { hex: string; etat: EtatPastille; badge: string }>
 
-function def<V extends string>(value: V, label: string, p: Palette): DefStatut<V> {
-    return { value, label, ...BADGE[p] }
+/** `etat` : force la pastille quand la couleur historique ne dit pas l'état (ex. finalisation en vert). */
+function def<V extends string>(value: V, label: string, p: Palette, etat?: EtatPastille): DefStatut<V> {
+    return etat ? { value, label, ...BADGE[p], etat, badge: `panel-etat panel-etat-${etat}` } : { value, label, ...BADGE[p] }
 }
 
 /** Statut inconnu : affiché tel quel, en gris, plutôt que masqué. */
@@ -63,9 +65,9 @@ export const DOSSIER_STATUTS = [
     def('verification', 'Vérification', 'bleu'),
     def('traitement', 'Traitement', 'ambre'),
     def('validation', 'Validation', 'violet'),
-    def('finalisation', 'Finalisation', 'vert'),
+    def('finalisation', 'Finalisation', 'vert', 'attente'),
     def('termine', 'Terminé', 'emeraude'),
-    def('annule', 'Annulé', 'rouge'),
+    def('annule', 'Annulé', 'rouge', 'neutre'),
 ] as const
 export type DossierStatut = typeof DOSSIER_STATUTS[number]['value']
 export const DOSSIER_STATUT = indexer<DossierStatut>(DOSSIER_STATUTS)

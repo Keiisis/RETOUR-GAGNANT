@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Star, Plus, PencilSimple as Edit, Trash as Trash2, Eye, EyeSlash as EyeOff, FloppyDisk as Save, X, TextT as Type, Globe, ArrowUp, ArrowDown, CircleNotch as Loader2, CheckCircle as CheckCircle2, WarningCircle as AlertCircle } from '@phosphor-icons/react';
 import Image from 'next/image'
 import EventImageUpload from '@/components/events/EventImageUpload'
+import { confirmer } from '@/components/panel/Retours'
 
 interface Sponsor {
     id: string
@@ -29,7 +30,7 @@ const EMPTY_FORM: SponsorForm = {
     name: '', logo_url: '', website_url: '', sort_order: 0, is_active: true,
 }
 
-const inputClass = 'w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-[#008751]/50 transition-all'
+const inputClass = 'w-full px-4 py-3 rounded-xl bg-panel-surface border border-panel-border text-panel-heading text-sm focus:outline-none focus:border-panel-accent transition-colors'
 
 export default function AdminSponsorsPage() {
     const { t } = useTranslation();
@@ -107,7 +108,7 @@ export default function AdminSponsorsPage() {
     }
 
     const handleDelete = async (id: string, name: string) => {
-        if (!confirm(`Supprimer "${name}" ?`)) return
+        if (!await confirmer(`Supprimer "${name}" ?`)) return
         try {
             const res = await fetch(`/api/sponsors/${id}`, { method: 'DELETE' })
             const data = await res.json().catch(() => ({}))
@@ -166,16 +167,16 @@ export default function AdminSponsorsPage() {
         <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-[#008751]/30 overflow-hidden"
-            style={{ background: 'linear-gradient(145deg, rgba(0,135,81,0.05), rgba(255,255,255,0.02))' }}
+            className="rounded-2xl border border-panel-border-strong overflow-hidden"
+            style={{ background: 'var(--panel-surface)' }}
         >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06]">
-                <h2 className="text-sm font-black flex items-center gap-2">
-                    <Star size={15} className="text-[#FCD116]" />
+            <div className="flex items-center justify-between px-6 py-4 border-b border-panel-border">
+                <h2 className="text-sm font-medium flex items-center gap-2">
+                    <Star size={15} className="text-panel-accent" />
                     {editingId ? 'Modifier le sponsor' : 'Ajouter un sponsor'}
                 </h2>
                 <button aria-label="Fermer" onClick={cancelEdit}
-                    className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-gray-500 hover:text-white cursor-pointer">
+                    className="w-7 h-7 rounded-full bg-panel-badge flex items-center justify-center text-panel-muted hover:text-panel-heading cursor-pointer">
                     <X size={14} />
                 </button>
             </div>
@@ -193,7 +194,7 @@ export default function AdminSponsorsPage() {
 
                 {/* Nom */}
                 <div>
-                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <label className="text-xs font-medium text-panel-muted   mb-1.5 flex items-center gap-1.5">
                         <Type size={11} /> Nom de la structure *
                     </label>
                     <input aria-label="Nom de la structure" type="text" value={form.name} onChange={e => set('name', e.target.value)}
@@ -203,7 +204,7 @@ export default function AdminSponsorsPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Site web */}
                     <div>
-                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                        <label className="text-xs font-medium text-panel-muted   mb-1.5 flex items-center gap-1.5">
                             <Globe size={11} /> Site web
                         </label>
                         <input aria-label="Site web" type="url" value={form.website_url} onChange={e => set('website_url', e.target.value)}
@@ -212,7 +213,7 @@ export default function AdminSponsorsPage() {
 
                     {/* Ordre */}
                     <div>
-                        <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                        <label className="text-xs font-medium text-panel-muted   mb-1.5 flex items-center gap-1.5">
                             <ArrowUp size={11} /> Ordre d&apos;affichage
                         </label>
                         <input aria-label="Ordre d&apos;affichage" type="number" value={form.sort_order} onChange={e => set('sort_order', +e.target.value)}
@@ -224,12 +225,12 @@ export default function AdminSponsorsPage() {
                 <label className="flex items-center gap-3 cursor-pointer">
                     <input type="checkbox" checked={form.is_active} onChange={e => set('is_active', e.target.checked)}
                         className="w-4 h-4 rounded accent-[#008751]" />
-                    <span className="text-xs font-bold text-gray-400"><T>Afficher sur la page d&apos;accueil</T></span>
+                    <span className="text-xs font-medium text-panel-muted"><T>Afficher sur la page d&apos;accueil</T></span>
                 </label>
 
                 <button onClick={handleSave} disabled={saving}
-                    className="w-full py-3 rounded-xl text-sm font-black text-white flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer hover:scale-[1.01] transition-all"
-                    style={{ background: 'linear-gradient(135deg, #008751, #006b40)', boxShadow: '0 8px 24px rgba(0,135,81,0.3)' }}>
+                    className="w-full py-3 rounded-xl text-sm font-medium text-panel-heading flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer  transition-colors"
+                    style={{ background: 'var(--panel-action)', color: 'var(--panel-on-action)' }}>
                     {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                     {saving ? 'Enregistrement...' : editingId ? 'Mettre à jour' : 'Ajouter'}
                 </button>
@@ -242,21 +243,17 @@ export default function AdminSponsorsPage() {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-black flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-                            style={{ background: 'linear-gradient(135deg, #FCD116, #e6bc00)' }}>
-                            <Star size={18} className="text-[#1a2332]" />
-                        </div>
-                        Sponsors & Partenaires
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Sponsors et partenaires
                     </h1>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="text-sm text-panel-muted mt-1">
                         Section &quot;Ils nous font confiance&quot; : page d&apos;accueil
                     </p>
                 </div>
                 {!showAddForm && !editingId && (
                     <button onClick={() => { setShowAddForm(true); setForm(EMPTY_FORM) }}
-                        className="flex items-center gap-2 px-5 py-3 rounded-2xl text-xs font-black text-[#1a2332] cursor-pointer hover:scale-[1.02] transition-all"
-                        style={{ background: 'linear-gradient(135deg, #FCD116, #e6bc00)', boxShadow: '0 8px 24px rgba(252,209,22,0.4)' }}>
+                        className="flex items-center gap-2 px-5 py-3 rounded-2xl text-xs font-medium text-[#1a2332] cursor-pointer  transition-colors"
+                        style={{ background: 'var(--panel-action)', color: 'var(--panel-on-action)' }}>
                         <Plus size={14} /> Ajouter un sponsor
                     </button>
                 )}
@@ -269,9 +266,9 @@ export default function AdminSponsorsPage() {
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -8 }}
-                        className={`flex items-center gap-2 p-3 rounded-xl text-sm font-bold ${toast.type === 'success'
-                            ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
-                            : 'text-red-400 bg-red-500/10 border border-red-500/20'
+                        className={`flex items-center gap-2 p-3 rounded-xl text-sm font-medium ${toast.type === 'success'
+                            ? 'text-panel-accent bg-panel-accent-soft border border-panel-border-strong'
+                            : 'text-panel-retard bg-panel-badge border border-panel-border'
                         }`}
                     >
                         {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -288,13 +285,13 @@ export default function AdminSponsorsPage() {
             {/* Stats */}
             <div className="grid grid-cols-3 gap-4">
                 {[
-                    { label: 'Total', value: sponsors.length, color: 'text-white' },
-                    { label: 'Actifs', value: sponsors.filter(s => s.is_active).length, color: 'text-[#008751]' },
-                    { label: 'Masqués', value: sponsors.filter(s => !s.is_active).length, color: 'text-gray-500' },
+                    { label: 'Total', value: sponsors.length, color: 'text-panel-heading' },
+                    { label: 'Actifs', value: sponsors.filter(s => s.is_active).length, color: 'text-panel-accent' },
+                    { label: 'Masqués', value: sponsors.filter(s => !s.is_active).length, color: 'text-panel-muted' },
                 ].map(s => (
-                    <div key={s.label} className="p-4 rounded-2xl bg-white/[0.02] border border-white/[0.05] text-center">
-                        <div className={`text-2xl font-black ${s.color}`}>{s.value}</div>
-                        <div className="text-[10px] text-gray-500 uppercase font-bold mt-0.5">{s.label}</div>
+                    <div key={s.label} className="p-4 rounded-xl bg-panel-surface border border-panel-border text-center">
+                        <div className={`text-2xl font-medium ${s.color}`}>{s.value}</div>
+                        <div className="text-xs text-panel-muted uppercase font-medium mt-0.5">{s.label}</div>
                     </div>
                 ))}
             </div>
@@ -303,79 +300,79 @@ export default function AdminSponsorsPage() {
             {loading ? (
                 <div className="space-y-2">
                     {Array.from({ length: 5 }).map((_, i) => (
-                        <div key={i} className="h-16 rounded-xl bg-white/[0.03] animate-pulse" />
+                        <div key={i} className="h-16 rounded-xl bg-panel-badge " />
                     ))}
                 </div>
             ) : sponsors.length === 0 ? (
                 <div className="text-center py-16">
-                    <Star size={40} className="mx-auto text-gray-700 mb-3" />
-                    <p className="text-gray-500 font-bold text-sm"><T>Aucun sponsor</T></p>
+                    <Star size={40} className="mx-auto text-panel-muted mb-3" />
+                    <p className="text-panel-muted font-medium text-sm"><T>Aucun sponsor</T></p>
                     <button onClick={() => setShowAddForm(true)}
-                        className="mt-4 text-[#FCD116] text-xs font-bold hover:underline cursor-pointer">
+                        className="mt-4 text-panel-accent text-xs font-medium hover:underline cursor-pointer">
                         + Ajouter le premier sponsor
                     </button>
                 </div>
             ) : (
-                <div className="rounded-2xl border border-white/[0.06] overflow-hidden"
-                    style={{ background: 'linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01))' }}>
+                <div className="rounded-2xl border border-panel-border overflow-hidden"
+                    style={{ background: 'var(--panel-surface)' }}>
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="border-b border-white/[0.06]">
-                                <th className="text-left px-5 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider"><T>Logo</T></th>
-                                <th className="text-left px-5 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider"><T>Nom</T></th>
-                                <th className="text-left px-5 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider"><T>Site</T></th>
-                                <th className="text-center px-5 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider"><T>Ordre</T></th>
-                                <th className="text-center px-5 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider"><T>Statut</T></th>
-                                <th className="text-right px-5 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider"><T>Actions</T></th>
+                            <tr className="border-b border-panel-border">
+                                <th className="text-left px-5 py-3 text-xs font-medium text-panel-faint  "><T>Logo</T></th>
+                                <th className="text-left px-5 py-3 text-xs font-medium text-panel-faint  "><T>Nom</T></th>
+                                <th className="text-left px-5 py-3 text-xs font-medium text-panel-faint  "><T>Site</T></th>
+                                <th className="text-center px-5 py-3 text-xs font-medium text-panel-faint  "><T>Ordre</T></th>
+                                <th className="text-center px-5 py-3 text-xs font-medium text-panel-faint  "><T>Statut</T></th>
+                                <th className="text-right px-5 py-3 text-xs font-medium text-panel-faint  "><T>Actions</T></th>
                             </tr>
                         </thead>
                         <tbody>
                             {sponsors.map((s) => (
-                                <tr key={s.id} className={`border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors ${editingId === s.id ? 'bg-[#008751]/5' : ''}`}>
+                                <tr key={s.id} className={`border-b border-panel-border hover:bg-panel-hover transition-colors ${editingId === s.id ? 'bg-panel-accent-soft' : ''}`}>
                                     <td className="px-5 py-4">
-                                        <div className="w-14 h-10 rounded-lg bg-white/5 border border-white/[0.08] flex items-center justify-center overflow-hidden">
+                                        <div className="w-14 h-10 rounded-lg bg-panel-badge border border-panel-border flex items-center justify-center overflow-hidden">
                                             {s.logo_url ? (
                                                 <div className="relative w-full h-full">
                                                     <Image src={s.logo_url} alt={s.name} fill className="object-contain p-1" unoptimized />
                                                 </div>
                                             ) : (
-                                                <span className="text-[10px] font-black text-gray-600">
+                                                <span className="text-xs font-medium text-panel-faint">
                                                     {s.name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()}
                                                 </span>
                                             )}
                                         </div>
                                     </td>
                                     <td className="px-5 py-4">
-                                        <span className="font-bold text-white text-xs">{s.name}</span>
+                                        <span className="font-medium text-panel-heading text-xs">{s.name}</span>
                                     </td>
                                     <td className="px-5 py-4">
                                         {s.website_url ? (
                                             <a href={s.website_url} target="_blank" rel="noopener noreferrer"
-                                                className="text-[11px] text-[#008751] hover:underline truncate max-w-[160px] block">
+                                                className="text-xs text-panel-accent hover:underline truncate max-w-[160px] block">
                                                 {s.website_url.replace(/^https?:\/\//, '')}
                                             </a>
                                         ) : (
-                                            <span className="text-[11px] text-gray-600">-</span>
+                                            <span className="text-xs text-panel-faint">-</span>
                                         )}
                                     </td>
                                     <td className="px-5 py-4 text-center">
                                         <div className="flex items-center justify-center gap-1">
                                             <button onClick={() => moveOrder(s, 'up')}
-                                                className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center text-gray-600 hover:text-white hover:bg-white/10 cursor-pointer transition-all" title={t("Monter")}>
+                                                className="w-6 h-6 rounded-lg bg-panel-badge flex items-center justify-center text-panel-faint hover:text-panel-heading hover:bg-panel-hover cursor-pointer transition-colors" title={t("Monter")}>
                                                 <ArrowUp size={11} />
                                             </button>
-                                            <span className="text-xs font-mono text-gray-500 w-6 text-center">{s.sort_order}</span>
+                                            <span className="text-xs font-mono text-panel-muted w-6 text-center">{s.sort_order}</span>
                                             <button onClick={() => moveOrder(s, 'down')}
-                                                className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center text-gray-600 hover:text-white hover:bg-white/10 cursor-pointer transition-all" title={t("Descendre")}>
+                                                className="w-6 h-6 rounded-lg bg-panel-badge flex items-center justify-center text-panel-faint hover:text-panel-heading hover:bg-panel-hover cursor-pointer transition-colors" title={t("Descendre")}>
                                                 <ArrowDown size={11} />
                                             </button>
                                         </div>
                                     </td>
                                     <td className="px-5 py-4 text-center">
                                         <button onClick={() => toggleActive(s)}
-                                            className={`flex items-center gap-1.5 mx-auto px-2.5 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer ${s.is_active
-                                                ? 'bg-[#008751]/15 text-[#008751] border border-[#008751]/30 hover:bg-[#008751]/25'
-                                                : 'bg-gray-700/30 text-gray-500 border border-gray-700/30 hover:bg-gray-700/50'
+                                            className={`flex items-center gap-1.5 mx-auto px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${s.is_active
+                                                ? 'bg-panel-accent-soft text-panel-accent border border-panel-border-strong hover:bg-panel-hover'
+                                                : 'bg-panel-surface text-panel-muted border border-panel-border hover:bg-panel-surface'
                                             }`}
                                             title={s.is_active ? 'Masquer' : 'Afficher'}
                                         >
@@ -386,11 +383,11 @@ export default function AdminSponsorsPage() {
                                     <td className="px-5 py-4">
                                         <div className="flex items-center justify-end gap-1">
                                             <button onClick={() => openEdit(s)}
-                                                className="w-8 h-8 rounded-lg bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-[#FCD116] hover:bg-[#FCD116]/10 transition-colors cursor-pointer" title={t("Modifier")}>
+                                                className="w-8 h-8 rounded-lg bg-panel-badge flex items-center justify-center text-panel-muted hover:text-panel-accent hover:bg-panel-hover transition-colors cursor-pointer" title={t("Modifier")}>
                                                 <Edit size={13} />
                                             </button>
                                             <button onClick={() => handleDelete(s.id, s.name)}
-                                                className="w-8 h-8 rounded-lg bg-white/[0.04] flex items-center justify-center text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer" title={t("Supprimer")}>
+                                                className="w-8 h-8 rounded-lg bg-panel-badge flex items-center justify-center text-panel-muted hover:text-panel-retard hover:bg-panel-hover transition-colors cursor-pointer" title={t("Supprimer")}>
                                                 <Trash2 size={13} />
                                             </button>
                                         </div>
@@ -402,7 +399,7 @@ export default function AdminSponsorsPage() {
                 </div>
             )}
 
-            <p className="text-[10px] text-gray-600 text-center">
+            <p className="text-xs text-panel-faint text-center">
                 Les sponsors actifs sont affichés en temps réel sur la page d&apos;accueil dans la section défilante.
             </p>
         </div>

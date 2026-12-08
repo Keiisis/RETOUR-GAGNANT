@@ -6,27 +6,27 @@ import { cn } from '@/lib/utils';
 
 const levelStyles: Record<string, { bg: string; border: string; text: string; icon: any }> = {
   error: { 
-    bg: 'bg-[#fff5f5]/[0.02]', 
-    border: 'border-[#E8112D]/20 hover:border-[#E8112D]/40', 
-    text: 'text-[#E8112D]', 
+    bg: 'bg-panel-badge', 
+    border: 'border-panel-border hover:border-panel-border', 
+    text: 'text-panel-retard', 
     icon: AlertCircle 
   },
   warning: { 
-    bg: 'bg-[#fffbeb]/[0.02]', 
-    border: 'border-[#FCD116]/20 hover:border-[#FCD116]/40', 
-    text: 'text-[#FCD116]', 
+    bg: 'bg-panel-badge', 
+    border: 'border-panel-border-strong hover:border-panel-border-strong', 
+    text: 'text-panel-accent', 
     icon: AlertTriangle 
   },
   success: { 
-    bg: 'bg-[#f0fdf4]/[0.02]', 
-    border: 'border-[#008751]/20 hover:border-[#008751]/40', 
-    text: 'text-[#008751]', 
+    bg: 'bg-panel-badge', 
+    border: 'border-panel-border-strong hover:border-panel-border-strong', 
+    text: 'text-panel-accent', 
     icon: CheckCircle 
   },
   info: { 
-    bg: 'bg-[#eff6ff]/[0.02]', 
-    border: 'border-[#3b82f6]/20 hover:border-[#3b82f6]/40', 
-    text: 'text-[#3b82f6]', 
+    bg: 'bg-panel-badge', 
+    border: 'border-panel-border hover:border-panel-border', 
+    text: 'text-panel-muted', 
     icon: Info 
   },
 };
@@ -39,19 +39,19 @@ interface SmartAlertsProps {
 
 export default function SmartAlerts({ 
   alerts, 
-  title = 'Actions Prioritaires',
+  title = 'Actions prioritaires',
   onAlertClick 
 }: SmartAlertsProps) {
   if (!alerts.length) return null;
 
   return (
-    <div className="bg-[#0a0f18]/80 backdrop-blur-md border border-white/5 p-5 rounded-[2rem] space-y-4">
+    <div className="bg-panel-surface  border border-panel-border p-5 rounded-[2rem] space-y-4">
       {/* Title */}
-      <div className="flex items-center justify-between border-b border-white/5 pb-3">
-        <h3 className="text-xs font-black text-white uppercase tracking-widest font-heading">
+      <div className="flex items-center justify-between border-b border-panel-border pb-3">
+        <h3 className="text-xs font-medium text-panel-heading   font-heading">
           {title}
         </h3>
-        <span className="bg-white/5 border border-white/10 text-[9px] font-mono font-bold text-gray-400 px-2 py-0.5 rounded-full">
+        <span className="bg-panel-badge border border-panel-border text-xs font-mono font-medium text-panel-muted px-2 py-0.5 rounded-full">
           {alerts.length} ALERTES
         </span>
       </div>
@@ -67,7 +67,7 @@ export default function SmartAlerts({
               key={i}
               onClick={() => a.relatedRole && onAlertClick?.(a.relatedRole)}
               className={cn(
-                "flex items-start justify-between gap-3 p-3.5 rounded-2xl border transition-all duration-300",
+                "flex items-start justify-between gap-3 p-3.5 rounded-xl border transition-colors duration-300",
                 s.bg,
                 s.border,
                 a.relatedRole ? "cursor-pointer group" : ""
@@ -75,7 +75,7 @@ export default function SmartAlerts({
             >
               <div className="flex items-start gap-2.5">
                 <Icon size={14} className={cn("mt-0.5 shrink-0", s.text)} />
-                <p className="text-[11px] font-medium text-gray-400 leading-relaxed">
+                <p className="text-xs font-medium text-panel-muted leading-relaxed">
                   {a.message}
                 </p>
               </div>
@@ -83,7 +83,7 @@ export default function SmartAlerts({
               {a.relatedRole && (
                 <ChevronRight 
                   size={12} 
-                  className="text-gray-600 group-hover:text-white transition-colors shrink-0 mt-0.5" 
+                  className="text-panel-faint group-hover:text-panel-heading transition-colors shrink-0 mt-0.5" 
                 />
               )}
             </div>

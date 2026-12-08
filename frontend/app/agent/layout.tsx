@@ -10,7 +10,7 @@ import AgentShell from './AgentShell'
 //    onglets du bas et le scanner.
 export const metadata: Metadata = {
     manifest: '/manifest-agent.json',
-    appleWebApp: { capable: true, title: 'RGB Agent', statusBarStyle: 'black-translucent' },
+    appleWebApp: { capable: true, title: 'RGB agent', statusBarStyle: 'black-translucent' },
 }
 
 export const viewport: Viewport = {

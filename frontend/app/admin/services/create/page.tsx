@@ -1,26 +1,36 @@
 'use client'
 
-import { useTranslation, T } from '@/lib/translation';
+// Création d'un service : formulaire type des panneaux (maquette C validée par Kevin le 08/12).
+// Sections titrées à gauche avec une ligne d'explication, aide sous le champ, compteur de
+// caractères, aperçu de la carte publique à droite, barre d'actions collée en bas qui
+// signale les modifications non enregistrées. Couleurs : les trois du drapeau seulement.
+import { useTranslation } from '@/lib/translation';
 import { useState } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, FloppyDisk as Save, CircleNotch as Loader2, Plus, Trash as Trash2, StackSimple as Layers, TextT as Type, TextAlignLeft as AlignLeft, Palette, Hash, CheckCircle as CheckCircle2, CurrencyDollar as DollarSign, Image as ImageIcon, DotsSixVertical as GripVertical, Sparkle as Sparkles } from '@phosphor-icons/react';
 import ImageUploadField from '@/components/ui/ImageUploadField'
-import { cn } from '@/lib/utils'
+import { cn, pluriel } from '@/lib/utils'
+import { Bouton, Champ, EnTetePage, Point, classesSaisie } from '@/components/panel/ui'
+import { annoncer } from '@/components/panel/Retours'
+import { PCroix, PPlus, PRetour } from '@/components/panel/pictos'
 
-interface PricingOption {
-    label: string
-    price: string
-}
+interface PricingOption { label: string; price: string }
 
-const COLORS = ['#008751', '#FCD116', '#E8112D', '#3b82f6', '#8b5cf6', '#f97316']
+/** Les trois couleurs du drapeau seulement (direction des panneaux, 08/12). */
+const COULEURS = [
+    { valeur: '#008751', nom: 'Vert' },
+    { valeur: '#FCD116', nom: 'Jaune' },
+    { valeur: '#E8112D', nom: 'Rouge' },
+]
 
 const ICON_TYPES = [
     { value: 'passport', label: 'Passeport' },
     { value: 'tata', label: 'Immobilier' },
     { value: 'drum', label: 'Business' },
-    { value: 'cowrie', label: 'Culture / Invest.' },
+    { value: 'cowrie', label: 'Culture et investissement' },
     { value: 'assin', label: 'Construction' },
-    { value: 'shield', label: 'Défaut' },
+    { value: 'shield', label: 'Par défaut' },
 ]
 
 function slugify(text: string) {
@@ -33,12 +43,23 @@ function slugify(text: string) {
         .replace(/\s+/g, '-')
 }
 
+function Section({ titre, explique, children }: { titre: string; explique?: string; children: React.ReactNode }) {
+    return (
+        <div className="grid grid-cols-1 gap-4 border-t border-panel-border p-5 first:border-t-0 md:grid-cols-[200px_minmax(0,1fr)] md:gap-6">
+            <div>
+                <h2 className="text-[15px] font-medium text-panel-heading">{titre}</h2>
+                {explique ? <p className="mt-1 text-[13px] text-panel-faint">{explique}</p> : null}
+            </div>
+            <div className="grid grid-cols-1 gap-4">{children}</div>
+        </div>
+    )
+}
+
 export default function ServiceCreatePage() {
     const { t } = useTranslation();
     const router = useRouter()
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState('')
-    const [success, setSuccess] = useState(false)
     const [isOptimizing, setIsOptimizing] = useState(false)
 
     const [title, setTitle] = useState('')
@@ -54,6 +75,9 @@ export default function ServiceCreatePage() {
     const [isActive, setIsActive] = useState(true)
     const [features, setFeatures] = useState<string[]>([''])
     const [pricingOptions, setPricingOptions] = useState<PricingOption[]>([{ label: '', price: '' }])
+
+    const modifie = !!(title || slug || subtitle || description || imageUrl || priceDisplay || orderIndex || !isActive
+        || color !== '#008751' || iconType !== 'shield' || features.some(f => f.trim()) || pricingOptions.some(o => o.label.trim() || o.price.trim()))
 
     const handleTitleChange = (v: string) => {
         setTitle(v)
@@ -86,8 +110,9 @@ export default function ServiceCreatePage() {
             })
             const data = await res.json()
             if (data.reply) setDescription(data.reply)
+            else annoncer(t('L’assistant n’a pas répondu. Le texte est inchangé.'), { ton: 'erreur' })
         } catch {
-            // silently ignore
+            annoncer(t('L’assistant n’a pas répondu. Le texte est inchangé.'), { ton: 'erreur' })
         } finally {
             setIsOptimizing(false)
         }
@@ -95,7 +120,7 @@ export default function ServiceCreatePage() {
 
     const handleSave = async () => {
         if (!title.trim() || !slug.trim()) {
-            setError('Le titre et le slug sont obligatoires')
+            setError(t('Le titre et l’adresse de la page sont obligatoires.'))
             return
         }
         setSaving(true)
@@ -121,368 +146,163 @@ export default function ServiceCreatePage() {
             })
             const data = await res.json()
             if (!res.ok) {
-                setError(data.error || 'Erreur lors de la création')
+                setError(data.error || t('Erreur lors de la création'))
                 return
             }
-            setSuccess(true)
-            setTimeout(() => router.push('/admin/services'), 2000)
+            annoncer(t('Service créé'), { detail: title.trim() })
+            router.push('/admin/services')
         } catch {
-            setError('Erreur réseau : veuillez réessayer')
+            setError(t('Erreur réseau : veuillez réessayer.'))
         } finally {
             setSaving(false)
         }
     }
 
-    if (success) {
-        return (
-            <div className="flex flex-col items-center justify-center py-32 space-y-6 animate-in fade-in duration-500">
-                <div className="w-24 h-24 rounded-2xl bg-[#008751]/20 border-2 border-[#008751]/40 flex items-center justify-center">
-                    <CheckCircle2 size={40} className="text-[#008751]" />
-                </div>
-                <h2 className="text-3xl font-black text-white font-heading tracking-tighter"><T>Service Créé !</T></h2>
-                <p className="text-gray-400 text-sm"><T>Redirection vers la liste...</T></p>
-            </div>
-        )
-    }
+    const nbOptions = pricingOptions.filter(o => o.label.trim()).length
+    const nbElements = features.filter(f => f.trim()).length
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-700 pb-20 max-w-4xl mx-auto">
-            {/* Header */}
-            <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                    <button
-                        type="button"
-                        onClick={() => router.push('/admin/services')}
-                        className="p-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors"
-                        title={t("Retour")}
-                    >
-                        <ArrowLeft size={18} />
-                    </button>
-                    <div>
-                        <div className="flex items-center gap-2 text-[#008751]">
-                            <Layers size={16} />
-                            <span className="text-[10px] font-black uppercase tracking-[0.4em]"><T>Nouveau Service</T></span>
-                        </div>
-                        <h1 className="text-3xl font-black text-white font-heading tracking-tighter"><T>Créer un Service</T></h1>
-                    </div>
-                </div>
-                <button
-                    type="button"
-                    onClick={handleSave}
-                    disabled={saving || !title || !slug}
-                    className="flex items-center gap-2 bg-[#008751] hover:bg-[#00a36b] text-white font-black text-xs tracking-widest px-6 py-3 rounded-xl transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                    {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                    ENREGISTRER
-                </button>
-            </div>
+        <div>
+            <Link href="/admin/services" className="mb-3 inline-flex items-center gap-2 text-[13px] text-panel-muted transition-colors hover:text-panel-heading">
+                <PRetour /> {t('Services')}
+            </Link>
+            <EnTetePage titre={t('Nouveau service')} contexte={t('Le service apparaît sur le site dès l’enregistrement s’il est visible.')} />
 
-            {error && (
-                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">{error}</div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Main form */}
-                <div className="lg:col-span-2 space-y-6">
-                    {/* Identité */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-5">
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
-                            <Type size={12} /> Identité du Service
-                        </p>
-
-                        <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Titre *</T></label>
-                            <input aria-label="Titre"
-                                type="text"
-                                value={title}
-                                onChange={e => handleTitleChange(e.target.value)}
-                                placeholder={t("Ex: Création d'entreprise")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white text-lg font-bold focus:outline-none focus:border-[#008751]/40 transition-colors"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                                Slug URL * <span className="text-gray-600 font-normal normal-case"><T>(ex: passeport → /services/passeport)</T></span>
-                            </label>
-                            <div className="flex items-center gap-2">
-                                <span className="text-gray-600 text-sm"><T>/services/</T></span>
-                                <input
-                                    type="text"
-                                    value={slug}
-                                    onChange={e => { setSlug(e.target.value); setSlugManual(true) }}
-                                    placeholder={t("passeport-documents")}
-                                    className="flex-1 bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white font-mono text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
-                                />
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+                <form className="rounded-xl border border-panel-border bg-panel-surface" onSubmit={e => { e.preventDefault(); handleSave() }}>
+                    <Section titre={t('Identité')} explique={t('Ce que le visiteur lit d’abord')}>
+                        <Champ libelle={t('Titre')} htmlFor="service-titre" erreur={error && !title.trim() ? t('Obligatoire') : undefined}>
+                            <input id="service-titre" className={classesSaisie} value={title} onChange={e => handleTitleChange(e.target.value)} placeholder={t('Ex. Création d’entreprise')} />
+                        </Champ>
+                        <Champ libelle={t('Adresse de la page')} htmlFor="service-adresse" aide={t('Lettres minuscules, chiffres et tirets. Changer l’adresse casse les liens déjà partagés.')}>
+                            <div className="flex">
+                                <span className="grid place-items-center rounded-l-lg border border-r-0 border-panel-border-strong bg-panel-alt px-3 font-mono text-[13px] text-panel-faint">/services/</span>
+                                <input id="service-adresse" className={cn(classesSaisie, 'rounded-l-none font-mono text-[13px]')} value={slug}
+                                    onChange={e => { setSlug(e.target.value); setSlugManual(true) }} placeholder="passeport-documents" />
                             </div>
-                        </div>
+                        </Champ>
+                        <Champ libelle={t('Sous-titre')} htmlFor="service-sous-titre" compteur={`${subtitle.length} / 120`}>
+                            <input id="service-sous-titre" className={classesSaisie} value={subtitle} maxLength={120} onChange={e => setSubtitle(e.target.value)} placeholder={t('Une phrase qui dit pour qui est ce service')} />
+                        </Champ>
+                    </Section>
 
-                        <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Sous-titre</T></label>
-                            <input aria-label="Sous-titre"
-                                type="text"
-                                value={subtitle}
-                                onChange={e => setSubtitle(e.target.value)}
-                                placeholder={t("Tagline courte et percutante")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
-                            />
-                        </div>
+                    <Section titre={t('Description')} explique={t('Le texte de la page du service')}>
+                        <Champ libelle={t('Texte')} htmlFor="service-description">
+                            <textarea id="service-description" rows={6} className={cn(classesSaisie, 'h-auto min-h-28 resize-y py-2 leading-5')} value={description}
+                                onChange={e => setDescription(e.target.value)} />
+                        </Champ>
+                        <Bouton variante="discret" taille="petit" className="justify-self-start" onClick={handleOptimize} disabled={isOptimizing || !description}>
+                            {isOptimizing ? t('Réécriture en cours…') : t('Proposer une réécriture (assistant)')}
+                        </Bouton>
+                    </Section>
 
-                        <div>
-                            <div className="flex items-center justify-between mb-2">
-                                <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                                    <AlignLeft size={12} /> Description
-                                </label>
-                                <button
-                                    type="button"
-                                    onClick={handleOptimize}
-                                    disabled={isOptimizing || !description}
-                                    className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#008751] hover:text-[#00c97a] disabled:opacity-40 transition-colors"
-                                >
-                                    {isOptimizing ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
-                                    Améliorer avec l&apos;IA
-                                </button>
-                            </div>
-                            <textarea
-                                value={description}
-                                onChange={e => setDescription(e.target.value)}
-                                rows={6}
-                                placeholder={t("Description complète et persuasive du service...")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-gray-300 text-sm focus:outline-none focus:border-white/10 transition-colors resize-none leading-relaxed"
-                            />
-                        </div>
-                    </div>
-
-                    {/* Fonctionnalités */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
-                                <CheckCircle2 size={12} /> Ce que nous proposons (features)
-                            </p>
-                            <button
-                                type="button"
-                                onClick={addFeature}
-                                className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#008751] hover:text-[#00c97a] transition-colors"
-                            >
-                                <Plus size={12} /> Ajouter
-                            </button>
-                        </div>
-                        <div className="space-y-2">
+                    <Section titre={t('Ce que nous proposons')} explique={t('Une ligne par élément, dans l’ordre d’affichage')}>
+                        <div className="grid grid-cols-1 gap-2">
                             {features.map((f, i) => (
-                                <div key={i} className="flex items-center gap-2">
-                                    <GripVertical size={14} className="text-gray-700 flex-shrink-0" />
-                                    <input
-                                        type="text"
-                                        value={f}
-                                        onChange={e => updateFeature(i, e.target.value)}
-                                        placeholder={`Fonctionnalité ${i + 1}...`}
-                                        className="flex-1 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
-                                    />
-                                    {features.length > 1 && (
-                                        <button
-                                            type="button"
-                                            onClick={() => removeFeature(i)}
-                                            className="p-2 rounded-lg text-gray-600 hover:text-red-400 transition-colors"
-                                            title={t("Supprimer")}
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    )}
+                                <div key={i} className="grid grid-cols-[minmax(0,1fr)_32px] items-center gap-2">
+                                    <input className={classesSaisie} value={f} onChange={e => updateFeature(i, e.target.value)} aria-label={t('Élément {n}', { n: i + 1 })} />
+                                    {features.length > 1 ? (
+                                        <button type="button" onClick={() => removeFeature(i)} aria-label={t('Retirer la ligne {n}', { n: i + 1 })} title={t('Retirer cette ligne')}
+                                            className="grid h-8 w-8 place-items-center rounded-lg text-panel-faint transition-colors hover:bg-panel-hover hover:text-panel-heading"><PCroix /></button>
+                                    ) : <span />}
                                 </div>
                             ))}
                         </div>
-                    </div>
+                        <Bouton variante="discret" taille="petit" className="justify-self-start" onClick={addFeature}><PPlus /> {t('Ajouter une ligne')}</Bouton>
+                    </Section>
 
-                    {/* Calculateur de prix */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
-                                <DollarSign size={12} /> Calculateur Intelligent (options tarifaires)
-                            </p>
-                            <button
-                                type="button"
-                                onClick={addPricingOption}
-                                className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-[#FCD116] hover:text-[#ffe566] transition-colors"
-                            >
-                                <Plus size={12} /> Ajouter une option
-                            </button>
-                        </div>
-
-                        <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                                Prix affiché (ex: À partir de 50.000 FCFA)
-                            </label>
-                            <input aria-label="Prix affiché (ex: À partir de 50.000 FCFA)"
-                                type="text"
-                                value={priceDisplay}
-                                onChange={e => setPriceDisplay(e.target.value)}
-                                placeholder={t("À partir de 50.000 FCFA")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
-                            />
-                        </div>
-
-                        <div className="space-y-2">
+                    <Section titre={t('Prix')} explique={t('Affiché seulement sur la page du service')}>
+                        <Champ libelle={t('Prix affiché')} htmlFor="service-prix" aide={t('Ex. « Gratuit » ou « À partir de 50 000 FCFA ». Aucun prix n’est inventé : laissez vide s’il n’est pas fixé.')}>
+                            <input id="service-prix" className={cn(classesSaisie, 'max-w-[320px]')} value={priceDisplay} onChange={e => setPriceDisplay(e.target.value)} />
+                        </Champ>
+                        <div className="grid grid-cols-1 gap-2">
+                            <span className="text-[13px] font-medium text-panel-heading">{t('Options de prix')}</span>
                             {pricingOptions.map((opt, i) => (
-                                <div key={i} className="flex items-center gap-2">
-                                    <GripVertical size={14} className="text-gray-700 flex-shrink-0" />
-                                    <input
-                                        type="text"
-                                        value={opt.label}
-                                        onChange={e => updatePricingOption(i, 'label', e.target.value)}
-                                        placeholder={t("Nom du pack...")}
-                                        aria-label={t("Nom du pack")}
-                                        className="min-w-0 flex-1 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
-                                    />
-                                    <input
-                                        type="text"
-                                        value={opt.price}
-                                        onChange={e => updatePricingOption(i, 'price', e.target.value)}
-                                        placeholder={t("Prix (ex: 85.000 FCFA)")}
-                                        aria-label={t("Prix du pack")}
-                                        className="w-32 sm:w-40 bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
-                                    />
-                                    {pricingOptions.length > 1 && (
-                                        <button
-                                            type="button"
-                                            onClick={() => removePricingOption(i)}
-                                            className="p-2 rounded-lg text-gray-600 hover:text-red-400 transition-colors"
-                                            title={t("Supprimer")}
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    )}
+                                <div key={i} className="grid grid-cols-[minmax(0,1fr)_160px_32px] items-center gap-2">
+                                    <input className={classesSaisie} value={opt.label} onChange={e => updatePricingOption(i, 'label', e.target.value)} aria-label={t('Nom de l’option {n}', { n: i + 1 })} placeholder={t('Nom de l’option')} />
+                                    <input className={cn(classesSaisie, 'font-mono text-[13px]')} value={opt.price} onChange={e => updatePricingOption(i, 'price', e.target.value)} aria-label={t('Prix de l’option {n}', { n: i + 1 })} placeholder={t('Prix')} />
+                                    {pricingOptions.length > 1 ? (
+                                        <button type="button" onClick={() => removePricingOption(i)} aria-label={t('Retirer l’option {n}', { n: i + 1 })} title={t('Retirer cette option')}
+                                            className="grid h-8 w-8 place-items-center rounded-lg text-panel-faint transition-colors hover:bg-panel-hover hover:text-panel-heading"><PCroix /></button>
+                                    ) : <span />}
                                 </div>
                             ))}
                         </div>
-                    </div>
-                </div>
+                        <Bouton variante="discret" taille="petit" className="justify-self-start" onClick={addPricingOption}><PPlus /> {t('Ajouter une option de prix')}</Bouton>
+                    </Section>
 
-                {/* Sidebar */}
-                <div className="space-y-6">
-                    {/* Apparence */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-5">
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
-                            <Palette size={12} /> Apparence
-                        </p>
-
-                        <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 block"><T>Couleur</T></label>
-                            <div className="flex items-center gap-2 flex-wrap">
-                                {COLORS.map(c => (
-                                    <button
-                                        key={c}
-                                        type="button"
-                                        onClick={() => setColor(c)}
-                                        className={cn(
-                                            'w-8 h-8 rounded-lg transition-all border-2',
-                                            color === c ? 'border-white scale-110 shadow-lg' : 'border-transparent opacity-60 hover:opacity-100'
-                                        )}
-                                        style={{ backgroundColor: c }}
-                                        title={c}
-                                    />
+                    <Section titre={t('Apparence')} explique={t('Couleur et image de la carte')}>
+                        <div className="grid grid-cols-1 gap-2">
+                            <span id="service-couleur" className="text-[13px] font-medium text-panel-heading">{t('Couleur')}</span>
+                            <div role="radiogroup" aria-labelledby="service-couleur" className="flex gap-2">
+                                {COULEURS.map(c => (
+                                    <button key={c.valeur} type="button" role="radio" aria-checked={color.toLowerCase() === c.valeur.toLowerCase()} aria-label={t(c.nom)} title={t(c.nom)}
+                                        onClick={() => setColor(c.valeur)}
+                                        className={cn('h-8 w-8 rounded-lg border border-panel-border-strong transition-shadow',
+                                            color.toLowerCase() === c.valeur.toLowerCase() && 'ring-2 ring-panel-accent ring-offset-2 ring-offset-[var(--panel-surface)]')}
+                                        style={{ backgroundColor: c.valeur }} />
                                 ))}
-                                <input
-                                    type="color"
-                                    value={color}
-                                    onChange={e => setColor(e.target.value)}
-                                    className="w-8 h-8 bg-transparent border border-white/10 rounded-lg cursor-pointer"
-                                    title={t("Couleur personnalisée")}
-                                />
                             </div>
-                            <div className="mt-2 h-1 rounded-full" style={{ background: color }} />
+                            <span className="text-xs text-panel-faint">{t('Les trois couleurs du drapeau seulement.')}</span>
                         </div>
-
-                        <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Type d&apos;icône</T></label>
-                            <select aria-label="Type d&apos;icône"
-                                value={iconType}
-                                onChange={e => setIconType(e.target.value)}
-                                title={t("Type d'icône")}
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none"
-                            >
-                                {ICON_TYPES.map(t => (
-                                    <option key={t.value} value={t.value}>{t.label}</option>
-                                ))}
+                        <Champ libelle={t('Pictogramme')} htmlFor="service-picto">
+                            <select id="service-picto" value={iconType} onChange={e => setIconType(e.target.value)} className={cn(classesSaisie, 'max-w-[320px] py-0')}>
+                                {ICON_TYPES.map(o => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
                             </select>
-                        </div>
-
-                        {/* Le champ n'acceptait qu'une adresse : il fallait donc
-                            héberger l'image ailleurs avant de pouvoir s'en servir.
-                            On téléverse désormais depuis l'appareil ; coller une
-                            adresse reste possible. */}
+                        </Champ>
+                        {/* Téléversement depuis l'appareil ; coller une adresse reste possible. */}
                         <ImageUploadField
-                            label="Image / Icône du service"
+                            label={t('Image du service')}
                             value={imageUrl}
                             onChange={setImageUrl}
                             dossier="services"
                             gabarit="photo"
-                            aide="Glissez l'image du service, ou choisissez un fichier. JPG, PNG, WebP · 8 Mo max."
+                            aide={t('Glissez l’image du service, ou choisissez un fichier. JPG, PNG, WebP, 8 Mo au plus.')}
                         />
-                    </div>
+                    </Section>
 
-                    {/* Paramètres */}
-                    <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-6 space-y-5">
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest flex items-center gap-2">
-                            <Hash size={12} /> Paramètres
-                        </p>
-
-                        <div>
-                            <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">
-                                Ordre d&apos;affichage
-                            </label>
-                            <input aria-label="Ordre d&apos;affichage"
-                                type="number"
-                                value={orderIndex}
-                                onChange={e => setOrderIndex(Number(e.target.value))}
-                                min={0}
-                                title={t("Ordre d'affichage")}
-                                placeholder="0"
-                                className="w-full bg-white/5 border border-white/5 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-white/10 transition-colors"
-                            />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-xs font-bold text-white"><T>Actif sur le site</T></p>
-                                <p className="text-[10px] text-gray-600"><T>Visible par les visiteurs</T></p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsActive(!isActive)}
-                                className={cn(
-                                    'w-12 h-6 rounded-full transition-colors relative',
-                                    isActive ? 'bg-[#008751]' : 'bg-white/10'
-                                )}
-                                title={isActive ? 'Désactiver' : 'Activer'}
-                            >
-                                <span className={cn(
-                                    'absolute top-1 w-4 h-4 bg-white rounded-full transition-all',
-                                    isActive ? 'left-7' : 'left-1'
-                                )} />
+                    <Section titre={t('Publication')}>
+                        <div className="flex items-center justify-between gap-4">
+                            <span>
+                                <span className="block font-medium text-panel-heading">{t('Visible sur le site')}</span>
+                                <span className="block text-xs text-panel-faint">{t('Décocher retire le service de la liste et de son adresse')}</span>
+                            </span>
+                            <button type="button" role="switch" aria-checked={isActive} aria-label={t('Visible sur le site')} onClick={() => setIsActive(!isActive)}
+                                className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors', isActive ? 'bg-panel-action' : 'bg-panel-border-strong')}>
+                                <span className={cn('absolute top-0.5 h-4 w-4 rounded-full bg-panel-surface transition-transform', isActive ? 'translate-x-[18px]' : 'translate-x-0.5')} />
                             </button>
                         </div>
-                    </div>
+                        <Champ libelle={t('Position dans la liste')} htmlFor="service-ordre">
+                            <input id="service-ordre" type="number" min={0} value={orderIndex} onChange={e => setOrderIndex(Number(e.target.value))}
+                                className={cn(classesSaisie, 'max-w-[96px] font-mono')} />
+                        </Champ>
+                    </Section>
+                </form>
 
-                    {/* Preview */}
-                    <div
-                        className="rounded-2xl p-5 border"
-                        style={{ borderColor: color + '30', backgroundColor: color + '08' }}
-                    >
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-3"><T>Aperçu</T></p>
-                        {imageUrl && (
-                            <img src={imageUrl} alt="" className="w-12 h-12 object-contain mb-3" />
-                        )}
-                        <div className="w-3 h-0.5 rounded-full mb-2" style={{ backgroundColor: color }} />
-                        <p className="text-sm font-black text-white">{title || 'Titre du service'}</p>
-                        <p className="text-[10px] text-gray-500 mt-1">{subtitle || 'Sous-titre...'}</p>
-                        {priceDisplay && (
-                            <p className="text-xs font-bold mt-2" style={{ color }}>{priceDisplay}</p>
-                        )}
-                        <p className="text-[10px] text-gray-600 mt-2">
-                            {features.filter(f => f.trim()).length} feature(s) · {pricingOptions.filter(o => o.label.trim()).length} option(s)
-                        </p>
+                <aside aria-label={t('Aperçu')} className="grid grid-cols-1 gap-3 lg:sticky lg:top-6">
+                    <div className="flex justify-between text-[13px] text-panel-faint">
+                        <span>{t('Aperçu sur le site')}</span><span>{t('carte de la liste des services')}</span>
                     </div>
-                </div>
+                    {/* La carte telle que le visiteur la voit (fond blanc du site public). */}
+                    <div className="rounded-xl border border-[rgba(13,26,18,.08)] bg-[#ffffff] p-6 text-[#0d1a12]">
+                        {imageUrl ? <Image src={imageUrl} alt="" width={56} height={56} unoptimized className="h-14 w-14 object-contain" /> : <span className="block h-1 w-8 rounded-full" style={{ backgroundColor: color }} />}
+                        <h3 className="mt-4 text-xl font-medium leading-[26px]">{title || t('Titre du service')}</h3>
+                        <p className="mt-2 text-[#3d4a42]">{subtitle || t('Sous-titre')}</p>
+                        {priceDisplay ? <p className="mt-4 font-medium text-[#00703f]">{priceDisplay}</p> : null}
+                    </div>
+                    <p className="text-xs text-panel-faint">
+                        {t(pluriel(nbElements, '{n} élément', '{n} éléments'), { n: nbElements })}, {t(pluriel(nbOptions, '{n} option de prix', '{n} options de prix'), { n: nbOptions })}
+                    </p>
+                </aside>
+            </div>
+
+            {/* Barre d'actions collée en bas : signale les modifications non enregistrées. */}
+            <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-2 border-t border-panel-border-strong bg-panel-bg px-4 py-3 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8">
+                <span className="mr-auto inline-flex items-center gap-2 text-sm text-panel-muted" role="status">
+                    {error ? <><Point etat="retard" /> {error}</> : modifie ? <><Point etat="attente" /> {t('Modifications non enregistrées')}</> : <><Point etat="neutre" /> {t('Formulaire vide')}</>}
+                </span>
+                <Link href="/admin/services" className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-panel-muted transition-colors hover:bg-panel-hover hover:text-panel-heading">{t('Annuler')}</Link>
+                <Bouton variante="principal" onClick={handleSave} disabled={saving || !title || !slug}>{saving ? t('Enregistrement…') : t('Enregistrer')}</Bouton>
             </div>
         </div>
     )

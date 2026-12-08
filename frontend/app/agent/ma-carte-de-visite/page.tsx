@@ -10,6 +10,7 @@ import { CardRecto as RGBRecto, CardVerso as RGBVerso, type CardData } from '@/c
 import { CardRecto as OuidahRecto, CardVerso as OuidahVerso } from '@/components/business-card/OuidahCard'
 import { downloadSVGCard } from '@/lib/svg-card-generator'
 import { downloadOuidahSVGCard } from '@/lib/svg-ouidah-generator'
+import { annoncer } from '@/components/panel/Retours'
 
 /* ══════════════════════════════════════════════════════════════
    TABS CONFIG
@@ -102,7 +103,7 @@ export default function MaCarteDeVisite() {
             link.click()
         } catch (e) {
             // L'échec de rendu (image, police) laissait le clic sans aucun effet visible.
-            alert(`Téléchargement impossible : ${e instanceof Error ? e.message : 'erreur de rendu'}`)
+            annoncer(`Téléchargement impossible : ${e instanceof Error ? e.message : 'erreur de rendu'}`)
         } finally {
             setDownloading(null)
         }
@@ -119,7 +120,7 @@ export default function MaCarteDeVisite() {
                 await downloadSVGCard(card, `Carte-VIP-${prefix}-${card.prenom}-${card.nom}`)
             }
         } catch (e) {
-            alert(`Téléchargement impossible : ${e instanceof Error ? e.message : 'erreur de rendu'}`)
+            annoncer(`Téléchargement impossible : ${e instanceof Error ? e.message : 'erreur de rendu'}`)
         } finally {
             setDownloading(null)
         }
@@ -172,7 +173,7 @@ export default function MaCarteDeVisite() {
             const prefix = activeTab === 'rgb' ? 'RGB' : 'Ouidah-Heritage'
             pdf.save(`Carte-VIP-${prefix}-${card.prenom}-${card.nom}.pdf`)
         } catch (e) {
-            alert(`Téléchargement impossible : ${e instanceof Error ? e.message : 'erreur de rendu'}`)
+            annoncer(`Téléchargement impossible : ${e instanceof Error ? e.message : 'erreur de rendu'}`)
         } finally {
             setDownloading(null)
         }
@@ -183,7 +184,7 @@ export default function MaCarteDeVisite() {
     if (loading) {
         return (
             <div className="flex items-center justify-center min-h-[60vh]">
-                <Loader2 size={28} className="animate-spin text-[#C9A84C]" />
+                <Loader2 size={28} className="animate-spin text-panel-accent" />
             </div>
         )
     }
@@ -191,11 +192,11 @@ export default function MaCarteDeVisite() {
     if (!card) {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 px-6 text-center">
-                <div className="w-16 h-16 rounded-full bg-[#C9A84C]/10 border border-[#C9A84C]/20 flex items-center justify-center">
-                    <CreditCard size={28} className="text-[#C9A84C]/60" />
+                <div className="w-16 h-16 rounded-full bg-panel-badge border border-panel-border-strong flex items-center justify-center">
+                    <CreditCard size={28} className="text-panel-accent" />
                 </div>
-                <h2 className="text-lg font-bold text-white">Aucune carte de visite</h2>
-                <p className="text-gray-500 text-sm max-w-sm">
+                <h2 className="text-lg font-medium text-panel-heading">Aucune carte de visite</h2>
+                <p className="text-panel-muted text-sm max-w-sm">
                     Votre administrateur n&apos;a pas encore généré votre carte de visite.
                     Contactez l&apos;administration pour en demander une.
                 </p>
@@ -211,12 +212,8 @@ export default function MaCarteDeVisite() {
                 animate={{ opacity: 1, y: 0 }}
                 className="text-center"
             >
-                <div className="inline-flex items-center gap-2 px-4 py-2 bg-[#C9A84C]/10 border border-[#C9A84C]/20 rounded-full mb-4">
-                    <CreditCard size={14} className="text-[#C9A84C]" />
-                    <span className="text-[#C9A84C] text-xs font-bold uppercase tracking-wider">Mes Cartes de Visite</span>
-                </div>
-                <h1 className="text-2xl font-bold text-white mb-1">{card.prenom} {card.nom}</h1>
-                <p className="text-gray-400 text-sm">{card.position}</p>
+                <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading mb-1">{card.prenom} {card.nom}</h1>
+                <p className="text-panel-muted text-sm">{card.position}</p>
             </motion.div>
 
             {/* ═══ TABS : RGB / Ouidah Heritage Tour ═══ */}
@@ -224,7 +221,7 @@ export default function MaCarteDeVisite() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.05 }}
-                className="flex rounded-2xl overflow-hidden border border-white/10 bg-white/[0.02] p-1 gap-1"
+                className="flex rounded-xl overflow-hidden border border-panel-border bg-panel-surface p-1 gap-1"
             >
                 {TABS.map(tab => {
                     const isActive = activeTab === tab.key
@@ -234,7 +231,7 @@ export default function MaCarteDeVisite() {
                             key={tab.key}
                             type="button"
                             onClick={() => { setActiveTab(tab.key); setView('recto') }}
-                            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-300"
+                            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-colors duration-300"
                             style={{
                                 background: isActive
                                     ? tab.key === 'ouidah'
@@ -264,9 +261,9 @@ export default function MaCarteDeVisite() {
                     className="flex flex-col items-center gap-5"
                 >
                     {/* Toggle recto/verso */}
-                    <div className="flex rounded-xl overflow-hidden border border-white/10 bg-white/[0.02]">
+                    <div className="flex rounded-xl overflow-hidden border border-panel-border bg-panel-badge">
                         <button type="button" onClick={() => setView('recto')}
-                            className="px-5 py-2.5 text-sm font-bold transition-colors"
+                            className="px-5 py-2.5 text-sm font-medium transition-colors"
                             style={{
                                 background: view === 'recto' ? `${currentTab.accent}20` : 'transparent',
                                 color: view === 'recto' ? currentTab.accent : '#6B7280',
@@ -274,7 +271,7 @@ export default function MaCarteDeVisite() {
                             RECTO
                         </button>
                         <button type="button" onClick={() => setView('verso')}
-                            className="px-5 py-2.5 text-sm font-bold transition-colors"
+                            className="px-5 py-2.5 text-sm font-medium transition-colors"
                             style={{
                                 background: view === 'verso' ? `${currentTab.accent}20` : 'transparent',
                                 color: view === 'verso' ? currentTab.accent : '#6B7280',
@@ -305,7 +302,7 @@ export default function MaCarteDeVisite() {
                     </div>
 
                     {/* Hint flip */}
-                    <p className="text-gray-600 text-xs flex items-center gap-1">
+                    <p className="text-panel-faint text-xs flex items-center gap-1">
                         <RotateCcw size={11} /> Cliquez sur la carte pour la retourner
                     </p>
                 </motion.div>
@@ -316,9 +313,9 @@ export default function MaCarteDeVisite() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-6"
+                className="bg-panel-surface border border-panel-border rounded-xl p-6"
             >
-                <h2 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                <h2 className="text-sm font-medium text-panel-heading mb-4 flex items-center gap-2">
                     <Download size={15} style={{ color: currentTab.accent }} />
                     Télécharger : {currentTab.label}
                 </h2>
@@ -327,11 +324,11 @@ export default function MaCarteDeVisite() {
                 <div className="mb-4">
                     <div className="flex items-center gap-2 mb-2">
                         <div className="w-1.5 h-1.5 rounded-full" style={{ background: currentTab.accent }} />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.15em]" style={{ color: currentTab.accent }}>Vectoriel : Recommandé pour impression</span>
+                        <span className="text-xs font-medium  " style={{ color: currentTab.accent }}>Vectoriel : Recommandé pour impression</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button type="button" onClick={handleDownloadSvg} disabled={downloading !== null}
-                            className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm transition-all disabled:opacity-40 font-bold"
+                            className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm transition-colors disabled:opacity-40 font-medium"
                             style={{
                                 background: `${currentTab.accent}15`,
                                 border: `1px solid ${currentTab.accent}30`,
@@ -341,7 +338,7 @@ export default function MaCarteDeVisite() {
                             SVG Recto+Verso
                         </button>
                         <button type="button" onClick={downloadPDF} disabled={downloading !== null}
-                            className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm transition-all disabled:opacity-40 font-bold"
+                            className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm transition-colors disabled:opacity-40 font-medium"
                             style={{
                                 background: `${currentTab.accent}15`,
                                 border: `1px solid ${currentTab.accent}30`,
@@ -357,23 +354,23 @@ export default function MaCarteDeVisite() {
                 <div>
                     <div className="flex items-center gap-2 mb-2">
                         <div className="w-1.5 h-1.5 rounded-full bg-gray-500" />
-                        <span className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em]">Raster : Usage écran / web</span>
+                        <span className="text-xs font-medium text-panel-muted  ">Raster : Usage écran / web</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <button type="button" onClick={() => downloadPNG('recto')} disabled={downloading !== null}
-                            className="flex items-center justify-center gap-2 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-sm text-gray-300 hover:text-white hover:border-white/20 transition-all disabled:opacity-40 font-medium">
+                            className="flex items-center justify-center gap-2 py-3 bg-panel-surface border border-panel-border rounded-xl text-sm text-panel-text hover:text-panel-heading hover:border-panel-border-strong transition-colors disabled:opacity-40 font-medium">
                             {downloading === 'recto-png' ? <Loader2 size={15} className="animate-spin" /> : <FileImage size={15} />}
                             Recto : PNG
                         </button>
                         <button type="button" onClick={() => downloadPNG('verso')} disabled={downloading !== null}
-                            className="flex items-center justify-center gap-2 py-3 bg-white/[0.03] border border-white/10 rounded-xl text-sm text-gray-300 hover:text-white hover:border-white/20 transition-all disabled:opacity-40 font-medium">
+                            className="flex items-center justify-center gap-2 py-3 bg-panel-surface border border-panel-border rounded-xl text-sm text-panel-text hover:text-panel-heading hover:border-panel-border-strong transition-colors disabled:opacity-40 font-medium">
                             {downloading === 'verso-png' ? <Loader2 size={15} className="animate-spin" /> : <FileImage size={15} />}
                             Verso : PNG
                         </button>
                     </div>
                 </div>
 
-                <div className="mt-4 flex items-start gap-2 text-xs text-gray-600">
+                <div className="mt-4 flex items-start gap-2 text-xs text-panel-faint">
                     <Info size={12} className="mt-0.5 flex-shrink-0" style={{ color: `${currentTab.accent}80` }} />
                     <p><strong style={{ color: `${currentTab.accent}` }}>SVG (vectoriel)</strong> : tracés nets, aucune pixellisation, Recto+Verso dans un seul fichier avec traits de coupe. Compatible impression et gravure laser. <strong>PNG</strong> : haute résolution (4×) pour usage web.</p>
                 </div>

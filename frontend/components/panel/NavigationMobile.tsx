@@ -86,8 +86,8 @@ export function BarreOngletsMobile({ onglets, sections, racine, entete, pied }: 
                             return (
                                 <li key={o.href} className="flex justify-center">
                                     <Link href={o.href} aria-current={actif ? 'page' : undefined} data-onglet={o.href}
-                                        className="flex min-w-[64px] flex-col items-center justify-end gap-0.5 pb-1.5 text-[11.5px] font-semibold tracking-[-0.01em] text-[color:var(--panel-accent)]">
-                                        <span className="-mt-7 grid h-[60px] w-[60px] place-items-center rounded-full bg-[#008751] text-[#fff] shadow-[0_8px_20px_-6px_rgba(0,135,81,0.7)] ring-4 ring-[color:var(--panel-bg)] active:scale-95 transition-transform">
+                                        className="flex min-w-[64px] flex-col items-center justify-end gap-0.5 pb-1.5 text-xs font-medium text-[color:var(--panel-accent)]">
+                                        <span className="-mt-7 grid h-[60px] w-[60px] place-items-center rounded-full bg-[#008751] text-[#fff] ring-4 ring-[color:var(--panel-bg)] active:scale-95 transition-transform">
                                             <Icone size={28} weight="bold" />
                                         </span>
                                         {o.titre}
@@ -98,27 +98,27 @@ export function BarreOngletsMobile({ onglets, sections, racine, entete, pied }: 
                         return (
                             <li key={o.href}>
                                 <Link href={o.href} aria-current={actif ? 'page' : undefined} data-onglet={o.href}
-                                    className={`relative flex h-full flex-col items-center justify-center gap-1 text-[11.5px] font-semibold tracking-[-0.01em] ${actif ? 'text-[color:var(--panel-accent)]' : 'text-[color:var(--panel-text-muted)]'}`}>
+                                    className={`relative flex h-full flex-col items-center justify-center gap-1 text-xs font-medium ${actif ? 'text-[color:var(--panel-accent)]' : 'text-[color:var(--panel-text-muted)]'}`}>
                                     <span className="relative">
                                         <Icone size={24} weight={actif ? 'fill' : 'regular'} />
                                         {!!o.badge && (
-                                            <span className="absolute -right-2.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#B91C1C] px-1 text-[11px] font-bold leading-none text-[#fff]">
+                                            <span className="absolute -right-2.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#B91C1C] px-1 text-xs font-medium leading-none text-[#fff]">
                                                 {badgeTexte(o.badge)}
                                             </span>
                                         )}
                                     </span>
-                                    <span className="max-w-full truncate px-0.5">{o.titre}</span>
+                                    <span className="max-w-full truncate">{o.titre}</span>
                                 </Link>
                             </li>
                         )
                     })}
                     <li>
                         <button type="button" onClick={() => setOuvert(true)} aria-haspopup="dialog" aria-expanded={ouvert} data-onglet="plus"
-                            className={`relative flex h-full w-full flex-col items-center justify-center gap-1 text-[11.5px] font-semibold tracking-[-0.01em] ${!surOnglet ? 'text-[color:var(--panel-accent)]' : 'text-[color:var(--panel-text-muted)]'}`}>
+                            className={`relative flex h-full w-full flex-col items-center justify-center gap-1 text-xs font-medium ${!surOnglet ? 'text-[color:var(--panel-accent)]' : 'text-[color:var(--panel-text-muted)]'}`}>
                             <span className="relative">
                                 <DotsThreeOutline size={24} weight={!surOnglet ? 'fill' : 'regular'} />
                                 {badgesPlus > 0 && (
-                                    <span className="absolute -right-2.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#B91C1C] px-1 text-[11px] font-bold leading-none text-[#fff]">
+                                    <span className="absolute -right-2.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#B91C1C] px-1 text-xs font-medium leading-none text-[#fff]">
                                         {badgeTexte(badgesPlus)}
                                     </span>
                                 )}
@@ -160,7 +160,7 @@ export function BarreOngletsMobile({ onglets, sections, racine, entete, pied }: 
                                                 <Icone size={22} weight={actif ? 'fill' : 'regular'} className="shrink-0" />
                                                 <span className="min-w-0 flex-1 truncate">{e.titre}</span>
                                                 {!!e.badge && (
-                                                    <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#B91C1C] px-2 text-[13px] font-bold text-[#fff]">{badgeTexte(e.badge)}</span>
+                                                    <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#B91C1C] px-2 text-[13px] font-medium text-[#fff]">{badgeTexte(e.badge)}</span>
                                                 )}
                                             </Link>
                                         </li>

@@ -200,7 +200,7 @@ export default function FamilyMap({ persons }: FamilyMapProps) {
 
   // Legend data
   const legendItems = [
-    { color: '#008751', label: 'Proposant (Self)' },
+    { color: '#008751', label: 'Proposant (self)' },
     { color: '#3B82F6', label: 'Parents' },
     { color: '#8B5CF6', label: 'Grands-parents' },
     { color: '#EC4899', label: 'Arrière-grands-parents' },
@@ -235,12 +235,12 @@ export default function FamilyMap({ persons }: FamilyMapProps) {
         >
           <div className="w-48 h-2 rounded-full overflow-hidden" style={{ background: isDark ? '#1e293b' : '#e2e8f0' }}>
             <div
-              className="h-full rounded-full transition-all duration-300"
+              className="h-full rounded-full transition-colors duration-300"
               style={{ width: `${progress}%`, background: '#008751' }}
             />
           </div>
           <p className="mt-3 text-xs font-medium" style={{ color: 'var(--panel-text-muted)' }}>
-            Géolocalisation des lieux… {progress}%
+            Géolocalisation des lieux… {progress}&#8239;%
           </p>
         </div>
       )}
@@ -250,13 +250,13 @@ export default function FamilyMap({ persons }: FamilyMapProps) {
 
       {/* Legend */}
       <div
-        className="absolute bottom-4 left-4 z-10 rounded-xl px-3 py-2 shadow-lg backdrop-blur-md"
+        className="absolute bottom-4 left-4 z-10 rounded-xl px-3 py-2 shadow-lg "
         style={{
           background: isDark ? 'rgba(7,11,19,0.85)' : 'rgba(255,255,255,0.9)',
           border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
         }}
       >
-        <p className="text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ color: 'var(--panel-text-muted)' }}>
+        <p className="text-xs font-medium   mb-1.5" style={{ color: 'var(--panel-text-muted)' }}>
           Légende
         </p>
         {legendItems.map(item => (
@@ -265,7 +265,7 @@ export default function FamilyMap({ persons }: FamilyMapProps) {
               className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ background: item.color, boxShadow: `0 0 4px ${item.color}40` }}
             />
-            <span className="text-[10px]" style={{ color: 'var(--panel-text-muted)' }}>
+            <span className="text-xs" style={{ color: 'var(--panel-text-muted)' }}>
               {item.label}
             </span>
           </div>
@@ -280,7 +280,7 @@ export default function FamilyMap({ persons }: FamilyMapProps) {
           border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
         }}
       >
-        <p className="text-[10px] font-bold" style={{ color: 'var(--panel-text-muted)' }}>
+        <p className="text-xs font-medium" style={{ color: 'var(--panel-text-muted)' }}>
           {points.length} lieu{points.length > 1 ? 'x' : ''} trouvé{points.length > 1 ? 's' : ''}
         </p>
       </div>

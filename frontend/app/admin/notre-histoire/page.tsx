@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
-import { FloppyDisk as Save, ArrowSquareOut as ExternalLink, CaretRight as ChevronRight, Image as ImageIcon, Plus, Trash as Trash2, FilmStrip as Film, Users, Quotes as Quote, StackSimple as Layers, Star, Shield, ArrowRight, CheckCircle, WarningCircle as AlertCircle, CircleNotch as Loader2, type Icon as LucideIcon } from '@phosphor-icons/react';
+import { FloppyDisk as Save, ArrowSquareOut as ExternalLink, CaretRight as ChevronRight, Plus, Trash as Trash2, FilmStrip as Film, Users, Quotes as Quote, Star, Shield, ArrowRight, CheckCircle, WarningCircle as AlertCircle, CircleNotch as Loader2, type Icon as LucideIcon } from '@phosphor-icons/react';
 import ImageUploadField from '@/components/ui/ImageUploadField'
 
 /* ═══════════════════════════════════════════════════════════════
@@ -35,7 +35,7 @@ const DEFAULTS = {
         photo: '/images/histoire/nathalie-new.jpg',
         name: 'Mme NATHALIE RIFFERT GERMANY',
         title_label: 'Fondatrice',
-        section_heading: 'Les Mots de la Fondatrice',
+        section_heading: 'Les mots de la fondatrice',
         quote: "Mon souhait le plus cher est que ce retour soit une empreinte indélébile de réussite. Je me suis pleinement investie pour que chaque afro-descendant retrouve non seulement sa terre, mais aussi sa place et sa dignité, dans le respect du vivre ensemble.",
         closing: 'Bonne arrivée à tous !',
     },
@@ -51,9 +51,9 @@ const DEFAULTS = {
         heading: "L'Énigme du Symbole",
         logo_image: '/images/logo-transparent.png',
         symbols: [
-            { title: 'La Porte Sculptée', text: "L'accès sécurisé et facilité au Bénin d'aujourd'hui. Elle symbolise l'Accueil, la Protection et l'Authenticité : des lignes rappelant l'artisanat local, signe de respect pour nos traditions séculaires." },
+            { title: 'La Porte sculptée', text: "L'accès sécurisé et facilité au Bénin d'aujourd'hui. Elle symbolise l'Accueil, la protection et l'Authenticité : des lignes rappelant l'artisanat local, signe de respect pour nos traditions séculaires." },
             { title: "L'Arbre de Vie", text: "La transformation de «l'Arbre de l'Oubli» en un Arbre de Vie. Il incarne la Solidité, la Prospérité et la Renaissance : la reconnexion spirituelle et physique avec la terre nourricière." },
-            { title: 'Notre Signature', text: "L'harmonie de ces symboles forme une image puissante : celle de la maison retrouvée. Choisir Retour GAGNANT, c'est choisir la stabilité, la réussite et la fierté de bâtir le Bénin moderne." },
+            { title: 'Notre signature', text: "L'harmonie de ces symboles forme une image puissante : celle de la maison retrouvée. Choisir Retour GAGNANT, c'est choisir la stabilité, la réussite et la fierté de bâtir le Bénin moderne." },
         ] as Symbol[],
     },
     confiance: {
@@ -78,7 +78,7 @@ const DEFAULTS = {
         heading_line1: "Une page s'écrit",
         heading_line2: 'avec vous.',
         subtitle: 'Choisir Retour Gagnant, c\'est choisir la maison retrouvée. Rejoignez les centaines de familles qui ont fait le voyage du retour en toute sécurité.',
-        btn_primary_text: 'Je demande un Rendez-vous',
+        btn_primary_text: 'Je demande un rendez-vous',
         btn_primary_href: '/rendez-vous',
         btn_secondary_text: 'Nous contacter',
         btn_secondary_href: '/contact',
@@ -89,12 +89,12 @@ type TabKey = keyof typeof DEFAULTS
 
 const TABS: { key: TabKey; label: string; icon: LucideIcon }[] = [
     { key: 'hero', label: 'Héros', icon: Film },
-    { key: 'rencontre', label: 'La Rencontre', icon: Quote },
+    { key: 'rencontre', label: 'La rencontre', icon: Quote },
     { key: 'fondatrice', label: 'Fondatrice', icon: Users },
     { key: 'architectes', label: 'Architectes', icon: Users },
-    { key: 'logo', label: 'Le Logo', icon: Star },
+    { key: 'logo', label: 'Le logo', icon: Star },
     { key: 'confiance', label: 'Confiance', icon: Shield },
-    { key: 'cta', label: 'CTA Final', icon: ArrowRight },
+    { key: 'cta', label: 'CTA final', icon: ArrowRight },
 ]
 
 /* ═══════════════════════════════════════════════════════════════
@@ -105,7 +105,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     return (
         // Le libellé englobe le champ : association lue par les lecteurs d'écran.
         <label className="block space-y-1.5">
-            <span className="block text-xs font-semibold text-gray-400 uppercase tracking-wider">{label}</span>
+            <span className="block text-xs font-semibold text-panel-muted  ">{label}</span>
             {children}
         </label>
     )
@@ -118,7 +118,7 @@ function TextInput({ value, onChange, placeholder }: { value: string; onChange: 
             value={value}
             onChange={e => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#008751]/50 transition-colors"
+            className="w-full bg-panel-bg border border-panel-border rounded-lg px-3 py-2 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors"
         />
     )
 }
@@ -130,7 +130,7 @@ function TextArea({ value, onChange, rows = 3, placeholder }: { value: string; o
             onChange={e => onChange(e.target.value)}
             rows={rows}
             placeholder={placeholder}
-            className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#008751]/50 transition-colors resize-none"
+            className="w-full bg-panel-bg border border-panel-border rounded-lg px-3 py-2 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors resize-none"
         />
     )
 }
@@ -156,9 +156,9 @@ function SaveButton({ saving, saved, error, onClick }: { saving: boolean; saved:
             type="button"
             onClick={onClick}
             disabled={saving}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${saved ? 'bg-green-600/20 border border-green-500/30 text-green-400' :
-                    error ? 'bg-red-600/20 border border-red-500/30 text-red-400' :
-                        'bg-[#008751] border border-[#008751] text-white hover:bg-[#006e42]'
+            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors ${saved ? 'bg-panel-accent-soft border border-panel-border-strong text-panel-accent' :
+                    error ? 'bg-panel-badge border border-panel-border text-panel-retard' :
+                        'bg-panel-action border border-panel-accent text-panel-on-action hover:bg-panel-action-hover'
                 }`}
         >
             {saving ? <Loader2 size={16} className="animate-spin" /> :
@@ -195,17 +195,17 @@ function RencontreForm({ data, onChange }: { data: typeof DEFAULTS.rencontre; on
                 <Field label="Légende image"><TextInput value={data.image_caption_label} onChange={set('image_caption_label')} /></Field>
                 <Field label="Sous-légende"><TextInput value={data.image_caption_sub} onChange={set('image_caption_sub')} /></Field>
             </div>
-            <div className="border-t border-white/5 pt-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Bloc 1 : Carte principale</p>
+            <div className="border-t border-panel-border pt-4">
+                <p className="text-xs font-medium text-panel-muted   mb-4">Bloc 1 : Carte principale</p>
                 <Field label="Titre"><TextInput value={data.block1_heading} onChange={set('block1_heading')} /></Field>
                 <div className="mt-3"><Field label="Texte"><TextArea value={data.block1_text} onChange={set('block1_text')} rows={4} /></Field></div>
             </div>
-            <div className="border-t border-white/5 pt-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Bloc 2 : Citation en italique</p>
+            <div className="border-t border-panel-border pt-4">
+                <p className="text-xs font-medium text-panel-muted   mb-4">Bloc 2 : Citation en italique</p>
                 <Field label="Citation"><TextArea value={data.block2_quote} onChange={set('block2_quote')} rows={3} /></Field>
             </div>
-            <div className="border-t border-white/5 pt-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Bloc 3 : Conclusion</p>
+            <div className="border-t border-panel-border pt-4">
+                <p className="text-xs font-medium text-panel-muted   mb-4">Bloc 3 : Conclusion</p>
                 <Field label="Paragraphe 1"><TextArea value={data.block3_text1} onChange={set('block3_text1')} rows={3} /></Field>
                 <div className="mt-3"><Field label="Paragraphe 2"><TextArea value={data.block3_text2} onChange={set('block3_text2')} rows={3} /></Field></div>
             </div>
@@ -242,13 +242,13 @@ function ArchitectesForm({ data, onChange }: { data: typeof DEFAULTS.architectes
     return (
         <div className="space-y-5">
             <Field label="Titre de la section"><TextInput value={data.heading} onChange={setHeading} /></Field>
-            <div className="border-t border-white/5 pt-4 space-y-6">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Portraits ({data.portraits.length})</p>
+            <div className="border-t border-panel-border pt-4 space-y-6">
+                <p className="text-xs font-medium text-panel-muted  ">Portraits ({data.portraits.length})</p>
                 {data.portraits.map((p, i) => (
-                    <div key={i} className="bg-black/20 border border-white/5 rounded-xl p-4 space-y-3">
+                    <div key={i} className="bg-panel-bg border border-panel-border rounded-xl p-4 space-y-3">
                         <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-bold text-gray-400">Portrait #{i + 1}</span>
-                            <button type="button" aria-label="Supprimer ce portrait" onClick={() => removePortrait(i)} className="text-red-400/60 hover:text-red-400 transition-colors p-1">
+                            <span className="text-xs font-medium text-panel-muted">Portrait #{i + 1}</span>
+                            <button type="button" aria-label="Supprimer ce portrait" onClick={() => removePortrait(i)} className="text-panel-retard hover:text-panel-retard transition-colors p-1">
                                 <Trash2 size={14} />
                             </button>
                         </div>
@@ -260,7 +260,7 @@ function ArchitectesForm({ data, onChange }: { data: typeof DEFAULTS.architectes
                         <Field label="Phrase (doré, au survol)"><TextInput value={p.phrase} onChange={v => setPortrait(i, 'phrase', v)} /></Field>
                     </div>
                 ))}
-                <button type="button" onClick={addPortrait} className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-white/10 rounded-xl text-sm text-gray-500 hover:border-[#008751]/40 hover:text-[#008751] transition-all">
+                <button type="button" onClick={addPortrait} className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-panel-border rounded-xl text-sm text-panel-muted hover:border-panel-border-strong hover:text-panel-accent transition-colors">
                     <Plus size={16} /> Ajouter un portrait
                 </button>
             </div>
@@ -281,13 +281,13 @@ function LogoForm({ data, onChange }: { data: typeof DEFAULTS.logo; onChange: (d
         <div className="space-y-5">
             <Field label="Titre de la section"><TextInput value={data.heading} onChange={v => onChange({ ...data, heading: v })} /></Field>
             <ImageField label="Image du logo transparent" value={data.logo_image} onChange={v => onChange({ ...data, logo_image: v })} />
-            <div className="border-t border-white/5 pt-4 space-y-5">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Significations symboliques ({data.symbols.length})</p>
+            <div className="border-t border-panel-border pt-4 space-y-5">
+                <p className="text-xs font-medium text-panel-muted  ">Significations symboliques ({data.symbols.length})</p>
                 {data.symbols.map((s, i) => (
-                    <div key={i} className="bg-black/20 border border-white/5 rounded-xl p-4 space-y-3">
+                    <div key={i} className="bg-panel-bg border border-panel-border rounded-xl p-4 space-y-3">
                         <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-gray-400">Symbole #{i + 1}</span>
-                            <button type="button" aria-label="Supprimer ce symbole" onClick={() => removeSymbol(i)} className="text-red-400/60 hover:text-red-400 transition-colors p-1">
+                            <span className="text-xs font-medium text-panel-muted">Symbole #{i + 1}</span>
+                            <button type="button" aria-label="Supprimer ce symbole" onClick={() => removeSymbol(i)} className="text-panel-retard hover:text-panel-retard transition-colors p-1">
                                 <Trash2 size={14} />
                             </button>
                         </div>
@@ -295,7 +295,7 @@ function LogoForm({ data, onChange }: { data: typeof DEFAULTS.logo; onChange: (d
                         <Field label="Description"><TextArea value={s.text} onChange={v => setSymbol(i, 'text', v)} rows={3} /></Field>
                     </div>
                 ))}
-                <button type="button" onClick={addSymbol} className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-white/10 rounded-xl text-sm text-gray-500 hover:border-[#008751]/40 hover:text-[#008751] transition-all">
+                <button type="button" onClick={addSymbol} className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-panel-border rounded-xl text-sm text-panel-muted hover:border-panel-border-strong hover:text-panel-accent transition-colors">
                     <Plus size={16} /> Ajouter un symbole
                 </button>
             </div>
@@ -317,8 +317,8 @@ function ConfianceForm({ data, onChange }: { data: typeof DEFAULTS.confiance; on
         <div className="space-y-5">
             <Field label="Titre de la section"><TextInput value={data.heading} onChange={set('heading')} /></Field>
             <Field label="Sous-titre"><TextArea value={data.subtitle} onChange={set('subtitle')} rows={2} /></Field>
-            <div className="border-t border-white/5 pt-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Bloc principal (texte + image)</p>
+            <div className="border-t border-panel-border pt-4">
+                <p className="text-xs font-medium text-panel-muted   mb-4">Bloc principal (texte + image)</p>
                 <ImageField label="Image principale (attestation)" value={data.main_image} onChange={set('main_image')} />
                 <div className="mt-3 space-y-3">
                     <Field label="Titre accrocheur"><TextInput value={data.main_title} onChange={set('main_title')} /></Field>
@@ -327,27 +327,27 @@ function ConfianceForm({ data, onChange }: { data: typeof DEFAULTS.confiance; on
                     <Field label="Paragraphe 3 (final, gras)"><TextArea value={data.main_text3} onChange={set('main_text3')} rows={3} /></Field>
                 </div>
             </div>
-            <div className="border-t border-white/5 pt-4">
+            <div className="border-t border-panel-border pt-4">
                 <ImageField label="Grande photo d'engagement" value={data.engagement_image} onChange={set('engagement_image')} />
             </div>
-            <div className="border-t border-white/5 pt-4 space-y-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Carrousel d’images ({data.carousel.length} images)</p>
+            <div className="border-t border-panel-border pt-4 space-y-4">
+                <p className="text-xs font-medium text-panel-muted  ">Carrousel d’images ({data.carousel.length} images)</p>
                 {data.carousel.map((src, i) => (
                     <div key={i} className="flex gap-2 items-start">
                         <div className="flex-1 space-y-1.5">
                             <TextInput value={src} onChange={v => setCarousel(i, v)} placeholder={`/images/histoire/attestation-${i + 1}.jpeg`} />
                             {src && (
-                                <div className="relative h-16 rounded overflow-hidden border border-white/10">
+                                <div className="relative h-16 rounded overflow-hidden border border-panel-border">
                                     <img src={src} alt="" className="w-full h-full object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none' }} />
                                 </div>
                             )}
                         </div>
-                        <button type="button" aria-label="Supprimer cette image" onClick={() => removeCarousel(i)} className="mt-2 text-red-400/60 hover:text-red-400 transition-colors p-1 flex-shrink-0">
+                        <button type="button" aria-label="Supprimer cette image" onClick={() => removeCarousel(i)} className="mt-2 text-panel-retard hover:text-panel-retard transition-colors p-1 flex-shrink-0">
                             <Trash2 size={14} />
                         </button>
                     </div>
                 ))}
-                <button type="button" onClick={addCarousel} className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-white/10 rounded-xl text-sm text-gray-500 hover:border-[#008751]/40 hover:text-[#008751] transition-all">
+                <button type="button" onClick={addCarousel} className="w-full flex items-center justify-center gap-2 py-3 border border-dashed border-panel-border rounded-xl text-sm text-panel-muted hover:border-panel-border-strong hover:text-panel-accent transition-colors">
                     <Plus size={16} /> Ajouter une image
                 </button>
             </div>
@@ -364,15 +364,15 @@ function CTAForm({ data, onChange }: { data: typeof DEFAULTS.cta; onChange: (d: 
                 <Field label="Titre : Ligne 2 (vert)"><TextInput value={data.heading_line2} onChange={set('heading_line2')} /></Field>
             </div>
             <Field label="Sous-titre"><TextArea value={data.subtitle} onChange={set('subtitle')} rows={3} /></Field>
-            <div className="border-t border-white/5 pt-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Bouton Principal (vert)</p>
+            <div className="border-t border-panel-border pt-4">
+                <p className="text-xs font-medium text-panel-muted   mb-4">Bouton principal (vert)</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Field label="Texte du bouton"><TextInput value={data.btn_primary_text} onChange={set('btn_primary_text')} /></Field>
                     <Field label="Lien (href)"><TextInput value={data.btn_primary_href} onChange={set('btn_primary_href')} placeholder="/rendez-vous" /></Field>
                 </div>
             </div>
-            <div className="border-t border-white/5 pt-4">
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">Bouton Secondaire (outline)</p>
+            <div className="border-t border-panel-border pt-4">
+                <p className="text-xs font-medium text-panel-muted   mb-4">Bouton secondaire (outline)</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <Field label="Texte du bouton"><TextInput value={data.btn_secondary_text} onChange={set('btn_secondary_text')} /></Field>
                     <Field label="Lien (href)"><TextInput value={data.btn_secondary_href} onChange={set('btn_secondary_href')} placeholder="/contact" /></Field>
@@ -433,12 +433,12 @@ export default function AdminNotreHistoirePage() {
         try {
             const sectionLabels: Record<TabKey, string> = {
                 hero: 'Héros : Notre Histoire',
-                rencontre: 'La Rencontre : Notre Histoire',
+                rencontre: 'La rencontre : Notre Histoire',
                 fondatrice: 'Fondatrice : Notre Histoire',
                 architectes: 'Architectes : Notre Histoire',
-                logo: 'Le Logo : Notre Histoire',
+                logo: 'Le logo : Notre Histoire',
                 confiance: 'Confiance : Notre Histoire',
-                cta: 'CTA Final : Notre Histoire',
+                cta: 'CTA final : Notre Histoire',
             }
             const sortOrders: Record<TabKey, number> = {
                 hero: 1, rencontre: 2, fondatrice: 3, architectes: 4, logo: 5, confiance: 6, cta: 7
@@ -474,17 +474,17 @@ export default function AdminNotreHistoirePage() {
     return (
         <div className="space-y-6">
             {/* Header */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#FCD116]/10 via-[#0f141e] to-[#008751]/10 border border-white/10 p-6">
+            <div className="relative overflow-hidden rounded-xl     border border-panel-border p-6">
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-xl font-bold text-white mb-1">Éditeur : Notre Histoire</h1>
-                        <p className="text-gray-400 text-sm">7 sections éditables : modifications en temps réel sur le site</p>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading mb-1">Éditeur : notre histoire</h1>
+                        <p className="text-panel-muted text-sm">7 sections éditables : modifications en temps réel sur le site</p>
                     </div>
                     <div className="flex items-center gap-3">
                         <Link
                             href="/notre-histoire"
                             target="_blank"
-                            className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-gray-400 hover:text-white hover:border-white/20 transition-all"
+                            className="flex items-center gap-2 px-4 py-2 bg-panel-badge border border-panel-border rounded-lg text-sm text-panel-muted hover:text-panel-heading hover:border-panel-border-strong transition-colors"
                         >
                             <ExternalLink size={14} /> Voir la page
                         </Link>
@@ -494,7 +494,7 @@ export default function AdminNotreHistoirePage() {
             </div>
 
             {loading ? (
-                <div className="flex items-center justify-center py-20 text-gray-500">
+                <div className="flex items-center justify-center py-20 text-panel-muted">
                     <Loader2 size={24} className="animate-spin mr-3" /> Chargement des données…
                 </div>
             ) : (
@@ -509,9 +509,9 @@ export default function AdminNotreHistoirePage() {
                                     type="button"
                                     key={tab.key}
                                     onClick={() => setActiveTab(tab.key)}
-                                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-left ${activeTab === tab.key
-                                            ? 'bg-[#008751]/15 border border-[#008751]/30 text-[#008751]'
-                                            : 'text-gray-500 hover:text-gray-300 hover:bg-white/[0.03]'
+                                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors text-left ${activeTab === tab.key
+                                            ? 'bg-panel-accent-soft border border-panel-border-strong text-panel-accent'
+                                            : 'text-panel-muted hover:text-panel-text hover:bg-panel-hover'
                                         }`}
                                 >
                                     <TabIcon size={15} className="flex-shrink-0" />
@@ -532,16 +532,16 @@ export default function AdminNotreHistoirePage() {
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -10 }}
                                 transition={{ duration: 0.2 }}
-                                className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-6"
+                                className="bg-panel-surface border border-panel-border rounded-xl p-6"
                             >
                                 <div className="flex items-center justify-between mb-6">
                                     <div className="flex items-center gap-3">
                                         {(() => {
                                             const tab = TABS.find(t => t.key === activeTab)!
                                             const Icon = tab.icon
-                                            return <Icon size={20} className="text-[#FCD116]" />
+                                            return <Icon size={20} className="text-panel-accent" />
                                         })()}
-                                        <h2 className="text-base font-bold text-white">
+                                        <h2 className="text-base font-medium text-panel-heading">
                                             {TABS.find(t => t.key === activeTab)?.label}
                                         </h2>
                                     </div>

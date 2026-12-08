@@ -213,56 +213,31 @@
   --nexus-transition-slow: 400ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* ─── Nexus Glassmorphism Utilities ─── */
+/* Anciennes cartes « verre » de l'espace agent (utilisées seulement dans les panneaux) :
+   aplat + filet, sans flou ni lueur (phase 2 unslop, 08/12). */
 @layer components {
-  .glass-nexus {
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid var(--nexus-border-subtle);
-  }
-
+  .glass-nexus,
   .glass-nexus-card {
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--nexus-border-default);
-    border-radius: 1rem;
-    transition: all var(--nexus-transition-normal);
+    background: var(--panel-surface, #19191b);
+    border: 1px solid var(--panel-border, rgba(237,237,237,0.08));
+    transition: background-color 0.14s, border-color 0.14s;
   }
-
-  .glass-nexus-card:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: var(--nexus-border-strong);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(16, 185, 129, 0.08);
-  }
-
+  .glass-nexus-card { border-radius: 12px; }
+  .glass-nexus-card:hover { border-color: var(--panel-border-strong, rgba(237,237,237,0.14)); }
   .glass-nexus-sidebar {
-    background: rgba(6, 18, 16, 0.95);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-right: 1px solid var(--nexus-border-subtle);
+    background: var(--panel-nav, #0f0f10);
+    border-right: 1px solid var(--panel-border, rgba(237,237,237,0.08));
   }
-
   .glass-nexus-input {
-    background: rgba(255, 255, 255, 0.04);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid var(--nexus-border-default);
-    transition: all var(--nexus-transition-fast);
+    background: var(--panel-surface, #19191b);
+    border: 1px solid var(--panel-border-strong, rgba(237,237,237,0.14));
+    transition: border-color 0.14s, box-shadow 0.14s;
   }
-
   .glass-nexus-input:focus {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(16, 185, 129, 0.4);
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1), 0 0 20px rgba(16, 185, 129, 0.08);
+    border-color: var(--panel-accent, #3dbe7f);
+    box-shadow: 0 0 0 3px var(--panel-accent-soft, rgba(61,190,127,0.1));
   }
-
-  .glass-nexus-overlay {
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
+  .glass-nexus-overlay { background: var(--panel-overlay, rgba(0,0,0,0.6)); }
 }
 
 /* ─── Nexus Scrollbar ─── */
@@ -277,20 +252,20 @@
   }
 
   .nexus-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(16, 185, 129, 0.15);
+    background: var(--panel-border-strong, rgba(16, 185, 129, 0.15));
     border-radius: 100px;
   }
 
   .nexus-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(16, 185, 129, 0.3);
+    background: var(--panel-text-faint, rgba(16, 185, 129, 0.3));
   }
 
   /* Shimmer skeleton loading */
   .nexus-skeleton {
     background: linear-gradient(90deg,
-        rgba(255, 255, 255, 0.03) 25%,
-        rgba(255, 255, 255, 0.06) 50%,
-        rgba(255, 255, 255, 0.03) 75%);
+        var(--panel-badge-bg, rgba(255, 255, 255, 0.03)) 25%,
+        var(--panel-surface-active, rgba(255, 255, 255, 0.06)) 50%,
+        var(--panel-badge-bg, rgba(255, 255, 255, 0.03)) 75%);
     background-size: 200% 100%;
     animation: nexus-shimmer 1.5s linear infinite;
   }
@@ -563,334 +538,243 @@
    Composants lisent via var(--panel-bg), var(--panel-text), etc.
    ═══════════════════════════════════════════════════════ */
 
-/* ── ADMIN : anthracite chaud (dark défaut) ⇄ ivoire institutionnel ──
-   Outil de pilotage : on garde le sombre (confort sur longues sessions) mais
-   on QUITTE le quasi-noir #05080a — un fond décollé du noir pur fatigue moins
-   et évite le rendu « void + néon » des interfaces générées. */
-[data-panel="admin"][data-theme="dark"] {
-  --panel-bg: #13120F;
-  --panel-surface: #1B1915;
-  --panel-surface-alt: #24211B;
-  --panel-surface-hover: rgba(255,253,247,0.05);
-  --panel-surface-active: rgba(255,253,247,0.09);
-  --panel-text: #E9E4DA;
-  --panel-text-heading: #FFFDF7;
-  --panel-text-muted: #A69E90;
-  --panel-text-faint: #958D7F;  /* #7C7466 : 3,8:1 (axe, 04/12) */
-  --panel-border: rgba(255,253,247,0.09);
-  --panel-border-strong: rgba(255,253,247,0.18);
-  --panel-accent: #E8BE2A;
-  --panel-on-accent: #0D1524;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
-  --panel-accent-soft: rgba(232,190,42,0.12);
-  --panel-gold: #E8BE2A;
-  --panel-icon-muted: #A69E90;
-  --panel-badge-bg: rgba(255,253,247,0.055);
-  --panel-divider: rgba(255,253,247,0.06);
-  --panel-glow-opacity: 0.8;
-  --panel-overlay: rgba(19,18,15,0.72);
+/* ── PANNEAUX ADMIN, AGENT, CLIENT : UN SEUL JEU DE JETONS (phase 2 unslop, 08/12) ──
+   Direction validée par Kevin le 08/12 : un seul style pour les trois panneaux.
+   Gris neutres (graphite le soir, blanc pur le jour), ni beige ni bleu nuit.
+   Une seule couleur d'action : le vert #008751 (texte blanc, 4,6:1).
+   Les trois couleurs du drapeau sont réservées aux pastilles d'état :
+   vert = fait ou payé, jaune = en attente, rouge = en retard ou refusé.
+   --panel-accent = vert en TEXTE (#3DBE7F le soir 7,4:1, #00703F le jour 6,2:1) ;
+   --panel-action = vert des BOUTONS (#008751). */
+[data-panel][data-theme="dark"] {
+  --panel-bg: #141415;
+  --panel-nav: #0f0f10;
+  --panel-surface: #19191b;
+  --panel-surface-alt: #232325;
+  --panel-surface-hover: rgba(237,237,237,0.04);
+  --panel-surface-active: rgba(237,237,237,0.08);
+  --panel-text: #ededed;
+  --panel-text-heading: #ededed;
+  --panel-text-muted: #a8a8ad;
+  --panel-text-faint: #98989e;
+  --panel-border: rgba(237,237,237,0.08);
+  --panel-border-strong: rgba(237,237,237,0.14);
+  --panel-accent: #3dbe7f;
+  --panel-on-accent: #04130c;
+  --panel-accent-soft: rgba(61,190,127,0.10);
+  --panel-action: #008751;
+  --panel-action-hover: #00975b;
+  --panel-on-action: #ffffff;
+  --panel-gold: #e8be2a;
+  --panel-icon-muted: #98989e;
+  --panel-badge-bg: rgba(237,237,237,0.06);
+  --panel-divider: rgba(237,237,237,0.06);
+  --panel-glow-opacity: 0;
+  --panel-overlay: rgba(0,0,0,0.6);
+  --panel-ok: #3dbe7f;
+  --panel-attente: #fcd116;
+  --panel-retard: #ff6b7a;
+  --panel-point-retard: #e8112d;
+  --panel-danger: #c8102b;
+  --panel-anneau-attente: none;
+  --panel-ombre: 0 8px 24px rgba(0,0,0,0.45);
+  --panel-haut-bouton: inset 0 1px 0 rgba(255,255,255,0.12);
+  --panel-schema: dark;
 }
-[data-panel="admin"][data-theme="light"] {
-  --panel-bg: #FAF8F4;
-  --panel-surface: #FFFFFF;
-  --panel-surface-alt: #F5F0E8;
-  --panel-surface-hover: rgba(0,0,0,0.03);
-  --panel-surface-active: rgba(0,0,0,0.06);
-  --panel-text: #1B2A4A;
-  --panel-text-heading: #0F172A;
-  --panel-text-muted: #5F6673;  /* #6B7280 : < 4,5:1 sur surfaces teintées (axe, 04/12) */
-  --panel-text-faint: #646B77;  /* #9CA3AF : 2,3:1 (axe, 04/12) */
-  --panel-border: rgba(27,42,74,0.10);
-  --panel-border-strong: rgba(27,42,74,0.20);
-  --panel-accent: #876800;  /* or #B08A18 : 3,2:1 en texte sur blanc (axe, 04/12) */
-  --panel-on-accent: #FFFFFF;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
-  --panel-accent-soft: rgba(176,138,24,0.12);
-  --panel-gold: #876800;
-  --panel-icon-muted: #6B7280;
-  --panel-badge-bg: rgba(0,0,0,0.04);
-  --panel-divider: rgba(0,0,0,0.06);
-  --panel-glow-opacity: 0.4;
-  --panel-overlay: rgba(255,255,255,0.85);
+[data-panel][data-theme="light"] {
+  --panel-bg: #ffffff;
+  --panel-nav: #f7f7f8;
+  --panel-surface: #ffffff;
+  --panel-surface-alt: #f4f4f5;
+  --panel-surface-hover: rgba(23,23,23,0.035);
+  --panel-surface-active: rgba(23,23,23,0.06);
+  --panel-text: #171717;
+  --panel-text-heading: #171717;
+  --panel-text-muted: #525252;
+  --panel-text-faint: #6b6b70;
+  --panel-border: rgba(23,23,23,0.08);
+  --panel-border-strong: rgba(23,23,23,0.14);
+  --panel-accent: #00703f;
+  --panel-on-accent: #ffffff;
+  --panel-accent-soft: rgba(0,135,81,0.07);
+  --panel-action: #008751;
+  --panel-action-hover: #00703f;
+  --panel-on-action: #ffffff;
+  --panel-gold: #7a5f00;
+  --panel-icon-muted: #6b6b70;
+  --panel-badge-bg: rgba(23,23,23,0.04);
+  --panel-divider: rgba(23,23,23,0.06);
+  --panel-glow-opacity: 0;
+  --panel-overlay: rgba(23,23,23,0.32);
+  --panel-ok: #008751;
+  --panel-attente: #fcd116;
+  --panel-retard: #c8102b;
+  --panel-point-retard: #e8112d;
+  --panel-danger: #c8102b;
+  --panel-anneau-attente: 0 0 0 1px rgba(23,23,23,0.28);
+  --panel-ombre: 0 8px 24px rgba(0,0,0,0.08);
+  --panel-haut-bouton: none;
+  --panel-schema: light;
 }
+/* Anciens jetons « nexus » de l'espace agent : ils suivent les jetons des panneaux. */
+[data-panel] {
+  color-scheme: var(--panel-schema);
+  --nexus-deep: var(--panel-bg);
+  --nexus-card: var(--panel-surface);
+  --nexus-elevated: var(--panel-surface-alt);
+  --nexus-hover: var(--panel-surface-hover);
+  --nexus-accent: var(--panel-accent);
+  --nexus-accent-soft: var(--panel-accent-soft);
+  --nexus-glow: transparent;
+  --nexus-teal: var(--panel-accent);
+  --nexus-text: var(--panel-text);
+  --nexus-text-secondary: var(--panel-text-muted);
+  --nexus-text-muted: var(--panel-text-muted);
+  --nexus-border-subtle: var(--panel-border);
+  --nexus-border-default: var(--panel-border);
+  --nexus-border-strong: var(--panel-border-strong);
+  font-family: var(--font-geist), system-ui, sans-serif;
+}
+/* Base typographique des panneaux : graisses 400 à 500 (600 au plus), chiffres en colonnes. */
+[data-panel] :is(b, strong) { font-weight: 500; }
+[data-panel] .font-mono, [data-panel] .tabular-nums { font-variant-numeric: tabular-nums; }
+[data-panel] ::selection { background: var(--panel-accent-soft); }
+[data-panel] :focus-visible { outline: 2px solid var(--panel-accent); outline-offset: 2px; }
+[data-panel] select {
+  background-color: var(--panel-surface);
+  color: var(--panel-text);
+  border-color: var(--panel-border-strong);
+  border-radius: 8px;
+}
+[data-panel] select:hover { background-color: var(--panel-surface); border-color: var(--panel-border-strong); }
+[data-panel] select:focus { border-color: var(--panel-accent); box-shadow: 0 0 0 3px var(--panel-accent-soft); }
+[data-panel] select option { background-color: var(--panel-surface); color: var(--panel-text); }
+[data-panel] select option:checked { background-color: var(--panel-surface-alt); color: var(--panel-text-heading); }
 
-/* ── AGENT : ivoire chaud (light défaut) ⇄ bleu nuit institutionnel ── */
-[data-panel="agent"][data-theme="light"] {
-  --panel-bg: #F7F4EE;
-  --panel-surface: #FFFFFF;
-  --panel-surface-alt: #FEFCF9;
-  --panel-surface-hover: rgba(0,0,0,0.03);
-  --panel-surface-active: rgba(0,0,0,0.06);
-  --panel-text: #1B2A4A;
-  --panel-text-heading: #0F172A;
-  --panel-text-muted: #525866;  /* #6B7280 : 4,4:1 sur fonds teintés (axe, 04/12) */
-  --panel-text-faint: #646B77;  /* #9CA3AF : 2,3:1 (axe, 04/12) */
-  --panel-border: rgba(27,42,74,0.08);
-  --panel-border-strong: rgba(27,42,74,0.18);
-  --panel-accent: #00703F;  /* #008751 : 4,0:1 en petit texte (axe, 04/12) */
-  --panel-on-accent: #FFFFFF;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
-  --panel-accent-soft: rgba(0,135,81,0.10);
-  --panel-gold: #B08A18;
-  --panel-icon-muted: #5F6673;
-  --panel-badge-bg: rgba(0,0,0,0.04);
-  --panel-divider: rgba(0,0,0,0.06);
-  --panel-glow-opacity: 0.4;
-  --panel-overlay: rgba(255,255,255,0.8);
-}
-[data-panel="agent"][data-theme="dark"] {
-  --panel-bg: #0F1A30;
-  --panel-surface: #1A2542;
-  --panel-surface-alt: #253058;
-  --panel-surface-hover: rgba(255,255,255,0.05);
-  --panel-surface-active: rgba(255,255,255,0.08);
-  --panel-text: #E8E4D8;
-  --panel-text-heading: #FFFFFF;
-  --panel-text-muted: #9CA3AF;
-  --panel-text-faint: #6B7280;
-  --panel-border: rgba(255,255,255,0.10);
-  --panel-border-strong: rgba(255,255,255,0.20);
-  --panel-accent: #10B981;
-  --panel-on-accent: #04130C;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
-  --panel-accent-soft: rgba(16,185,129,0.14);
-  --panel-gold: #E0B44C;
-  --panel-icon-muted: #9CA3AF;
-  --panel-badge-bg: rgba(255,255,255,0.05);
-  --panel-divider: rgba(255,255,255,0.05);
-  --panel-glow-opacity: 1;
-  --panel-overlay: rgba(0,0,0,0.7);
-}
-
-/* ── CLIENT : parchemin chaud (light défaut) ⇄ terre profonde ──
-   Registre voulu : étude notariale / service d'état civil, pas dashboard SaaS.
-   Les neutres sont CHAUDS (biais terre/ocre), jamais bleu-noir : le bleu-noir
-   + un accent néon est la signature des interfaces générées en série.
-   Accent d'ACTION = vert Bénin (institutionnel) ; l'or reste la marque
-   premium (badges, filets), jamais la couleur d'un bouton. */
-[data-panel="client"][data-theme="light"] {
-  --panel-bg: #F8F5EE;            /* parchemin */
-  --panel-surface: #FFFFFF;
-  --panel-surface-alt: #F1EADC;
-  --panel-surface-hover: rgba(31,27,22,0.035);
-  --panel-surface-active: rgba(31,27,22,0.07);
-  --panel-text: #3A332B;
-  --panel-text-heading: #1F1B16;  /* brun-noir chaud, jamais #000 */
-  --panel-text-muted: #6B6155;
-  --panel-text-faint: #6F6559;  /* #9A9083 : 3,1:1 (axe, 04/12) */
-  --panel-border: rgba(31,27,22,0.10);
-  --panel-border-strong: rgba(31,27,22,0.20);
-  --panel-accent: #00703F;        /* vert Bénin foncé — actions (#008751 : 4,2:1 en petit texte, axe, 04/12) */
-  --panel-on-accent: #FFFFFF;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
-  --panel-accent-soft: rgba(0,135,81,0.10);
-  --panel-gold: #B08A18;          /* or lisible sur clair */
-  --panel-icon-muted: #6B6155;
-  --panel-badge-bg: rgba(31,27,22,0.045);
-  --panel-divider: rgba(31,27,22,0.07);
-  --panel-glow-opacity: 0.35;
-  --panel-overlay: rgba(248,245,238,0.86);
-}
-[data-panel="client"][data-theme="dark"] {
-  --panel-bg: #17130E;            /* terre profonde (chaud), pas bleu-noir */
-  --panel-surface: #201A14;
-  --panel-surface-alt: #2B231A;
-  --panel-surface-hover: rgba(245,241,234,0.05);
-  --panel-surface-active: rgba(245,241,234,0.09);
-  --panel-text: #EDE6DA;
-  --panel-text-heading: #FFFCF6;
-  --panel-text-muted: #AFA495;
-  --panel-text-faint: #837868;
-  --panel-border: rgba(245,241,234,0.11);
-  --panel-border-strong: rgba(245,241,234,0.22);
-  --panel-accent: #2FAA77;        /* vert relevé pour rester lisible sur sombre */
-  --panel-on-accent: #04130C;  /* texte posé sur l’accent (contraste ≥ 4,5:1) */
-  --panel-accent-soft: rgba(47,170,119,0.14);
-  --panel-gold: #E0B44C;
-  --panel-icon-muted: #AFA495;
-  --panel-badge-bg: rgba(245,241,234,0.06);
-  --panel-divider: rgba(245,241,234,0.07);
-  --panel-glow-opacity: 0.8;
-  --panel-overlay: rgba(23,19,14,0.72);
-}
-
-/* ═══════════════════════════════════════════════════════
-   🔄 LIGHT-MODE AUTOMATIC OVERRIDES
-   Intercepts hardcoded dark-only Tailwind classes and
-   remaps them to theme variables when light mode is active.
-   This avoids editing hundreds of TSX dashboard files.
-   ═══════════════════════════════════════════════════════ */
-
-/* Halos décoratifs de fond (admin) : en mode clair, on les réduit fortement
-   pour supprimer toute sensation de voile/flou sur les tableaux de bord. */
-[data-theme="light"] .admin-bg-glow { display: none !important; }
-
-/* --- TEXT COLOR OVERRIDES --- */
-/* On NE flippe PAS le texte des éléments posés sur un fond explicitement
-   sombre (slate-900/800/950) : ce sont des îlots sombres volontaires
-   (modals, cartes) où le blanc doit rester blanc. Ni sur les fonds pleins
-   du vert de marque (#008751, #006e42), ni dans leurs enfants : le bloc
-   « PRESERVE » plus bas ne l'emportait pas (spécificité plus faible), d'où
-   un texte foncé sur bouton vert, contraste 2,81 (critique du 03/12). */
-/* Fonds PLEINS (couleur saturée ou îlot sombre gardé en thème clair, y compris les fonds posés
-   en style en ligne SUR l’élément lui-même : une teinte en ligne sur une carte, ex. `${couleur}10`,
-   ne protège pas ses enfants) : leur texte blanc reste blanc. UNE seule liste, reprise par chaque règle
-   qui assombrit text-white ; avant, chaque règle avait sa propre liste incomplète et la plus
-   spécifique gagnait (bouton vert dans une carte : texte foncé, 3,9:1, axe 07/12). */
-[data-theme="light"] .text-white:not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
+[data-theme="light"] [data-heritage] .text-white:not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
   color: var(--panel-text-heading) !important;
 }
-/* Variantes OPACIFIÉES de text-white : elles échappaient à la règle ci-dessus
-   (ce sont des classes distinctes). Résultat : une icône `text-white/80` posée
-   dans une pastille dont le fond sombre passait au blanc devenait blanche sur
-   blanc, donc invisible. */
-[data-theme="light"] :is(.text-white\/90, .text-white\/80, .text-white\/70, .text-white\/60, .text-white\/50):not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
+[data-theme="light"] [data-heritage] :is(.text-white\/90, .text-white\/80, .text-white\/70, .text-white\/60, .text-white\/50):not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
   color: var(--panel-text) !important;
 }
-[data-theme="light"] .bg-slate-900 .text-white,
-[data-theme="light"] .bg-slate-950 .text-white,
-[data-theme="light"] .bg-slate-800 .text-white,
-/* Modals sombres codés en dur (îlots volontaires) : le blanc doit rester blanc. */
-[data-theme="light"] .bg-\[\#0d1424\] .text-white,
-[data-theme="light"] .bg-\[\#0d1424\] .text-gray-300,
-[data-theme="light"] .bg-\[\#0d1424\] .text-gray-400,
-[data-theme="light"] .bg-\[\#0d1424\] .text-gray-500 {
+[data-theme="light"] [data-heritage] .bg-slate-900 .text-white,
+[data-theme="light"] [data-heritage] .bg-slate-950 .text-white,
+[data-theme="light"] [data-heritage] .bg-slate-800 .text-white,
+
+[data-theme="light"] [data-heritage] .bg-\[\#0d1424\] .text-white,
+[data-theme="light"] [data-heritage] .bg-\[\#0d1424\] .text-gray-300,
+[data-theme="light"] [data-heritage] .bg-\[\#0d1424\] .text-gray-400,
+[data-theme="light"] [data-heritage] .bg-\[\#0d1424\] .text-gray-500 {
   color: #ffffff !important;
 }
-[data-theme="light"] .bg-\[\#0d1424\] .text-gray-400,
-[data-theme="light"] .bg-\[\#0d1424\] .text-gray-500 {
+[data-theme="light"] [data-heritage] .bg-\[\#0d1424\] .text-gray-400,
+[data-theme="light"] [data-heritage] .bg-\[\#0d1424\] .text-gray-500 {
   color: #94a3b8 !important;
 }
-[data-theme="light"] .text-gray-200 {
+[data-theme="light"] [data-heritage] .text-gray-300 {
   color: var(--panel-text) !important;
 }
-[data-theme="light"] .text-gray-300 {
-  color: var(--panel-text) !important;
-}
-[data-theme="light"] .text-gray-400 {
+[data-theme="light"] [data-heritage] .text-gray-400 {
   color: var(--panel-text-muted) !important;
 }
-[data-theme="light"] .text-gray-500 {
+[data-theme="light"] [data-heritage] .text-gray-500 {
   color: var(--panel-text-muted) !important;
 }
-[data-theme="light"] .text-gray-600 {
+[data-theme="light"] [data-heritage] .text-gray-600 {
   color: var(--panel-text-faint) !important;
 }
-[data-theme="light"] .text-green-400 {
+[data-theme="light"] [data-heritage] .text-green-400 {
   color: #059669 !important;
 }
 
-/* --- BACKGROUND COLOR OVERRIDES --- */
+[data-theme="light"] [data-heritage] .bg-\[\#0a0f18\],
+[data-theme="light"] [data-heritage] .bg-\[\#0a0f14\],
+[data-theme="light"] [data-heritage] .bg-\[\#05080a\],
+[data-theme="light"] [data-heritage] .bg-\[\#060d16\],
+[data-theme="light"] [data-heritage] .bg-\[\#0f1827\],
+[data-theme="light"] [data-heritage] .bg-\[\#0d1319\],
+[data-theme="light"] [data-heritage] .bg-\[\#111827\],
+[data-theme="light"] [data-heritage] .bg-\[\#0F1A30\],
+[data-theme="light"] [data-heritage] .bg-\[\#1A2542\],
+[data-theme="light"] [data-heritage] .bg-\[\#0a1221\],
+[data-theme="light"] [data-heritage] .bg-\[\#0c1322\],
+[data-theme="light"] [data-heritage] .bg-\[\#0d1220\],
+[data-theme="light"] [data-heritage] .bg-\[\#060e1a\],
+[data-theme="light"] [data-heritage] .bg-\[\#1a2332\],
+[data-theme="light"] [data-heritage] .bg-\[\#060d1a\],
+[data-theme="light"] [data-heritage] .bg-\[\#050a12\],
+[data-theme="light"] [data-heritage] .bg-\[\#070d16\],
+[data-theme="light"] [data-heritage] .bg-\[\#0f141e\],
+[data-theme="light"] [data-heritage] .bg-\[\#0d1520\],
+[data-theme="light"] [data-heritage] .bg-\[\#13120F\],
+[data-theme="light"] [data-heritage] .bg-\[\#1B1915\],
+[data-theme="light"] [data-heritage] .bg-\[\#17130E\],
+[data-theme="light"] [data-heritage] .bg-\[\#201A14\],
 
-/* Main dark backgrounds → panel surface
-   ⚠️ Toute nouvelle surface sombre codée en dur DOIT être ajoutée ici, sinon
-   elle reste noire en mode clair. Les valeurs #0a1221 / #040810 / #0c1322 /
-   #0d1220 / #060e1a / #1a2332 manquaient : c'est ce qui laissait le panel
-   client majoritairement sombre malgré le thème clair. */
-[data-theme="light"] .bg-\[\#0a0f18\],
-[data-theme="light"] .bg-\[\#0a0f14\],
-[data-theme="light"] .bg-\[\#05080a\],
-[data-theme="light"] .bg-\[\#060d16\],
-[data-theme="light"] .bg-\[\#0f1827\],
-[data-theme="light"] .bg-\[\#0d1319\],
-[data-theme="light"] .bg-\[\#111827\],
-[data-theme="light"] .bg-\[\#0F1A30\],
-[data-theme="light"] .bg-\[\#1A2542\],
-[data-theme="light"] .bg-\[\#0a1221\],
-[data-theme="light"] .bg-\[\#0c1322\],
-[data-theme="light"] .bg-\[\#0d1220\],
-[data-theme="light"] .bg-\[\#060e1a\],
-[data-theme="light"] .bg-\[\#1a2332\],
-[data-theme="light"] .bg-\[\#060d1a\],
-[data-theme="light"] .bg-\[\#050a12\],
-[data-theme="light"] .bg-\[\#070d16\],
-[data-theme="light"] .bg-\[\#0f141e\],
-[data-theme="light"] .bg-\[\#0d1520\],
-[data-theme="light"] .bg-\[\#13120F\],
-[data-theme="light"] .bg-\[\#1B1915\],
-[data-theme="light"] .bg-\[\#17130E\],
-[data-theme="light"] .bg-\[\#201A14\],
-/* Audit du 25/09/2026 : surfaces sombres qui restaient noires en mode clair
-   (texte foncé sur fond foncé) — devis, dossiers Kanban, fiche nationalité,
-   récaps MyAfro, réglages, utilisateurs, facturation, comptabilité, sécurité,
-   double authentification, propositions, connexion. */
-[data-theme="light"] .bg-\[\#0c1420\],
-[data-theme="light"] .bg-\[\#0a1210\],
-[data-theme="light"] .bg-\[\#060c12\],
-[data-theme="light"] .bg-\[\#0d151c\],
-[data-theme="light"] .bg-\[\#0b0f14\],
-[data-theme="light"] .bg-\[\#131b2c\],
-[data-theme="light"] .bg-\[\#070c14\],
-[data-theme="light"] .bg-\[\#080e15\],
-[data-theme="light"] .bg-\[\#0d1421\],
-[data-theme="light"] .bg-\[\#060d14\],
-[data-theme="light"] .bg-\[\#162034\],
-[data-theme="light"] .bg-\[\#0d1424\],
-[data-theme="light"] .bg-gray-900,
-[data-theme="light"] .bg-gray-800,
-[data-theme="light"] .bg-slate-900\/80,
-[data-theme="light"] .bg-slate-900\/60 {
+[data-theme="light"] [data-heritage] .bg-\[\#0c1420\],
+[data-theme="light"] [data-heritage] .bg-\[\#0a1210\],
+[data-theme="light"] [data-heritage] .bg-\[\#060c12\],
+[data-theme="light"] [data-heritage] .bg-\[\#0d151c\],
+[data-theme="light"] [data-heritage] .bg-\[\#0b0f14\],
+[data-theme="light"] [data-heritage] .bg-\[\#131b2c\],
+[data-theme="light"] [data-heritage] .bg-\[\#070c14\],
+[data-theme="light"] [data-heritage] .bg-\[\#080e15\],
+[data-theme="light"] [data-heritage] .bg-\[\#0d1421\],
+[data-theme="light"] [data-heritage] .bg-\[\#060d14\],
+[data-theme="light"] [data-heritage] .bg-\[\#162034\],
+[data-theme="light"] [data-heritage] .bg-\[\#0d1424\],
+[data-theme="light"] [data-heritage] .bg-gray-900,
+[data-theme="light"] [data-heritage] .bg-gray-800,
+[data-theme="light"] [data-heritage] .bg-slate-900\/80,
+[data-theme="light"] [data-heritage] .bg-slate-900\/60 {
   background-color: var(--panel-surface) !important;
 }
-/* Fonds « page » plus profonds que les cartes → fond de panel */
-[data-theme="light"] .bg-\[\#040810\],
-[data-theme="light"] .bg-\[\#0f2a1e\] {
-  background-color: var(--panel-bg) !important;
-}
 
-/* Semi-transparent white overlays → theme-aware */
-[data-theme="light"] .bg-white\/5,
-[data-theme="light"] .bg-white\/\[0\.02\],
-[data-theme="light"] .bg-white\/\[0\.03\],
-[data-theme="light"] .bg-white\/\[0\.04\] {
+[data-theme="light"] [data-heritage] .bg-white\/5,
+[data-theme="light"] [data-heritage] .bg-white\/\[0\.02\],
+[data-theme="light"] [data-heritage] .bg-white\/\[0\.03\],
+[data-theme="light"] [data-heritage] .bg-white\/\[0\.04\] {
   background-color: var(--panel-badge-bg) !important;
 }
-[data-theme="light"] .bg-white\/10,
-[data-theme="light"] .bg-white\/\[0\.08\] {
+[data-theme="light"] [data-heritage] .bg-white\/10,
+[data-theme="light"] [data-heritage] .bg-white\/\[0\.08\] {
   background-color: var(--panel-surface-active) !important;
 }
 
-/* Hover overrides */
-[data-theme="light"] .hover\:bg-white\/5:hover,
-[data-theme="light"] .hover\:bg-white\/\[0\.02\]:hover,
-[data-theme="light"] .hover\:bg-white\/\[0\.03\]:hover {
+[data-theme="light"] [data-heritage] .hover\:bg-white\/5:hover,
+[data-theme="light"] [data-heritage] .hover\:bg-white\/\[0\.02\]:hover,
+[data-theme="light"] [data-heritage] .hover\:bg-white\/\[0\.03\]:hover {
   background-color: var(--panel-surface-hover) !important;
 }
-[data-theme="light"] .hover\:bg-white\/10:hover,
-[data-theme="light"] .hover\:bg-white\/\[0\.08\]:hover {
+[data-theme="light"] [data-heritage] .hover\:bg-white\/10:hover,
+[data-theme="light"] [data-heritage] .hover\:bg-white\/\[0\.08\]:hover {
   background-color: var(--panel-surface-active) !important;
 }
 
-/* Group-hover overrides */
-[data-theme="light"] .group-hover\/item\:bg-white\/10:is(:where(.group\/item):hover *) {
-  background-color: var(--panel-surface-active) !important;
-}
-
-/* --- BORDER OVERRIDES --- */
-[data-theme="light"] .border-white\/5,
-[data-theme="light"] .border-white\/\[0\.05\],
-[data-theme="light"] .border-white\/\[0\.06\],
-[data-theme="light"] .border-white\/\[0\.04\] {
+[data-theme="light"] [data-heritage] .border-white\/5,
+[data-theme="light"] [data-heritage] .border-white\/\[0\.05\],
+[data-theme="light"] [data-heritage] .border-white\/\[0\.06\],
+[data-theme="light"] [data-heritage] .border-white\/\[0\.04\] {
   border-color: var(--panel-border) !important;
 }
-[data-theme="light"] .border-white\/10,
-[data-theme="light"] .border-white\/\[0\.08\],
-[data-theme="light"] .border-white\/\[0\.10\],
-[data-theme="light"] .border-white\/\[0\.12\] {
+[data-theme="light"] [data-heritage] .border-white\/10,
+[data-theme="light"] [data-heritage] .border-white\/\[0\.08\],
+[data-theme="light"] [data-heritage] .border-white\/\[0\.10\],
+[data-theme="light"] [data-heritage] .border-white\/\[0\.12\] {
   border-color: var(--panel-border-strong) !important;
 }
-[data-theme="light"] .hover\:border-white\/10:hover,
-[data-theme="light"] .hover\:border-white\/20:hover,
-[data-theme="light"] .hover\:border-white\/\[0\.12\]:hover {
+[data-theme="light"] [data-heritage] .hover\:border-white\/10:hover,
+[data-theme="light"] [data-heritage] .hover\:border-white\/20:hover,
+[data-theme="light"] [data-heritage] .hover\:border-white\/\[0\.12\]:hover {
   border-color: var(--panel-border-strong) !important;
 }
 
-/* --- DIVIDE OVERRIDES --- */
-[data-theme="light"] .divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
+[data-theme="light"] [data-heritage] .divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
   border-color: var(--panel-divider) !important;
 }
-[data-theme="light"] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
-  border-color: var(--panel-border) !important;
-}
 
-/* --- SEPARATOR / DIVIDER LINES --- */
-[data-theme="light"] .bg-white\/10,
-[data-theme="light"] .bg-white\/5 {
+[data-theme="light"] [data-heritage] .bg-white\/10,
+[data-theme="light"] [data-heritage] .bg-white\/5 {
   background-color: var(--panel-divider) !important;
 }
 
@@ -905,236 +789,65 @@
   --tw-shadow-color: rgba(0,0,0,0.08);
 }
 
-/* --- PLACEHOLDER OVERRIDES --- */
-[data-theme="light"] .placeholder\:text-gray-600::placeholder {
+[data-theme="light"] [data-heritage] .placeholder\:text-gray-600::placeholder {
   color: var(--panel-text-faint) !important;
 }
-[data-theme="light"] .placeholder\:text-gray-500::placeholder {
-  color: var(--panel-text-muted) !important;
-}
 
-/* --- GROUP-HOVER TEXT --- */
-[data-theme="light"] .group-hover\:text-white:is(:where(.group):hover *) {
-  color: var(--panel-text-heading) !important;
-}
-[data-theme="light"] .group-hover\/item\:text-white:is(:where(.group\/item):hover *) {
+[data-theme="light"] [data-heritage] .group-hover\:text-white:is(:where(.group):hover *) {
   color: var(--panel-text-heading) !important;
 }
 
-/* --- HOVER TEXT OVERRIDES --- */
-[data-theme="light"] .hover\:text-white:hover {
+[data-theme="light"] [data-heritage] .hover\:text-white:hover {
   color: var(--panel-text-heading) !important;
 }
-[data-theme="light"] .hover\:text-gray-300:hover {
+[data-theme="light"] [data-heritage] .hover\:text-gray-300:hover {
   color: var(--panel-text) !important;
 }
-
-/* --- HOVER BORDER COLOR OVERRIDES --- */
-[data-theme="light"] .hover\:border-white\/30:hover {
-  border-color: var(--panel-border-strong) !important;
-}
-[data-theme="light"] .group-hover\:border-white\/20:is(:where(.group):hover *) {
-  border-color: var(--panel-border-strong) !important;
-}
-
-/* --- FOCUS OVERRIDES --- */
-[data-theme="light"] .focus\:border-white\/20:focus {
+[data-theme="light"] [data-heritage] .group-hover\:border-white\/20:is(:where(.group):hover *) {
   border-color: var(--panel-border-strong) !important;
 }
 [data-theme="light"] .focus\:ring-white\/10:focus {
   --tw-ring-color: var(--panel-border) !important;
 }
 
-/* --- PRESERVE text-white ON COLORED BACKGROUNDS --- */
-[data-theme="light"] .bg-benin-gradient .text-white,
-[data-theme="light"] .bg-benin-gradient.text-white,
-[data-theme="light"] .bg-\[\#008751\] .text-white,
-[data-theme="light"] .bg-\[\#E8112D\] .text-white,
-[data-theme="light"] .bg-\[\#FCD116\] .text-white,
-[data-theme="light"] .bg-gradient-to-r .text-white,
-[data-theme="light"] .bg-gradient-to-br .text-white,
-[data-theme="light"] [class*="bg-green-"] .text-white,
-[data-theme="light"] [class*="bg-red-"] .text-white,
-[data-theme="light"] [class*="bg-blue-"] .text-white,
-[data-theme="light"] [class*="bg-yellow-"] .text-white,
-[data-theme="light"] [class*="bg-emerald-"] .text-white {
+[data-theme="light"] [data-heritage] .bg-benin-gradient .text-white,
+[data-theme="light"] [data-heritage] .bg-benin-gradient.text-white,
+[data-theme="light"] [data-heritage] .bg-\[\#008751\] .text-white,
+[data-theme="light"] [data-heritage] .bg-\[\#E8112D\] .text-white,
+[data-theme="light"] [data-heritage] .bg-\[\#FCD116\] .text-white,
+[data-theme="light"] [data-heritage] .bg-gradient-to-r .text-white,
+[data-theme="light"] [data-heritage] .bg-gradient-to-br .text-white,
+[data-theme="light"] [data-heritage] [class*="bg-green-"] .text-white,
+[data-theme="light"] [data-heritage] [class*="bg-red-"] .text-white,
+[data-theme="light"] [data-heritage] [class*="bg-blue-"] .text-white,
+[data-theme="light"] [data-heritage] [class*="bg-yellow-"] .text-white,
+[data-theme="light"] [data-heritage] [class*="bg-emerald-"] .text-white {
   color: #FFFFFF !important;
 }
 
-/* --- TABLE OVERRIDES --- */
-[data-theme="light"] thead th {
-  color: var(--panel-text-muted) !important;
-}
-[data-theme="light"] tbody td {
-  color: var(--panel-text) !important;
-  border-color: var(--panel-divider) !important;
-}
-[data-theme="light"] tbody tr:hover {
-  background-color: var(--panel-surface-hover) !important;
-}
-
-/* --- INPUT & TEXTAREA OVERRIDES (light) ------------------------------
-   Correctif définitif du texte invisible en mode clair : on force la
-   couleur du texte SAISI (color + -webkit-text-fill-color, ce dernier étant
-   la vraie cause du texte blanc-sur-blanc) + le placeholder + l'autofill,
-   quel que soit le `text-white`/`text-gray-*` codé en dur sur le champ.
-   S'applique à TOUS les formulaires des panels, sans éditer les TSX. */
-[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="submit"]):not([type="button"]):not(.bg-slate-900):not(.bg-slate-800):not(.bg-slate-950):not(.bg-slate-900\/50):not(.bg-slate-800\/50),
-[data-theme="light"] textarea:not(.bg-slate-900):not(.bg-slate-800):not(.bg-slate-950):not(.bg-slate-900\/50):not(.bg-slate-800\/50) {
-  color: var(--panel-text) !important;
-  -webkit-text-fill-color: var(--panel-text) !important;
-  caret-color: var(--panel-accent);
-}
-/* Champs sur fond explicitement SOMBRE (modals slate-900/800/950 volontaires,
-   ex. « Nouvelle proposition ») : texte BLANC PUR — sinon le correctif clair
-   ci-dessus les rendait illisibles (texte foncé sur fond sombre). */
-[data-theme="light"] input.bg-slate-900, [data-theme="light"] input.bg-slate-800, [data-theme="light"] input.bg-slate-950,
-[data-theme="light"] input.bg-slate-900\/50, [data-theme="light"] input.bg-slate-800\/50,
-[data-theme="light"] textarea.bg-slate-900, [data-theme="light"] textarea.bg-slate-800, [data-theme="light"] textarea.bg-slate-950 {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  caret-color: #FCD116;
-}
-[data-theme="light"] input::placeholder,
-[data-theme="light"] textarea::placeholder {
-  color: var(--panel-text-faint) !important;
-  -webkit-text-fill-color: var(--panel-text-faint) !important;
-  opacity: 1;
-}
-/* Autofill Chrome/Safari : garde un texte lisible sur fond clair */
-[data-theme="light"] input:-webkit-autofill,
-[data-theme="light"] input:-webkit-autofill:hover,
-[data-theme="light"] input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--panel-text) !important;
-  -webkit-box-shadow: 0 0 0 1000px var(--panel-surface) inset !important;
-  transition: background-color 9999s ease-in-out 0s;
-}
-
-/* --- SELECT & FORM ELEMENT OVERRIDES --- */
-[data-theme="light"] select {
-  background-color: var(--panel-surface) !important;
-  color: var(--panel-text) !important;
-  -webkit-text-fill-color: var(--panel-text) !important;
-  border-color: var(--panel-border-strong) !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
-[data-theme="light"] select:hover {
-  border-color: var(--panel-accent) !important;
-  background-color: var(--panel-surface-alt) !important;
-}
-[data-theme="light"] select option {
-  background-color: var(--panel-surface) !important;
-  color: var(--panel-text) !important;
-}
-
-/* --- ANT DESIGN OVERRIDES FOR LIGHT --- */
-[data-theme="light"] .ant-select-dropdown {
-  background-color: var(--panel-surface) !important;
-  border-color: var(--panel-border-strong) !important;
-}
-[data-theme="light"] .ant-select-item {
-  color: var(--panel-text) !important;
-}
-[data-theme="light"] .ant-select-selector {
-  background-color: var(--panel-surface) !important;
-  border-color: var(--panel-border-strong) !important;
-  color: var(--panel-text) !important;
-}
-
-/* --- GLASS NEXUS LIGHT OVERRIDES --- */
-[data-theme="light"] .glass-nexus {
-  background: rgba(0, 0, 0, 0.02) !important;
-  border-color: var(--panel-border) !important;
-}
-[data-theme="light"] .glass-nexus-card {
-  background: var(--panel-surface) !important;
-  border-color: var(--panel-border) !important;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-}
-[data-theme="light"] .glass-nexus-card:hover {
-  background: var(--panel-surface-alt) !important;
-  border-color: var(--panel-border-strong) !important;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
-}
-[data-theme="light"] .glass-nexus-sidebar {
-  background: rgba(255,255,255,0.97) !important;
-  border-right-color: var(--panel-border) !important;
-}
-[data-theme="light"] .glass-nexus-input {
-  background: var(--panel-surface) !important;
-  border-color: var(--panel-border-strong) !important;
-  color: var(--panel-text) !important;
-}
-[data-theme="light"] .glass-nexus-input:focus {
-  background: var(--panel-surface) !important;
-  border-color: var(--panel-accent) !important;
-  box-shadow: 0 0 0 3px rgba(0, 135, 81, 0.1);
-}
-
-/* --- SCROLLBAR LIGHT --- */
-[data-theme="light"] .nexus-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12);
-}
-[data-theme="light"] .nexus-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.25);
-}
-
-/* --- SKELETON LIGHT --- */
-[data-theme="light"] .nexus-skeleton {
-  background: linear-gradient(90deg,
-    rgba(0, 0, 0, 0.04) 25%,
-    rgba(0, 0, 0, 0.08) 50%,
-    rgba(0, 0, 0, 0.04) 75%) !important;
-  background-size: 200% 100%;
-}
-
-/* --- INPUT FIELDS LIGHT --- */
-[data-theme="light"] input[type="text"],
-[data-theme="light"] input[type="email"],
-[data-theme="light"] input[type="password"],
-[data-theme="light"] input[type="search"],
-[data-theme="light"] input[type="number"],
-[data-theme="light"] input[type="tel"],
-[data-theme="light"] input[type="url"],
-[data-theme="light"] textarea {
-  color: var(--panel-text);
-}
-
-/* --- CARD COMPONENT LIGHT (shadcn) --- */
-[data-theme="light"] :is([class*="bg-\[#0a0f"], [class*="bg-\[#05080"], [class*="bg-\[#060d"], [class*="bg-\[#0f18"], [class*="bg-\[#1118"]) .text-white:not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
+[data-theme="light"] [data-heritage] :is([class*="bg-\[#0a0f"], [class*="bg-\[#05080"], [class*="bg-\[#060d"], [class*="bg-\[#0f18"], [class*="bg-\[#1118"]) .text-white:not(:is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\], [style*="background"]:not([style*="var(--panel-bg"], [style*="var(--panel-surface"], [style*="var(--panel-accent-soft"])), :is(.bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-black, .bg-\[\#008751\], .bg-\[\#006e42\], .bg-\[\#E8112D\], .bg-\[\#3b82f6\], .bg-\[\#635BFF\], .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-teal-600, .bg-cyan-600, .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-violet-600, .bg-purple-500, .bg-purple-600, .bg-red-600, .bg-red-700, .bg-rg-vert, .bg-rg-encre, .bg-rg-foret, .bg-rg-fa, .bg-benin-gradient, .bg-\[var\(--panel-accent\)\]) *) {
   color: var(--panel-text-heading) !important;
 }
 
-/* --- ACCENT COLOR OVERRIDES (yellow too bright on light) --- */
-[data-panel="admin"][data-theme="light"] .text-\[\#FCD116\] {
+[data-panel="admin"][data-theme="light"] [data-heritage] .text-\[\#FCD116\] {
   color: #7A5F00 !important; /* #B8960A : 2,7:1 (axe, 04/12) */
 }
-[data-panel="admin"][data-theme="light"] .bg-\[\#FCD116\]\/10,
-[data-panel="admin"][data-theme="light"] .bg-\[\#FCD116\]\/15 {
+[data-panel="admin"][data-theme="light"] [data-heritage] .bg-\[\#FCD116\]\/10,
+[data-panel="admin"][data-theme="light"] [data-heritage] .bg-\[\#FCD116\]\/15 {
   background-color: rgba(184,150,10,0.12) !important;
 }
-[data-panel="admin"][data-theme="light"] .border-\[\#FCD116\]\/20,
-[data-panel="admin"][data-theme="light"] .border-\[\#FCD116\]\/30 {
+[data-panel="admin"][data-theme="light"] [data-heritage] .border-\[\#FCD116\]\/20,
+[data-panel="admin"][data-theme="light"] [data-heritage] .border-\[\#FCD116\]\/30 {
   border-color: rgba(184,150,10,0.25) !important;
 }
-[data-panel="admin"][data-theme="light"] .hover\:bg-\[\#FCD116\]\/10:hover,
-[data-panel="admin"][data-theme="light"] .hover\:bg-\[\#FCD116\]\/20:hover {
-  background-color: rgba(184,150,10,0.15) !important;
-}
-[data-panel="admin"][data-theme="light"] .group-hover\:text-\[\#FCD116\]:is(:where(.group):hover *) {
+[data-panel="admin"][data-theme="light"] [data-heritage] .group-hover\:text-\[\#FCD116\]:is(:where(.group):hover *) {
   color: #7A5F00 !important; /* #B8960A : 2,7:1 (axe, 04/12) */
 }
-[data-panel="admin"][data-theme="light"] .group-hover\:text-\[\#FCD116\]\/70:is(:where(.group):hover *) {
+[data-panel="admin"][data-theme="light"] [data-heritage] .group-hover\:text-\[\#FCD116\]\/70:is(:where(.group):hover *) {
   color: rgba(184,150,10,0.8) !important;
 }
-[data-panel="admin"][data-theme="light"] .hover\:text-\[\#FCD116\]:hover {
+[data-panel="admin"][data-theme="light"] [data-heritage] .hover\:text-\[\#FCD116\]:hover {
   color: #7A5F00 !important; /* #B8960A : 2,7:1 (axe, 04/12) */
-}
-[data-panel="admin"][data-theme="light"] .group-hover\/item\:text-\[\#FCD116\]:is(:where(.group\/item):hover *) {
-  color: #7A5F00 !important; /* #B8960A : 2,7:1 (axe, 04/12) */
-}
-[data-panel="admin"][data-theme="light"] .group-hover\/item\:border-\[\#FCD116\]\/30:is(:where(.group\/item):hover *) {
-  border-color: rgba(184,150,10,0.3) !important;
 }
 /* Séjours (04/12, critique 2) : couleurs du panneau par variables, une valeur par thème.
    Sombre : teintes claires sur #13120F. Clair : amber-800, emerald-800, blue-700, orange-700, red-700
@@ -1160,88 +873,28 @@
   --sej-orange: #c2410c;
   --sej-rouge: #b91c1c;
 }
-[data-theme="light"] .sejours-panneau thead th {
-  color: #4b5563 !important;
-}
-/* Séjours (03/12) : teintes claires lisibles sur fond sombre, assombries en thème clair. */
-[data-panel="admin"][data-theme="light"] .text-\[\#34d399\],
-[data-panel="admin"][data-theme="light"] .text-\[\#6ee7b7\] {
-  color: #047857 !important;
-}
-[data-panel="admin"][data-theme="light"] .text-\[\#bfdbfe\] {
-  color: #1d4ed8 !important;
-}
-[data-panel="admin"][data-theme="light"] .text-red-100,
-[data-panel="admin"][data-theme="light"] .text-red-200,
-[data-panel="admin"][data-theme="light"] .text-red-300 {
-  color: #b91c1c !important;
-}
-[data-panel="admin"][data-theme="light"] .text-gray-100 {
-  color: var(--panel-text) !important;
-}
 
 /* --- ACTIVE SIDEBAR GRADIENT LIGHT --- */
 [data-theme="light"] .from-\[\#FCD116\]\/15 {
   --tw-gradient-from: rgba(184,150,10,0.10) !important;
 }
 
-/* --- SHADOW GLOW REDUCTION : SUPPRIMÉE (25/09/2026) ---
-   `filter: opacity()` ne réduisait pas l'ombre mais TOUT l'élément et ses
-   enfants (texte compris), et se cumulait sur les éléments imbriqués :
-   0,35 × 0,35 ≈ 12 % d'opacité → tableau analytics de /admin/facturation
-   illisible, « flou ». Ne jamais réintroduire un filter sur [style*=…]. */
-
-/* --- BACKGROUND BENIN GRADIENT — keep as is (always dark bg) --- */
-/* No override needed — gradient backgrounds keep white text */
-
-/* --- ANIMATED PULSE DOT --- */
-[data-theme="light"] .bg-green-500 {
-  background-color: #059669 !important;
-}
-
-/* --- CUSTOM SCROLLBAR LIGHT MODE --- */
-[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12) !important;
-}
-[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.25) !important;
-}
-[data-theme="light"] .scrollbar-premium::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.12) !important;
-}
-[data-theme="light"] .scrollbar-premium::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.25) !important;
-}
-
-/* --- DARK BACKDROP OVERRIDES --- */
-[data-theme="light"] [class*="bg-\[#0a0f14\]\/"] {
-  background-color: color-mix(in srgb, var(--panel-surface) 80%, transparent) !important;
-}
-[data-theme="light"] [class*="bg-\[#0a0f18\]\/"] {
-  background-color: color-mix(in srgb, var(--panel-surface) 80%, transparent) !important;
-}
-
-/* --- TEXT-WHITE ON BLUE/PURPLE BUTTONS (preserve) --- */
-[data-theme="light"] .bg-blue-600 .text-white,
-[data-theme="light"] .bg-blue-600.text-white,
-[data-theme="light"] .bg-purple-500 .text-white,
-[data-theme="light"] .bg-purple-500.text-white,
-[data-theme="light"] .hover\:bg-blue-500:hover,
-[data-theme="light"] .hover\:bg-purple-500:hover {
+[data-theme="light"] [data-heritage] .bg-blue-600 .text-white,
+[data-theme="light"] [data-heritage] .bg-blue-600.text-white,
+[data-theme="light"] [data-heritage] .bg-purple-500 .text-white,
+[data-theme="light"] [data-heritage] .bg-purple-500.text-white,
+[data-theme="light"] [data-heritage] .hover\:bg-blue-500:hover,
+[data-theme="light"] [data-heritage] .hover\:bg-purple-500:hover {
   color: #FFFFFF !important;
 }
 
-/* --- GRAY-700 OVERRIDE --- */
-[data-theme="light"] .text-gray-700 {
+[data-theme="light"] [data-heritage] .text-gray-700 {
   color: var(--panel-text) !important;
 }
 
 /* --- DARK MODE SWITCH: ensure dark mode classes still work --- */
 [data-theme="dark"] {
   color-scheme: dark;
-}
-[data-theme="light"] {
-  color-scheme: light;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1446,52 +1099,31 @@ html.lenis, html.lenis body { height: auto; }
   [data-panel] .opacity-0:is([class*="group-hover:opacity-"], [class*="group-hover/"]) { opacity: 1; }
 }
 
-/* Textes de couleur en THÈME CLAIR des panneaux (04/12, axe) : les teintes
-   300/400 de Tailwind, pensées pour le fond sombre, tombaient à 1,3-2,5:1 sur
-   fond clair. Teinte foncée de la même couleur ; les îlots sombres volontaires
-   (slate-900/950, #0d1424) gardent la teinte claire. */
-[data-panel][data-theme="light"] :is(.text-emerald-300, .text-emerald-400, .text-emerald-500, .text-\[\#34D399\], .text-\[\#10B981\], .text-\[\#10b981\]):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #047857; }
-[data-panel][data-theme="light"] :is(.text-green-300, .text-teal-400, .text-teal-300):not(.bg-slate-900 *, .bg-slate-950 *) { color: #0F766E; }
-[data-panel][data-theme="light"] :is(.text-blue-300, .text-blue-400, .text-sky-400, .text-sky-300):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #1D4ED8; }
-[data-panel][data-theme="light"] :is(.text-cyan-300, .text-cyan-400):not(.bg-slate-900 *, .bg-slate-950 *) { color: #0E7490; }
-[data-panel][data-theme="light"] :is(.text-indigo-300, .text-indigo-400, .text-violet-400, .text-purple-300, .text-purple-400):not(.bg-slate-900 *, .bg-slate-950 *) { color: #6D28D9; }
-[data-panel][data-theme="light"] :is(.text-pink-400, .text-rose-400, .text-fuchsia-400):not(.bg-slate-900 *, .bg-slate-950 *) { color: #BE185D; }
-[data-panel][data-theme="light"] :is(.text-red-400, .text-red-500):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #B91C1C; }
-[data-panel][data-theme="light"] :is(.text-amber-300, .text-amber-400, .text-amber-500, .text-yellow-300, .text-yellow-400, .text-orange-400):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #92400E; }
-[data-panel][data-theme="light"] :is(.text-\[\#FCD116\], .text-\[\#E8BE2A\], .text-\[\#C9A84C\], .text-\[\#E0B44C\]):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #7A5F00; }
-[data-panel][data-theme="light"] :is(.text-gray-600\/50, .text-gray-500\/50) { color: var(--panel-text-muted); }
-/* Fond « nexus » sombre codé en dur : surface du panneau en thème clair. */
-[data-panel][data-theme="light"] .bg-nexus-deep { background-color: var(--panel-surface) !important; }
+[data-panel][data-theme="light"] [data-heritage] :is(.text-emerald-300, .text-emerald-400, .text-emerald-500, .text-\[\#34D399\], .text-\[\#10B981\], .text-\[\#10b981\]):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #047857; }
+[data-panel][data-theme="light"] [data-heritage] :is(.text-red-400, .text-red-500):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #B91C1C; }
+[data-panel][data-theme="light"] [data-heritage] :is(.text-amber-300, .text-amber-400, .text-amber-500, .text-yellow-300, .text-yellow-400, .text-orange-400):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #92400E; }
+[data-panel][data-theme="light"] [data-heritage] :is(.text-\[\#FCD116\], .text-\[\#E8BE2A\], .text-\[\#C9A84C\], .text-\[\#E0B44C\]):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #7A5F00; }
 /* Texte noir sur l'émeraude foncé (3,8:1) : blanc. */
 [data-panel] .bg-emerald-500.text-black { color: #fff; }
 /* Client, thème sombre : boutons pleins sur le vert clair d'accent (#2faa77) : texte
    blanc 2,9:1 → texte vert très foncé, 6,4:1. */
 [data-panel="client"][data-theme="dark"] .bg-\[var\(--panel-accent\)\],
 [data-panel="client"][data-theme="dark"] .bg-\[var\(--panel-accent\)\] :is(.text-white, span, svg) { color: #04130C; }
-/* Cartes « slate » translucides passées en surface claire : leur texte gris clair suit. */
-[data-theme="light"] :is(.bg-slate-900\/80, .bg-slate-900\/60) :is(.text-slate-400, .text-slate-500, .text-gray-400) { color: var(--panel-text-muted) !important; }
+[data-theme="light"] [data-heritage] :is(.bg-slate-900\/80, .bg-slate-900\/60) :is(.text-slate-400, .text-slate-500, .text-gray-400) { color: var(--panel-text-muted) !important; }
 /* Boutons pleins violet / bleu avec texte blanc (3,7-3,9:1) : teinte foncée. */
 [data-panel] .bg-purple-500 { background-color: #7E22CE; }
 [data-panel] .bg-\[\#3b82f6\] { background-color: #1D4ED8; }
 /* « text-gray-900 dark:text-white » : la variante dark: de Tailwind ne suit pas le thème des
    panneaux ; en thème sombre ce titre restait presque noir sur noir (1,05:1). */
 [data-panel][data-theme="dark"] .text-gray-900:not(.bg-white, .bg-white *) { color: var(--panel-text-heading); }
-/* Thème clair (04/12, axe, suite) : couleurs de marque en TEXTE sur fond clair. */
-[data-panel][data-theme="light"] :is(.text-\[\#008751\], .text-\[\#00c870\], .text-\[\#00C870\], .text-green-400, .text-green-500):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #00703F !important; }
-[data-panel][data-theme="light"] .text-\[\#E8112D\]:not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #B00D22; }
-[data-panel][data-theme="light"] :is(.text-slate-400, .text-slate-500):not(.bg-slate-900 *, .bg-slate-950 *, .bg-slate-800 *) { color: var(--panel-text-muted); }
-[data-panel][data-theme="light"] :is(.text-gray-700, .text-\[\#6B7280\]\/60) { color: var(--panel-text-muted) !important; }
-[data-panel][data-theme="light"] :is(.bg-gray-800\/50, .bg-\[\#0f141e\]\/80, .bg-black\/40) { background-color: var(--panel-surface-alt) !important; }
-/* Pastilles teintées (vert/violet à 15-20 %) : texte un cran plus foncé. */
-[data-panel][data-theme="light"] :is(.bg-emerald-500\/15, .bg-emerald-500\/20, .bg-green-500\/10, .bg-\[\#008751\]\/10, .bg-\[\#008751\]\/15) :is(.text-emerald-400, .text-green-400, .text-\[\#008751\], .text-\[\#00c870\]),
-[data-panel][data-theme="light"] :is(.bg-emerald-500\/15, .bg-emerald-500\/20, .bg-green-500\/10, .bg-\[\#008751\]\/10, .bg-\[\#008751\]\/15):is(.text-emerald-400, .text-green-400, .text-\[\#008751\], .text-\[\#00c870\]) { color: #035C42 !important; }
-[data-panel][data-theme="light"] .bg-purple-500\/20.text-purple-400 { color: #5B21B6; }
-[data-panel][data-theme="light"] :is(.bg-\[\#E8112D\]\/10.text-\[\#E8112D\]) { color: #8F0A1C; }
-[data-panel][data-theme="light"] :is(.bg-\[\#FCD116\]\/10.text-\[\#FCD116\]) { color: #5E4900 !important; }
-[data-panel][data-theme="light"] .text-blue-500 { color: #1D4ED8; }
-/* Client clair : texte blanc gardé dans les liens-boutons sur l'accent. */
-[data-panel="client"][data-theme="light"] .bg-\[var\(--panel-accent\)\] :is(.text-white, span) { color: #fff !important; }
-[data-panel][data-theme="light"] .text-\[\#3b82f6\] { color: #1D4ED8; }
+[data-panel][data-theme="light"] [data-heritage] :is(.text-\[\#008751\], .text-\[\#00c870\], .text-\[\#00C870\], .text-green-400, .text-green-500):not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #00703F !important; }
+[data-panel][data-theme="light"] [data-heritage] .text-\[\#E8112D\]:not(.bg-slate-900 *, .bg-slate-950 *, .bg-\[\#0d1424\] *) { color: #B00D22; }
+[data-panel][data-theme="light"] [data-heritage] :is(.text-gray-700, .text-\[\#6B7280\]\/60) { color: var(--panel-text-muted) !important; }
+[data-panel][data-theme="light"] [data-heritage] :is(.bg-emerald-500\/15, .bg-emerald-500\/20, .bg-green-500\/10, .bg-\[\#008751\]\/10, .bg-\[\#008751\]\/15) :is(.text-emerald-400, .text-green-400, .text-\[\#008751\], .text-\[\#00c870\]),
+[data-panel][data-theme="light"] [data-heritage] :is(.bg-emerald-500\/15, .bg-emerald-500\/20, .bg-green-500\/10, .bg-\[\#008751\]\/10, .bg-\[\#008751\]\/15):is(.text-emerald-400, .text-green-400, .text-\[\#008751\], .text-\[\#00c870\]) { color: #035C42 !important; }
+[data-panel][data-theme="light"] [data-heritage] :is(.bg-\[\#E8112D\]\/10.text-\[\#E8112D\]) { color: #8F0A1C; }
+[data-panel][data-theme="light"] [data-heritage] :is(.bg-\[\#FCD116\]\/10.text-\[\#FCD116\]) { color: #5E4900 !important; }
+[data-panel="client"][data-theme="light"] [data-heritage] .bg-\[var\(--panel-accent\)\] :is(.text-white, span) { color: #fff !important; }
 /* En-têtes de page (titre h1 + boutons sur une ligne) : sur téléphone, les boutons
    passent sous le titre au lieu de sortir de l'écran. */
 @media (max-width: 767px) {
@@ -1507,3 +1139,19 @@ html.lenis, html.lenis body { height: auto; }
    (axe 07/12 : client « Voir mes services », « Planifier un rendez-vous »). */
 [data-panel] :is(.bg-\[var\(--panel-accent\)\], [style*="background:var(--panel-accent)"], [style*="background: var(--panel-accent)"], [style*="background-color:var(--panel-accent)"], [style*="background-color: var(--panel-accent)"]):is(.text-white),
 [data-panel] :is(.bg-\[var\(--panel-accent\)\], [style*="background:var(--panel-accent)"], [style*="background: var(--panel-accent)"], [style*="background-color:var(--panel-accent)"], [style*="background-color: var(--panel-accent)"]) :is(.text-white, svg:not([class*="text-"])) { color: var(--panel-on-accent) !important; }
+
+/* ═══ Pastille d'état des panneaux (phase 2 unslop, 08/12) ═══
+   Classe posée par lib/constants/statuts.ts (champ `badge`) : un point aux couleurs
+   du drapeau devant le libellé gris, la même dans les trois panneaux. */
+.panel-etat {
+  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding-left: 0; padding-right: 0; border: 0; background: none;
+  font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none;
+  color: var(--panel-text-muted, #525252);
+}
+.panel-etat::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+.panel-etat-ok::before { background: var(--panel-ok, #008751); }
+.panel-etat-attente::before { background: var(--panel-attente, #fcd116); }
+.panel-etat-attente::before { box-shadow: var(--panel-anneau-attente, none); }
+.panel-etat-retard::before { background: var(--panel-point-retard, #e8112d); }
+.panel-etat-neutre::before { box-shadow: inset 0 0 0 1.5px var(--panel-text-faint, #6b6b70); }

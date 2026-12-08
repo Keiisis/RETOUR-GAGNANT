@@ -82,7 +82,7 @@ export default function DescriptionEditeur({ value, onChange, placeholder, class
             {suggestions && (
                 <SuggestionsCatalogue liste={suggestions} valeur={value} onChoisir={onChange} />
             )}
-            <p className="mt-1 text-[10px] text-gray-500">
+            <p className="mt-1 text-xs text-panel-muted">
                 Entrée = nouvel élément « - » sur cette même ligne (un seul prix) · Maj+Entrée = simple retour à la ligne
             </p>
         </>
@@ -108,7 +108,7 @@ function SuggestionsCatalogue({ liste, valeur, onChoisir }: { liste: string; val
                 const options = document.getElementById(liste)?.querySelectorAll('option') ?? []
                 if (Array.from(options).some(o => o.value === v)) { onChoisir(v); e.target.value = '' }
             }}
-            className="mt-1 w-full bg-transparent border-0 border-b border-dashed border-white/10 px-1 py-1 text-[11px] text-gray-400 placeholder:text-gray-600 focus:outline-none focus:border-blue-500"
+            className="mt-1 w-full bg-transparent border-0 border-b border-dashed border-panel-border px-1 py-1 text-xs text-panel-muted placeholder:text-panel-faint focus:outline-none focus:border-panel-accent"
         />
     )
 }

@@ -38,11 +38,11 @@ export const AIAssistant = () => {
     };
 
     return (
-        <section className="rounded-3xl border border-white/[0.08] bg-white/[0.03] p-5 md:p-7" aria-labelledby={`${id}-titre`}>
-            <h2 id={`${id}-titre`} className="flex items-center gap-2 text-lg font-semibold text-white">
-                <Sparkles size={20} className="text-[#FCD116]" aria-hidden /> <T>Assistant de rédaction</T>
+        <section className="rounded-xl border border-panel-border bg-panel-surface p-5 md:p-7" aria-labelledby={`${id}-titre`}>
+            <h2 id={`${id}-titre`} className="flex items-center gap-2 text-lg font-semibold text-panel-heading">
+                <Sparkles size={20} className="text-panel-accent" aria-hidden /> <T>Assistant de rédaction</T>
             </h2>
-            <p className="mt-1 text-[15px] text-gray-300">
+            <p className="mt-1 text-[15px] text-panel-text">
                 <T>Posez une question ou demandez un brouillon : e-mail, message à un client, texte du site.</T>
             </p>
             <form className="mt-4 flex gap-2" onSubmit={e => { e.preventDefault(); handleAskAI(); }}>
@@ -53,22 +53,22 @@ export const AIAssistant = () => {
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                     placeholder={t("Ex. : rédige une relance pour un dossier incomplet")}
-                    className="min-h-12 flex-1 rounded-2xl border border-white/[0.12] bg-white/[0.04] px-4 text-base text-white placeholder:text-gray-400 focus:border-[#FCD116]/50 focus:outline-none md:text-sm"
+                    className="min-h-12 flex-1 rounded-xl border border-panel-border bg-panel-surface px-4 text-base text-panel-heading placeholder:text-panel-muted focus:border-panel-accent focus:outline-none md:text-sm"
                 />
                 <button
                     type="submit"
                     disabled={loading || !prompt.trim()}
                     aria-label={t("Envoyer la demande")}
-                    className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FCD116] text-black transition-colors hover:bg-[#ffe066] disabled:opacity-50"
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-panel-action text-panel-on-action transition-colors hover:bg-panel-action-hover disabled:opacity-50"
                 >
                     {loading ? <Loader2 size={22} className="animate-spin" /> : <Send size={22} />}
                 </button>
             </form>
-            {erreur && <p role="alert" className="mt-3 text-[15px] font-medium text-red-300">{erreur}</p>}
+            {erreur && <p role="alert" className="mt-3 text-[15px] font-medium text-panel-retard">{erreur}</p>}
             <AnimatePresence>
                 {response && (
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                        <p className="mt-4 whitespace-pre-line rounded-2xl border border-[#FCD116]/20 bg-[#FCD116]/[0.06] p-4 text-[15px] leading-relaxed text-gray-200" aria-live="polite">
+                        <p className="mt-4 whitespace-pre-line rounded-xl border border-panel-border-strong bg-panel-surface p-4 text-[15px] leading-relaxed text-panel-text" aria-live="polite">
                             {response}
                         </p>
                     </motion.div>

@@ -6,13 +6,13 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { toPng } from 'html-to-image'
 import jsPDF from 'jspdf'
 import { Document, Packer, Paragraph, ImageRun, AlignmentType } from 'docx'
-import { saveAs } from 'file-saver'
 import { CreditCard, Download, FileImage, FileText as FileType, User, Plus, Trash as Trash2, CheckCircle, WarningCircle as AlertCircle, CircleNotch as Loader2, Eye, UserCircleCheck as UserCheck, ArrowClockwise as RefreshCw, MagnifyingGlass as Search, ArrowSquareOut as ExternalLink, BookOpen, CaretRight as ChevronRight, Buildings as Building2, Compass } from '@phosphor-icons/react';
 import Link from 'next/link'
 import { CardRecto as RGBRecto, CardVerso as RGBVerso, type CardData } from '@/components/business-card/BusinessCard'
 import { CardRecto as OuidahRecto, CardVerso as OuidahVerso } from '@/components/business-card/OuidahCard'
 import { downloadSVGCard } from '@/lib/svg-card-generator'
 import { downloadOuidahSVGCard } from '@/lib/svg-ouidah-generator'
+import { annoncer, confirmer } from '@/components/panel/Retours'
 
 type TabKey = 'rgb' | 'ouidah'
 
@@ -359,18 +359,18 @@ export default function AdminDesignPage() {
 
     /* ─── Suppression ─── */
     const deleteCard = async (id: string) => {
-        if (!confirm('Supprimer cette carte ?')) return
+        if (!await confirmer('Supprimer cette carte ?')) return
         // .select('id') : sous RLS une suppression refusée touche 0 ligne sans erreur.
         const { data, error } = await supabase.from('business_cards').delete().eq('id', id).select('id')
         // Alerte : le bandeau de statut est dans l'éditeur, hors de vue depuis la liste des cartes.
-        if (error || !data?.length) alert(`Suppression impossible : ${error?.message || 'aucune ligne supprimée (droits insuffisants ?)'}`)
+        if (error || !data?.length) annoncer(`Suppression impossible : ${error?.message || 'aucune ligne supprimée (droits insuffisants ?)'}`)
         await load()
     }
 
     /* ─── Attribution à un agent ─── */
     const assignCard = async (cardId: string, agentId: string) => {
         const { data, error } = await supabase.from('business_cards').update({ agent_id: agentId }).eq('id', cardId).select('id')
-        if (error || !data?.length) alert(`Attribution non enregistrée : ${error?.message || 'aucune ligne mise à jour (droits insuffisants ?)'}`)
+        if (error || !data?.length) annoncer(`Attribution non enregistrée : ${error?.message || 'aucune ligne mise à jour (droits insuffisants ?)'}`)
         await load()
     }
 
@@ -401,7 +401,7 @@ export default function AdminDesignPage() {
             else if (type === 'pdf')       await downloadPDF(refs.recto, refs.verso, fullName)
             else if (type === 'docx')      await downloadDOCX(refs.recto, refs.verso, fullName)
         } catch (e) {
-            alert('Erreur export : ' + getErrorMessage(e))
+            annoncer('Erreur export : ' + getErrorMessage(e))
         } finally {
             setDownloading(null)
         }
@@ -421,82 +421,82 @@ export default function AdminDesignPage() {
 
             {/* ── Navigation sous-sections ── */}
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <div className="relative overflow-hidden rounded-2xl bg-[#C9A84C]/8 border-2 border-[#C9A84C]/30 p-5 flex items-center gap-4">
-                    <div className="w-11 h-11 rounded-xl bg-[#C9A84C]/20 border border-[#C9A84C]/30 flex items-center justify-center flex-shrink-0">
-                        <CreditCard size={20} className="text-[#C9A84C]" />
+                <div className="relative overflow-hidden rounded-xl bg-panel-surface border-2 border-panel-border-strong p-5 flex items-center gap-4">
+                    <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border-strong flex items-center justify-center flex-shrink-0">
+                        <CreditCard size={20} className="text-panel-accent" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-white font-bold text-sm">Cartes de Visite</p>
-                        <p className="text-gray-500 text-xs">Format 85×55mm : Recto / Verso</p>
+                        <p className="text-panel-heading font-medium text-sm">Cartes de Visite</p>
+                        <p className="text-panel-muted text-xs">Format 85×55mm : Recto / Verso</p>
                     </div>
-                    <div className="w-2 h-2 rounded-full bg-[#C9A84C]" />
+                    <div className="w-2 h-2 rounded-full bg-panel-attente" />
                 </div>
                 <Link href="/admin/design/depliant"
-                    className="group relative overflow-hidden rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-[#C9A84C]/30 hover:bg-[#C9A84C]/5 p-5 flex items-center gap-4 transition-all">
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:bg-[#C9A84C]/15 group-hover:border-[#C9A84C]/25 flex items-center justify-center flex-shrink-0 transition-all">
-                        <BookOpen size={20} className="text-gray-500 group-hover:text-[#C9A84C] transition-colors" />
+                    className="group relative overflow-hidden rounded-xl bg-panel-surface border border-panel-border hover:border-panel-border-strong hover:bg-panel-hover p-5 flex items-center gap-4 transition-colors">
+                    <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border group-hover:bg-panel-hover group-hover:border-panel-border-strong flex items-center justify-center flex-shrink-0 transition-colors">
+                        <BookOpen size={20} className="text-panel-muted group-hover:text-panel-accent transition-colors" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-gray-300 font-bold text-sm group-hover:text-white transition-colors">Dépliant A3</p>
-                        <p className="text-gray-600 text-xs">2 volets · Français / English</p>
+                        <p className="text-panel-text font-medium text-sm group-hover:text-panel-heading transition-colors">Dépliant A3</p>
+                        <p className="text-panel-faint text-xs">2 volets · Français / English</p>
                     </div>
-                    <ChevronRight size={16} className="text-gray-600 group-hover:text-[#C9A84C] transition-colors" />
+                    <ChevronRight size={16} className="text-panel-faint group-hover:text-panel-accent transition-colors" />
                 </Link>
                 <Link href="/admin/design/rollup"
-                    className="group relative overflow-hidden rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-[#C9A84C]/30 hover:bg-[#C9A84C]/5 p-5 flex items-center gap-4 transition-all">
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:bg-[#C9A84C]/15 group-hover:border-[#C9A84C]/25 flex items-center justify-center flex-shrink-0 transition-all">
-                        <FileImage size={20} className="text-gray-500 group-hover:text-[#C9A84C] transition-colors" />
+                    className="group relative overflow-hidden rounded-xl bg-panel-surface border border-panel-border hover:border-panel-border-strong hover:bg-panel-hover p-5 flex items-center gap-4 transition-colors">
+                    <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border group-hover:bg-panel-hover group-hover:border-panel-border-strong flex items-center justify-center flex-shrink-0 transition-colors">
+                        <FileImage size={20} className="text-panel-muted group-hover:text-panel-accent transition-colors" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-gray-300 font-bold text-sm group-hover:text-white transition-colors">Roll-Ups</p>
-                        <p className="text-gray-600 text-xs">85×200cm : Haute Définition</p>
+                        <p className="text-panel-text font-medium text-sm group-hover:text-panel-heading transition-colors">Roll-Ups</p>
+                        <p className="text-panel-faint text-xs">85×200cm : Haute Définition</p>
                     </div>
-                    <ChevronRight size={16} className="text-gray-600 group-hover:text-[#C9A84C] transition-colors" />
+                    <ChevronRight size={16} className="text-panel-faint group-hover:text-panel-accent transition-colors" />
                 </Link>
                 <Link href="/admin/design/plexiglas"
-                    className="group relative overflow-hidden rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-emerald-500/30 hover:bg-emerald-500/5 p-5 flex items-center gap-4 transition-all text-left">
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:bg-emerald-500/15 group-hover:border-emerald-500/25 flex items-center justify-center flex-shrink-0 transition-all">
-                        <Download size={20} className="text-gray-500 group-hover:text-emerald-400 transition-colors" />
+                    className="group relative overflow-hidden rounded-xl bg-panel-surface border border-panel-border hover:border-panel-border-strong hover:bg-panel-hover p-5 flex items-center gap-4 transition-colors text-left">
+                    <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border group-hover:bg-panel-hover group-hover:border-panel-border-strong flex items-center justify-center flex-shrink-0 transition-colors">
+                        <Download size={20} className="text-panel-muted group-hover:text-panel-accent transition-colors" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-gray-300 font-bold text-sm group-hover:text-white transition-colors">Plexiglas SVG</p>
-                        <p className="text-gray-600 text-xs">80×120cm : Forme arche</p>
+                        <p className="text-panel-text font-medium text-sm group-hover:text-panel-heading transition-colors">Plexiglas SVG</p>
+                        <p className="text-panel-faint text-xs">80×120cm : Forme arche</p>
                     </div>
-                    <ChevronRight size={16} className="text-gray-600 group-hover:text-emerald-400 transition-colors" />
+                    <ChevronRight size={16} className="text-panel-faint group-hover:text-panel-accent transition-colors" />
                 </Link>
                 <Link href="/admin/design/plexiglas-horaires"
-                    className="group relative overflow-hidden rounded-2xl bg-white/[0.02] border border-white/[0.06] hover:border-[#C88B2A]/30 hover:bg-[#C88B2A]/5 p-5 flex items-center gap-4 transition-all text-left">
-                    <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] group-hover:bg-[#C88B2A]/15 group-hover:border-[#C88B2A]/25 flex items-center justify-center flex-shrink-0 transition-all">
-                        <Download size={20} className="text-gray-500 group-hover:text-[#C88B2A] transition-colors" />
+                    className="group relative overflow-hidden rounded-xl bg-panel-surface border border-panel-border hover:border-panel-border hover:bg-panel-hover p-5 flex items-center gap-4 transition-colors text-left">
+                    <div className="w-11 h-11 rounded-xl bg-panel-badge border border-panel-border group-hover:bg-panel-hover group-hover:border-panel-border flex items-center justify-center flex-shrink-0 transition-colors">
+                        <Download size={20} className="text-panel-muted group-hover:text-panel-muted transition-colors" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-gray-300 font-bold text-sm group-hover:text-white transition-colors">Plexiglas Horaires</p>
-                        <p className="text-gray-600 text-xs">80×120cm : R.G.B / O.H.T / A.C.S.T</p>
+                        <p className="text-panel-text font-medium text-sm group-hover:text-panel-heading transition-colors">Plexiglas Horaires</p>
+                        <p className="text-panel-faint text-xs">80×120cm : R.G.B / O.H.T / A.C.S.T</p>
                     </div>
-                    <ChevronRight size={16} className="text-gray-600 group-hover:text-[#C88B2A] transition-colors" />
+                    <ChevronRight size={16} className="text-panel-faint group-hover:text-panel-muted transition-colors" />
                 </Link>
             </div>
 
             {/* ── Header ── */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#C9A84C]/15 via-[#0f141e] to-[#071525]/80 border border-white/10 p-6">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-[#C9A84C]/5 rounded-full blur-[80px]" />
+            <div className="relative overflow-hidden rounded-xl     border border-panel-border p-6">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-panel-badge rounded-full blur-[80px]" />
                 <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-xl bg-[#C9A84C]/15 border border-[#C9A84C]/30 flex items-center justify-center">
-                            <CreditCard size={22} className="text-[#C9A84C]" />
+                        <div className="w-12 h-12 rounded-xl bg-panel-badge border border-panel-border-strong flex items-center justify-center">
+                            <CreditCard size={22} className="text-panel-accent" />
                         </div>
                         <div>
-                            <h1 className="text-xl font-bold text-white">Cartes de Visite</h1>
-                            <p className="text-gray-400 text-sm">Génération automatique : format 85×55mm, recto/verso</p>
+                            <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Cartes de visite</h1>
+                            <p className="text-panel-muted text-sm">Génération automatique : format 85×55mm, recto/verso</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
                         <a href="/notre-histoire" target="_blank"
-                            className="flex items-center gap-2 px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-xs text-gray-400 hover:text-white transition-all">
+                            className="flex items-center gap-2 px-3 py-2 bg-panel-badge border border-panel-border rounded-lg text-xs text-panel-muted hover:text-panel-heading transition-colors">
                             <ExternalLink size={12} /> Site public
                         </a>
                         <button type="button" onClick={load}
-                            className="flex items-center gap-2 px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-gray-400 hover:text-white hover:border-white/20 transition-all">
+                            className="flex items-center gap-2 px-4 py-2 bg-panel-badge border border-panel-border rounded-lg text-sm text-panel-muted hover:text-panel-heading hover:border-panel-border-strong transition-colors">
                             <RefreshCw size={14} /> Actualiser
                         </button>
                     </div>
@@ -507,18 +507,18 @@ export default function AdminDesignPage() {
             {tableReady === false && (
                 <motion.div
                     initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-                    className="bg-amber-500/8 border border-amber-500/25 rounded-2xl overflow-hidden">
+                    className="bg-panel-badge border border-panel-border-strong rounded-2xl overflow-hidden">
                     <div className="flex items-start gap-4 p-5">
-                        <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center flex-shrink-0 mt-0.5">
-                            <AlertCircle size={18} className="text-amber-400" />
+                        <div className="w-10 h-10 rounded-xl bg-panel-badge border border-panel-border-strong flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <AlertCircle size={18} className="text-panel-muted" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <h3 className="text-white font-bold text-sm mb-1">Table <code className="bg-white/8 px-1.5 py-0.5 rounded text-amber-300 [[data-theme=light]_&]:text-amber-700 text-xs">business_cards</code> introuvable</h3>
-                            <p className="text-gray-400 text-xs mb-3">
-                                Exécutez ce SQL dans votre tableau de bord Supabase pour créer la table, puis cliquez <strong className="text-white">Actualiser</strong>.
+                            <h3 className="text-panel-heading font-medium text-sm mb-1">Table <code className="bg-panel-badge px-1.5 py-0.5 rounded text-panel-muted text-xs">business_cards</code> introuvable</h3>
+                            <p className="text-panel-muted text-xs mb-3">
+                                Exécutez ce SQL dans votre tableau de bord Supabase pour créer la table, puis cliquez <strong className="text-panel-heading">Actualiser</strong>.
                             </p>
                             <div className="relative">
-                                <pre className="bg-black/40 border border-white/[0.06] rounded-xl p-4 text-[11px] text-gray-300 overflow-x-auto font-mono leading-relaxed">{`CREATE TABLE public.business_cards (
+                                <pre className="bg-panel-bg border border-panel-border rounded-xl p-4 text-xs text-panel-text overflow-x-auto font-mono leading-relaxed">{`CREATE TABLE public.business_cards (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   employee_prenom TEXT NOT NULL,
   employee_nom TEXT NOT NULL,
@@ -541,12 +541,12 @@ CREATE POLICY "Admins full access" ON public.business_cards
                                         setSqlCopied(true)
                                         setTimeout(() => setSqlCopied(false), 2500)
                                     }}
-                                    className="flex items-center gap-2 px-3 py-2 bg-amber-500/15 border border-amber-500/25 rounded-lg text-xs text-amber-300 [[data-theme=light]_&]:text-amber-700 hover:bg-amber-500/25 transition-all font-medium">
-                                    {sqlCopied ? <CheckCircle size={13} className="text-green-400" /> : <ExternalLink size={13} />}
+                                    className="flex items-center gap-2 px-3 py-2 bg-panel-badge border border-panel-border-strong rounded-lg text-xs text-panel-muted hover:bg-panel-hover transition-colors font-medium">
+                                    {sqlCopied ? <CheckCircle size={13} className="text-panel-accent" /> : <ExternalLink size={13} />}
                                     {sqlCopied ? 'Copié !' : 'Copier le SQL'}
                                 </button>
                                 <a href="https://supabase.com/dashboard/project/_/sql/new" target="_blank" rel="noopener noreferrer"
-                                    className="flex items-center gap-2 px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-xs text-gray-400 hover:text-white transition-all">
+                                    className="flex items-center gap-2 px-3 py-2 bg-panel-badge border border-panel-border rounded-lg text-xs text-panel-muted hover:text-panel-heading transition-colors">
                                     <ExternalLink size={13} /> Ouvrir l&apos;éditeur SQL Supabase
                                 </a>
                             </div>
@@ -559,80 +559,80 @@ CREATE POLICY "Admins full access" ON public.business_cards
 
                 {/* ═══ FORMULAIRE ═══ */}
                 <div className="space-y-5">
-                    <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-6">
-                        <h2 className="text-sm font-bold text-white mb-5 flex items-center gap-2">
-                            <User size={16} className="text-[#C9A84C]" /> Informations de l&apos;employé
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                        <h2 className="text-sm font-medium text-panel-heading mb-5 flex items-center gap-2">
+                            <User size={16} className="text-panel-accent" /> Informations de l&apos;employé
                         </h2>
                         <div className="space-y-4">
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Prénom *</label>
+                                    <label className="text-xs font-semibold text-panel-muted   block mb-1.5">Prénom *</label>
                                     <input aria-label="Prénom" value={form.prenom} onChange={set('prenom')} placeholder="Nathalie"
-                                        className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                        className="w-full bg-panel-bg border border-panel-border rounded-lg px-3 py-2.5 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors" />
                                 </div>
                                 <div>
-                                    <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Nom *</label>
+                                    <label className="text-xs font-semibold text-panel-muted   block mb-1.5">Nom *</label>
                                     <input aria-label="Nom" value={form.nom} onChange={set('nom')} placeholder="Germany"
-                                        className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                        className="w-full bg-panel-bg border border-panel-border rounded-lg px-3 py-2.5 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors" />
                                 </div>
                             </div>
                             <div>
-                                <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Poste / Fonction *</label>
+                                <label className="text-xs font-semibold text-panel-muted   block mb-1.5">Poste / Fonction *</label>
                                 <input aria-label="Poste / Fonction" value={form.position} onChange={set('position')} placeholder="Fondatrice & Directrice Générale"
-                                    className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                    className="w-full bg-panel-bg border border-panel-border rounded-lg px-3 py-2.5 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors" />
                             </div>
                             <div>
-                                <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Téléphone</label>
+                                <label className="text-xs font-semibold text-panel-muted   block mb-1.5">Téléphone</label>
                                 <input aria-label="Téléphone" value={form.phone} onChange={set('phone')} placeholder="+229 01 XX XX XX XX"
-                                    className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                    className="w-full bg-panel-bg border border-panel-border rounded-lg px-3 py-2.5 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors" />
                             </div>
                             <div>
-                                <label className="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1.5">Email</label>
+                                <label className="text-xs font-semibold text-panel-muted   block mb-1.5">Email</label>
                                 <input aria-label="Email" value={form.email} onChange={set('email')} type="email" placeholder="n.germany@retourgagnantbenin.bj"
-                                    className="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#C9A84C]/50 transition-colors" />
+                                    className="w-full bg-panel-bg border border-panel-border rounded-lg px-3 py-2.5 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors" />
                             </div>
                         </div>
                     </div>
 
                     {/* Attribuer à un agent */}
-                    <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-6">
-                        <h2 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
-                            <UserCheck size={16} className="text-[#008751]" /> Attribuer à un agent (optionnel)
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                        <h2 className="text-sm font-medium text-panel-heading mb-4 flex items-center gap-2">
+                            <UserCheck size={16} className="text-panel-accent" /> Attribuer à un agent (optionnel)
                         </h2>
 
                         {agents.length === 0 && !loadingCards && (
-                            <div className="text-xs text-gray-500 bg-white/[0.02] border border-white/[0.05] rounded-lg px-3 py-2.5 mb-3">
-                                Aucun agent disponible : vérifiez que des utilisateurs avec le rôle <code className="bg-white/5 px-1 rounded text-gray-400">agent</code> existent dans la base.
+                            <div className="text-xs text-panel-muted bg-panel-badge border border-panel-border rounded-lg px-3 py-2.5 mb-3">
+                                Aucun agent disponible : vérifiez que des utilisateurs avec le rôle <code className="bg-panel-badge px-1 rounded text-panel-muted">agent</code> existent dans la base.
                             </div>
                         )}
 
                         <div className="relative mb-3">
-                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted" />
                             <input aria-label="Chercher un agent..."
                                 value={agentSearch}
                                 onChange={e => setAgentSearch(e.target.value)}
                                 placeholder="Chercher un agent..."
-                                className="w-full bg-black/30 border border-white/10 rounded-lg pl-8 pr-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#008751]/50 transition-colors"
+                                className="w-full bg-panel-bg border border-panel-border rounded-lg pl-8 pr-3 py-2.5 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent transition-colors"
                             />
                         </div>
 
                         <div className="space-y-1.5 max-h-44 overflow-y-auto">
                             <button type="button"
                                 onClick={() => setSelectedAgent('')}
-                                className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${!selectedAgent ? 'bg-[#008751]/15 border border-[#008751]/30 text-[#008751]' : 'text-gray-500 hover:text-gray-300 hover:bg-white/[0.03]'}`}
+                                className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${!selectedAgent ? 'bg-panel-accent-soft border border-panel-border-strong text-panel-accent' : 'text-panel-muted hover:text-panel-text hover:bg-panel-hover'}`}
                             >
                                 Aucun agent (carte générique)
                             </button>
                             {filteredAgents.map(a => (
                                 <button type="button" key={a.id}
                                     onClick={() => setSelectedAgent(a.id)}
-                                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${selectedAgent === a.id ? 'bg-[#008751]/15 border border-[#008751]/30 text-[#008751]' : 'text-gray-500 hover:text-gray-300 hover:bg-white/[0.03]'}`}
+                                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${selectedAgent === a.id ? 'bg-panel-accent-soft border border-panel-border-strong text-panel-accent' : 'text-panel-muted hover:text-panel-text hover:bg-panel-hover'}`}
                                 >
                                     {a.full_name || '-'} <span className="opacity-50 text-xs">-{a.role}</span>
                                 </button>
                             ))}
                             {loadingCards && (
-                                <div className="flex items-center gap-2 px-3 py-2 text-gray-600 text-xs">
+                                <div className="flex items-center gap-2 px-3 py-2 text-panel-faint text-xs">
                                     <Loader2 size={12} className="animate-spin" /> Chargement des agents…
                                 </div>
                             )}
@@ -642,16 +642,16 @@ CREATE POLICY "Admins full access" ON public.business_cards
                     {/* Actions */}
                     <div className="flex flex-wrap gap-3">
                         <button type="button" onClick={save} disabled={!isValid || saving}
-                            className="flex items-center gap-2 px-5 py-2.5 bg-[#C9A84C]/20 border border-[#C9A84C]/40 text-[#C9A84C] rounded-xl text-sm font-bold hover:bg-[#C9A84C]/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+                            className="flex items-center gap-2 px-5 py-2.5 bg-panel-surface border border-panel-border-strong text-panel-accent rounded-xl text-sm font-medium hover:bg-panel-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
                             {saving ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
                             Sauvegarder la carte
                         </button>
                         <button
                             onClick={handleDownloadPdf}
                             disabled={!isValid || downloading !== null}
-                            className="flex w-full sm:w-auto items-center justify-center gap-2 group px-6 py-3.5 bg-gradient-to-r from-red-600 to-red-500 rounded-xl font-semibold text-white shadow-lg shadow-red-500/20 hover:shadow-red-500/40 transition-all hover:-translate-y-1 overflow-hidden relative"
+                            className="bg-panel-alt flex w-full sm:w-auto items-center justify-center gap-2 group px-6 py-3.5    rounded-xl font-semibold text-panel-heading shadow-lg   transition-colors  overflow-hidden relative"
                         >
-                            <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 -translate-x-full group-hover:animate-shimmer" />
+                            <div className="absolute inset-0     -translate-x-full group-hover:animate-shimmer" />
                             {downloading === 'pdf' ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />}
                             <span>Imprimer (PDF - 90x54)</span>
                         </button>
@@ -659,16 +659,16 @@ CREATE POLICY "Admins full access" ON public.business_cards
                         <button
                             onClick={handleDownloadSvg}
                             disabled={!isValid || downloading !== null}
-                            className="flex w-full sm:w-auto items-center justify-center gap-2 group px-6 py-3.5 bg-gradient-to-r from-emerald-600 to-emerald-500 rounded-xl font-semibold text-white shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 transition-all hover:-translate-y-1 overflow-hidden relative"
+                            className="bg-panel-action flex w-full sm:w-auto items-center justify-center gap-2 group px-6 py-3.5    rounded-xl font-semibold text-panel-on-action shadow-lg   transition-colors  overflow-hidden relative"
                         >
-                            <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/20 to-white/0 -translate-x-full group-hover:animate-shimmer" />
+                            <div className="absolute inset-0     -translate-x-full group-hover:animate-shimmer" />
                             {downloading === 'svg' ? <Loader2 size={18} className="animate-spin" /> : <FileType size={18} />}
                             <span>Vectoriel (SVG)</span>
                         </button>
                         <button
                             onClick={handleDownloadPng}
                             disabled={!isValid || downloading !== null}
-                            className="flex w-full sm:w-auto items-center justify-center gap-2 group px-6 py-3.5 bg-gradient-to-r from-[#C9A84C] to-[#A88836] rounded-xl font-semibold text-[#1A1F2C] shadow-lg shadow-[#C9A84C]/20 hover:shadow-[#C9A84C]/40 transition-all hover:-translate-y-1 overflow-hidden relative"
+                            className="bg-panel-alt flex w-full sm:w-auto items-center justify-center gap-2 group px-6 py-3.5    rounded-xl font-semibold text-[#1A1F2C] shadow-lg   transition-colors  overflow-hidden relative"
                         >
                             {downloading === 'png' ? <Loader2 size={18} className="animate-spin text-[#1A1F2C]" /> : <FileImage size={18} className="text-[#1A1F2C]" />}
                             <span>Télécharger en Images (HQ)</span>
@@ -681,8 +681,8 @@ CREATE POLICY "Admins full access" ON public.business_cards
                             <motion.div
                                 initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                                 className={`flex items-start gap-2 p-3 rounded-xl text-sm ${status.type === 'success'
-                                    ? 'bg-green-500/10 border border-green-500/20 text-green-400'
-                                    : 'bg-red-500/10 border border-red-500/20 text-red-400'}`}
+                                    ? 'bg-panel-accent-soft border border-panel-border-strong text-panel-accent'
+                                    : 'bg-panel-badge border border-panel-border text-panel-retard'}`}
                             >
                                 {status.type === 'success'
                                     ? <CheckCircle size={15} className="mt-0.5 flex-shrink-0" />
@@ -695,14 +695,14 @@ CREATE POLICY "Admins full access" ON public.business_cards
 
                 {/* ═══ APERÇU CARTE ═══ */}
                 <div className="space-y-5">
-                    <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl p-6">
+                    <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
                         <div className="flex items-center justify-between mb-5">
-                            <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                                <Eye size={16} className="text-[#C9A84C]" /> Aperçu en temps réel
+                            <h2 className="text-sm font-medium text-panel-heading flex items-center gap-2">
+                                <Eye size={16} className="text-panel-accent" /> Aperçu en temps réel
                             </h2>
                         </div>
 
-                        <div className="flex rounded-lg overflow-hidden border border-white/10 mb-4 bg-white/[0.02]">
+                        <div className="flex rounded-lg overflow-hidden border border-panel-border mb-4 bg-panel-badge">
                             {TABS.map(tab => {
                                 const isActive = activeTab === tab.key
                                 return (
@@ -710,11 +710,8 @@ CREATE POLICY "Admins full access" ON public.business_cards
                                         key={tab.key}
                                         type="button"
                                         onClick={() => { setActiveTab(tab.key); setActiveView('recto') }}
-                                        className="flex-1 py-2 text-xs font-bold transition-colors"
-                                        style={{
-                                            background: isActive ? `${tab.accent}20` : 'transparent',
-                                            color: isActive ? tab.accent : '#6B7280',
-                                        }}>
+                                        aria-pressed={isActive}
+                                        className={`flex-1 py-2 text-xs font-medium transition-colors ${isActive ? 'bg-panel-badge text-panel-heading' : 'text-panel-muted hover:text-panel-heading'}`}>
                                         {tab.label}
                                     </button>
                                 )
@@ -722,13 +719,13 @@ CREATE POLICY "Admins full access" ON public.business_cards
                         </div>
                         
                         <div className="flex justify-center mb-4">
-                            <div className="flex rounded-lg overflow-hidden border border-white/10">
+                            <div className="flex rounded-lg overflow-hidden border border-panel-border">
                                 <button type="button" onClick={() => setActiveView('recto')}
-                                    className={`px-3 py-1.5 text-xs font-bold transition-colors ${activeView === 'recto' ? 'bg-[#C9A84C]/20 text-[#C9A84C]' : 'text-gray-500 hover:text-gray-300'}`}>
+                                    className={`px-3 py-1.5 text-xs font-medium transition-colors ${activeView === 'recto' ? 'bg-panel-badge text-panel-accent' : 'text-panel-muted hover:text-panel-text'}`}>
                                     RECTO
                                 </button>
                                 <button type="button" onClick={() => setActiveView('verso')}
-                                    className={`px-3 py-1.5 text-xs font-bold transition-colors ${activeView === 'verso' ? 'bg-[#C9A84C]/20 text-[#C9A84C]' : 'text-gray-500 hover:text-gray-300'}`}>
+                                    className={`px-3 py-1.5 text-xs font-medium transition-colors ${activeView === 'verso' ? 'bg-panel-badge text-panel-accent' : 'text-panel-muted hover:text-panel-text'}`}>
                                     VERSO
                                 </button>
                             </div>
@@ -764,7 +761,7 @@ CREATE POLICY "Admins full access" ON public.business_cards
                             </div>
                         </div>
 
-                        <p className="text-center text-gray-600 text-xs mt-2">
+                        <p className="text-center text-panel-faint text-xs mt-2">
                             Format réel : 85 × 55 mm : export 300+ DPI
                         </p>
                     </div>
@@ -780,29 +777,29 @@ CREATE POLICY "Admins full access" ON public.business_cards
             </div>
 
             {/* ═══ CARTES SAUVEGARDÉES ═══ */}
-            <div className="bg-white/[0.02] border border-white/[0.06] rounded-2xl">
-                <div className="flex items-center justify-between p-5 border-b border-white/[0.06]">
-                    <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                        <CreditCard size={16} className="text-[#C9A84C]" />
+            <div className="bg-panel-badge border border-panel-border rounded-2xl">
+                <div className="flex items-center justify-between p-5 border-b border-panel-border">
+                    <h2 className="text-sm font-medium text-panel-heading flex items-center gap-2">
+                        <CreditCard size={16} className="text-panel-accent" />
                         Cartes générées ({savedCards.length})
                     </h2>
                 </div>
 
                 {loadingCards ? (
-                    <div className="flex items-center justify-center py-12 text-gray-500">
+                    <div className="flex items-center justify-center py-12 text-panel-muted">
                         <Loader2 size={20} className="animate-spin mr-2" /> Chargement…
                     </div>
                 ) : savedCards.length === 0 ? (
-                    <div className="text-center py-12 text-gray-600">
+                    <div className="text-center py-12 text-panel-faint">
                         <CreditCard size={32} className="mx-auto mb-3 opacity-30" />
                         <p className="text-sm">Aucune carte générée pour le moment</p>
                     </div>
                 ) : (
-                    <div className="divide-y divide-white/[0.04]">
+                    <div className="divide-y divide-panel-border">
                         {savedCards.map(card => {
                             const linkedAgent = agentName(card)
                             return (
-                                <div key={card.id} className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 hover:bg-white/[0.02] transition-colors">
+                                <div key={card.id} className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 hover:bg-panel-hover transition-colors">
                                     {/* Miniature */}
                                     <div style={{ transform: 'scale(0.28)', transformOrigin: 'top left', width: 340 * 0.28, height: 220 * 0.28, flexShrink: 0, pointerEvents: 'none' }}>
                                         {activeTab === 'rgb' ? (
@@ -826,16 +823,16 @@ CREATE POLICY "Admins full access" ON public.business_cards
 
                                     {/* Infos */}
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-white font-bold text-sm">{card.employee_prenom} {card.employee_nom}</p>
-                                        <p className="text-gray-400 text-xs">{card.position}</p>
+                                        <p className="text-panel-heading font-medium text-sm">{card.employee_prenom} {card.employee_nom}</p>
+                                        <p className="text-panel-muted text-xs">{card.position}</p>
                                         {linkedAgent ? (
-                                            <p className="text-[#008751] text-xs mt-0.5 flex items-center gap-1">
+                                            <p className="text-panel-accent text-xs mt-0.5 flex items-center gap-1">
                                                 <UserCheck size={10} /> Attribuée à {linkedAgent}
                                             </p>
                                         ) : (
-                                            <p className="text-gray-600 text-xs mt-0.5">Non attribuée</p>
+                                            <p className="text-panel-faint text-xs mt-0.5">Non attribuée</p>
                                         )}
-                                        <p className="text-gray-600 text-xs mt-0.5">
+                                        <p className="text-panel-faint text-xs mt-0.5">
                                             {!card.created_at || isNaN(new Date(card.created_at).getTime()) ? '-' : new Date(card.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
                                         </p>
                                     </div>
@@ -847,7 +844,7 @@ CREATE POLICY "Admins full access" ON public.business_cards
                                             <select
                                                 title="Attribuer cette carte à un agent"
                                                 onChange={e => e.target.value && assignCard(card.id, e.target.value)}
-                                                className="bg-black/30 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-gray-400 focus:outline-none focus:border-[#008751]/50 max-w-[160px]"
+                                                className="bg-panel-bg border border-panel-border rounded-lg px-2 py-1.5 text-xs text-panel-muted focus:outline-none focus:border-panel-accent max-w-[160px]"
                                                 value={card.agent_id || ''}
                                             >
                                                 <option value="" disabled={!!card.agent_id}>
@@ -861,41 +858,41 @@ CREATE POLICY "Admins full access" ON public.business_cards
                                         <button type="button"
                                             onClick={() => downloadSaved(card, 'recto-png')}
                                             disabled={downloading !== null}
-                                            className="flex items-center gap-1 px-2 py-1.5 bg-white/[0.03] border border-white/10 rounded-lg text-xs text-gray-400 hover:text-white transition-colors disabled:opacity-40"
+                                            className="flex items-center gap-1 px-2 py-1.5 bg-panel-badge border border-panel-border rounded-lg text-xs text-panel-muted hover:text-panel-heading transition-colors disabled:opacity-40"
                                             title="PNG Recto">
                                             <FileImage size={12} /> R
                                         </button>
                                         <button type="button"
                                             onClick={() => downloadSaved(card, 'verso-png')}
                                             disabled={downloading !== null}
-                                            className="flex items-center gap-1 px-2 py-1.5 bg-white/[0.03] border border-white/10 rounded-lg text-xs text-gray-400 hover:text-white transition-colors disabled:opacity-40"
+                                            className="flex items-center gap-1 px-2 py-1.5 bg-panel-badge border border-panel-border rounded-lg text-xs text-panel-muted hover:text-panel-heading transition-colors disabled:opacity-40"
                                             title="PNG Verso">
                                             <FileImage size={12} /> V
                                         </button>
                                         <button type="button"
                                             onClick={() => downloadSaved(card, 'svg')}
                                             disabled={downloading !== null}
-                                            className="flex items-center gap-1 px-2 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-xs text-emerald-400 hover:bg-emerald-500/20 transition-colors disabled:opacity-40"
+                                            className="flex items-center gap-1 px-2 py-1.5 bg-panel-accent-soft border border-panel-border-strong rounded-lg text-xs text-panel-accent hover:bg-panel-hover transition-colors disabled:opacity-40"
                                             title="SVG Vectoriel Recto+Verso">
                                             <FileType size={12} /> SVG
                                         </button>
                                         <button type="button"
                                             onClick={() => downloadSaved(card, 'pdf')}
                                             disabled={downloading !== null}
-                                            className="flex items-center gap-1 px-2 py-1.5 bg-red-500/10 border border-red-500/20 rounded-lg text-xs text-red-500 hover:bg-red-500/20 transition-colors disabled:opacity-40"
+                                            className="flex items-center gap-1 px-2 py-1.5 bg-panel-badge border border-panel-border rounded-lg text-xs text-panel-retard hover:bg-panel-hover transition-colors disabled:opacity-40"
                                             title="PDF Recto+Verso">
                                             <Download size={12} /> PDF
                                         </button>
                                         <button type="button"
                                             onClick={() => downloadSaved(card, 'docx')}
                                             disabled={downloading !== null}
-                                            className="flex items-center gap-1 px-2 py-1.5 bg-[#C9A84C]/10 border border-[#C9A84C]/30 rounded-lg text-xs text-[#C9A84C] hover:bg-[#C9A84C]/20 transition-colors disabled:opacity-40"
+                                            className="flex items-center gap-1 px-2 py-1.5 bg-panel-badge border border-panel-border-strong rounded-lg text-xs text-panel-accent hover:bg-panel-hover transition-colors disabled:opacity-40"
                                             title="DOCX Modifiable">
                                             <FileImage size={12} /> DOCX
                                         </button>
                                         <button type="button"
                                             onClick={() => deleteCard(card.id)}
-                                            className="flex items-center gap-1 px-2 py-1.5 bg-red-500/10 border border-red-500/20 rounded-lg text-xs text-red-400 hover:bg-red-500/20 transition-colors"
+                                            className="flex items-center gap-1 px-2 py-1.5 bg-panel-badge border border-panel-border rounded-lg text-xs text-panel-retard hover:bg-panel-hover transition-colors"
                                             title="Supprimer">
                                             <Trash2 size={12} />
                                         </button>

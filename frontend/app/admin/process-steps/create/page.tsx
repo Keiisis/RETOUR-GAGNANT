@@ -7,6 +7,7 @@ import { ArrowLeft, FloppyDisk as Save, CircleNotch as Loader2 } from '@phosphor
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { GoldenIcon } from '@/components/ui/GoldenIcon'
+import { annoncer } from '@/components/panel/Retours'
 
 const ICON_TYPES = ['cowrie', 'recade', 'drum', 'tata', 'assin', 'passport', 'tree']
 
@@ -18,7 +19,7 @@ export default function ProcessStepCreate() {
         redirect: 'list',
         action: 'create',
         // Aucun notificationProvider Refine : sans ceci un refus restait muet.
-        onMutationError: (err) => alert(`Enregistrement impossible : ${err?.message || 'erreur'}`),
+        onMutationError: (err) => annoncer(`Enregistrement impossible : ${err?.message || 'erreur'}`),
     })
 
     const [formData, setFormData] = useState({
@@ -40,31 +41,31 @@ export default function ProcessStepCreate() {
                 <button
                     onClick={() => list('process_steps')}
                     title={t("Retour à la liste")}
-                    className="p-4 bg-white/5 border border-white/5 rounded-2xl text-gray-400 hover:text-[#FCD116] transition-all"
+                    className="p-4 bg-panel-surface border border-panel-border rounded-xl text-panel-muted hover:text-panel-accent transition-colors"
                 >
                     <ArrowLeft size={24} />
                 </button>
                 <div>
-                    <h1 className="text-3xl font-black text-white font-heading"><T>Nouvelle Étape</T></h1>
-                    <p className="text-xs text-gray-500 mt-1"><T>Section &quot;Votre Parcours&quot;</T></p>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Nouvelle étape</T></h1>
+                    <p className="text-xs text-panel-muted mt-1"><T>Section &quot;Votre Parcours&quot;</T></p>
                 </div>
             </div>
 
-            <Card className="bg-[#0a0f18] border-white/5 p-8 rounded-[2.5rem]">
+            <Card className="bg-panel-surface border-panel-border p-8 rounded-[2.5rem]">
                 <form onSubmit={handleSave} className="space-y-6">
                     <div className="space-y-3">
-                        <label htmlFor="title" className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]"><T>Titre de l&apos;étape</T></label>
+                        <label htmlFor="title" className="text-xs font-medium text-panel-muted  "><T>Titre de l&apos;étape</T></label>
                         <input
                             id="title"
                             value={formData.title}
                             onChange={(e) => setFormData((p) => ({ ...p, title: e.target.value }))}
-                            placeholder={t("Ex: Prise de Contact")}
+                            placeholder={t("Ex: Prise de contact")}
                             required
-                            className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-lg font-bold focus:outline-none focus:border-[#FCD116]/30"
+                            className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading text-lg font-medium focus:outline-none focus:border-panel-accent"
                         />
                     </div>
                     <div className="space-y-3">
-                        <label htmlFor="description" className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]"><T>Description</T></label>
+                        <label htmlFor="description" className="text-xs font-medium text-panel-muted  "><T>Description</T></label>
                         <textarea
                             id="description"
                             value={formData.description}
@@ -72,11 +73,11 @@ export default function ProcessStepCreate() {
                             placeholder={t("Description courte...")}
                             rows={3}
                             required
-                            className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-sm focus:outline-none resize-none"
+                            className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading text-sm focus:outline-none resize-none"
                         />
                     </div>
                     <div className="space-y-3">
-                        <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]"><T>Icône</T></label>
+                        <label className="text-xs font-medium text-panel-muted  "><T>Icône</T></label>
                         <div className="flex gap-3 flex-wrap">
                             {ICON_TYPES.map((type) => (
                                 <button
@@ -85,7 +86,7 @@ export default function ProcessStepCreate() {
                                     onClick={() => setFormData((p) => ({ ...p, icon_type: type }))}
                                     aria-label={`Icône ${type}`}
                                     aria-pressed={formData.icon_type === type}
-                                    className={`p-4 rounded-2xl border-2 transition-all ${formData.icon_type === type ? 'border-[#FCD116] bg-[#FCD116]/10' : 'border-white/5 bg-white/5'}`}
+                                    className={`p-4 rounded-xl border-2 transition-colors ${formData.icon_type === type ? 'border-panel-accent bg-panel-surface' : 'border-panel-border bg-panel-surface'}`}
                                 >
                                     {/* @ts-expect-error type is string from map but GoldenIcon expects specific union */}
                                     <GoldenIcon type={type} size={24} />
@@ -94,7 +95,7 @@ export default function ProcessStepCreate() {
                         </div>
                     </div>
                     <div className="space-y-3">
-                        <label htmlFor="order" className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]"><T>Ordre d&apos;affichage</T></label>
+                        <label htmlFor="order" className="text-xs font-medium text-panel-muted  "><T>Ordre d&apos;affichage</T></label>
                         <input
                             id="order"
                             type="number"
@@ -102,10 +103,10 @@ export default function ProcessStepCreate() {
                             onChange={(e) => setFormData((p) => ({ ...p, order: parseInt(e.target.value) || 1 }))}
                             title={t("Ordre d'affichage")}
                             placeholder="1"
-                            className="w-32 bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white font-mono focus:outline-none"
+                            className="w-32 bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading font-mono focus:outline-none"
                         />
                     </div>
-                    <Button type="submit" disabled={formLoading} className="bg-benin-gradient text-white h-14 px-10 rounded-2xl font-black tracking-widest gap-3">
+                    <Button type="submit" disabled={formLoading} className="bg-panel-action text-panel-on-action h-14 px-10 rounded-2xl font-medium  gap-3">
                         {formLoading ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />}
                         CRÉER L&apos;ÉTAPE
                     </Button>

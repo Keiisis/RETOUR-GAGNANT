@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { FloppyDisk as Save, CircleNotch as Loader2, CaretDown as ChevronDown, CaretRight as ChevronRight, Pencil, Check } from '@phosphor-icons/react';
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface PageSection {
     id: string
@@ -67,7 +69,7 @@ export default function AdminPageContent() {
         try {
             parsed = JSON.parse(editContent)
         } catch {
-            alert('JSON invalide ! Vérifiez la syntaxe.')
+            annoncer('JSON invalide ! Vérifiez la syntaxe.')
             setSaving(false)
             return
         }
@@ -83,7 +85,7 @@ export default function AdminPageContent() {
             setSaveSuccess(id)
             setTimeout(() => setSaveSuccess(null), 2000)
         } catch (e) {
-            alert(`Enregistrement impossible : ${e instanceof Error ? e.message : (e as { message?: string })?.message || 'erreur inconnue'}`)
+            annoncer(`Enregistrement impossible : ${e instanceof Error ? e.message : (e as { message?: string })?.message || 'erreur inconnue'}`)
         }
         setSaving(false)
     }
@@ -93,8 +95,8 @@ export default function AdminPageContent() {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-white"><T>Contenu des Pages</T></h1>
-                <p className="text-gray-400 text-sm mt-1">
+                <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading"><T>Contenu des pages</T></h1>
+                <p className="text-panel-muted text-sm mt-1">
                     Modifiez les textes, valeurs, timeline et informations de contact affichés sur le site.
                 </p>
             </div>
@@ -105,46 +107,46 @@ export default function AdminPageContent() {
                     const isExpanded = expandedPage === page
 
                     return (
-                        <div key={page} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+                        <div key={page} className="bg-panel-badge border border-panel-border rounded-xl overflow-hidden">
                             <button
                                 onClick={() => setExpandedPage(isExpanded ? null : page)}
-                                className="w-full flex items-center justify-between p-4 hover:bg-white/5 transition-colors"
+                                className="w-full flex items-center justify-between p-4 hover:bg-panel-hover transition-colors"
                             >
                                 <div className="flex items-center gap-3">
                                     <span className="text-lg">{PAGE_LABELS[page] || page}</span>
-                                    <span className="text-xs text-gray-500 bg-white/5 px-2 py-0.5 rounded-full">
-                                        {pageSections.length} section(s)
+                                    <span className="text-xs text-panel-muted bg-panel-badge px-2 py-0.5 rounded-full">
+                                        {pageSections.length} {pluriel(pageSections.length, 'section', 'sections')}
                                     </span>
                                 </div>
-                                {isExpanded ? <ChevronDown className="w-5 h-5 text-gray-400" /> : <ChevronRight className="w-5 h-5 text-gray-400" />}
+                                {isExpanded ? <ChevronDown className="w-5 h-5 text-panel-muted" /> : <ChevronRight className="w-5 h-5 text-panel-muted" />}
                             </button>
 
                             {isExpanded && (
-                                <div className="border-t border-white/5 p-4 space-y-4">
+                                <div className="border-t border-panel-border p-4 space-y-4">
                                     {pageSections.map(section => (
-                                        <div key={section.id} className="bg-white/[0.02] border border-white/5 rounded-lg p-4">
+                                        <div key={section.id} className="bg-panel-badge border border-panel-border rounded-lg p-4">
                                             <div className="flex items-center justify-between mb-3">
                                                 <div>
-                                                    <h3 className="font-bold text-white text-sm">{section.title || section.section_key}</h3>
-                                                    <span className="text-[10px] text-gray-500 font-mono">{section.section_key}</span>
+                                                    <h3 className="font-medium text-panel-heading text-sm">{section.title || section.section_key}</h3>
+                                                    <span className="text-xs text-panel-muted font-mono">{section.section_key}</span>
                                                 </div>
                                                 <div className="flex gap-2">
                                                     {saveSuccess === section.id && (
-                                                        <span className="text-xs text-green-400 flex items-center gap-1">
+                                                        <span className="text-xs text-panel-accent flex items-center gap-1">
                                                             <Check className="w-3 h-3" /> Sauvegardé
                                                         </span>
                                                     )}
                                                     {editingId !== section.id ? (
-                                                        <Button size="sm" variant="outline" onClick={() => startEdit(section)} className="border-white/10 text-gray-300">
+                                                        <Button size="sm" variant="outline" onClick={() => startEdit(section)} className="border-panel-border text-panel-text">
                                                             <Pencil className="w-3 h-3 mr-1" /> Modifier
                                                         </Button>
                                                     ) : (
                                                         <div className="flex gap-2">
-                                                            <Button size="sm" onClick={() => handleSave(section.id)} disabled={saving} className="bg-[#008751]">
+                                                            <Button size="sm" onClick={() => handleSave(section.id)} disabled={saving} className="bg-panel-action">
                                                                 {saving ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <Save className="w-3 h-3 mr-1" />}
                                                                 Sauvegarder
                                                             </Button>
-                                                            <Button size="sm" variant="outline" onClick={() => setEditingId(null)} className="border-white/10 text-gray-300">
+                                                            <Button size="sm" variant="outline" onClick={() => setEditingId(null)} className="border-panel-border text-panel-text">
                                                                 Annuler
                                                             </Button>
                                                         </div>
@@ -155,28 +157,28 @@ export default function AdminPageContent() {
                                             {editingId === section.id ? (
                                                 <div className="space-y-3">
                                                     <div>
-                                                        <label className="text-xs text-gray-400 mb-1 block"><T>Titre de la section</T></label>
-                                                        <Input title={t("Titre de la section")} placeholder={t("Titre")} value={editTitle} onChange={e => setEditTitle(e.target.value)} className="bg-white/5 border-white/10 text-white" />
+                                                        <label className="text-xs text-panel-muted mb-1 block"><T>Titre de la section</T></label>
+                                                        <Input title={t("Titre de la section")} placeholder={t("Titre")} value={editTitle} onChange={e => setEditTitle(e.target.value)} className="bg-panel-badge border-panel-border text-panel-heading" />
                                                     </div>
                                                     <div>
-                                                        <label className="text-xs text-gray-400 mb-1 block"><T>Contenu (JSON)</T></label>
+                                                        <label className="text-xs text-panel-muted mb-1 block"><T>Contenu (JSON)</T></label>
                                                         <textarea aria-label="Contenu (JSON)"
                                                             title={t("Contenu JSON")}
                                                             placeholder='{"key": "value"}'
                                                             value={editContent}
                                                             onChange={e => setEditContent(e.target.value)}
                                                             rows={12}
-                                                            className="w-full rounded-md bg-black/30 border border-white/10 text-green-300 [[data-theme=light]_&]:text-green-700 px-3 py-2 text-xs font-mono leading-relaxed"
+                                                            className="w-full rounded-md bg-panel-bg border border-panel-border text-panel-accent px-3 py-2 text-xs font-mono leading-relaxed"
                                                             spellCheck={false}
                                                         />
                                                     </div>
                                                 </div>
                                             ) : (
-                                                <div className="text-xs text-gray-500">
+                                                <div className="text-xs text-panel-muted">
                                                     {Array.isArray(section.content) ? (
                                                         <div className="flex flex-wrap gap-2">
                                                             {(section.content as Record<string, unknown>[]).map((item: Record<string, unknown>, i: number) => (
-                                                                <span key={i} className="bg-white/5 px-2 py-1 rounded text-gray-400">
+                                                                <span key={i} className="bg-panel-badge px-2 py-1 rounded text-panel-muted">
                                                                     {(item.title as string) || (item.name as string) || (item.label as string) || (item.value as string) || `#${i + 1}`}
                                                                 </span>
                                                             ))}
@@ -184,7 +186,7 @@ export default function AdminPageContent() {
                                                     ) : (
                                                         <div className="flex flex-wrap gap-2">
                                                             {Object.entries(section.content).slice(0, 6).map(([key, val]) => (
-                                                                <span key={key} className="bg-white/5 px-2 py-1 rounded text-gray-400">
+                                                                <span key={key} className="bg-panel-badge px-2 py-1 rounded text-panel-muted">
                                                                     {key}: {String(val).substring(0, 30)}
                                                                 </span>
                                                             ))}

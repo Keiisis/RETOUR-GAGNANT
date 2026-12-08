@@ -6,6 +6,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { toXOF, loadExchangeRates } from '@/lib/currency-convert'
 import { DOC_FIN_EN_ATTENTE } from '@/lib/constants/statuts'
+import { annoncer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface MonthlyMetric {
     month: string
@@ -160,7 +162,7 @@ export const FinancialAnalytics = () => {
             URL.revokeObjectURL(url)
         } catch (err) {
             console.error('Download error:', err)
-            alert('Erreur lors du téléchargement du rapport.')
+            annoncer('Erreur lors du téléchargement du rapport.')
         } finally {
             setDownloadingReport(false)
         }
@@ -172,24 +174,24 @@ export const FinancialAnalytics = () => {
     if (loading) {
         return (
             <div style={{
-                background: 'linear-gradient(135deg, rgba(0,135,81,0.05) 0%, rgba(252,209,22,0.03) 100%)',
+                background: 'var(--panel-surface)',
                 borderRadius: '16px',
                 padding: '32px',
                 marginBottom: '24px',
-                border: '1px solid rgba(0,135,81,0.1)',
+                border: '1px solid var(--panel-border)',
             }}>
                 <div style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '12px',
-                    color: '#6b7280',
+                    color: 'var(--panel-text-muted)',
                     justifyContent: 'center',
                     padding: '40px 0',
                 }}>
                     <div style={{
                         width: '20px',
                         height: '20px',
-                        border: '2px solid #008751',
+                        border: '2px solid var(--panel-border-strong)',
                         borderTopColor: 'transparent',
                         borderRadius: '50%',
                         animation: 'spin 1s linear infinite',
@@ -224,7 +226,7 @@ export const FinancialAnalytics = () => {
                     <h2 style={{
                         margin: 0,
                         fontSize: '18px',
-                        fontWeight: 800,
+                        fontWeight: 500,
                         color: 'var(--panel-text-heading)',
                         display: 'flex',
                         alignItems: 'center',
@@ -271,13 +273,13 @@ export const FinancialAnalytics = () => {
                         style={{
                             background: downloadingReport
                                 ? 'var(--panel-surface-active)'
-                                : 'linear-gradient(135deg, #008751, #00a664)',
-                            color: downloadingReport ? 'var(--panel-text-heading)' : '#ffffff',
+                                : 'var(--panel-action)',
+                            color: downloadingReport ? 'var(--panel-text-heading)' : 'var(--panel-on-action)',
                             border: 'none',
                             borderRadius: '10px',
                             padding: '8px 16px',
                             fontSize: '12px',
-                            fontWeight: 700,
+                            fontWeight: 500,
                             cursor: downloadingReport ? 'wait' : 'pointer',
                             display: 'flex',
                             alignItems: 'center',
@@ -322,21 +324,13 @@ export const FinancialAnalytics = () => {
                     position: 'relative',
                     overflow: 'hidden',
                 }}>
-                    <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: '2px',
-                        background: 'linear-gradient(90deg, #008751, #00c073)',
-                    }} />
-                    <p style={{ margin: 0, fontSize: '10px', color: 'var(--panel-text-muted)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--panel-text-muted)', fontWeight: 600 }}>
                         Chiffre d’affaires encaissé
                     </p>
-                    <p style={{ margin: '8px 0 0', fontSize: '22px', fontWeight: 900, color: '#059669' }}>
+                    <p style={{ margin: '8px 0 0', fontSize: '22px', fontWeight: 500, color: '#059669' }}>
                         {formatPrice(currentMonth?.ca || 0)}
                     </p>
-                    <p style={{ margin: '2px 0 0', fontSize: '10px', color: 'var(--panel-text-faint)' }}>FCFA</p>
+                    <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--panel-text-faint)' }}>FCFA</p>
                 </div>
 
                 {/* Impayés */}
@@ -348,21 +342,13 @@ export const FinancialAnalytics = () => {
                     position: 'relative',
                     overflow: 'hidden',
                 }}>
-                    <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: '2px',
-                        background: 'linear-gradient(90deg, #ef4444, #f87171)',
-                    }} />
-                    <p style={{ margin: 0, fontSize: '10px', color: 'var(--panel-text-muted)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--panel-text-muted)', fontWeight: 600 }}>
                         Impayés
                     </p>
-                    <p style={{ margin: '8px 0 0', fontSize: '22px', fontWeight: 900, color: '#DC2626' }}>
+                    <p style={{ margin: '8px 0 0', fontSize: '22px', fontWeight: 500, color: 'var(--panel-retard)' }}>
                         {formatPrice(currentMonth?.impaye || 0)}
                     </p>
-                    <p style={{ margin: '2px 0 0', fontSize: '10px', color: 'var(--panel-text-faint)' }}>FCFA</p>
+                    <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--panel-text-faint)' }}>FCFA</p>
                 </div>
 
                 {/* Documents */}
@@ -374,21 +360,13 @@ export const FinancialAnalytics = () => {
                     position: 'relative',
                     overflow: 'hidden',
                 }}>
-                    <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: '2px',
-                        background: 'linear-gradient(90deg, #3b82f6, #60a5fa)',
-                    }} />
-                    <p style={{ margin: 0, fontSize: '10px', color: 'var(--panel-text-muted)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--panel-text-muted)', fontWeight: 600 }}>
                         Documents
                     </p>
-                    <p style={{ margin: '8px 0 0', fontSize: '22px', fontWeight: 900, color: '#2563EB' }}>
+                    <p style={{ margin: '8px 0 0', fontSize: '22px', fontWeight: 500, color: '#2563EB' }}>
                         {totalDocs}
                     </p>
-                    <p style={{ margin: '2px 0 0', fontSize: '10px', color: 'var(--panel-text-faint)' }}>{currentMonth?.factures || 0} fac · {currentMonth?.devis || 0} dev</p>
+                    <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--panel-text-faint)' }}>{currentMonth?.factures || 0} fac · {currentMonth?.devis || 0} dev</p>
                 </div>
 
                 {/* Conversion */}
@@ -400,21 +378,13 @@ export const FinancialAnalytics = () => {
                     position: 'relative',
                     overflow: 'hidden',
                 }}>
-                    <div style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: '2px',
-                        background: 'linear-gradient(90deg, #FCD116, #fde047)',
-                    }} />
-                    <p style={{ margin: 0, fontSize: '10px', color: 'var(--panel-text-muted)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600 }}>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--panel-text-muted)', fontWeight: 600 }}>
                         Conv. Devis
                     </p>
-                    <p style={{ margin: '8px 0 0', fontSize: '22px', fontWeight: 900, color: '#B45309' }}>
-                        {conversionRate}%
+                    <p style={{ margin: '8px 0 0', fontSize: '22px', fontWeight: 500, color: 'var(--panel-text-heading)' }}>
+                        {conversionRate}&#8239;%
                     </p>
-                    <p style={{ margin: '2px 0 0', fontSize: '10px', color: 'var(--panel-text-faint)' }}>devis → facture</p>
+                    <p style={{ margin: '2px 0 0', fontSize: 12, color: 'var(--panel-text-faint)' }}>devis → facture</p>
                 </div>
             </div>
 
@@ -428,11 +398,9 @@ export const FinancialAnalytics = () => {
             }}>
                 <p style={{
                     margin: '0 0 12px',
-                    fontSize: '11px',
+                    fontSize: 12,
                     color: 'var(--panel-text-muted)',
                     fontWeight: 600,
-                    textTransform: 'uppercase',
-                    letterSpacing: '1px',
                 }}>
                      Tendance CA · 6 derniers mois
                 </p>
@@ -472,7 +440,7 @@ export const FinancialAnalytics = () => {
                                         <div style={{
                                             width: '60%',
                                             height: `${Math.max(impH, 2)}px`,
-                                            background: 'linear-gradient(180deg, #ef4444, #dc2626)',
+                                            background: 'var(--panel-point-retard)',
                                             borderRadius: '3px 3px 0 0',
                                             transition: 'height 0.6s ease',
                                         }} />
@@ -481,18 +449,16 @@ export const FinancialAnalytics = () => {
                                     <div style={{
                                         width: '60%',
                                         height: `${Math.max(caH, 2)}px`,
-                                        background: isCurrentMonth
-                                            ? 'linear-gradient(180deg, #10b981, #047857)'
-                                            : 'linear-gradient(180deg, #34d399, #059669)',
+                                        background: 'var(--panel-ok)',
+                                        opacity: isCurrentMonth ? 1 : 0.7,
                                         borderRadius: impH > 0 ? '0 0 3px 3px' : '3px',
                                         transition: 'height 0.6s ease',
-                                        boxShadow: isCurrentMonth ? '0 0 8px rgba(0,135,81,0.4)' : 'none',
                                     }} />
                                 </div>
                                 <span style={{
-                                    fontSize: '9px',
-                                    color: isCurrentMonth ? '#4ade80' : 'var(--panel-text-faint)',
-                                    fontWeight: isCurrentMonth ? 700 : 400,
+                                    fontSize: 12,
+                                    color: isCurrentMonth ? 'var(--panel-text-heading)' : 'var(--panel-text-faint)',
+                                    fontWeight: isCurrentMonth ? 500 : 400,
                                     textTransform: 'capitalize',
                                 }}>
                                     {m.label}
@@ -509,12 +475,12 @@ export const FinancialAnalytics = () => {
                     marginTop: '8px',
                     justifyContent: 'center',
                 }}>
-                    <span style={{ fontSize: '9px', color: 'var(--panel-text-faint)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#008751', display: 'inline-block' }} />
+                    <span style={{ fontSize: 12, color: 'var(--panel-text-faint)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: 'var(--panel-ok)', display: 'inline-block' }} />
                         C.A. encaissé
                     </span>
-                    <span style={{ fontSize: '9px', color: 'var(--panel-text-faint)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: '#ef4444', display: 'inline-block' }} />
+                    <span style={{ fontSize: 12, color: 'var(--panel-text-faint)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <span style={{ width: '8px', height: '8px', borderRadius: '2px', background: 'var(--panel-point-retard)', display: 'inline-block' }} />
                         Impayés
                     </span>
                 </div>
@@ -523,18 +489,16 @@ export const FinancialAnalytics = () => {
             {/* ── Alertes Impayés Critiques ── */}
             {overdueAlerts.length > 0 && (
                 <div style={{
-                    background: 'rgba(239,68,68,0.04)',
-                    border: '1px solid rgba(239,68,68,0.1)',
+                    background: 'var(--panel-surface)',
+                    border: '1px solid var(--panel-border)',
                     borderRadius: '14px',
                     padding: '16px 20px',
                 }}>
                     <p style={{
                         margin: '0 0 10px',
-                        fontSize: '11px',
-                        color: '#DC2626',
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        letterSpacing: '1px',
+                        fontSize: 12,
+                        color: 'var(--panel-text-heading)',
+                        fontWeight: 500,
                     }}>
                          Alertes : Factures en retard
                     </p>
@@ -555,8 +519,8 @@ export const FinancialAnalytics = () => {
                             >
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                     <span style={{
-                                        fontSize: '10px',
-                                        fontWeight: 700,
+                                        fontSize: 12,
+                                        fontWeight: 500,
                                         fontFamily: 'monospace',
                                         color: 'var(--panel-text-muted)',
                                     }}>
@@ -569,20 +533,18 @@ export const FinancialAnalytics = () => {
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                     <span style={{
                                         fontSize: '12px',
-                                        fontWeight: 800,
-                                        color: inv.daysOverdue > 30 ? '#ef4444' : '#f59e0b',
+                                        fontWeight: 500,
+                                        color: 'var(--panel-text-heading)',
                                     }}>
                                         {formatPrice(inv.total)} {inv.currency || 'XOF'}
                                     </span>
                                     <span style={{
-                                        fontSize: '10px',
+                                        fontSize: 12,
                                         padding: '2px 8px',
                                         borderRadius: '6px',
-                                        fontWeight: 700,
-                                        background: inv.daysOverdue > 30
-                                            ? 'rgba(239,68,68,0.15)'
-                                            : 'rgba(245,158,11,0.15)',
-                                        color: inv.daysOverdue > 30 ? '#DC2626' : '#B45309',
+                                        fontWeight: 500,
+                                        background: 'var(--panel-badge-bg)',
+                                        color: 'var(--panel-retard)',
                                     }}>
                                         J+{inv.daysOverdue}
                                     </span>
@@ -594,11 +556,11 @@ export const FinancialAnalytics = () => {
                     {overdueAlerts.length > 5 && (
                         <p style={{
                             margin: '8px 0 0',
-                            fontSize: '10px',
+                            fontSize: 12,
                             color: 'var(--panel-text-faint)',
                             textAlign: 'center',
                         }}>
-                            +{overdueAlerts.length - 5} autre(s) facture(s) en retard
+                            +{overdueAlerts.length - 5} {pluriel(overdueAlerts.length - 5, 'autre facture', 'autres factures')} en retard
                         </p>
                     )}
                 </div>

@@ -4,6 +4,8 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { FolderOpen, CheckCircle as CheckCircle2, Clock, WarningCircle as AlertCircle, CaretRight as ChevronRight, Calendar, Upload, FileArrowUp as FileUp, Trash as Trash2, Paperclip, CircleNotch as Loader2, ShoppingBag, Package, CheckSquare, Square, ArrowClockwise as RefreshCw, XCircle, CaretDown as ChevronDown } from '@phosphor-icons/react';
+import { annoncer, confirmer } from '@/components/panel/Retours'
+import { pluriel, nombreFr } from '@/lib/utils'
 
 // ── Types ─────────────────────────────────────────────────────────
 
@@ -49,20 +51,20 @@ interface ClientDoc {
 const STATUT_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
     reception:    { label: 'Réception',    color: 'text-[var(--panel-accent)]',    bg: 'bg-[var(--panel-accent-soft)]' },
     verification: { label: 'Vérification', color: 'text-[var(--panel-accent)]',  bg: 'bg-[var(--panel-accent-soft)]' },
-    traitement:   { label: 'Traitement',   color: 'text-amber-400',   bg: 'bg-amber-500/15' },
+    traitement:   { label: 'Traitement',   color: 'text-panel-muted',   bg: 'bg-panel-badge' },
     validation:   { label: 'Validation',   color: 'text-[var(--panel-accent)]',  bg: 'bg-[var(--panel-accent-soft)]' },
-    finalisation: { label: 'Finalisation', color: 'text-teal-400',    bg: 'bg-teal-500/15' },
-    termine:      { label: 'Terminé',      color: 'text-emerald-400', bg: 'bg-emerald-500/15' },
-    annule:       { label: 'Annulé',       color: 'text-gray-400',    bg: 'bg-gray-500/15' },
+    finalisation: { label: 'Finalisation', color: 'text-panel-accent',    bg: 'bg-panel-accent-soft' },
+    termine:      { label: 'Terminé',      color: 'text-panel-accent', bg: 'bg-panel-accent-soft' },
+    annule:       { label: 'Annulé',       color: 'text-panel-muted',    bg: 'bg-panel-badge' },
 }
 
 const ORDER_STATUS: Record<string, { label: string; color: string; bg: string }> = {
-    pending:   { label: 'En attente',  color: 'text-amber-400',   bg: 'bg-amber-500/15' },
-    completed: { label: 'Livré',       color: 'text-emerald-400', bg: 'bg-emerald-500/15' },
-    paid:      { label: 'Livré',       color: 'text-emerald-400', bg: 'bg-emerald-500/15' },
-    succeeded: { label: 'Livré',       color: 'text-emerald-400', bg: 'bg-emerald-500/15' },
-    failed:    { label: 'Échoué',      color: 'text-red-400',     bg: 'bg-red-500/15' },
-    refunded:  { label: 'Remboursé',   color: 'text-gray-400',    bg: 'bg-gray-500/15' },
+    pending:   { label: 'En attente',  color: 'text-panel-muted',   bg: 'bg-panel-badge' },
+    completed: { label: 'Livré',       color: 'text-panel-accent', bg: 'bg-panel-accent-soft' },
+    paid:      { label: 'Livré',       color: 'text-panel-accent', bg: 'bg-panel-accent-soft' },
+    succeeded: { label: 'Livré',       color: 'text-panel-accent', bg: 'bg-panel-accent-soft' },
+    failed:    { label: 'Échoué',      color: 'text-panel-retard',     bg: 'bg-panel-badge' },
+    refunded:  { label: 'Remboursé',   color: 'text-panel-muted',    bg: 'bg-panel-badge' },
 }
 
 const ETAPES_LABELS = [
@@ -76,8 +78,8 @@ const ETAPES_LABELS = [
 
 const fmtSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-    return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+    if (bytes < 1024 * 1024) return `${nombreFr(bytes / 1024, 1)}\u202fKo`
+    return `${nombreFr(bytes / 1024 / 1024, 1)}\u202fMo`
 }
 const fmtDate = (d: string) => {
     if (!d) return '-'
@@ -263,7 +265,7 @@ export default function ClientDossierPage() {
         e.target.value = ''
 
         if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-            alert(`Fichier trop volumineux (max ${MAX_SIZE_MB} MB)`)
+            annoncer(`Fichier trop volumineux (max ${MAX_SIZE_MB} MB)`)
             return
         }
         setUploadingDossier(dossierId)
@@ -284,14 +286,14 @@ export default function ClientDossierPage() {
             await fetchDocs(dossierId)
             setExpandedDossier(dossierId)
         } catch (err) {
-            alert(err instanceof Error ? err.message : 'Erreur lors de l\'upload')
+            annoncer(err instanceof Error ? err.message : 'Erreur lors de l\'upload')
         } finally {
             setUploadingDossier(null)
         }
     }
 
     const handleDeleteDoc = async (docId: string, storagePath: string, dossierId: string) => {
-        if (!confirm('Supprimer ce fichier ?')) return
+        if (!await confirmer('Supprimer ce fichier ?')) return
         await supabase.storage.from('client-documents').remove([storagePath])
         await supabase.from('client_documents').delete().eq('id', docId)
         await fetchDocs(dossierId)
@@ -305,7 +307,7 @@ export default function ClientDossierPage() {
     // ── Suppression ────────────────────────────────────────────────
 
     const handleDeleteDossier = async (id: string) => {
-        if (!confirm('Supprimer ce dossier ?')) return
+        if (!await confirmer('Supprimer ce dossier ?')) return
         try {
             const { data: docs } = await supabase.from('client_documents').select('storage_path, id').eq('dossier_id', id)
             if (docs && docs.length > 0) {
@@ -323,7 +325,7 @@ export default function ClientDossierPage() {
     }
 
     const handleDeleteOrder = async (id: string) => {
-        if (!confirm('Supprimer cette commande de la liste ?')) return
+        if (!await confirmer('Supprimer cette commande de la liste ?')) return
         await supabase.from('orders').delete().eq('id', id)
         setOrders(prev => prev.filter(o => o.id !== id))
     }
@@ -347,7 +349,7 @@ export default function ClientDossierPage() {
     const handleBulkDelete = async () => {
         const totalCount = selectedDossiers.size + selectedOrders.size
         if (totalCount === 0) return
-        if (!confirm(`Supprimer ${totalCount} élément(s) sélectionné(s) ?`)) return
+        if (!await confirmer(`Supprimer ${totalCount} ${pluriel(totalCount, 'élément sélectionné', 'éléments sélectionnés')} ?`)) return
         setDeleting(true)
         try {
             const dossierIds = Array.from(selectedDossiers)
@@ -408,19 +410,19 @@ export default function ClientDossierPage() {
             <div>
                 <div className="flex items-center gap-2 mb-1">
                     <FolderOpen size={14} className="text-[var(--panel-accent)]" />
-                    <span className="text-[10px] font-bold text-[var(--panel-accent)] uppercase tracking-[0.3em]">Suivi Dossier</span>
+                    <span className="text-xs font-medium text-[var(--panel-accent)]  ">Suivi dossier</span>
                 </div>
                 <div className="flex items-start justify-between gap-3 flex-wrap">
                     <div>
-                        <h1 className="text-2xl font-black text-white">Mon Dossier & Commandes</h1>
-                        <p className="text-gray-500 text-sm mt-1">Suivez vos dossiers et commandes en temps réel.</p>
+                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Mon dossier et commandes</h1>
+                        <p className="text-panel-muted text-sm mt-1">Suivez vos dossiers et commandes en temps réel.</p>
                     </div>
                     {!isEmpty && (
                         <div className="flex items-center gap-2">
                             <button type="button"
                                 onClick={() => load(userId, userEmail, true)}
                                 disabled={refreshing}
-                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.06] text-gray-400 hover:text-white text-[11px] font-bold transition-all disabled:opacity-50">
+                                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-panel-surface hover:bg-panel-hover border border-panel-border text-panel-muted hover:text-panel-heading text-xs font-medium transition-colors disabled:opacity-50">
                                 <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
                                 Actualiser
                             </button>
@@ -430,10 +432,10 @@ export default function ClientDossierPage() {
                                     setSelectedDossiers(new Set())
                                     setSelectedOrders(new Set())
                                 }}
-                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-[11px] font-bold transition-all ${
+                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-medium transition-colors ${
                                     selectionMode
-                                        ? 'bg-red-500/20 border-red-500/30 text-red-400'
-                                        : 'bg-white/[0.04] border-white/[0.06] text-gray-400 hover:text-white hover:bg-white/[0.07]'
+                                        ? 'bg-panel-badge border-panel-border text-panel-retard'
+                                        : 'bg-panel-badge border-panel-border text-panel-muted hover:text-panel-heading hover:bg-panel-hover'
                                 }`}>
                                 {selectionMode ? <XCircle size={12} /> : <CheckSquare size={12} />}
                                 {selectionMode ? 'Annuler' : 'Sélectionner'}
@@ -447,10 +449,10 @@ export default function ClientDossierPage() {
             <AnimatePresence>
                 {selectionMode && totalSelected > 0 && (
                     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
-                        className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20">
-                        <p className="text-sm text-red-300 font-bold">{totalSelected} élément(s) sélectionné(s)</p>
+                        className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-panel-surface border border-panel-border">
+                        <p className="text-sm text-panel-retard font-medium">{totalSelected} {pluriel(totalSelected, 'élément sélectionné', 'éléments sélectionnés')}</p>
                         <button type="button" onClick={handleBulkDelete} disabled={deleting}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 text-[12px] font-bold transition-all disabled:opacity-50">
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-panel-badge hover:bg-panel-hover text-panel-retard text-[12px] font-medium transition-colors disabled:opacity-50">
                             {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                             Supprimer la sélection
                         </button>
@@ -459,10 +461,10 @@ export default function ClientDossierPage() {
             </AnimatePresence>
 
             {isEmpty ? (
-                <div className="bg-[#0a1221] border border-white/[0.06] rounded-2xl p-12 text-center">
-                    <FolderOpen size={40} className="text-gray-700 mx-auto mb-4" />
-                    <h2 className="text-white font-bold mb-2">Aucun dossier ni commande</h2>
-                    <p className="text-gray-500 text-sm">Vos dossiers et commandes apparaîtront ici.</p>
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-12 text-center">
+                    <FolderOpen size={40} className="text-panel-muted mx-auto mb-4" />
+                    <h2 className="text-panel-heading font-medium mb-2">Aucun dossier ni commande</h2>
+                    <p className="text-panel-muted text-sm">Vos dossiers et commandes apparaîtront ici.</p>
                 </div>
             ) : (
                 <div className="space-y-8">
@@ -470,43 +472,43 @@ export default function ClientDossierPage() {
                     {/* ── Section : Dossiers de service ── */}
                     {dossiers.length > 0 && (
                         <div className="space-y-4">
-                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.25em] flex items-center gap-2">
+                            <p className="text-xs font-medium text-panel-muted   flex items-center gap-2">
                                 <FolderOpen size={10} className="text-[var(--panel-accent)]" />
                                 Dossiers de service ({dossiers.length})
                             </p>
                             {dossiers.map(dossier => {
-                                const s = STATUT_CONFIG[dossier.statut] || { label: dossier.statut, color: 'text-gray-400', bg: 'bg-gray-500/15' }
+                                const s = STATUT_CONFIG[dossier.statut] || { label: dossier.statut, color: 'text-panel-muted', bg: 'bg-panel-badge' }
                                 const etapes = Array.isArray(dossier.etapes) ? dossier.etapes : []
                                 const prog = dossier.progression || 0
                                 const isSelected = selectedDossiers.has(dossier.id)
 
                                 return (
                                     <motion.div key={dossier.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-                                        className={`bg-[#0a1221] border rounded-2xl overflow-hidden transition-colors ${
-                                            isSelected ? 'border-red-500/30' : 'border-white/[0.06]'
+                                        className={`bg-panel-surface border rounded-2xl overflow-hidden transition-colors ${
+                                            isSelected ? 'border-panel-border' : 'border-panel-border'
                                         }`}>
                                         {/* Header */}
-                                        <div className="p-5 border-b border-white/[0.06]">
+                                        <div className="p-5 border-b border-panel-border">
                                             <div className="flex items-start justify-between gap-3">
                                                 <div className="flex items-start gap-3 flex-1 min-w-0">
                                                     {selectionMode && (
                                                         <button type="button" onClick={() => toggleDossierSelect(dossier.id)}
                                                             aria-label={isSelected ? "Désélectionner le dossier" : "Sélectionner le dossier"}
-                                                            className="mt-0.5 text-gray-400 hover:text-red-400 transition-colors flex-shrink-0">
-                                                            {isSelected ? <CheckSquare size={16} className="text-red-400" /> : <Square size={16} />}
+                                                            className="mt-0.5 text-panel-muted hover:text-panel-retard transition-colors flex-shrink-0">
+                                                            {isSelected ? <CheckSquare size={16} className="text-panel-retard" /> : <Square size={16} />}
                                                         </button>
                                                     )}
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-0.5">Dossier N°</p>
-                                                        <h2 className="text-base font-black text-white">{dossier.num_dossier}</h2>
-                                                        <p className="text-sm text-gray-400 mt-0.5 truncate">{dossier.service_type}</p>
+                                                        <p className="text-xs font-medium text-panel-muted   mb-0.5">Dossier N°</p>
+                                                        <h2 className="text-base font-medium text-panel-heading">{dossier.num_dossier}</h2>
+                                                        <p className="text-sm text-panel-muted mt-0.5 truncate">{dossier.service_type}</p>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-2 flex-shrink-0">
-                                                    <span className={`text-[11px] font-bold px-3 py-1.5 rounded-full ${s.bg} ${s.color}`}>{s.label}</span>
+                                                    <span className={`text-xs font-medium px-3 py-1.5 rounded-full ${s.bg} ${s.color}`}>{s.label}</span>
                                                     {!selectionMode && (
                                                         <button type="button" onClick={() => handleDeleteDossier(dossier.id)}
-                                                            className="p-1.5 rounded-lg hover:bg-red-500/10 text-gray-600 hover:text-red-400 transition-colors"
+                                                            className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-faint hover:text-panel-retard transition-colors"
                                                             title="Supprimer" aria-label="Supprimer le dossier">
                                                             <Trash2 size={13} />
                                                         </button>
@@ -517,12 +519,12 @@ export default function ClientDossierPage() {
                                             {/* Barre de progression */}
                                             <div className="mt-4">
                                                 <div className="flex items-center justify-between mb-1.5">
-                                                    <span className="text-[11px] text-gray-500 font-bold">Progression</span>
-                                                    <span className={`text-[12px] font-black ${s.color}`}>{prog}%</span>
+                                                    <span className="text-xs text-panel-muted font-medium">Progression</span>
+                                                    <span className={`text-[12px] font-medium ${s.color}`}>{prog}&#8239;%</span>
                                                 </div>
-                                                <div className="h-2 bg-white/5 rounded-full overflow-hidden">
+                                                <div className="h-2 bg-panel-badge rounded-full overflow-hidden">
                                                     <motion.div
-                                                        className={`h-full rounded-full ${prog >= 100 ? 'bg-gradient-to-r from-emerald-500 to-teal-500' : 'bg-[var(--panel-accent)]'}`}
+                                                        className={`bg-panel-action h-full rounded-full ${prog >= 100 ? '  ' : 'bg-panel-action'}`}
                                                         initial={{ width: 0 }}
                                                         animate={{ width: `${prog}%` }}
                                                         transition={{ duration: 1.2, ease: 'easeOut', delay: 0.2 }}
@@ -536,7 +538,7 @@ export default function ClientDossierPage() {
                                             <button type="button"
                                                 onClick={() => setExpandedDossier(expandedDossier === dossier.id ? null : dossier.id)}
                                                 aria-expanded={expandedDossier === dossier.id ? "true" : "false"}
-                                                className="flex items-center gap-2 text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-3 hover:text-gray-300 transition-colors w-full text-left">
+                                                className="flex items-center gap-2 text-xs font-medium text-panel-muted   mb-3 hover:text-panel-text transition-colors w-full text-left">
                                                 Étapes du traitement
                                                 <ChevronDown size={12} className={`ml-auto transition-transform ${expandedDossier === dossier.id ? 'rotate-180' : ''}`} />
                                             </button>
@@ -549,17 +551,17 @@ export default function ClientDossierPage() {
                                                             const done = etape.status === 'completed'
                                                             const inProgress = etape.status === 'in_progress'
                                                             return (
-                                                                <div key={i} className={`flex items-center gap-3 p-3 rounded-xl ${done ? 'bg-emerald-500/8' : inProgress ? 'bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20' : 'bg-white/[0.02]'}`}>
-                                                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-black ${done ? 'bg-emerald-500 text-white' : inProgress ? 'bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] border border-[var(--panel-accent)]/50' : 'bg-white/5 text-gray-600'}`}>
-                                                                        {done ? <CheckCircle2 size={13} /> : inProgress ? <Clock size={12} className="animate-pulse" /> : i + 1}
+                                                                <div key={i} className={`flex items-center gap-3 p-3 rounded-xl ${done ? 'bg-panel-accent-soft' : inProgress ? 'bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20' : 'bg-panel-surface'}`}>
+                                                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-medium ${done ? 'bg-panel-action text-panel-on-action' : inProgress ? 'bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] border border-[var(--panel-accent)]/50' : 'bg-panel-badge text-panel-faint'}`}>
+                                                                        {done ? <CheckCircle2 size={13} /> : inProgress ? <Clock size={12} className="" /> : i + 1}
                                                                     </div>
                                                                     <div className="flex-1">
-                                                                        <p className={`text-sm font-bold ${done ? 'text-emerald-400' : inProgress ? 'text-white' : 'text-gray-500'}`}>
+                                                                        <p className={`text-sm font-medium ${done ? 'text-panel-accent' : inProgress ? 'text-panel-heading' : 'text-panel-muted'}`}>
                                                                             {etape.label || ETAPES_LABELS[i] || `Étape ${i + 1}`}
                                                                         </p>
-                                                                        {etape.date && <p className="text-[10px] text-gray-600 flex items-center gap-1 mt-0.5"><Calendar size={9} />{fmtDate(etape.date)}</p>}
+                                                                        {etape.date && <p className="text-xs text-panel-faint flex items-center gap-1 mt-0.5"><Calendar size={9} />{fmtDate(etape.date)}</p>}
                                                                     </div>
-                                                                    {inProgress && <span className="text-[9px] font-black bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] px-2 py-0.5 rounded-full">EN COURS</span>}
+                                                                    {inProgress && <span className="text-xs font-medium bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] px-2 py-0.5 rounded-full">En cours</span>}
                                                                 </div>
                                                             )
                                                         })}
@@ -570,14 +572,14 @@ export default function ClientDossierPage() {
 
                                         {/* Documents manquants */}
                                         {dossier.documents_manquants?.length > 0 && (
-                                            <div className="mx-5 mb-4 p-4 bg-amber-500/8 border border-amber-500/20 rounded-xl">
-                                                <p className="text-xs font-black text-amber-400 flex items-center gap-2 mb-3">
+                                            <div className="mx-5 mb-4 p-4 bg-panel-surface border border-panel-border-strong rounded-xl">
+                                                <p className="text-xs font-medium text-panel-muted flex items-center gap-2 mb-3">
                                                     <AlertCircle size={13} /> Documents requis
                                                  </p>
                                                 <ul className="space-y-1.5">
                                                     {dossier.documents_manquants.map((doc, i) => (
-                                                        <li key={i} className="flex items-center gap-2 text-sm text-gray-300">
-                                                            <div className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" />
+                                                        <li key={i} className="flex items-center gap-2 text-sm text-panel-text">
+                                                            <div className="w-1.5 h-1.5 rounded-full bg-panel-attente flex-shrink-0" />
                                                             {doc}
                                                         </li>
                                                     ))}
@@ -587,26 +589,26 @@ export default function ClientDossierPage() {
 
                                         {/* Notes */}
                                         {dossier.notes && (
-                                            <div className="mx-5 mb-4 p-4 bg-white/[0.02] border border-white/[0.05] rounded-xl">
-                                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.15em] mb-1.5">Note de l’agent</p>
-                                                <p className="text-sm text-gray-300 leading-relaxed">{dossier.notes}</p>
+                                            <div className="mx-5 mb-4 p-4 bg-panel-surface border border-panel-border rounded-xl">
+                                                <p className="text-xs font-medium text-panel-muted   mb-1.5">Note de l’agent</p>
+                                                <p className="text-sm text-panel-text leading-relaxed">{dossier.notes}</p>
                                             </div>
                                         )}
 
                                         {/* Upload documents */}
-                                        <div className="border-t border-white/[0.06] mx-5 mb-5 mt-1 pt-4">
+                                        <div className="border-t border-panel-border mx-5 mb-5 mt-1 pt-4">
                                             <div className="flex items-center justify-between mb-3">
                                                 <button type="button"
                                                     onClick={() => setExpandedDossier(expandedDossier === `docs-${dossier.id}` ? null : `docs-${dossier.id}`)}
                                                     aria-expanded={expandedDossier === `docs-${dossier.id}` ? "true" : "false"}
-                                                    className="flex items-center gap-2 text-[11px] font-bold text-gray-400 hover:text-white transition-colors">
+                                                    className="flex items-center gap-2 text-xs font-medium text-panel-muted hover:text-panel-heading transition-colors">
                                                     <Paperclip size={12} />
                                                     Mes fichiers ({docsByDossier[dossier.id]?.length || 0})
                                                     <ChevronRight size={11} className={`transition-transform ${expandedDossier === `docs-${dossier.id}` ? 'rotate-90' : ''}`} />
                                                 </button>
                                                 <button type="button" onClick={() => handleUploadClick(dossier.id)}
                                                     disabled={uploadingDossier === dossier.id}
-                                                    className="flex items-center gap-1.5 text-[10px] font-bold px-3 py-1.5 rounded-lg bg-[var(--panel-accent-soft)] hover:bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] border border-[var(--panel-accent)]/20 transition-all disabled:opacity-50">
+                                                    className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--panel-accent-soft)] hover:bg-[var(--panel-accent-soft)] text-[var(--panel-accent)] border border-[var(--panel-accent)]/20 transition-colors disabled:opacity-50">
                                                     {uploadingDossier === dossier.id ? <Loader2 size={11} className="animate-spin" /> : <Upload size={11} />}
                                                     {uploadingDossier === dossier.id ? 'Upload...' : 'Ajouter'}
                                                 </button>
@@ -617,28 +619,28 @@ export default function ClientDossierPage() {
                                                         className="overflow-hidden">
                                                         {(docsByDossier[dossier.id] || []).length === 0 ? (
                                                             <div className="py-4 text-center">
-                                                                <FileUp size={20} className="text-gray-700 mx-auto mb-2" />
-                                                                <p className="text-[11px] text-gray-600">Aucun fichier pour ce dossier.</p>
-                                                                <p className="text-[10px] text-gray-700 mt-0.5">PDF, Word, JPEG, PNG · max {MAX_SIZE_MB} MB</p>
+                                                                <FileUp size={20} className="text-panel-muted mx-auto mb-2" />
+                                                                <p className="text-xs text-panel-faint">Aucun fichier pour ce dossier.</p>
+                                                                <p className="text-xs text-panel-muted mt-0.5">PDF, Word, JPEG, PNG · max {MAX_SIZE_MB} MB</p>
                                                             </div>
                                                         ) : (
                                                             <div className="space-y-2">
                                                                 {(docsByDossier[dossier.id] || []).map(clientDoc => (
-                                                                    <div key={clientDoc.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-white/[0.02] border border-white/[0.04]">
+                                                                    <div key={clientDoc.id} className="flex items-center gap-3 p-2.5 rounded-lg bg-panel-badge border border-panel-border">
                                                                         <div className="p-1.5 rounded-lg bg-[var(--panel-accent-soft)] flex-shrink-0">
                                                                             <Paperclip size={12} className="text-[var(--panel-accent)]" />
                                                                         </div>
                                                                         <div className="flex-1 min-w-0">
-                                                                            <p className="text-xs font-bold text-white truncate">{clientDoc.file_name}</p>
-                                                                            <p className="text-[10px] text-gray-600">{fmtSize(clientDoc.file_size)} · {fmtDate(clientDoc.created_at)}</p>
+                                                                            <p className="text-xs font-medium text-panel-heading truncate">{clientDoc.file_name}</p>
+                                                                            <p className="text-xs text-panel-faint">{fmtSize(clientDoc.file_size)} · {fmtDate(clientDoc.created_at)}</p>
                                                                         </div>
                                                                         <div className="flex items-center gap-1">
                                                                             <button type="button" onClick={async () => { const url = await refreshSignedUrl(clientDoc.storage_path); window.open(url, '_blank') }}
-                                                                                className="p-1.5 rounded-lg hover:bg-white/5 text-gray-500 hover:text-[var(--panel-accent)] transition-colors" title="Télécharger" aria-label="Télécharger le fichier">
+                                                                                className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-muted hover:text-[var(--panel-accent)] transition-colors" title="Télécharger" aria-label="Télécharger le fichier">
                                                                                 <FileUp size={13} />
                                                                             </button>
                                                                             <button type="button" onClick={() => handleDeleteDoc(clientDoc.id, clientDoc.storage_path, dossier.id)}
-                                                                                className="p-1.5 rounded-lg hover:bg-red-500/10 text-gray-500 hover:text-red-400 transition-colors" title="Supprimer" aria-label="Supprimer le fichier">
+                                                                                className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-muted hover:text-panel-retard transition-colors" title="Supprimer" aria-label="Supprimer le fichier">
                                                                                 <Trash2 size={13} />
                                                                             </button>
                                                                         </div>
@@ -651,7 +653,7 @@ export default function ClientDossierPage() {
                                             </AnimatePresence>
                                         </div>
 
-                                        <div className="px-5 pb-4 flex items-center justify-between text-[11px] text-gray-600">
+                                        <div className="px-5 pb-4 flex items-center justify-between text-xs text-panel-faint">
                                             <span>Créé le {fmtDate(dossier.created_at)}</span>
                                             {dossier.updated_at && <span>Mis à jour le {fmtDate(dossier.updated_at)}</span>}
                                         </div>
@@ -664,39 +666,39 @@ export default function ClientDossierPage() {
                     {/* ── Section : Commandes boutique sans dossier ── */}
                     {unmatchedOrders.length > 0 && (
                         <div className="space-y-4">
-                            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.25em] flex items-center gap-2">
-                                <ShoppingBag size={10} className="text-emerald-400" />
+                            <p className="text-xs font-medium text-panel-muted   flex items-center gap-2">
+                                <ShoppingBag size={10} className="text-panel-accent" />
                                 Commandes boutique ({unmatchedOrders.length})
                             </p>
-                            <div className="bg-[#0a1221] border border-white/[0.06] rounded-2xl overflow-hidden">
-                                <div className="divide-y divide-white/[0.04]">
+                            <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                                <div className="divide-y divide-panel-border">
                                     {unmatchedOrders.map(order => {
-                                        const ps = ORDER_STATUS[order.payment_status] || { label: order.payment_status, color: 'text-gray-400', bg: 'bg-gray-500/15' }
+                                        const ps = ORDER_STATUS[order.payment_status] || { label: order.payment_status, color: 'text-panel-muted', bg: 'bg-panel-badge' }
                                         const isSelected = selectedOrders.has(order.id)
                                         return (
-                                            <div key={order.id} className={`flex items-center gap-4 px-5 py-4 transition-colors ${isSelected ? 'bg-red-500/5' : ''}`}>
+                                            <div key={order.id} className={`flex items-center gap-4 px-5 py-4 transition-colors ${isSelected ? 'bg-panel-badge' : ''}`}>
                                                 {selectionMode && (
                                                     <button type="button" onClick={() => toggleOrderSelect(order.id)}
                                                         aria-label={isSelected ? "Désélectionner la commande" : "Sélectionner la commande"}
-                                                        className="text-gray-400 hover:text-red-400 transition-colors flex-shrink-0">
-                                                        {isSelected ? <CheckSquare size={15} className="text-red-400" /> : <Square size={15} />}
+                                                        className="text-panel-muted hover:text-panel-retard transition-colors flex-shrink-0">
+                                                        {isSelected ? <CheckSquare size={15} className="text-panel-retard" /> : <Square size={15} />}
                                                     </button>
                                                 )}
-                                                <div className="p-2 rounded-lg bg-emerald-500/10 flex-shrink-0">
-                                                    <Package size={14} className="text-emerald-400" />
+                                                <div className="p-2 rounded-lg bg-panel-accent-soft flex-shrink-0">
+                                                    <Package size={14} className="text-panel-accent" />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="text-sm font-bold text-white truncate">{order.product_title || 'Produit boutique'}</p>
+                                                    <p className="text-sm font-medium text-panel-heading truncate">{order.product_title || 'Produit boutique'}</p>
                                                     <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                                                        <p className="text-[10px] text-gray-600">{fmtDate(order.created_at)}</p>
-                                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${ps.bg} ${ps.color}`}>{ps.label}</span>
+                                                        <p className="text-xs text-panel-faint">{fmtDate(order.created_at)}</p>
+                                                        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${ps.bg} ${ps.color}`}>{ps.label}</span>
                                                     </div>
                                                 </div>
                                                 <div className="flex items-center gap-2 flex-shrink-0">
-                                                    <p className="text-sm font-mono font-bold text-white">{fmtN(order.amount)} {order.currency || 'XOF'}</p>
+                                                    <p className="text-sm font-mono font-medium text-panel-heading">{fmtN(order.amount)} {order.currency || 'XOF'}</p>
                                                     {!selectionMode && (
                                                         <button type="button" onClick={() => handleDeleteOrder(order.id)}
-                                                            className="p-1.5 rounded-lg hover:bg-red-500/10 text-gray-600 hover:text-red-400 transition-colors" title="Supprimer" aria-label="Supprimer la commande de la liste">
+                                                            className="p-1.5 rounded-lg hover:bg-panel-hover text-panel-faint hover:text-panel-retard transition-colors" title="Supprimer" aria-label="Supprimer la commande de la liste">
                                                             <Trash2 size={13} />
                                                         </button>
                                                     )}

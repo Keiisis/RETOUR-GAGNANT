@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Wallet, TrendDown as TrendingDown, ArrowUpRight, ArrowDownRight, Download, ChartBar as BarChart3, FileText, ArrowClockwise as RefreshCw, Users, ShoppingBag, Warning as AlertTriangle, Medal as Award, MagnifyingGlass as Search, Target, Pulse as Activity, Star, Calculator, Bank as Landmark, Receipt, CaretLeft as ChevronLeft, CaretRight as ChevronRight, Lightning as Zap, ChartPie as PieChart, CheckCircle as CheckCircle2, Clock, TrendUp as TrendingUp, X, Shield, Envelope as Mail, Phone, MapPin, Hash, Package, EyeSlash as EyeOff, Eye, ArrowSquareOut as ExternalLink, Money as Banknote, CreditCard, Bell, Pencil, Trash as Trash2 } from '@phosphor-icons/react';
-import { cn } from '@/lib/utils'
+import { Wallet, TrendDown as TrendingDown, Download, ChartBar as BarChart3, FileText, ArrowClockwise as RefreshCw, Users, ShoppingBag, Warning as AlertTriangle, Medal as Award, MagnifyingGlass as Search, Pulse as Activity, Star, Calculator, Receipt, CaretLeft as ChevronLeft, CaretRight as ChevronRight, ChartPie as PieChart, Clock, TrendUp as TrendingUp, X, Shield, Envelope as Mail, Phone, MapPin, Hash, Package, EyeSlash as EyeOff, Eye, ArrowSquareOut as ExternalLink, Money as Banknote, CreditCard, Bell, Pencil, Trash as Trash2 } from '@phosphor-icons/react';
+import { cn, pluriel, pourcent } from '@/lib/utils'
 import { expenseCategoryLabel, EXPENSE_CATEGORIES } from '@/lib/constants/compta'
 import { exportToExcelMultiSheet } from '@/lib/exportExcel'
 import { dateEncaissementFacture } from '@/lib/compta-export'
@@ -15,6 +15,7 @@ import {
     XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
     AreaChart, Area, BarChart, Bar, Cell,
 } from 'recharts'
+import { annoncer, confirmer } from '@/components/panel/Retours'
 
 // ─── Types ──────────────────────────────────────────────────────────
 type Period = string
@@ -155,8 +156,9 @@ const FACTURE_EN_ATTENTE: string[] = DOC_FIN_EN_ATTENTE
 const DEVIS_CLOS: string[] = DOC_FIN_CLOS
 const inRange = (dateStr: string, s: Date, e: Date) => { const d = new Date(dateStr); return d >= s && d <= e }
 
+/** Variation en % ; aucune quand la période précédente vaut 0 (pas de référence, pas de « +100 % »). */
 function calcTrend(curr: number, prev: number) {
-    if (prev === 0) return curr > 0 ? '+100' : '0'
+    if (prev === 0) return null
     return ((curr - prev) / prev * 100 >= 0 ? '+' : '') + ((curr - prev) / prev * 100).toFixed(1)
 }
 
@@ -193,33 +195,35 @@ const DEP_COLORS = ['#008751', '#FCD116', '#3b82f6', '#8b5cf6', '#f97316', '#E81
 // ─── KPI Card ───────────────────────────────────────────────────────
 type LucideIcon = React.ComponentType<{ size?: number; style?: React.CSSProperties; className?: string }>
 
-function KpiCard({ icon: Icon, label, value, trend, color, sub, highlight }: {
-    icon: LucideIcon; label: string; value: string; trend?: string | null; color: string; sub?: string; highlight?: boolean
+/** Chiffre clé (dessin des panneaux) : libellé, montant en mono, base ; variation nommée « par rapport à … ». */
+function KpiCard({ label, value, trend, sub, comparaison }: {
+    icon?: LucideIcon; label: string; value: string; trend?: string | null; color?: string; sub?: string; highlight?: boolean; comparaison?: string
 }) {
     const trendNum = trend ? parseFloat(trend) : null
     return (
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-            className={cn('border rounded-2xl p-5 flex flex-col gap-3 transition-colors',
-                highlight ? 'bg-[#008751]/10 border-[#008751]/20 hover:border-[#008751]/40' : 'bg-[#0a0f18] border-white/5 hover:border-white/10')}>
-            <div className="flex items-center justify-between">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: `${color}22` }}>
-                    <Icon size={16} style={{ color }} />
-                </div>
-                {trendNum !== null && (
-                    <span className={cn('text-[10px] font-black flex items-center gap-0.5 px-2 py-0.5 rounded-full',
-                        trendNum >= 0 ? 'text-[#00c870] bg-[#008751]/10' : 'text-red-400 bg-red-500/10')}>
-                        {trendNum >= 0 ? <ArrowUpRight size={10} /> : <ArrowDownRight size={10} />}
-                        {Math.abs(trendNum).toFixed(1)}%
-                    </span>
-                )}
-            </div>
-            <div>
-                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">{label}</p>
-                <p className="text-xl font-black text-white font-mono leading-tight">{value}</p>
-                {sub && <p className="text-[10px] text-gray-600 mt-0.5">{sub}</p>}
-            </div>
-        </motion.div>
+        <div className="flex flex-col gap-2 rounded-xl border border-panel-border bg-panel-surface px-5 py-4">
+            <p className="text-[13px] text-panel-muted">{label}</p>
+            <p className="font-mono text-xl font-medium leading-tight tabular-nums text-panel-heading">{value}</p>
+            {sub && <p className="text-xs text-panel-faint">{sub}</p>}
+            {trendNum !== null && comparaison && (
+                <p className="text-xs text-panel-faint">
+                    <span className={cn('font-mono', trendNum >= 0 ? 'text-panel-heading' : 'text-panel-retard')}>{pourcent(trendNum, 1, true)}</span> {comparaison}
+                </p>
+            )}
+        </div>
     )
+}
+
+/** « par rapport à novembre 2026 », « par rapport aux 3 mois précédents »… */
+function libelleComparaison(p: Period): string {
+    if (isMonth(p)) {
+        const [y, m] = p.split('-').map(Number)
+        return `par rapport à ${new Date(y, m - 2, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`
+    }
+    if (p === '3_mois') return 'par rapport aux 3 mois précédents'
+    if (p === '6_mois') return 'par rapport aux 6 mois précédents'
+    if (p === 'annee') return `par rapport à ${new Date().getFullYear() - 1}`
+    return ''
 }
 
 // ─── Modal Détail Facture ────────────────────────────────────────────
@@ -231,21 +235,21 @@ function DocDetailModal({ doc, agent, onClose }: { doc: DocRow; agent?: AgentRow
     const signed = !!doc.signed_at
 
     return (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+        <div className="fixed inset-0 z-50 bg-[var(--panel-overlay)]  flex items-center justify-center p-4" onClick={onClose}>
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-                className="bg-[#0d1421] border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+                className="bg-panel-surface border border-panel-border rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
                 onClick={e => e.stopPropagation()}>
                 {/* Header */}
-                <div className="flex items-start justify-between p-5 border-b border-white/5">
+                <div className="flex items-start justify-between p-5 border-b border-panel-border">
                     <div>
                         <div className="flex items-center gap-2 mb-1">
-                            <span className={cn('text-[9px] font-black px-2 py-0.5 rounded-full uppercase', doc.type === 'facture' ? 'bg-[#008751]/20 text-[#00c870]' : 'bg-blue-500/20 text-blue-300 [[data-theme=light]_&]:text-blue-700')}>{doc.type}</span>
-                            {signed && <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 [[data-theme=light]_&]:text-purple-700 flex items-center gap-1"><Shield size={9} /> Signé</span>}
+                            <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full first-letter:uppercase', doc.type === 'facture' ? 'bg-panel-accent-soft text-panel-accent' : 'bg-panel-badge text-panel-muted')}>{doc.type}</span>
+                            {signed && <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-panel-badge text-panel-muted flex items-center gap-1"><Shield size={9} /> Signé</span>}
                         </div>
-                        <h3 className="text-lg font-black text-white font-mono">{doc.numero}</h3>
-                        <p className="text-[10px] text-gray-500 mt-0.5">{fmtDate(doc.created_at)}{doc.signed_at && ` · Signé le ${fmtDate(doc.signed_at)}`}</p>
+                        <h3 className="text-lg font-medium text-panel-heading font-mono">{doc.numero}</h3>
+                        <p className="text-xs text-panel-muted mt-0.5">{fmtDate(doc.created_at)}{doc.signed_at && ` · Signé le ${fmtDate(doc.signed_at)}`}</p>
                     </div>
-                    <button type="button" onClick={onClose} title="Fermer" className="w-8 h-8 rounded-lg bg-white/5 text-gray-400 hover:text-white flex items-center justify-center transition-colors">
+                    <button type="button" onClick={onClose} title="Fermer" className="w-8 h-8 rounded-lg bg-panel-badge text-panel-muted hover:text-panel-heading flex items-center justify-center transition-colors">
                         <X size={14} />
                     </button>
                 </div>
@@ -253,32 +257,32 @@ function DocDetailModal({ doc, agent, onClose }: { doc: DocRow; agent?: AgentRow
                 <div className="p-5 space-y-5">
                     {/* Client + Agent */}
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-white/[0.03] rounded-xl p-4 space-y-2">
-                            <p className="text-[9px] font-black text-gray-500 uppercase tracking-wider mb-2">Client</p>
-                            <p className="text-sm font-bold text-white">{doc.client_nom} {doc.client_prenom || ''}</p>
-                            {doc.client_email  && <p className="flex items-center gap-1.5 text-[10px] text-gray-400"><Mail size={10} />{doc.client_email}</p>}
-                            {doc.client_phone  && <p className="flex items-center gap-1.5 text-[10px] text-gray-400"><Phone size={10} />{doc.client_phone}</p>}
-                            {doc.client_adresse && <p className="flex items-center gap-1.5 text-[10px] text-gray-400"><MapPin size={10} />{doc.client_adresse}</p>}
+                        <div className="bg-panel-badge rounded-xl p-4 space-y-2">
+                            <p className="text-xs font-medium text-panel-muted   mb-2">Client</p>
+                            <p className="text-sm font-medium text-panel-heading">{doc.client_nom} {doc.client_prenom || ''}</p>
+                            {doc.client_email  && <p className="flex items-center gap-1.5 text-xs text-panel-muted"><Mail size={10} />{doc.client_email}</p>}
+                            {doc.client_phone  && <p className="flex items-center gap-1.5 text-xs text-panel-muted"><Phone size={10} />{doc.client_phone}</p>}
+                            {doc.client_adresse && <p className="flex items-center gap-1.5 text-xs text-panel-muted"><MapPin size={10} />{doc.client_adresse}</p>}
                         </div>
-                        <div className="bg-white/[0.03] rounded-xl p-4 space-y-2">
-                            <p className="text-[9px] font-black text-gray-500 uppercase tracking-wider mb-2">Agent responsable</p>
+                        <div className="bg-panel-badge rounded-xl p-4 space-y-2">
+                            <p className="text-xs font-medium text-panel-muted   mb-2">Agent responsable</p>
                             {agent ? (
                                 <>
-                                    <p className="text-sm font-bold text-white">{agent.full_name || '-'}</p>
-                                    <p className="text-[10px] text-gray-400">{agent.email}</p>
-                                    <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#008751]/20 text-[#00c870]">{agent.role}</span>
+                                    <p className="text-sm font-medium text-panel-heading">{agent.full_name || '-'}</p>
+                                    <p className="text-xs text-panel-muted">{agent.email}</p>
+                                    <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-panel-accent-soft text-panel-accent">{agent.role}</span>
                                 </>
-                            ) : <p className="text-[10px] text-gray-500">Agent non trouvé</p>}
+                            ) : <p className="text-xs text-panel-muted">Agent non trouvé</p>}
                         </div>
                     </div>
 
                     {/* Articles */}
                     {items.length > 0 && (
                         <div>
-                            <p className="text-[9px] font-black text-gray-500 uppercase tracking-wider mb-2 flex items-center gap-1.5"><Package size={10} /> Articles ({items.length})</p>
-                            <div className="bg-white/[0.03] rounded-xl overflow-hidden">
-                                <table className="w-full text-[10px]">
-                                    <thead><tr className="border-b border-white/5 text-gray-500 font-black uppercase">
+                            <p className="text-xs font-medium text-panel-muted   mb-2 flex items-center gap-1.5"><Package size={10} /> Articles ({items.length})</p>
+                            <div className="bg-panel-badge rounded-xl overflow-hidden">
+                                <table className="w-full text-xs">
+                                    <thead><tr className="border-b border-panel-border text-panel-muted font-medium uppercase">
                                         <th className="p-3 text-left">Description</th>
                                         <th className="p-3 text-right w-12">Qté</th>
                                         <th className="p-3 text-right w-24">P.U.</th>
@@ -286,12 +290,12 @@ function DocDetailModal({ doc, agent, onClose }: { doc: DocRow; agent?: AgentRow
                                         <th className="p-3 text-right w-24">Total</th>
                                     </tr></thead>
                                     <tbody>{items.map((it, i) => (
-                                        <tr key={i} className="border-b border-white/[0.03]">
-                                            <td className="p-3 text-white">{it.description}</td>
-                                            <td className="p-3 text-right text-gray-400 font-mono">{it.quantity}</td>
-                                            <td className="p-3 text-right text-gray-400 font-mono">{fmt(it.unit_price)}</td>
-                                            <td className="p-3 text-right text-gray-500">{it.tva}%</td>
-                                            <td className="p-3 text-right text-white font-mono font-bold">{fmt(it.quantity * it.unit_price)}</td>
+                                        <tr key={i} className="border-b border-panel-border">
+                                            <td className="p-3 text-panel-heading">{it.description}</td>
+                                            <td className="p-3 text-right text-panel-muted font-mono">{it.quantity}</td>
+                                            <td className="p-3 text-right text-panel-muted font-mono">{fmt(it.unit_price)}</td>
+                                            <td className="p-3 text-right text-panel-muted">{it.tva}%</td>
+                                            <td className="p-3 text-right text-panel-heading font-mono font-medium">{fmt(it.quantity * it.unit_price)}</td>
                                         </tr>
                                     ))}</tbody>
                                 </table>
@@ -300,20 +304,20 @@ function DocDetailModal({ doc, agent, onClose }: { doc: DocRow; agent?: AgentRow
                     )}
 
                     {/* Totaux HT / TVA / Remise / TTC */}
-                    <div className="bg-white/[0.03] rounded-xl p-4 space-y-2">
-                        <p className="text-[9px] font-black text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-1.5"><Hash size={10} /> Récapitulatif financier</p>
-                        <div className="space-y-1.5 text-[11px]">
-                            <div className="flex justify-between"><span className="text-gray-400">Sous-total HT</span><span className="font-mono text-white">{fmt(sous_total, doc.currency)}</span></div>
-                            {total_tva > 0 && <div className="flex justify-between"><span className="text-gray-400">TVA</span><span className="font-mono text-yellow-300 [[data-theme=light]_&]:text-yellow-700">{fmt(total_tva, doc.currency)}</span></div>}
-                            {remise > 0 && <div className="flex justify-between"><span className="text-gray-400">Remise</span><span className="font-mono text-orange-400">− {fmt(remise, doc.currency)}</span></div>}
-                            <div className="border-t border-white/10 pt-2 flex justify-between">
-                                <span className="font-black text-white">Total TTC</span>
-                                <span className="font-black font-mono text-lg" style={{ color: doc.status === 'paye' ? '#00c870' : '#FCD116' }}>{fmt(doc.total, doc.currency)}</span>
+                    <div className="bg-panel-badge rounded-xl p-4 space-y-2">
+                        <p className="text-xs font-medium text-panel-muted   mb-3 flex items-center gap-1.5"><Hash size={10} /> Récapitulatif financier</p>
+                        <div className="space-y-1.5 text-xs">
+                            <div className="flex justify-between"><span className="text-panel-muted">Sous-total HT</span><span className="font-mono text-panel-heading">{fmt(sous_total, doc.currency)}</span></div>
+                            {total_tva > 0 && <div className="flex justify-between"><span className="text-panel-muted">TVA</span><span className="font-mono text-panel-heading">{fmt(total_tva, doc.currency)}</span></div>}
+                            {remise > 0 && <div className="flex justify-between"><span className="text-panel-muted">Remise</span><span className="font-mono text-panel-muted">− {fmt(remise, doc.currency)}</span></div>}
+                            <div className="border-t border-panel-border pt-2 flex justify-between">
+                                <span className="font-medium text-panel-heading">Total TTC</span>
+                                <span className="font-medium font-mono text-lg" style={{ color: doc.status === 'paye' ? '#00c870' : '#FCD116' }}>{fmt(doc.total, doc.currency)}</span>
                             </div>
                         </div>
                         {total_tva > 0 && (
-                            <p className="text-[9px] text-gray-600 mt-2">
-                                TVA collectée : {fmt(total_tva, doc.currency)} : Taux effectif : {sous_total > 0 ? ((total_tva / sous_total) * 100).toFixed(1) : 0}%
+                            <p className="text-xs text-panel-faint mt-2">
+                                TVA collectée : {fmt(total_tva, doc.currency)} : taux effectif {pourcent(sous_total > 0 ? (total_tva / sous_total) * 100 : 0, 1)}
                             </p>
                         )}
                     </div>
@@ -321,31 +325,31 @@ function DocDetailModal({ doc, agent, onClose }: { doc: DocRow; agent?: AgentRow
                     {/* Statut + Signature */}
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <span className={cn('text-[10px] font-black px-3 py-1.5 rounded-lg', DOC_STATUS[doc.status]?.cls || 'bg-gray-500/20 text-gray-400')}>
+                            <span className={cn('text-xs font-medium px-3 py-1.5 rounded-lg', DOC_STATUS[doc.status]?.cls || 'bg-panel-badge text-panel-muted')}>
                                 {DOC_STATUS[doc.status]?.label || doc.status}
                             </span>
                             {signed && (
-                                <span className="text-[10px] text-purple-300 [[data-theme=light]_&]:text-purple-700 flex items-center gap-1"><Shield size={11} /> Signé le {fmtDate(doc.signed_at!)}</span>
+                                <span className="text-xs text-panel-muted flex items-center gap-1"><Shield size={11} /> Signé le {fmtDate(doc.signed_at!)}</span>
                             )}
                         </div>
                         {doc.signature_url && (
                             <a href={doc.signature_url} target="_blank" rel="noopener noreferrer"
-                                className="flex items-center gap-1 text-[10px] text-blue-400 hover:text-blue-300 transition-colors">
+                                className="flex items-center gap-1 text-xs text-panel-muted hover:text-panel-muted transition-colors">
                                 <ExternalLink size={11} /> Voir signature
                             </a>
                         )}
                     </div>
 
                     {doc.notes && (
-                        <div className="bg-white/[0.03] rounded-xl p-4">
-                            <p className="text-[9px] font-black text-gray-500 uppercase tracking-wider mb-2">Notes</p>
-                            <p className="text-[11px] text-gray-400">{doc.notes}</p>
+                        <div className="bg-panel-badge rounded-xl p-4">
+                            <p className="text-xs font-medium text-panel-muted   mb-2">Notes</p>
+                            <p className="text-xs text-panel-muted">{doc.notes}</p>
                         </div>
                     )}
                     {doc.conditions && (
-                        <div className="bg-white/[0.03] rounded-xl p-4">
-                            <p className="text-[9px] font-black text-gray-500 uppercase tracking-wider mb-2">Conditions de paiement</p>
-                            <p className="text-[11px] text-gray-400">{doc.conditions}</p>
+                        <div className="bg-panel-badge rounded-xl p-4">
+                            <p className="text-xs font-medium text-panel-muted   mb-2">Conditions de paiement</p>
+                            <p className="text-xs text-panel-muted">{doc.conditions}</p>
                         </div>
                     )}
                 </div>
@@ -411,7 +415,7 @@ export default function AdminComptabilitePage() {
             ])
             usersRes = u; erpRes = erp
         } catch (e) {
-            alert(`Données comptables non chargées : ${e instanceof Error ? e.message : 'erreur réseau'}. Les montants affichés ne sont pas à jour.`)
+            annoncer(`Données comptables non chargées : ${e instanceof Error ? e.message : 'erreur réseau'}. Les montants affichés ne sont pas à jour.`)
             setLoading(false)
             setRefreshing(false)
             return
@@ -483,15 +487,15 @@ export default function AdminComptabilitePage() {
         const data = await res.json().catch(() => ({}))
         setSavingDep(false)
         if (res.ok) { setEditDep(null); fetchAll() }
-        else alert(data.error || 'Modification impossible')
+        else annoncer(data.error || 'Modification impossible')
     }
 
     const deleteDep = async (id: string, libelle: string) => {
-        if (!confirm(`Supprimer cette dépense ?\n${libelle}\n\nCette action est définitive.`)) return
+        if (!await confirmer(`Supprimer cette dépense ?\n${libelle}\n\nCette action est définitive.`)) return
         const res = await fetch(`/api/agent/depenses?id=${id}`, { method: 'DELETE' })
         const data = await res.json().catch(() => ({}))
         if (res.ok) fetchAll()
-        else alert(data.error || 'Suppression impossible')
+        else annoncer(data.error || 'Suppression impossible')
     }
 
     // ── Period ────────────────────────────────────────────────────
@@ -554,7 +558,6 @@ export default function AdminComptabilitePage() {
             const avoirsTVA     = avoirsList.reduce((a, d) => a + toXOF(Number(d.total_tva) || 0, d.currency), 0)
             const caEmis        = invoices.reduce((a, d) => a + toXOF(d.total, d.currency), 0) - avoirsTotal
             const totalTVA      = invoices.reduce((a, d) => a + toXOF(Number(d.total_tva) || 0, d.currency), 0) - avoirsTVA
-            const jours         = Math.max(1, (end.getTime() - start.getTime()) / 864e5)
             const nbFactPaye    = invoices.filter(d => d.status === 'paye').length
             const nbFactTotal   = invoices.length
             // Encaissement SUR FACTURES uniquement (pour le taux d'encaissement) :
@@ -565,7 +568,7 @@ export default function AdminComptabilitePage() {
                 .reduce((a, d) => a + toXOF(d.total, d.currency), 0)
             return { encaisseFactu, encaisseFactures, boutique, totalEncaisse, enAttente, nbEnAttente, devisEnAttente, nbDevisAttente, commission, totalDeps, caEmis, totalTVA,
                      benefice: totalEncaisse - commission - totalDeps,
-                     proj30: (totalEncaisse / jours) * 30, nbFactPaye, nbFactTotal }
+                     nbFactPaye, nbFactTotal }
         }
         const curr = calc(pDocs, pOrders, pDeps, pPaiements, pPayeesEnLigne)
         const prev = calc(pvDocs, pvOrders, pvDeps, pvPaiements, pvPayeesEnLigne)
@@ -605,32 +608,21 @@ export default function AdminComptabilitePage() {
         return { buckets, rows: Array.from(byClient.values()).sort((a, b) => b.total - a.total) }
     }, [docs, paiements])
 
-    // ── Score santé financière ────────────────────────────────────
-    const scoreSante = useMemo(() => {
-        // Plafonné à 100 : les paiements externes (sans facture émise) peuvent
-        // dépasser le CA facturé : un taux > 100 % n'a pas de sens à l'affichage
-        // Taux d'encaissement = montant des FACTURES payées / CA facturé émis
-        // (cohérent avec « X/Y factures payées » ; les paiements externes ne
-        // gonflent plus ce taux)
+    // ── Taux réels (ex-« score santé financière ») ─────────────────
+    // La note sur 100 pondérait arbitrairement ces taux (40/35/25) et comptait 50 % de
+    // conversion boutique sans aucune commande : retirée (audit du 08/12). Restent les
+    // trois taux, chacun avec sa base, et aucun taux quand la base est vide.
+    const taux = useMemo(() => {
         const tauxEncaissement = kpis.caEmis > 0 ? Math.min(100, (kpis.encaisseFactures / kpis.caEmis) * 100) : 0
-        const tauxRentabilite  = kpis.totalEncaisse > 0 ? Math.max(0, (kpis.benefice / kpis.totalEncaisse)) * 100 : 0
+        const tauxRentabilite = kpis.totalEncaisse > 0 ? Math.max(0, (kpis.benefice / kpis.totalEncaisse)) * 100 : 0
         const nbOrders = pOrders.length
-        const tauxConvOrders   = nbOrders > 0 ? (pOrders.filter(o => o.payment_status === 'completed').length / nbOrders) * 100 : 50
-        const score = Math.round(tauxEncaissement * 0.40 + tauxRentabilite * 0.35 + tauxConvOrders * 0.25)
-        const capped = Math.min(100, Math.max(0, score))
-        const label = capped >= 80 ? 'Excellente' : capped >= 60 ? 'Bonne' : capped >= 40 ? 'Correcte' : 'Critique'
-        const color = capped >= 80 ? '#00c870' : capped >= 60 ? '#008751' : capped >= 40 ? '#FCD116' : '#E8112D'
-        const recommandation = capped >= 80
-            ? 'Performance excellente : maintenir le rythme actuel'
-            : capped >= 60
-            ? 'Bonne santé : optimiser les relances factures impayées'
-            : capped >= 40
-            ? 'Attention : augmenter le taux d\'encaissement, réduire les dépenses'
-            : 'Critique : relancer en urgence, revoir les dépenses et commissions'
-        return { score: capped, label, color, recommandation,
-                 tauxEncaissement: tauxEncaissement.toFixed(0),
-                 tauxRentabilite:  tauxRentabilite.toFixed(0),
-                 tauxConvOrders:   tauxConvOrders.toFixed(0) }
+        const nbPayees = pOrders.filter(o => o.payment_status === 'completed').length
+        return {
+            tauxEncaissement: tauxEncaissement.toFixed(0),
+            tauxRentabilite: tauxRentabilite.toFixed(0),
+            tauxConvOrders: nbOrders > 0 ? ((nbPayees / nbOrders) * 100).toFixed(0) : null,
+            nbOrders, nbPayees,
+        }
     }, [kpis, pOrders])
 
     // ── Alertes intelligentes ─────────────────────────────────────
@@ -649,7 +641,7 @@ export default function AdminComptabilitePage() {
         if (commandesRetard.length > 0)
             list.push({ type: 'warning', msg: `${commandesRetard.length} commande${commandesRetard.length > 1 ? 's' : ''} boutique en attente +24h`, action: 'boutique' })
         if (kpis.caEmis > 0 && (kpis.encaisseFactu / kpis.caEmis) < 0.3)
-            list.push({ type: 'danger', msg: `Taux d'encaissement bas (${((kpis.encaisseFactu / kpis.caEmis) * 100).toFixed(0)}%) : plus de 70% du CA émis non encaissé`, action: 'retard' })
+            list.push({ type: 'danger', msg: `Taux d'encaissement bas (${((kpis.encaisseFactu / kpis.caEmis) * 100).toFixed(0)}\u202f%) : plus de 70% du CA émis non encaissé`, action: 'retard' })
         // Seules les factures issues d'un devis signé sont censées porter une
         // signature : les factures manuelles (preuve de paiement) sont exclues
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -852,10 +844,10 @@ export default function AdminComptabilitePage() {
                 // Avant : refus serveur (période clôturée, montant > reste dû, droits…)
                 // sans aucun message ; la modale restait ouverte, muette.
                 const data = await res.json().catch(() => ({}))
-                alert(`Paiement non enregistré : ${data.error || `HTTP ${res.status}`}`)
+                annoncer(`Paiement non enregistré : ${data.error || `HTTP ${res.status}`}`)
             }
         } catch (e) {
-            alert(`Paiement non enregistré : ${e instanceof Error ? e.message : 'erreur réseau'}`)
+            annoncer(`Paiement non enregistré : ${e instanceof Error ? e.message : 'erreur réseau'}`)
         } finally {
             setSavingPayment(false)
         }
@@ -888,7 +880,7 @@ export default function AdminComptabilitePage() {
             document.body.appendChild(a); a.click(); a.remove()
             setTimeout(() => URL.revokeObjectURL(url), 1000)
         } catch (e) {
-            alert('Échec export FEC : ' + (e instanceof Error ? e.message : 'erreur'))
+            annoncer('Échec export FEC : ' + (e instanceof Error ? e.message : 'erreur'))
         } finally {
             setFecExporting(false)
         }
@@ -899,7 +891,7 @@ export default function AdminComptabilitePage() {
         setExporting(true)
         try {
             const pLabel = periodLabel(period)
-            const subtitle = `Vue Admin (tous agents consolidés) : Période : ${pLabel} : Commission agents : ${(commissionRate * 100).toFixed(0)}% : Document officiel confidentiel`
+            const subtitle = `Vue Admin (tous agents consolidés) : Période : ${pLabel} : Commission agents : ${(commissionRate * 100).toFixed(0)}\u202f% : Document officiel confidentiel`
             const agentMap = new Map<string, string>()
             agents.forEach(a => agentMap.set(a.id, a.full_name || a.email || a.id.slice(0, 8)))
 
@@ -933,20 +925,19 @@ export default function AdminComptabilitePage() {
                     { header: 'Détail', key: 'detail', width: 42 },
                 ],
                 data: [
-                    { label: "Factures émises (montant total)", value: kpis.caEmis, detail: `${pDocs.filter(d => d.type === 'facture').length} factures émises` },
-                    { label: "Encaissé : Facturation (net remises)", value: kpis.encaisseFactu, detail: `${kpis.nbFactPaye} factures payées` },
-                    { label: "Paiements manuels (virement/espèces)", value: pPaiements.reduce((a, p) => a + Number(p.montant || 0), 0), detail: `${pPaiements.length} paiements` },
-                    { label: "Revenus boutique", value: kpis.boutique, detail: `${pOrders.filter(o => o.payment_status === 'completed').length} commandes` },
-                    { label: "TOTAL ENCAISSÉ (Entrées)", value: kpis.totalEncaisse, detail: 'Facturation + Boutique' },
+                    { label: "Factures émises (montant total)", value: kpis.caEmis, detail: `${pDocs.filter(d => d.type === 'facture').length} ${pluriel(pDocs.filter(d => d.type === 'facture').length, 'facture émise', 'factures émises')}` },
+                    { label: "Encaissé : Facturation (net remises)", value: kpis.encaisseFactu, detail: `${kpis.nbFactPaye} ${pluriel(kpis.nbFactPaye, 'facture payée', 'factures payées')}` },
+                    { label: "Paiements manuels (virement/espèces)", value: pPaiements.reduce((a, p) => a + Number(p.montant || 0), 0), detail: `${pPaiements.length} ${pluriel(pPaiements.length, 'paiement', 'paiements')}` },
+                    { label: "Revenus boutique", value: kpis.boutique, detail: `${pOrders.filter(o => o.payment_status === 'completed').length} ${pluriel(pOrders.filter(o => o.payment_status === 'completed').length, 'commande', 'commandes')}` },
+                    { label: "TOTAL ENCAISSÉ (entrées)", value: kpis.totalEncaisse, detail: 'Facturation + boutique' },
                     { label: "TVA collectée", value: kpis.totalTVA, detail: 'Sur factures émises' },
                     { label: "Factures en attente", value: kpis.enAttente, detail: `${kpis.nbEnAttente} en cours` },
                     { label: "Devis en attente de validation", value: kpis.devisEnAttente, detail: `${kpis.nbDevisAttente} devis : pipeline trésorerie` },
                     // Commission : on affiche le TAUX (0 % si aucune commission)-// et le montant calculé en détail, pour lever toute ambiguïté.
-                    { label: "Taux de commission agents", value: `${(commissionRate * 100).toFixed(commissionRate * 100 % 1 === 0 ? 0 : 1)} %`, detail: `Montant : ${fmt(kpis.commission)} (sur encaissements nets)` },
-                    { label: "Dépenses totales (Sorties)", value: kpis.totalDeps, detail: `${pDeps.length} dépenses` },
-                    { label: "BÉNÉFICE NET", value: kpis.benefice, detail: 'Encaissé − Commissions − Dépenses' },
-                    { label: "Projection 30 jours", value: Math.round(kpis.proj30), detail: 'Basée sur rythme actuel' },
-                    { label: "Score santé financière", value: scoreSante.score, detail: `${scoreSante.label} : ${scoreSante.recommandation}` },
+                    { label: "Taux de commission agents", value: `${(commissionRate * 100).toFixed(commissionRate * 100 % 1 === 0 ? 0 : 1)}\u202f%`, detail: `Montant : ${fmt(kpis.commission)} (sur encaissements nets)` },
+                    { label: "Dépenses totales (sorties)", value: kpis.totalDeps, detail: `${pDeps.length} ${pluriel(pDeps.length, 'dépense', 'dépenses')}` },
+                    { label: "BÉNÉFICE NET", value: kpis.benefice, detail: 'Encaissé − commissions − dépenses' },
+                    { label: "Taux d’encaissement des factures", value: `${taux.tauxEncaissement}\u202f%`, detail: `${kpis.nbFactPaye}/${kpis.nbFactTotal} factures payées` },
                 ],
             }
 
@@ -1030,7 +1021,7 @@ export default function AdminComptabilitePage() {
                 totalRow: true,
                 columns: [
                     { header: 'Date', key: 'date', width: 13, type: 'date' as const },
-                    { header: 'N° Pièce', key: 'piece', width: 16 },
+                    { header: 'N° pièce', key: 'piece', width: 16 },
                     { header: 'Agent', key: 'agent', width: 22 },
                     { header: 'Libellé', key: 'libelle', width: 46 },
                     { header: 'Mode', key: 'mode', width: 18 },
@@ -1043,7 +1034,7 @@ export default function AdminComptabilitePage() {
 
             // ── 3. Performance par agent ──────────────────────────
             const perAgentSheet = {
-                sheetName: 'Par Agent',
+                sheetName: 'Par agent',
                 title: 'PERFORMANCE PAR AGENT',
                 subtitle,
                 legalHeader: true,
@@ -1084,7 +1075,7 @@ export default function AdminComptabilitePage() {
                 legalHeader: true,
                 totalRow: true,
                 columns: [
-                    { header: 'N° Document', key: 'numero', width: 18, group: 'Document' },
+                    { header: 'N° document', key: 'numero', width: 18, group: 'Document' },
                     { header: 'Type', key: 'type', width: 10, group: 'Document' },
                     { header: 'Date', key: 'date', width: 13, type: 'date' as const, group: 'Document' },
                     { header: 'Agent', key: 'agent', width: 22, group: 'Document' },
@@ -1169,7 +1160,7 @@ export default function AdminComptabilitePage() {
                 legalHeader: true,
                 totalRow: true,
                 columns: [
-                    { header: 'N° Facture', key: 'numero', width: 18 },
+                    { header: 'N° facture', key: 'numero', width: 18 },
                     { header: 'Date', key: 'date', width: 13, type: 'date' as const },
                     { header: 'Client', key: 'client', width: 26 },
                     { header: 'Description', key: 'description', width: 44 },
@@ -1194,7 +1185,7 @@ export default function AdminComptabilitePage() {
                 totalRow: true,
                 columns: [
                     { header: 'Date', key: 'date', width: 13, type: 'date' as const },
-                    { header: 'N° Facture', key: 'numero', width: 18 },
+                    { header: 'N° facture', key: 'numero', width: 18 },
                     { header: 'Client / Libellé', key: 'client', width: 36 },
                     { header: 'Agent', key: 'agent', width: 22 },
                     { header: 'Mode', key: 'mode', width: 18, type: 'status' as const },
@@ -1256,7 +1247,7 @@ export default function AdminComptabilitePage() {
                 totalRow: true,
                 columns: [
                     { header: 'Mois', key: 'mois', width: 12 },
-                    { header: 'Nom & Prénom', key: 'personne', width: 30 },
+                    { header: 'Nom & prénom', key: 'personne', width: 30 },
                     { header: 'Intitulé de poste', key: 'poste', width: 28 },
                     { header: 'Salaire (FCFA)', key: 'montant', width: 18, type: 'currency' as const, totalFormula: 'sum' as const },
                     { header: 'Enregistré par', key: 'agent', width: 22 },
@@ -1377,24 +1368,23 @@ export default function AdminComptabilitePage() {
 
             await exportToExcelMultiSheet({
                 filename: `RGB_Admin_Compta_${periodSlug(period)}_${new Date().toISOString().split('T')[0]}`,
-                coverTitle: 'Rapport comptable Admin',
+                coverTitle: 'Rapport comptable admin',
                 coverSubtitle: 'À l\'attention du comptable : Synthèse officielle de la période',
                 coverPeriod: pLabel,
                 dashboard: {
                     title: 'DASHBOARD COMPTABLE MENSUEL',
                     subtitle,
                     kpis: [
-                        { label: 'Factures émises', value: kpis.caEmis, type: 'currency', tone: 'accent', detail: `${pDocs.filter(d => d.type === 'facture').length} factures émises` },
-                        { label: 'Total encaissé', value: kpis.totalEncaisse, type: 'currency', tone: 'good', detail: 'Facturation + Boutique + Paiements manuels' },
+                        { label: 'Factures émises', value: kpis.caEmis, type: 'currency', tone: 'accent', detail: `${pDocs.filter(d => d.type === 'facture').length} ${pluriel(pDocs.filter(d => d.type === 'facture').length, 'facture émise', 'factures émises')}` },
+                        { label: 'Total encaissé', value: kpis.totalEncaisse, type: 'currency', tone: 'good', detail: 'Facturation + boutique + paiements manuels' },
                         { label: 'Paiements manuels', value: paiementsManuelsTotal, type: 'currency', tone: 'good', detail: `${pPaiements.length} paiements (virement / espèces / chèque)` },
-                        { label: 'Revenus boutique', value: kpis.boutique, type: 'currency', tone: 'accent', detail: `${pOrders.filter(o => o.payment_status === 'completed').length} commandes payées` },
+                        { label: 'Revenus boutique', value: kpis.boutique, type: 'currency', tone: 'accent', detail: `${pOrders.filter(o => o.payment_status === 'completed').length} ${pluriel(pOrders.filter(o => o.payment_status === 'completed').length, 'commande payée', 'commandes payées')}` },
                         { label: 'TVA collectée', value: kpis.totalTVA, type: 'currency', tone: 'neutral', detail: 'À déclarer à la DGI' },
-                        { label: 'Factures en attente', value: kpis.enAttente, type: 'currency', tone: 'warn', detail: `${kpis.nbEnAttente} factures en cours` },
+                        { label: 'Factures en attente', value: kpis.enAttente, type: 'currency', tone: 'warn', detail: `${kpis.nbEnAttente} ${pluriel(kpis.nbEnAttente, 'facture en cours', 'factures en cours')}` },
                         { label: 'Devis en attente de validation', value: kpis.devisEnAttente, type: 'currency', tone: 'warn', detail: `${kpis.nbDevisAttente} devis : pipeline introduit dans la trésorerie réelle` },
                         { label: 'Taux de commission agents', value: commissionRate, type: 'percent', tone: 'warn', detail: `Montant : ${fmt(kpis.commission)} sur encaissements nets` },
-                        { label: 'Dépenses totales', value: kpis.totalDeps, type: 'currency', tone: 'bad', detail: `${pDeps.length} dépenses enregistrées` },
-                        { label: 'Bénéfice net', value: kpis.benefice, type: 'currency', tone: kpis.benefice >= 0 ? 'good' : 'bad', detail: 'Encaissé − Commissions − Dépenses' },
-                        { label: 'Score santé financière', value: scoreSante.score, type: 'number', tone: scoreSante.score >= 60 ? 'good' : scoreSante.score >= 40 ? 'warn' : 'bad', detail: `${scoreSante.label} / 100 : ${scoreSante.recommandation}` },
+                        { label: 'Dépenses totales', value: kpis.totalDeps, type: 'currency', tone: 'bad', detail: `${pDeps.length} ${pluriel(pDeps.length, 'dépense enregistrée', 'dépenses enregistrées')}` },
+                        { label: 'Bénéfice net', value: kpis.benefice, type: 'currency', tone: kpis.benefice >= 0 ? 'good' : 'bad', detail: 'Encaissé − commissions − dépenses' },
                     ],
                 },
                 sheets: [
@@ -1421,8 +1411,8 @@ export default function AdminComptabilitePage() {
     if (loading) return (
         <div className="flex items-center justify-center min-h-[60vh]">
             <div className="flex flex-col items-center gap-3">
-                <div className="w-10 h-10 border-2 border-[#FCD116] border-t-transparent rounded-full animate-spin" />
-                <p className="text-gray-500 text-sm">Chargement des données ERP…</p>
+                <div className="w-10 h-10 border-2 border-panel-accent border-t-transparent rounded-full animate-spin" />
+                <p className="text-panel-muted text-sm">Chargement des données ERP…</p>
             </div>
         </div>
     )
@@ -1447,20 +1437,18 @@ export default function AdminComptabilitePage() {
             </AnimatePresence>
 
             {/* ── HEADER ── */}
-            <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
+            <div className="flex flex-col gap-4">
                 <div>
-                    <h1 className="text-3xl font-black text-white font-heading tracking-tight flex items-center gap-3">
-                        <Landmark size={26} className="text-[#FCD116]" /> Comptabilité
-                    </h1>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Comptabilité</h1>
                     <div className="flex items-center gap-4 mt-1.5 flex-wrap">
-                        <span className="text-gray-500 text-sm">{nAgents} agents actifs · {docs.length} documents · {orders.length} commandes</span>
-                        {nSigned > 0 && <span className="text-[10px] text-purple-400 flex items-center gap-1"><Shield size={10} />{nSigned} signés</span>}
-                        {nPending > 0 && <span className="text-[10px] text-yellow-400 flex items-center gap-1"><Clock size={10} />{nPending} en attente</span>}
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#008751]/15 text-[#00c870]">Commission {(commissionRate * 100).toFixed(0)}%</span>
+                        <span className="text-panel-muted text-sm">{nAgents} {pluriel(nAgents, 'agent actif', 'agents actifs')} · {docs.length} {pluriel(docs.length, 'document', 'documents')} · {orders.length} {pluriel(orders.length, 'commande', 'commandes')}</span>
+                        {nSigned > 0 && <span className="text-xs text-panel-muted flex items-center gap-1"><Shield size={10} />{nSigned} signés</span>}
+                        {nPending > 0 && <span className="text-xs text-panel-accent flex items-center gap-1"><Clock size={10} />{nPending} en attente</span>}
+                        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-panel-accent-soft text-panel-accent">Commission {pourcent(commissionRate * 100)}</span>
                     </div>
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
-                    <div className="flex items-center bg-white/5 rounded-xl border border-white/10 overflow-hidden">
+                    <div className="flex items-center bg-panel-badge rounded-xl border border-panel-border overflow-hidden">
                         <button
                             type="button"
                             title="Mois précédent"
@@ -1469,7 +1457,7 @@ export default function AdminComptabilitePage() {
                                 setPeriod(shiftMonth(base, -1))
                                 setJournalPage(1); setAlertFilter(null)
                             }}
-                            className="p-2.5 text-gray-400 hover:text-white transition-colors"
+                            className="p-2.5 text-panel-muted hover:text-panel-heading transition-colors"
                         >
                             <ChevronLeft size={14} />
                         </button>
@@ -1477,18 +1465,18 @@ export default function AdminComptabilitePage() {
                             title="Sélectionner la période"
                             value={period}
                             onChange={e => { setPeriod(e.target.value); setJournalPage(1); setAlertFilter(null) }}
-                            className="bg-transparent text-white text-[11px] font-bold px-3 py-2 outline-none min-w-[170px] cursor-pointer appearance-none"
+                            className="bg-transparent text-panel-heading text-xs font-medium px-3 py-2 outline-none min-w-[170px] cursor-pointer appearance-none"
                         >
                             <optgroup label="Mois précis (comptable)">
                                 {last12Months().map(m => (
-                                    <option key={m} value={m} className="bg-[#0a0f18]">{monthLabel(m)}</option>
+                                    <option key={m} value={m} className="bg-panel-surface">{monthLabel(m)}</option>
                                 ))}
                             </optgroup>
                             <optgroup label="Périodes étendues">
-                                <option value="3_mois" className="bg-[#0a0f18]">3 derniers mois</option>
-                                <option value="6_mois" className="bg-[#0a0f18]">6 derniers mois</option>
-                                <option value="annee"  className="bg-[#0a0f18]">Année en cours</option>
-                                <option value="tous"   className="bg-[#0a0f18]">Global</option>
+                                <option value="3_mois" className="bg-panel-surface">3 derniers mois</option>
+                                <option value="6_mois" className="bg-panel-surface">6 derniers mois</option>
+                                <option value="annee"  className="bg-panel-surface">Année en cours</option>
+                                <option value="tous"   className="bg-panel-surface">Global</option>
                             </optgroup>
                         </select>
                         <button
@@ -1502,31 +1490,33 @@ export default function AdminComptabilitePage() {
                                     setPeriod(next); setJournalPage(1); setAlertFilter(null)
                                 }
                             }}
-                            className="p-2.5 text-gray-400 hover:text-white transition-colors disabled:opacity-30"
+                            className="p-2.5 text-panel-muted hover:text-panel-heading transition-colors disabled:opacity-30"
                         >
                             <ChevronRight size={14} />
                         </button>
                     </div>
                     <button type="button" onClick={fetchAll} disabled={refreshing} title="Rafraîchir"
-                        className="p-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors disabled:opacity-40">
+                        className="p-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-heading transition-colors disabled:opacity-40">
                         <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
                     </button>
                     <button type="button" onClick={handleMasterExport} disabled={exporting}
-                        className="flex items-center gap-2 bg-[#FCD116] text-[#0a0f18] hover:bg-[#e6bc00] font-black text-xs px-5 py-3 rounded-xl transition-all disabled:opacity-60 shadow-[0_0_24px_rgba(252,209,22,0.2)]">
-                        {exporting ? <div className="w-4 h-4 border-2 border-[#0a0f18] border-t-transparent rounded-full animate-spin" /> : <Download size={14} />}
+                        className="flex items-center gap-2 bg-panel-action text-panel-on-action hover:bg-panel-action-hover font-medium text-xs px-5 py-3 rounded-xl transition-colors disabled:opacity-60 ">
+                        {exporting ? <div className="w-4 h-4 border-2 border-panel-border border-t-transparent rounded-full animate-spin" /> : <Download size={14} />}
                         Export comptable mensuel
                     </button>
-                    <button type="button" onClick={() => handleFecExport('xlsx')} disabled={fecExporting}
-                        title="Export FEC / SYSCOHADA : classeur Excel professionnel (Synthèse + écritures en partie double)"
-                        className="flex items-center gap-2 bg-white/5 border border-[#008751]/40 text-[#00c870] hover:bg-[#008751]/15 font-black text-xs px-5 py-3 rounded-xl transition-all disabled:opacity-60">
-                        {fecExporting ? <div className="w-4 h-4 border-2 border-[#00c870] border-t-transparent rounded-full animate-spin" /> : <Download size={14} />}
-                        Export FEC (Excel)
-                    </button>
-                    <button type="button" onClick={() => handleFecExport('txt')} disabled={fecExporting}
-                        title="Format réglementaire tabulé (.txt) : import direct dans un logiciel comptable"
-                        className="flex items-center gap-2 bg-white/5 border border-white/10 text-gray-500 hover:text-gray-300 font-black text-[10px] px-3 py-3 rounded-xl transition-all disabled:opacity-60">
-                        .txt
-                    </button>
+                    <div role="group" aria-label="Export FEC" className="flex items-stretch overflow-hidden rounded-xl border border-panel-border-strong bg-panel-surface">
+                        <button type="button" onClick={() => handleFecExport('xlsx')} disabled={fecExporting}
+                            title="Export FEC / SYSCOHADA : classeur Excel (synthèse et écritures en partie double)"
+                            className="flex items-center gap-2 px-4 py-3 text-xs font-medium text-panel-heading transition-colors hover:bg-panel-hover disabled:opacity-60">
+                            {fecExporting ? <div className="w-4 h-4 border-2 border-panel-border-strong border-t-transparent rounded-full animate-spin" /> : <Download size={14} />}
+                            Export FEC Excel
+                        </button>
+                        <button type="button" onClick={() => handleFecExport('txt')} disabled={fecExporting}
+                            title="Format réglementaire tabulé (.txt) : import direct dans un logiciel comptable"
+                            className="border-l border-panel-border px-3 py-3 text-xs font-medium text-panel-muted transition-colors hover:bg-panel-hover hover:text-panel-heading disabled:opacity-60">
+                            .txt
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -1548,55 +1538,38 @@ export default function AdminComptabilitePage() {
                 fmt={fmt}
             />
 
-            {/* ── SCORE SANTÉ + ALERTES ── */}
+            {/* ── TAUX + POINTS À SURVEILLER ── */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {/* Score */}
-                <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-5 flex flex-col gap-4">
-                    <div className="flex items-center gap-2">
-                        <Zap size={14} style={{ color: scoreSante.color }} />
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Score Santé Financière</p>
-                    </div>
-                    <div className="flex items-end gap-3">
-                        <span className="text-5xl font-black font-mono" style={{ color: scoreSante.color }}>{scoreSante.score}</span>
-                        <span className="text-sm text-gray-400 mb-1">/ 100</span>
-                        <span className="ml-auto text-xs font-bold px-3 py-1 rounded-full" style={{ background: `${scoreSante.color}22`, color: `color-mix(in srgb, ${scoreSante.color} 40%, var(--panel-text-heading))` }}>{scoreSante.label}</span>
-                    </div>
-                    <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${scoreSante.score}%`, background: scoreSante.color }} />
-                    </div>
-                    <div className="grid grid-cols-3 gap-2 text-[10px] text-gray-500">
-                        <div className="text-center"><p>Encaissement</p><p className="font-bold text-white text-[11px]">{scoreSante.tauxEncaissement}%</p></div>
-                        <div className="text-center border-x border-white/5"><p>Rentabilité</p><p className="font-bold text-white text-[11px]">{scoreSante.tauxRentabilite}%</p></div>
-                        <div className="text-center"><p>Conv. Boutique</p><p className="font-bold text-white text-[11px]">{scoreSante.tauxConvOrders}%</p></div>
-                    </div>
-                    <p className="text-[10px] text-gray-600 border-t border-white/5 pt-3 leading-relaxed">{scoreSante.recommandation}</p>
+                {/* Taux réels, chacun avec sa base */}
+                <div className="flex flex-col gap-3 rounded-xl border border-panel-border bg-panel-surface p-5">
+                    <p className="text-[15px] font-medium text-panel-heading">Taux de la période</p>
+                    <dl className="grid gap-3 text-sm">
+                        <div className="grid grid-cols-[1fr_auto] gap-x-3"><dt className="text-panel-muted">Encaissement des factures</dt><dd className="font-mono tabular-nums text-panel-heading">{pourcent(Number(taux.tauxEncaissement))}</dd><dd className="col-span-2 text-xs text-panel-faint">{kpis.nbFactPaye}/{kpis.nbFactTotal} factures payées</dd></div>
+                        <div className="grid grid-cols-[1fr_auto] gap-x-3"><dt className="text-panel-muted">Rentabilité</dt><dd className="font-mono tabular-nums text-panel-heading">{pourcent(Number(taux.tauxRentabilite))}</dd><dd className="col-span-2 text-xs text-panel-faint">bénéfice net sur montant encaissé</dd></div>
+                        <div className="grid grid-cols-[1fr_auto] gap-x-3"><dt className="text-panel-muted">Commandes boutique payées</dt><dd className="font-mono tabular-nums text-panel-heading">{taux.tauxConvOrders === null ? '—' : pourcent(Number(taux.tauxConvOrders))}</dd><dd className="col-span-2 text-xs text-panel-faint">{taux.nbOrders ? `${taux.nbPayees}/${taux.nbOrders} commandes` : 'aucune commande sur la période'}</dd></div>
+                    </dl>
                 </div>
 
                 {/* Alertes cliquables */}
-                <div className="lg:col-span-2 bg-[#0a0f18] border border-white/5 rounded-2xl p-5 flex flex-col gap-3">
+                <div className="lg:col-span-2 bg-panel-surface border border-panel-border rounded-xl p-5 flex flex-col gap-3">
                     <div className="flex items-center gap-2 mb-1">
-                        <AlertTriangle size={14} className="text-[#FCD116]" />
-                        <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Alertes Intelligentes</p>
-                        <span className="text-[9px] font-mono bg-white/5 text-gray-500 px-1.5 py-0.5 rounded ml-auto">{alertes.length}</span>
+                        <p className="text-[15px] font-medium text-panel-heading">À surveiller</p>
+                        <span className="text-xs font-mono bg-panel-badge text-panel-muted px-1.5 py-0.5 rounded ml-auto">{alertes.length}</span>
                     </div>
                     {alertes.length === 0 ? (
-                        <div className="flex items-center gap-2 text-[#00c870] bg-[#008751]/10 rounded-xl px-4 py-3">
-                            <CheckCircle2 size={14} />
-                            <span className="text-xs font-semibold">Tout est en ordre : aucune alerte sur cette période</span>
+                        <div className="flex items-center gap-2 text-panel-muted bg-panel-alt rounded-xl px-4 py-3">
+                            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-panel-ok" />
+                            <span className="text-xs">Rien à signaler sur cette période</span>
                         </div>
                     ) : (
                         <div className="space-y-2">
                             {alertes.map((a, i) => (
                                 <button key={i} type="button"
                                     onClick={() => a.action && handleAlertAction(a.action)}
-                                    className={cn('w-full flex items-start gap-2.5 px-4 py-2.5 rounded-xl text-xs text-left transition-all',
+                                    className={cn('w-full flex items-start gap-2.5 px-4 py-2.5 rounded-xl text-xs text-left transition-colors',
                                         a.action ? 'cursor-pointer hover:opacity-80' : 'cursor-default',
-                                        a.type === 'danger' ? 'bg-red-500/10 text-red-300 [[data-theme=light]_&]:text-red-700 border border-red-500/10 hover:border-red-500/30' :
-                                        a.type === 'warning' ? 'bg-yellow-500/10 text-yellow-300 [[data-theme=light]_&]:text-yellow-700 border border-yellow-500/10 hover:border-yellow-500/30' :
-                                        'bg-blue-500/10 text-blue-300 [[data-theme=light]_&]:text-blue-700 border border-blue-500/10 hover:border-blue-500/30')}>
-                                    {a.type === 'danger' ? <AlertTriangle size={13} className="flex-shrink-0 mt-0.5" /> :
-                                     a.type === 'warning' ? <Clock size={13} className="flex-shrink-0 mt-0.5" /> :
-                                     <Activity size={13} className="flex-shrink-0 mt-0.5" />}
+                                        'bg-panel-alt text-panel-text border border-panel-border hover:bg-panel-hover')}>
+                                    <span aria-hidden className={cn('mt-1 h-2 w-2 shrink-0 rounded-full', a.type === 'danger' ? 'bg-panel-point-retard' : a.type === 'warning' ? 'bg-panel-attente shadow-[var(--panel-anneau-attente)]' : 'bg-panel-faint')} />
                                     <span className="flex-1">{a.msg}</span>
                                     {a.action && <ExternalLink size={11} className="flex-shrink-0 mt-0.5 opacity-50" />}
                                 </button>
@@ -1608,33 +1581,32 @@ export default function AdminComptabilitePage() {
 
             {/* ── KPI GRID ── */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <KpiCard icon={BarChart3}     label="Factures émises"       value={fmt(kpis.caEmis)}        color="#FCD116" sub={`${pDocs.filter(d => d.type === 'facture').length} factures`} />
-                <KpiCard icon={Wallet}        label="Total Caisse Entrant"   value={fmt(kpis.totalEncaisse)} trend={kpis.trends?.encaisse}  color="#008751" sub="Facturation + Boutique + Paiements" highlight />
-                <KpiCard icon={ShoppingBag}   label="Revenus Boutique"       value={fmt(kpis.boutique)}      trend={kpis.trends?.boutique}  color="#3b82f6" sub={`${pOrders.filter(o => o.payment_status === 'completed').length} commandes payées`} />
-                <KpiCard icon={AlertTriangle} label="En Attente Paiement"    value={fmt(kpis.enAttente)}     trend={kpis.trends?.enAttente} color="#f97316" sub={`${kpis.nbEnAttente} factures`} />
-                <KpiCard icon={FileText} label="Devis en attente" value={fmt(kpis.devisEnAttente)} color="#38bdf8" sub={`${kpis.nbDevisAttente} devis à valider : pipeline trésorerie`} />
-                <KpiCard icon={TrendingDown}  label="Dépenses Totales"       value={fmt(kpis.totalDeps)}     color="#E8112D" sub={`${pDeps.length} dépenses`} />
-                <KpiCard icon={Award}         label="Bénéfice Net"           value={fmt(kpis.benefice)}      trend={kpis.trends?.benefice}  color={kpis.benefice >= 0 ? '#00c870' : '#E8112D'} sub="Après dépenses" />
-                <KpiCard icon={Target}        label="Projection 30 jours"    value={fmt(Math.round(kpis.proj30))} color="#FCD116" sub="Basée sur rythme actuel" />
+                <KpiCard icon={BarChart3}     label="Factures émises"       value={fmt(kpis.caEmis)}        color="#FCD116" sub={`${pDocs.filter(d => d.type === 'facture').length} ${pluriel(pDocs.filter(d => d.type === 'facture').length, 'facture', 'factures')}`} />
+                <KpiCard icon={Wallet}        label="Total encaissé"   value={fmt(kpis.totalEncaisse)} trend={kpis.trends?.encaisse} comparaison={libelleComparaison(period)}  color="#008751" sub="factures, boutique et paiements" highlight />
+                <KpiCard icon={ShoppingBag}   label="Revenus de la boutique"       value={fmt(kpis.boutique)}      trend={kpis.trends?.boutique} comparaison={libelleComparaison(period)}  color="#3b82f6" sub={`${pOrders.filter(o => o.payment_status === 'completed').length} ${pluriel(pOrders.filter(o => o.payment_status === 'completed').length, 'commande payée', 'commandes payées')}`} />
+                <KpiCard icon={AlertTriangle} label="En attente de paiement"    value={fmt(kpis.enAttente)}     trend={kpis.trends?.enAttente} comparaison={libelleComparaison(period)} color="#f97316" sub={`${kpis.nbEnAttente} ${pluriel(kpis.nbEnAttente, 'facture', 'factures')}`} />
+                <KpiCard icon={FileText} label="Devis en attente" value={fmt(kpis.devisEnAttente)} color="#38bdf8" sub={`${kpis.nbDevisAttente} devis à valider, pas encore encaissés`} />
+                <KpiCard icon={TrendingDown}  label="Dépenses totales"       value={fmt(kpis.totalDeps)}     color="#E8112D" sub={`${pDeps.length} ${pluriel(pDeps.length, 'dépense', 'dépenses')}`} />
+                <KpiCard icon={Award}         label="Bénéfice net"           value={fmt(kpis.benefice)}      trend={kpis.trends?.benefice} comparaison={libelleComparaison(period)}  color={kpis.benefice >= 0 ? '#00c870' : '#E8112D'} sub="après dépenses" />
             </div>
             {/* TVA + Signatures row */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <KpiCard icon={Calculator}    label="TVA Collectée"          value={fmt(kpis.totalTVA)}      trend={kpis.trends?.tva}       color="#0891b2" sub="Sur factures payées" />
-                <KpiCard icon={Shield}        label="Factures Signées"        value={`${nSigned}`}            color="#9333ea" sub={`sur ${pDocs.filter(d => d.type === 'facture').length} factures`} />
-                <KpiCard icon={Clock}         label="Commandes En Attente"    value={`${nPending}`}           color="#f97316" sub="Boutique : non payées" />
-                <KpiCard icon={Star}          label="Taux Encaissement"       value={`${scoreSante.tauxEncaissement}%`} color={parseInt(scoreSante.tauxEncaissement) >= 70 ? '#00c870' : parseInt(scoreSante.tauxEncaissement) >= 40 ? '#FCD116' : '#E8112D'} sub={`${kpis.nbFactPaye}/${kpis.nbFactTotal} factures payées`} />
+                <KpiCard icon={Calculator}    label="TVA collectée"          value={fmt(kpis.totalTVA)}      trend={kpis.trends?.tva} comparaison={libelleComparaison(period)}       color="#0891b2" sub="sur les factures payées" />
+                <KpiCard icon={Shield}        label="Factures signées"        value={`${nSigned}`}            color="#9333ea" sub={`sur ${pDocs.filter(d => d.type === 'facture').length} ${pluriel(pDocs.filter(d => d.type === 'facture').length, 'facture', 'factures')}`} />
+                <KpiCard icon={Clock}         label="Commandes en attente"    value={`${nPending}`}           color="#f97316" sub="boutique, non payées" />
+                <KpiCard icon={Star}          label="Taux d’encaissement"       value={pourcent(Number(taux.tauxEncaissement))} sub={`${kpis.nbFactPaye}/${kpis.nbFactTotal} factures payées`} />
             </div>
 
             {/* ── CHARTS ROW ── */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Area flux trésorerie */}
-                <div className="lg:col-span-2 bg-[#0a0f18] border border-white/5 rounded-2xl p-5">
+                <div className="lg:col-span-2 bg-panel-surface border border-panel-border rounded-xl p-5">
                     <div className="flex items-center justify-between mb-5">
                         <div>
-                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Flux de Trésorerie</p>
-                            <p className="text-sm font-bold text-white mt-0.5">Encaissements vs Dépenses</p>
+                            <p className="text-xs font-medium text-panel-muted  ">Flux de trésorerie</p>
+                            <p className="text-sm font-medium text-panel-heading mt-0.5">Encaissements et dépenses</p>
                         </div>
-                        <Activity size={16} className="text-[#008751]" />
+                        <Activity size={16} className="text-panel-accent" />
                     </div>
                     {areaData.length > 0 ? (
                         <ResponsiveContainer width="100%" height={220}>
@@ -1645,9 +1617,9 @@ export default function AdminComptabilitePage() {
                                     <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#E8112D" stopOpacity={0.25} /><stop offset="95%" stopColor="#E8112D" stopOpacity={0} /></linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" stroke="#ffffff08" />
-                                <XAxis dataKey="name" tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
-                                <YAxis tick={{ fill: '#6b7280', fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)} />
-                                <Tooltip contentStyle={{ background: '#0d1421', border: '1px solid #ffffff12', borderRadius: 12 }} labelStyle={{ color: '#fff', fontWeight: 700 }}
+                                <XAxis dataKey="name" tick={{ fill: '#6b7280', fontSize: 12 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                                <YAxis tick={{ fill: '#6b7280', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)} />
+                                <Tooltip contentStyle={{ background: '#0d1421', border: '1px solid #ffffff12', borderRadius: 12 }} labelStyle={{ color: '#fff', fontWeight: 500 }}
                                     formatter={(v, name) => [fmt(Number(v)), name === 'factu' ? 'Facturation' : name === 'boutique' ? 'Boutique' : 'Dépenses']} />
                                 <Area type="monotone" dataKey="factu"    stroke="#008751" strokeWidth={2} fill="url(#gF)" />
                                 <Area type="monotone" dataKey="boutique" stroke="#3b82f6" strokeWidth={2} fill="url(#gB)" />
@@ -1655,7 +1627,7 @@ export default function AdminComptabilitePage() {
                             </AreaChart>
                         </ResponsiveContainer>
                     ) : (
-                        <div className="h-[220px] flex flex-col items-center justify-center text-gray-600 gap-2">
+                        <div className="h-[220px] flex flex-col items-center justify-center text-panel-faint gap-2">
                             <TrendingUp size={28} strokeWidth={1} />
                             <p className="text-sm">Aucun encaissement sur cette période</p>
                         </div>
@@ -1664,20 +1636,20 @@ export default function AdminComptabilitePage() {
                         {[{ color: '#008751', label: 'Facturation' }, { color: '#3b82f6', label: 'Boutique' }, { color: '#E8112D', label: 'Dépenses', dashed: true }].map(l => (
                             <div key={l.label} className="flex items-center gap-1.5">
                                 <div className="w-2.5 h-2.5 rounded-full" style={{ background: l.color }} />
-                                <span className="text-[10px] text-gray-500">{l.label}</span>
+                                <span className="text-xs text-panel-muted">{l.label}</span>
                             </div>
                         ))}
                     </div>
                 </div>
 
                 {/* Dépenses par catégorie */}
-                <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-5">
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
                     <div className="flex items-center justify-between mb-5">
                         <div>
-                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Dépenses</p>
-                            <p className="text-sm font-bold text-white mt-0.5">Par catégorie</p>
+                            <p className="text-xs font-medium text-panel-muted  ">Dépenses</p>
+                            <p className="text-sm font-medium text-panel-heading mt-0.5">Par catégorie</p>
                         </div>
-                        <PieChart size={16} className="text-[#E8112D]" />
+                        <PieChart size={16} className="text-panel-retard" />
                     </div>
                     {depParCat.length > 0 ? (
                         <div className="space-y-2.5">
@@ -1686,19 +1658,19 @@ export default function AdminComptabilitePage() {
                                 return (
                                     <div key={cat.name}>
                                         <div className="flex justify-between items-center mb-1">
-                                            <span className="text-[10px] text-gray-400 capitalize truncate max-w-[110px]">{cat.name}</span>
-                                            <span className="text-[10px] font-bold font-mono text-white">{fmt(cat.value)}</span>
+                                            <span className="text-xs text-panel-muted capitalize truncate max-w-[110px]">{cat.name}</span>
+                                            <span className="text-xs font-medium font-mono text-panel-heading">{fmt(cat.value)}</span>
                                         </div>
-                                        <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                                        <div className="h-1.5 bg-panel-badge rounded-full overflow-hidden">
                                             <div className="h-full rounded-full" style={{ width: `${pct}%`, background: DEP_COLORS[i % DEP_COLORS.length] }} />
                                         </div>
-                                        <p className="text-[9px] text-gray-600 mt-0.5 text-right">{pct.toFixed(0)}%</p>
+                                        <p className="text-xs text-panel-faint mt-0.5 text-right">{pct.toFixed(0)}%</p>
                                     </div>
                                 )
                             })}
                         </div>
                     ) : (
-                        <div className="h-[180px] flex flex-col items-center justify-center text-gray-600 gap-2">
+                        <div className="h-[180px] flex flex-col items-center justify-center text-panel-faint gap-2">
                             <Receipt size={28} strokeWidth={1} />
                             <p className="text-sm">Aucune dépense enregistrée</p>
                         </div>
@@ -1708,19 +1680,19 @@ export default function AdminComptabilitePage() {
 
             {/* ── TOP AGENTS BAR CHART ── */}
             {agentBarData.length > 0 && (
-                <div className="bg-[#0a0f18] border border-white/5 rounded-2xl p-5">
+                <div className="bg-panel-surface border border-panel-border rounded-xl p-5">
                     <div className="flex items-center justify-between mb-5">
                         <div>
-                            <p className="text-[10px] font-black text-gray-500 uppercase tracking-wider">Top Agents</p>
-                            <p className="text-sm font-bold text-white mt-0.5">Encaissé vs Commission due</p>
+                            <p className="text-xs font-medium text-panel-muted  ">Top agents</p>
+                            <p className="text-sm font-medium text-panel-heading mt-0.5">Encaissé vs commission due</p>
                         </div>
-                        <Star size={16} className="text-[#FCD116]" />
+                        <Star size={16} className="text-panel-accent" />
                     </div>
                     <ResponsiveContainer width="100%" height={Math.max(160, agentBarData.length * 36)}>
                         <BarChart data={agentBarData} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="#ffffff08" horizontal={false} />
-                            <XAxis type="number" tick={{ fill: '#6b7280', fontSize: 9 }} tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)} axisLine={false} tickLine={false} />
-                            <YAxis type="category" dataKey="name" tick={{ fill: '#9ca3af', fontSize: 10 }} axisLine={false} tickLine={false} width={80} />
+                            <XAxis type="number" tick={{ fill: '#6b7280', fontSize: 12 }} tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)} axisLine={false} tickLine={false} />
+                            <YAxis type="category" dataKey="name" tick={{ fill: '#9ca3af', fontSize: 12 }} axisLine={false} tickLine={false} width={80} />
                             <Tooltip contentStyle={{ background: '#0d1421', border: '1px solid #ffffff12', borderRadius: 12 }}
                                 formatter={(v, name) => [fmt(Number(v)), name === 'encaisse' ? 'Encaissé' : 'Commission']} />
                             <Bar dataKey="encaisse"   fill="#008751" radius={[0, 4, 4, 0]} name="encaisse">
@@ -1733,24 +1705,24 @@ export default function AdminComptabilitePage() {
             )}
 
             {/* ── CLASSEMENT AGENTS ── */}
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl overflow-hidden">
-                <div className="flex items-center justify-between p-5 border-b border-white/5">
+            <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                <div className="flex items-center justify-between p-5 border-b border-panel-border">
                     <div className="flex items-center gap-2">
-                        <Users size={16} className="text-[#FCD116]" />
-                        <h2 className="text-sm font-black text-white">Classement Agents</h2>
-                        <span className="text-[9px] font-mono text-gray-600 ml-1 bg-white/5 px-1.5 py-0.5 rounded">{sortedAgents.length}</span>
+                        <Users size={16} className="text-panel-accent" />
+                        <h2 className="text-sm font-medium text-panel-heading">Classement agents</h2>
+                        <span className="text-xs font-mono text-panel-faint ml-1 bg-panel-badge px-1.5 py-0.5 rounded">{sortedAgents.length}</span>
                     </div>
                     <div className="flex items-center gap-3">
                         <button type="button" onClick={() => setShowAllAgents(v => !v)}
-                            className="flex items-center gap-1.5 text-[9px] font-bold text-gray-500 hover:text-white transition-colors">
+                            className="flex items-center gap-1.5 text-xs font-medium text-panel-muted hover:text-panel-heading transition-colors">
                             {showAllAgents ? <EyeOff size={11} /> : <Eye size={11} />}
                             {showAllAgents ? 'Masquer inactifs' : 'Voir tous'}
                         </button>
-                        <div className="flex gap-1 bg-white/5 rounded-lg p-1">
+                        <div className="flex gap-1 bg-panel-badge rounded-lg p-1">
                             {([['encaisse', 'Encaissé'], ['commission', 'Commission'], ['docs', 'Documents']] as const).map(([k, l]) => (
                                 <button key={k} type="button" onClick={() => setSortAgent(k)}
-                                    className={cn('text-[9px] font-bold px-2.5 py-1.5 rounded-md transition-all',
-                                        sortAgent === k ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white')}>
+                                    className={cn('text-xs font-medium px-2.5 py-1.5 rounded-md transition-colors',
+                                        sortAgent === k ? 'bg-panel-active text-panel-heading' : 'text-panel-muted hover:text-panel-heading')}>
                                     {l}
                                 </button>
                             ))}
@@ -1760,51 +1732,51 @@ export default function AdminComptabilitePage() {
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[780px]">
                         <thead>
-                            <tr className="text-[9px] font-black text-gray-500 uppercase tracking-widest border-b border-white/5">
-                                {['#', 'Agent', 'CA Émis', 'Encaissé Net', 'Commission', 'TVA', 'Dépenses', 'Bénéfice', 'Docs', 'Conv.'].map((h, i) => (
-                                    <th key={h} className={cn('p-4 font-black', i === 0 ? 'pl-5 text-left w-10' : i === 1 ? 'text-left' : i === 9 ? 'text-right pr-5' : 'text-right')}>{h}</th>
+                            <tr className="text-xs font-medium text-panel-muted   border-b border-panel-border">
+                                {['#', 'Agent', 'CA émis', 'Encaissé net', 'Commission', 'TVA', 'Dépenses', 'Bénéfice', 'Docs', 'Conv.'].map((h, i) => (
+                                    <th key={h} className={cn('p-4 font-medium', i === 0 ? 'pl-5 text-left w-10' : i === 1 ? 'text-left' : i === 9 ? 'text-right pr-5' : 'text-right')}>{h}</th>
                                 ))}
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/[0.03]">
+                        <tbody className="divide-y divide-panel-border">
                             {sortedAgents.length === 0 && (
-                                <tr><td colSpan={10} className="text-center py-12 text-gray-600 text-sm">Aucune donnée agent sur cette période</td></tr>
+                                <tr><td colSpan={10} className="text-center py-12 text-panel-faint text-sm">Aucune donnée agent sur cette période</td></tr>
                             )}
                             {sortedAgents.map((s, i) => {
                                 const conv = s.nbFactures > 0 ? (s.nbPayees / s.nbFactures) * 100 : 0
                                 const initials = (s.agent.full_name || s.agent.email || s.agent.id || '??').slice(0, 2).toUpperCase()
                                 const isTop3 = i < 3
                                 return (
-                                    <tr key={s.agent.id} className={cn('hover:bg-white/[0.02] transition-colors', !s.agent.is_active && 'opacity-50')}>
+                                    <tr key={s.agent.id} className={cn('hover:bg-panel-hover transition-colors', !s.agent.is_active && 'opacity-50')}>
                                         <td className="p-4 pl-5">
-                                            <span className={cn('text-[11px] font-black font-mono',
-                                                i === 0 ? 'text-[#FCD116]' : i === 1 ? 'text-gray-300' : i === 2 ? 'text-orange-400' : 'text-gray-600')}>
+                                            <span className={cn('text-xs font-medium font-mono',
+                                                i === 0 ? 'text-panel-accent' : i === 1 ? 'text-panel-text' : i === 2 ? 'text-panel-muted' : 'text-panel-faint')}>
                                                 {i === 0 ? '' : i === 1 ? '' : i === 2 ? '' : `#${i + 1}`}
                                             </span>
                                         </td>
                                         <td className="p-4">
                                             <div className="flex items-center gap-2.5">
-                                                <div className={cn('w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-black flex-shrink-0',
-                                                    isTop3 ? 'bg-[#FCD116]/20 border border-[#FCD116]/20 text-[#FCD116]' : 'bg-[#008751]/20 border border-[#008751]/20 text-[#008751]')}>
+                                                <div className={cn('w-7 h-7 rounded-lg flex items-center justify-center text-xs font-medium flex-shrink-0',
+                                                    isTop3 ? 'bg-panel-badge border border-panel-border-strong text-panel-accent' : 'bg-panel-accent-soft border border-panel-border-strong text-panel-accent')}>
                                                     {initials}
                                                 </div>
                                                 <div>
-                                                    <p className="text-xs font-bold text-white">{s.agent.full_name || '-'}</p>
-                                                    <p className="text-[9px] text-gray-600 truncate max-w-[130px]">{s.agent.email}</p>
+                                                    <p className="text-xs font-medium text-panel-heading">{s.agent.full_name || '-'}</p>
+                                                    <p className="text-xs text-panel-faint truncate max-w-[130px]">{s.agent.email}</p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="p-4 text-right font-mono text-[11px] text-gray-400">{fmt(s.caEmis)}</td>
-                                        <td className="p-4 text-right font-mono text-[11px] text-[#00c870] font-bold">{fmt(s.encaisse)}</td>
-                                        <td className="p-4 text-right font-mono text-[11px] text-purple-300 [[data-theme=light]_&]:text-purple-700">{fmt(s.commission)}</td>
-                                        <td className="p-4 text-right font-mono text-[11px] text-cyan-400">{fmt(s.tvaCollectee)}</td>
-                                        <td className="p-4 text-right font-mono text-[11px] text-red-400">{fmt(s.depenses)}</td>
-                                        <td className={cn('p-4 text-right font-mono text-[11px] font-bold', s.benefice >= 0 ? 'text-[#00c870]' : 'text-red-400')}>{fmt(s.benefice)}</td>
-                                        <td className="p-4 text-right font-mono text-[11px] text-gray-500">{s.nbDevis}d&nbsp;/&nbsp;{s.nbFactures}f</td>
+                                        <td className="p-4 text-right font-mono text-xs text-panel-muted">{fmt(s.caEmis)}</td>
+                                        <td className="p-4 text-right font-mono text-xs text-panel-heading font-medium">{fmt(s.encaisse)}</td>
+                                        <td className="p-4 text-right font-mono text-xs text-panel-muted">{fmt(s.commission)}</td>
+                                        <td className="p-4 text-right font-mono text-xs text-panel-muted">{fmt(s.tvaCollectee)}</td>
+                                        <td className="p-4 text-right font-mono text-xs text-panel-retard">{fmt(s.depenses)}</td>
+                                        <td className={cn('p-4 text-right font-mono text-xs font-medium', s.benefice >= 0 ? 'text-panel-heading' : 'text-panel-retard')}>{fmt(s.benefice)}</td>
+                                        <td className="p-4 text-right font-mono text-xs text-panel-muted">{s.nbDevis}d&nbsp;/&nbsp;{s.nbFactures}f</td>
                                         <td className="p-4 pr-5 text-right">
-                                            <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full',
-                                                conv >= 70 ? 'bg-[#008751]/15 text-[#00c870]' : conv >= 40 ? 'bg-yellow-500/15 text-yellow-300 [[data-theme=light]_&]:text-yellow-700' : 'bg-red-500/15 text-red-400')}>
-                                                {conv.toFixed(0)}%
+                                            <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full',
+                                                conv >= 70 ? 'bg-panel-accent-soft text-panel-accent' : conv >= 40 ? 'bg-panel-badge text-panel-accent' : 'bg-panel-badge text-panel-retard')}>
+                                                {conv.toFixed(0)}&#8239;%
                                             </span>
                                         </td>
                                     </tr>
@@ -1822,22 +1794,22 @@ export default function AdminComptabilitePage() {
                 if (nonSoldees.length === 0) return null
                 return (
                     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
-                        className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-amber-500/20 bg-amber-500/5 mb-4">
+                        className="flex items-center justify-between gap-4 p-4 rounded-xl border border-panel-border-strong bg-panel-surface mb-4">
                         <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center flex-shrink-0">
-                                <Bell size={14} className="text-amber-400" />
+                            <div className="w-8 h-8 rounded-xl bg-panel-badge flex items-center justify-center flex-shrink-0">
+                                <Bell size={14} className="text-panel-muted" />
                             </div>
                             <div>
-                                <p className="text-sm font-black text-amber-300 [[data-theme=light]_&]:text-amber-700">
+                                <p className="text-sm font-medium text-panel-muted">
                                     {nonSoldees.length} facture{nonSoldees.length > 1 ? 's' : ''} non soldée{nonSoldees.length > 1 ? 's' : ''}
                                 </p>
-                                <p className="text-xs text-amber-500/70">{fmt(totalRestant)} restants à encaisser (tous agents)</p>
+                                <p className="text-xs text-panel-muted">{fmt(totalRestant)} restants à encaisser (tous agents)</p>
                             </div>
                         </div>
                         <button
                             type="button"
                             onClick={() => { setJournalTab('docs'); setAlertFilter('retard'); setJournalPage(1); document.getElementById('journal-section')?.scrollIntoView({ behavior: 'smooth' }) }}
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-amber-400 border border-amber-500/30 hover:bg-amber-500/15 transition-all flex-shrink-0"
+                            className="px-3 py-1.5 rounded-xl text-xs font-medium text-panel-muted border border-panel-border-strong hover:bg-panel-hover transition-colors flex-shrink-0"
                         >
                             Voir tout
                         </button>
@@ -1847,81 +1819,81 @@ export default function AdminComptabilitePage() {
 
             {/* ── Balance âgée des créances (aged receivables) ── */}
             {agedBalance.buckets.total > 0 && (
-                <div className="bg-[#0a0f18] border border-white/5 rounded-2xl overflow-hidden">
-                    <div className="p-5 border-b border-white/5 flex items-center justify-between">
+                <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                    <div className="p-5 border-b border-panel-border flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <AlertTriangle size={16} className="text-[#FCD116]" />
-                            <h2 className="text-sm font-black text-white">Balance âgée des créances</h2>
+                            <AlertTriangle size={16} className="text-panel-accent" />
+                            <h2 className="text-sm font-medium text-panel-heading">Balance âgée des créances</h2>
                         </div>
-                        <span className="text-[10px] text-gray-500 font-mono bg-white/5 px-2 py-0.5 rounded">
-                            {agedBalance.rows.length} client(s) · {fmt(agedBalance.buckets.total)} dû
+                        <span className="text-xs text-panel-muted font-mono bg-panel-badge px-2 py-0.5 rounded">
+                            {agedBalance.rows.length} {pluriel(agedBalance.rows.length, 'client', 'clients')} · {fmt(agedBalance.buckets.total)} dû
                         </span>
                     </div>
                     {/* Récap par tranche d'ancienneté */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/5">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-panel-badge">
                         {([
                             ['0–30 j', agedBalance.buckets.b0, '#00c870'],
                             ['31–60 j', agedBalance.buckets.b30, '#FCD116'],
                             ['61–90 j', agedBalance.buckets.b60, '#E07B54'],
                             ['+90 j', agedBalance.buckets.b90, '#EF4444'],
                         ] as const).map(([label, val, color]) => (
-                            <div key={label} className="bg-[#0a0f18] p-4">
-                                <p className="text-[9px] font-black uppercase tracking-wider text-gray-500">{label}</p>
-                                <p className="text-base font-black font-mono mt-1" style={{ color }}>{fmt(val)}</p>
+                            <div key={label} className="bg-panel-surface p-4">
+                                <p className="text-xs font-medium   text-panel-muted">{label}</p>
+                                <p className="text-base font-medium font-mono mt-1" style={{ color }}>{fmt(val)}</p>
                             </div>
                         ))}
                     </div>
                     {/* Détail par client (top 8) */}
                     <div className="overflow-x-auto">
-                        <table className="w-full text-[11px]">
+                        <table className="w-full text-xs">
                             <thead>
-                                <tr className="text-gray-500 border-b border-white/5">
-                                    <th className="text-left font-bold px-5 py-2.5">Client</th>
-                                    <th className="text-right font-bold px-3 py-2.5">0–30</th>
-                                    <th className="text-right font-bold px-3 py-2.5">31–60</th>
-                                    <th className="text-right font-bold px-3 py-2.5">61–90</th>
-                                    <th className="text-right font-bold px-3 py-2.5 text-[#EF4444]">+90</th>
-                                    <th className="text-right font-bold px-5 py-2.5">Total dû</th>
+                                <tr className="text-panel-muted border-b border-panel-border">
+                                    <th className="text-left font-medium px-5 py-2.5">Client</th>
+                                    <th className="text-right font-medium px-3 py-2.5">0–30</th>
+                                    <th className="text-right font-medium px-3 py-2.5">31–60</th>
+                                    <th className="text-right font-medium px-3 py-2.5">61–90</th>
+                                    <th className="text-right font-medium px-3 py-2.5 text-panel-retard">+90</th>
+                                    <th className="text-right font-medium px-5 py-2.5">Total dû</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {agedBalance.rows.slice(0, 8).map(r => (
-                                    <tr key={r.client} className="border-b border-white/[0.03] hover:bg-white/[0.02]">
-                                        <td className="px-5 py-2.5 text-white font-semibold truncate max-w-[200px]">{r.client}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-gray-400">{r.b0 ? fmt(r.b0) : '-'}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-gray-400">{r.b30 ? fmt(r.b30) : '-'}</td>
-                                        <td className="px-3 py-2.5 text-right font-mono text-gray-400">{r.b60 ? fmt(r.b60) : '-'}</td>
+                                    <tr key={r.client} className="border-b border-panel-border hover:bg-panel-hover">
+                                        <td className="px-5 py-2.5 text-panel-heading font-semibold truncate max-w-[200px]">{r.client}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-panel-muted">{r.b0 ? fmt(r.b0) : '-'}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-panel-muted">{r.b30 ? fmt(r.b30) : '-'}</td>
+                                        <td className="px-3 py-2.5 text-right font-mono text-panel-muted">{r.b60 ? fmt(r.b60) : '-'}</td>
                                         <td className="px-3 py-2.5 text-right font-mono" style={{ color: r.b90 ? '#EF4444' : '#6b7280' }}>{r.b90 ? fmt(r.b90) : '-'}</td>
-                                        <td className="px-5 py-2.5 text-right font-mono font-black text-[#FCD116]">{fmt(r.total)}</td>
+                                        <td className="px-5 py-2.5 text-right font-mono font-medium text-panel-heading">{fmt(r.total)}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
-                    <p className="text-[9px] text-gray-600 px-5 py-2.5 border-t border-white/5">
+                    <p className="text-xs text-panel-faint px-5 py-2.5 border-t border-panel-border">
                         Créances clients non soldées, par ancienneté de la facture. Au-delà de 90 jours = risque d&apos;impayé : prioriser la relance.
                     </p>
                 </div>
             )}
 
-            <div id="journal-section" className="bg-[#0a0f18] border border-white/5 rounded-2xl overflow-hidden">
-                <div className="p-5 border-b border-white/5 space-y-4">
+            <div id="journal-section" className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
+                <div className="p-5 border-b border-panel-border space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <FileText size={16} className="text-[#008751]" />
-                            <h2 className="text-sm font-black text-white">Journal des Transactions</h2>
+                            <FileText size={16} className="text-panel-accent" />
+                            <h2 className="text-sm font-medium text-panel-heading">Journal des transactions</h2>
                             {alertFilter && (
                                 <button type="button" onClick={() => { setAlertFilter(null); setJournalPage(1) }}
-                                    className="flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 [[data-theme=light]_&]:text-yellow-700 hover:bg-yellow-500/30 transition-colors">
+                                    className="flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-panel-badge text-panel-accent hover:bg-panel-hover transition-colors">
                                     Filtre alerte actif <X size={9} />
                                 </button>
                             )}
                         </div>
-                        <span className="text-[10px] text-gray-600 font-mono bg-white/5 px-2 py-0.5 rounded">
+                        <span className="text-xs text-panel-faint font-mono bg-panel-badge px-2 py-0.5 rounded">
                             {Math.min((journalPage - 1) * ITEMS + 1, jCount)}–{Math.min(journalPage * ITEMS, jCount)} / {jCount}
                         </span>
                     </div>
-                    <div className="flex gap-1 bg-white/5 rounded-xl p-1 w-fit">
+                    <div className="flex gap-1 bg-panel-badge rounded-xl p-1 w-fit">
                         {([
                             ['docs',     'Factures',  pDocs.filter(d => d.type === 'facture').length, Calculator],
                             ['boutique', 'Boutique',  pOrders.length, ShoppingBag],
@@ -1929,25 +1901,25 @@ export default function AdminComptabilitePage() {
                             ['paiements', 'Paiements', pPaiements.length, Banknote],
                         ] as const).map(([k, l, c, Icon]) => (
                             <button key={k} type="button" onClick={() => { setJournalTab(k); setJournalPage(1); setAlertFilter(null) }}
-                                className={cn('text-[10px] font-bold px-4 py-2 rounded-lg transition-all flex items-center gap-1.5',
-                                    journalTab === k ? 'bg-white/10 text-white' : 'text-gray-500 hover:text-white')}>
-                                <Icon size={11} /> {l} <span className="text-[9px] font-mono opacity-60">{c}</span>
+                                className={cn('text-xs font-medium px-4 py-2 rounded-lg transition-colors flex items-center gap-1.5',
+                                    journalTab === k ? 'bg-panel-active text-panel-heading' : 'text-panel-muted hover:text-panel-heading')}>
+                                <Icon size={11} /> {l} <span className="text-xs font-mono opacity-60">{c}</span>
                             </button>
                         ))}
                     </div>
                     <div className="flex gap-3 flex-wrap">
                         <div className="relative flex-1 min-w-[200px]">
-                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
+                            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-panel-muted pointer-events-none" />
                             <input aria-label="Rechercher…" type="text" placeholder="Rechercher…" value={searchQ}
                                 onChange={e => { setSearchQ(e.target.value); setJournalPage(1) }}
-                                className="w-full bg-white/5 border border-white/10 rounded-xl text-sm text-white pl-9 pr-4 py-2.5 focus:outline-none placeholder-gray-600 focus:border-[#008751]/30" />
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl text-sm text-panel-heading pl-9 pr-4 py-2.5 focus:outline-none placeholder:text-panel-faint focus:border-panel-accent" />
                         </div>
                         {journalTab !== 'boutique' && (
                             <select value={agentFilter} onChange={e => { setAgentFilter(e.target.value); setJournalPage(1) }} title="Filtrer par agent"
-                                className="bg-white/5 border border-white/10 rounded-xl text-sm text-white px-3 py-2.5 focus:outline-none min-w-[180px]">
-                                <option value="tous" className="bg-[#0a0f18]">Tous les agents</option>
+                                className="bg-panel-surface border border-panel-border rounded-xl text-sm text-panel-heading px-3 py-2.5 focus:outline-none min-w-[180px]">
+                                <option value="tous" className="bg-panel-surface">Tous les agents</option>
                                 {agents.map(a => (
-                                    <option key={a.id} value={a.id} className="bg-[#0a0f18]">{a.full_name || a.email}</option>
+                                    <option key={a.id} value={a.id} className="bg-panel-surface">{a.full_name || a.email}</option>
                                 ))}
                             </select>
                         )}
@@ -1957,55 +1929,55 @@ export default function AdminComptabilitePage() {
                 <div className="overflow-x-auto">
                     {journalTab === 'docs' && (
                         <table className="w-full min-w-[700px]">
-                            <thead><tr className="text-[9px] font-black text-gray-500 uppercase tracking-widest border-b border-white/5">
+                            <thead><tr className="text-xs font-medium text-panel-muted   border-b border-panel-border">
                                 {['N° Document', 'Client', 'Agent', 'Total TTC', 'Solde', 'Statut', 'Sig.', 'Date', ''].map((h, i) => (
-                                    <th key={i} className={cn('p-4 font-black', i === 0 ? 'pl-5 text-left' : i === 3 || i === 4 ? 'text-right' : i === 5 || i === 6 ? 'text-center' : i === 7 ? 'text-right' : i === 8 ? 'text-center pr-5' : 'text-left')}>{h}</th>
+                                    <th key={i} className={cn('p-4 font-medium', i === 0 ? 'pl-5 text-left' : i === 3 || i === 4 ? 'text-right' : i === 5 || i === 6 ? 'text-center' : i === 7 ? 'text-right' : i === 8 ? 'text-center pr-5' : 'text-left')}>{h}</th>
                                 ))}
                             </tr></thead>
-                            <tbody className="divide-y divide-white/[0.03]">
-                                {pgDocs.length === 0 && <tr><td colSpan={9} className="text-center py-12 text-gray-600 text-sm">Aucun document</td></tr>}
+                            <tbody className="divide-y divide-panel-border">
+                                {pgDocs.length === 0 && <tr><td colSpan={9} className="text-center py-12 text-panel-faint text-sm">Aucun document</td></tr>}
                                 {pgDocs.map(d => {
                                     const ag = agents.find(a => a.id === d.agent_id)
-                                    const st = DOC_STATUS[d.status] || { label: d.status, cls: 'bg-gray-500/20 text-gray-400' }
+                                    const st = DOC_STATUS[d.status] || { label: d.status, cls: 'bg-panel-badge text-panel-muted' }
                                     // Paiements stockés en XOF → ramenés dans la devise du document
                                     // pour un solde cohérent avec le Total TTC affiché
                                     const docCur = d.currency || 'XOF'
                                     const montantPayeDoc = docCur === 'XOF' ? (paiements[d.id] || 0) : (paiements[d.id] || 0) / rateOf(docCur)
                                     const solde = d.type === 'facture' ? Math.max(0, d.total - montantPayeDoc) : null
                                     return (
-                                        <tr key={d.id} className={cn('hover:bg-white/[0.02] transition-colors cursor-pointer', solde !== null && solde > 0 ? 'border-l-2 border-amber-500/30' : '')} onClick={() => setDetailDoc(d)}>
+                                        <tr key={d.id} className={cn('hover:bg-panel-hover transition-colors cursor-pointer', solde !== null && solde > 0 ? 'border-l-2 border-panel-border-strong' : '')} onClick={() => setDetailDoc(d)}>
                                             <td className="p-4 pl-5">
-                                                <p className="text-xs font-bold text-white font-mono">{d.numero}</p>
-                                                <p className="text-[9px] text-gray-600 capitalize">{d.type}</p>
+                                                <p className="text-xs font-medium text-panel-heading font-mono">{d.numero}</p>
+                                                <p className="text-xs text-panel-faint capitalize">{d.type}</p>
                                             </td>
                                             <td className="p-4">
-                                                <p className="text-xs text-white">{d.client_nom} {d.client_prenom || ''}</p>
-                                                <p className="text-[9px] text-gray-600 truncate max-w-[140px]">{d.client_email || d.client_phone || '-'}</p>
+                                                <p className="text-xs text-panel-heading">{d.client_nom} {d.client_prenom || ''}</p>
+                                                <p className="text-xs text-panel-faint truncate max-w-[140px]">{d.client_email || d.client_phone || '-'}</p>
                                             </td>
-                                            <td className="p-4 text-[10px] text-gray-400 truncate max-w-[110px]">{ag?.full_name || ag?.email || '-'}</td>
-                                            <td className="p-4 text-right font-mono text-sm text-white font-bold">{fmt(d.total, d.currency)}</td>
+                                            <td className="p-4 text-xs text-panel-muted truncate max-w-[110px]">{ag?.full_name || ag?.email || '-'}</td>
+                                            <td className="p-4 text-right font-mono text-sm text-panel-heading font-medium">{fmt(d.total, d.currency)}</td>
                                             <td className="p-4 text-right font-mono text-xs">
                                                 {solde !== null ? (
                                                     solde > 0
-                                                        ? <span className="text-amber-400 font-bold">{fmt(solde, docCur)}</span>
-                                                        : <span className="text-[#00c870]"> Soldé</span>
-                                                ) : <span className="text-gray-600">-</span>}
+                                                        ? <span className="text-panel-muted font-medium">{fmt(solde, docCur)}</span>
+                                                        : <span className="text-panel-accent"> Soldé</span>
+                                                ) : <span className="text-panel-faint">-</span>}
                                             </td>
-                                            <td className="p-4 text-center"><span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full', st.cls)}>{st.label}</span></td>
+                                            <td className="p-4 text-center"><span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', st.cls)}>{st.label}</span></td>
                                             <td className="p-4 text-center">
-                                                {d.signed_at ? <Shield size={11} className="text-purple-400 mx-auto" /> : <span className="text-gray-700">-</span>}
+                                                {d.signed_at ? <Shield size={11} className="text-panel-muted mx-auto" /> : <span className="text-panel-muted">-</span>}
                                             </td>
-                                            <td className="p-4 text-right text-[10px] text-gray-500 font-mono">{fmtDate(d.created_at)}</td>
+                                            <td className="p-4 text-right text-xs text-panel-muted font-mono">{fmtDate(d.created_at)}</td>
                                             <td className="p-4 pr-5 text-center" onClick={e => e.stopPropagation()}>
                                                 <div className="flex items-center justify-center gap-1.5">
                                                     <a href={`/portail/${d.id}`} target="_blank" rel="noopener noreferrer" title="Voir exactement comme le client le reçoit"
-                                                        className="p-1.5 rounded-lg text-gray-500 hover:text-purple-400 hover:bg-purple-500/10 transition-all"><ExternalLink size={13} /></a>
+                                                        className="p-1.5 rounded-lg text-panel-muted hover:text-panel-muted hover:bg-panel-hover transition-colors"><ExternalLink size={13} /></a>
                                                     {d.type === 'facture' && solde !== null && solde > 0 && !periodLocked && (
                                                         <button
                                                             type="button"
                                                             title="Enregistrer un paiement"
                                                             onClick={() => { setPaymentDoc(d); setNewPayment(p => ({ ...p, montant: String(solde) })); setShowPaymentModal(true) }}
-                                                            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 transition-all text-[9px] font-bold border border-emerald-500/20 whitespace-nowrap"
+                                                            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-panel-accent-soft text-panel-accent hover:bg-panel-hover transition-colors text-xs font-medium border border-panel-border-strong whitespace-nowrap"
                                                         >
                                                             <Banknote size={11} /> Encaisser
                                                         </button>
@@ -2020,23 +1992,23 @@ export default function AdminComptabilitePage() {
                     )}
                     {journalTab === 'boutique' && (
                         <table className="w-full min-w-[640px]">
-                            <thead><tr className="text-[9px] font-black text-gray-500 uppercase tracking-widest border-b border-white/5">
+                            <thead><tr className="text-xs font-medium text-panel-muted   border-b border-panel-border">
                                 {['Client', 'Produit', 'Montant', 'Méthode', 'Statut', 'Date'].map((h, i) => (
-                                    <th key={h} className={cn('p-4 font-black', i === 0 ? 'pl-5 text-left' : i === 5 ? 'text-right pr-5' : i === 2 ? 'text-right' : i === 4 ? 'text-center' : 'text-left')}>{h}</th>
+                                    <th key={h} className={cn('p-4 font-medium', i === 0 ? 'pl-5 text-left' : i === 5 ? 'text-right pr-5' : i === 2 ? 'text-right' : i === 4 ? 'text-center' : 'text-left')}>{h}</th>
                                 ))}
                             </tr></thead>
-                            <tbody className="divide-y divide-white/[0.03]">
-                                {pgOrders.length === 0 && <tr><td colSpan={6} className="text-center py-12 text-gray-600 text-sm">Aucune commande</td></tr>}
+                            <tbody className="divide-y divide-panel-border">
+                                {pgOrders.length === 0 && <tr><td colSpan={6} className="text-center py-12 text-panel-faint text-sm">Aucune commande</td></tr>}
                                 {pgOrders.map(o => {
-                                    const st = ORDER_STATUS[o.payment_status] || { label: o.payment_status, cls: 'bg-gray-500/20 text-gray-400' }
+                                    const st = ORDER_STATUS[o.payment_status] || { label: o.payment_status, cls: 'bg-panel-badge text-panel-muted' }
                                     return (
-                                        <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
-                                            <td className="p-4 pl-5"><p className="text-xs text-white">{o.customer_name || '-'}</p><p className="text-[9px] text-gray-600 truncate max-w-[140px]">{o.customer_email || '-'}</p></td>
-                                            <td className="p-4 text-[10px] text-gray-400 truncate max-w-[180px]">{o.product_title || '-'}</td>
-                                            <td className="p-4 text-right font-mono text-sm text-white font-bold">{fmt(o.amount, o.currency)}</td>
-                                            <td className="p-4 text-[10px] text-gray-500 uppercase">{libelleMoyenPaiement(o.payment_method) || '-'}</td>
-                                            <td className="p-4 text-center"><span className={cn('text-[9px] font-bold px-2 py-0.5 rounded-full', st.cls)}>{st.label}</span></td>
-                                            <td className="p-4 pr-5 text-right text-[10px] text-gray-500 font-mono">{fmtDate(o.created_at)}</td>
+                                        <tr key={o.id} className="hover:bg-panel-hover transition-colors">
+                                            <td className="p-4 pl-5"><p className="text-xs text-panel-heading">{o.customer_name || '-'}</p><p className="text-xs text-panel-faint truncate max-w-[140px]">{o.customer_email || '-'}</p></td>
+                                            <td className="p-4 text-xs text-panel-muted truncate max-w-[180px]">{o.product_title || '-'}</td>
+                                            <td className="p-4 text-right font-mono text-sm text-panel-heading font-medium">{fmt(o.amount, o.currency)}</td>
+                                            <td className="p-4 text-xs text-panel-muted uppercase">{libelleMoyenPaiement(o.payment_method) || '-'}</td>
+                                            <td className="p-4 text-center"><span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', st.cls)}>{st.label}</span></td>
+                                            <td className="p-4 pr-5 text-right text-xs text-panel-muted font-mono">{fmtDate(o.created_at)}</td>
                                         </tr>
                                     )
                                 })}
@@ -2045,26 +2017,26 @@ export default function AdminComptabilitePage() {
                     )}
                     {journalTab === 'depenses' && (
                         <table className="w-full min-w-[560px]">
-                            <thead><tr className="text-[9px] font-black text-gray-500 uppercase tracking-widest border-b border-white/5">
+                            <thead><tr className="text-xs font-medium text-panel-muted   border-b border-panel-border">
                                 {['Titre', 'Catégorie', 'Agent', 'Montant', 'Date', 'Actions'].map((h, i) => (
-                                    <th key={h} className={cn('p-4 font-black', i === 0 ? 'pl-5 text-left' : i === 4 ? 'text-right' : i === 3 ? 'text-right' : i === 5 ? 'text-right pr-5' : 'text-left')}>{h}</th>
+                                    <th key={h} className={cn('p-4 font-medium', i === 0 ? 'pl-5 text-left' : i === 4 ? 'text-right' : i === 3 ? 'text-right' : i === 5 ? 'text-right pr-5' : 'text-left')}>{h}</th>
                                 ))}
                             </tr></thead>
-                            <tbody className="divide-y divide-white/[0.03]">
-                                {pgDeps.length === 0 && <tr><td colSpan={6} className="text-center py-12 text-gray-600 text-sm">Aucune dépense</td></tr>}
+                            <tbody className="divide-y divide-panel-border">
+                                {pgDeps.length === 0 && <tr><td colSpan={6} className="text-center py-12 text-panel-faint text-sm">Aucune dépense</td></tr>}
                                 {pgDeps.map(d => {
                                     const ag = agents.find(a => a.id === d.agent_id)
                                     return (
-                                        <tr key={d.id} className="group hover:bg-white/[0.02] transition-colors">
-                                            <td className="p-4 pl-5 text-xs text-white font-medium">{d.titre}</td>
-                                            <td className="p-4"><span className="text-[9px] font-bold bg-white/5 text-gray-400 px-2 py-0.5 rounded-full capitalize">{d.categorie}</span></td>
-                                            <td className="p-4 text-[10px] text-gray-500 truncate max-w-[120px]">{ag?.full_name || ag?.email || '-'}</td>
-                                            <td className="p-4 text-right font-mono text-sm text-red-400 font-bold">−{fmt(Number(d.montant))}</td>
-                                            <td className="p-4 text-right text-[10px] text-gray-500 font-mono">{fmtDate(d.date_depense)}</td>
+                                        <tr key={d.id} className="group hover:bg-panel-hover transition-colors">
+                                            <td className="p-4 pl-5 text-xs text-panel-heading font-medium">{d.titre}</td>
+                                            <td className="p-4"><span className="text-xs font-medium bg-panel-badge text-panel-muted px-2 py-0.5 rounded-full capitalize">{d.categorie}</span></td>
+                                            <td className="p-4 text-xs text-panel-muted truncate max-w-[120px]">{ag?.full_name || ag?.email || '-'}</td>
+                                            <td className="p-4 text-right font-mono text-sm text-panel-retard font-medium">−{fmt(Number(d.montant))}</td>
+                                            <td className="p-4 text-right text-xs text-panel-muted font-mono">{fmtDate(d.date_depense)}</td>
                                             <td className="p-4 pr-5 text-right">
                                                 <div className="flex items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                                                    <button type="button" title="Modifier cette dépense" onClick={() => openEditDep(d)} className="p-2 rounded-lg text-gray-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all"><Pencil size={14} /></button>
-                                                    <button type="button" title="Supprimer cette dépense" onClick={() => deleteDep(d.id, d.titre)} className="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-all"><Trash2 size={14} /></button>
+                                                    <button type="button" title="Modifier cette dépense" onClick={() => openEditDep(d)} className="p-2 rounded-lg text-panel-muted hover:text-panel-accent hover:bg-panel-hover transition-colors"><Pencil size={14} /></button>
+                                                    <button type="button" title="Supprimer cette dépense" onClick={() => deleteDep(d.id, d.titre)} className="p-2 rounded-lg text-panel-muted hover:text-panel-retard hover:bg-panel-hover transition-colors"><Trash2 size={14} /></button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -2075,42 +2047,42 @@ export default function AdminComptabilitePage() {
                     )}
                     {journalTab === 'paiements' && (
                         <table className="w-full min-w-[640px]">
-                            <thead><tr className="text-[9px] font-black text-gray-500 uppercase tracking-widest border-b border-white/5">
+                            <thead><tr className="text-xs font-medium text-panel-muted   border-b border-panel-border">
                                 {['Type', 'Facture / Libellé', 'Agent', 'Montant', 'Date', 'Référence'].map((h, i) => (
-                                    <th key={h} className={cn('p-4 font-black', i === 0 ? 'pl-5 text-left' : i === 4 ? 'text-right' : i === 3 ? 'text-right' : i === 5 ? 'text-left pr-5' : 'text-left')}>{h}</th>
+                                    <th key={h} className={cn('p-4 font-medium', i === 0 ? 'pl-5 text-left' : i === 4 ? 'text-right' : i === 3 ? 'text-right' : i === 5 ? 'text-left pr-5' : 'text-left')}>{h}</th>
                                 ))}
                             </tr></thead>
-                            <tbody className="divide-y divide-white/[0.03]">
-                                {pgPaiements.length === 0 && <tr><td colSpan={6} className="text-center py-12 text-gray-600 text-sm">Aucun paiement</td></tr>}
+                            <tbody className="divide-y divide-panel-border">
+                                {pgPaiements.length === 0 && <tr><td colSpan={6} className="text-center py-12 text-panel-faint text-sm">Aucun paiement</td></tr>}
                                 {pgPaiements.map(p => {
                                     const ag = agents.find(a => a.id === p.agent_id)
                                     const linkedDoc = docs.find(d => d.id === p.document_id)
                                     const isExterne = !linkedDoc && /^\[EXTERNE\]/i.test(p.notes || '')
                                     const cleanNotes = isExterne ? p.notes?.replace(/^\[EXTERNE\]\s*/i, '') : p.notes
                                     return (
-                                        <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
+                                        <tr key={p.id} className="hover:bg-panel-hover transition-colors">
                                             <td className="p-4 pl-5">
-                                                <span className="text-[9px] font-black px-2.5 py-1 rounded-lg uppercase border bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+                                                <span className="text-xs font-medium px-2.5 py-1 rounded-lg first-letter:uppercase border bg-panel-accent-soft text-panel-accent border-panel-border-strong">
                                                     {p.type}
                                                 </span>
                                             </td>
-                                            <td className="p-4 text-xs text-gray-300">
+                                            <td className="p-4 text-xs text-panel-text">
                                                 {linkedDoc ? (
                                                     <div>
-                                                        <p className="font-bold text-white">Facture {linkedDoc.numero}</p>
-                                                        <p className="text-[9px] text-gray-500">{linkedDoc.client_nom} {linkedDoc.client_prenom}</p>
+                                                        <p className="font-medium text-panel-heading">Facture {linkedDoc.numero}</p>
+                                                        <p className="text-xs text-panel-muted">{linkedDoc.client_nom} {linkedDoc.client_prenom}</p>
                                                     </div>
                                                 ) : (
                                                     <div>
-                                                        <p className="font-bold text-amber-400">Paiement Externe</p>
-                                                        <p className="text-xs text-gray-400">{cleanNotes || '-'}</p>
+                                                        <p className="font-medium text-panel-muted">Paiement externe</p>
+                                                        <p className="text-xs text-panel-muted">{cleanNotes || '-'}</p>
                                                     </div>
                                                 )}
                                             </td>
-                                            <td className="p-4 text-[10px] text-gray-400 truncate max-w-[110px]">{ag?.full_name || ag?.email || '-'}</td>
-                                            <td className="p-4 text-right font-mono text-sm text-emerald-400 font-bold">{fmt(p.montant)}</td>
-                                            <td className="p-4 text-right text-[10px] text-gray-500 font-mono">{fmtDate(p.date_paiement)}</td>
-                                            <td className="p-4 pr-5 font-mono text-xs text-gray-400">{p.reference || '-'}</td>
+                                            <td className="p-4 text-xs text-panel-muted truncate max-w-[110px]">{ag?.full_name || ag?.email || '-'}</td>
+                                            <td className="p-4 text-right font-mono text-sm text-panel-heading font-medium">{fmt(p.montant)}</td>
+                                            <td className="p-4 text-right text-xs text-panel-muted font-mono">{fmtDate(p.date_paiement)}</td>
+                                            <td className="p-4 pr-5 font-mono text-xs text-panel-muted">{p.reference || '-'}</td>
                                         </tr>
                                     )
                                 })}
@@ -2121,35 +2093,35 @@ export default function AdminComptabilitePage() {
 
                 {/* Pagination */}
                 {jCount > ITEMS && (
-                    <div className="flex items-center justify-between p-4 border-t border-white/5">
-                        <span className="text-[10px] text-gray-600">
+                    <div className="flex items-center justify-between p-4 border-t border-panel-border">
+                        <span className="text-xs text-panel-faint">
                             Affichage {Math.min((journalPage - 1) * ITEMS + 1, jCount)}–{Math.min(journalPage * ITEMS, jCount)} sur {jCount} entrées · Page {journalPage}/{totalPages}
                         </span>
                         <div className="flex gap-1 items-center">
                             <button type="button" title="Première page" onClick={() => setJournalPage(1)} disabled={journalPage === 1}
-                                className="w-8 h-8 rounded-lg bg-white/5 text-gray-400 hover:text-white disabled:opacity-30 flex items-center justify-center transition-colors text-[9px] font-black">
+                                className="w-8 h-8 rounded-lg bg-panel-badge text-panel-muted hover:text-panel-heading disabled:opacity-30 flex items-center justify-center transition-colors text-xs font-medium">
                                 «
                             </button>
                             <button type="button" title="Page précédente" onClick={() => setJournalPage(p => Math.max(1, p - 1))} disabled={journalPage === 1}
-                                className="w-8 h-8 rounded-lg bg-white/5 text-gray-400 hover:text-white disabled:opacity-30 flex items-center justify-center transition-colors">
+                                className="w-8 h-8 rounded-lg bg-panel-badge text-panel-muted hover:text-panel-heading disabled:opacity-30 flex items-center justify-center transition-colors">
                                 <ChevronLeft size={14} />
                             </button>
                             {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                                 const p = Math.max(1, Math.min(totalPages - 4, journalPage - 2)) + i
                                 return p <= totalPages ? (
                                     <button key={p} type="button" onClick={() => setJournalPage(p)}
-                                        className={cn('w-8 h-8 rounded-lg text-[10px] font-bold transition-all',
-                                            p === journalPage ? 'bg-[#008751] text-white' : 'bg-white/5 text-gray-400 hover:text-white')}>
+                                        className={cn('w-8 h-8 rounded-lg text-xs font-medium transition-colors',
+                                            p === journalPage ? 'bg-panel-action text-panel-on-action' : 'bg-panel-badge text-panel-muted hover:text-panel-heading')}>
                                         {p}
                                     </button>
                                 ) : null
                             })}
                             <button type="button" title="Page suivante" onClick={() => setJournalPage(p => Math.min(totalPages, p + 1))} disabled={journalPage === totalPages}
-                                className="w-8 h-8 rounded-lg bg-white/5 text-gray-400 hover:text-white disabled:opacity-30 flex items-center justify-center transition-colors">
+                                className="w-8 h-8 rounded-lg bg-panel-badge text-panel-muted hover:text-panel-heading disabled:opacity-30 flex items-center justify-center transition-colors">
                                 <ChevronRight size={14} />
                             </button>
                             <button type="button" title="Dernière page" onClick={() => setJournalPage(totalPages)} disabled={journalPage === totalPages}
-                                className="w-8 h-8 rounded-lg bg-white/5 text-gray-400 hover:text-white disabled:opacity-30 flex items-center justify-center transition-colors text-[9px] font-black">
+                                className="w-8 h-8 rounded-lg bg-panel-badge text-panel-muted hover:text-panel-heading disabled:opacity-30 flex items-center justify-center transition-colors text-xs font-medium">
                                 »
                             </button>
                         </div>
@@ -2161,27 +2133,27 @@ export default function AdminComptabilitePage() {
         <AnimatePresence>
             {showPaymentModal && paymentDoc && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                    className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+                    className="fixed inset-0 bg-[var(--panel-overlay)]  flex items-center justify-center z-50 p-4"
                     onClick={() => setShowPaymentModal(false)}>
                     <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }}
                         onClick={e => e.stopPropagation()}
-                        className="bg-[#0d1421] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden">
-                        <div className="p-6 border-b border-white/5 flex items-center justify-between">
+                        className="bg-panel-surface border border-panel-border rounded-2xl w-full max-w-md overflow-hidden">
+                        <div className="p-6 border-b border-panel-border flex items-center justify-between">
                             <div>
-                                <h3 className="text-lg font-black text-white">Enregistrer un Paiement</h3>
-                                <p className="text-xs text-gray-500 mt-0.5">{paymentDoc.numero} : {paymentDoc.client_nom} {paymentDoc.client_prenom || ''}</p>
+                                <h3 className="text-lg font-medium text-panel-heading">Enregistrer un paiement</h3>
+                                <p className="text-xs text-panel-muted mt-0.5">{paymentDoc.numero} : {paymentDoc.client_nom} {paymentDoc.client_prenom || ''}</p>
                             </div>
-                            <button type="button" title="Fermer" onClick={() => setShowPaymentModal(false)} className="text-gray-500 hover:text-white"><X size={20} /></button>
+                            <button type="button" title="Fermer" onClick={() => setShowPaymentModal(false)} className="text-panel-muted hover:text-panel-heading"><X size={20} /></button>
                         </div>
                         <div className="px-6 pt-4 pb-0">
-                            <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/10">
-                                <span className="text-xs text-gray-500">Solde restant</span>
-                                <span className="text-base font-black text-amber-400">{fmt(Math.max(0, paymentDoc.total - ((paymentDoc.currency && paymentDoc.currency !== 'XOF') ? (paiements[paymentDoc.id] || 0) / rateOf(paymentDoc.currency) : (paiements[paymentDoc.id] || 0))), paymentDoc.currency)}</span>
+                            <div className="flex items-center justify-between p-3 rounded-xl bg-panel-surface border border-panel-border">
+                                <span className="text-xs text-panel-muted">Solde restant</span>
+                                <span className="text-base font-medium text-panel-muted">{fmt(Math.max(0, paymentDoc.total - ((paymentDoc.currency && paymentDoc.currency !== 'XOF') ? (paiements[paymentDoc.id] || 0) / rateOf(paymentDoc.currency) : (paiements[paymentDoc.id] || 0))), paymentDoc.currency)}</span>
                             </div>
                         </div>
                         <form onSubmit={handleAddPayment} className="p-6 space-y-4">
                             <div>
-                                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Mode de paiement</label>
+                                <label className="block text-xs font-medium text-panel-muted   mb-1.5">Mode de paiement</label>
                                 <div className="grid grid-cols-4 gap-2">
                                     {[
                                         { val: 'virement', icon: CreditCard, label: 'Virement' },
@@ -2190,8 +2162,8 @@ export default function AdminComptabilitePage() {
                                         { val: 'autre', icon: Wallet, label: 'Autre' },
                                     ].map(opt => (
                                         <button key={opt.val} type="button" onClick={() => setNewPayment(p => ({ ...p, type: opt.val }))}
-                                            className={cn('flex flex-col items-center gap-1.5 py-3 rounded-xl border text-[10px] font-bold transition-all',
-                                                newPayment.type === opt.val ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'bg-white/5 border-white/10 text-gray-500 hover:border-white/20 hover:text-white')}>
+                                            className={cn('flex flex-col items-center gap-1.5 py-3 rounded-xl border text-xs font-medium transition-colors',
+                                                newPayment.type === opt.val ? 'bg-panel-accent-soft border-panel-border-strong text-panel-accent' : 'bg-panel-badge border-panel-border text-panel-muted hover:border-panel-border-strong hover:text-panel-heading')}>
                                             <opt.icon size={16} />
                                             {opt.label}
                                         </button>
@@ -2200,26 +2172,26 @@ export default function AdminComptabilitePage() {
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Montant ({paymentDoc.currency || 'XOF'})</label>
+                                    <label className="block text-xs font-medium text-panel-muted   mb-1.5">Montant ({paymentDoc.currency || 'XOF'})</label>
                                     <input aria-label="0" required type="number" min="1" value={newPayment.montant} onChange={e => setNewPayment(p => ({ ...p, montant: e.target.value }))}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm font-mono" placeholder="0" />
+                                        className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading focus:border-panel-accent outline-none text-sm font-mono" placeholder="0" />
                                     {paymentDoc.currency && paymentDoc.currency !== 'XOF' && Number(newPayment.montant) > 0 && (
-                                        <p className="text-[9px] text-gray-500 mt-1">≈ {fmt(Math.round(Number(newPayment.montant) * rateOf(paymentDoc.currency)))} enregistré en comptabilité</p>
+                                        <p className="text-xs text-panel-muted mt-1">≈ {fmt(Math.round(Number(newPayment.montant) * rateOf(paymentDoc.currency)))} enregistré en comptabilité</p>
                                     )}
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Date</label>
+                                    <label className="block text-xs font-medium text-panel-muted   mb-1.5">Date</label>
                                     <input aria-label="Date" type="date" title="Date du paiement" value={newPayment.date} onChange={e => setNewPayment(p => ({ ...p, date: e.target.value }))}
-                                        className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" />
+                                        className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading focus:border-panel-accent outline-none text-sm" />
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Référence <span className="normal-case text-gray-600">(optionnel)</span></label>
+                                <label className="block text-xs font-medium text-panel-muted   mb-1.5">Référence <span className="normal-case text-panel-faint">(optionnel)</span></label>
                                 <input aria-label="Référence (optionnel)" type="text" value={newPayment.reference} onChange={e => setNewPayment(p => ({ ...p, reference: e.target.value }))}
-                                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" placeholder="N° de virement, chèque..." />
+                                    className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading focus:border-panel-accent outline-none text-sm" placeholder="N° de virement, chèque..." />
                             </div>
                             <button disabled={savingPayment || !newPayment.montant} type="submit"
-                                className="w-full py-4 bg-emerald-500 text-white font-black rounded-xl hover:bg-emerald-600 transition-all disabled:opacity-50 flex items-center justify-center gap-2 mt-2">
+                                className="w-full py-4 bg-panel-action text-panel-on-action font-medium rounded-xl hover:bg-panel-action-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2 mt-2">
                                 {savingPayment ? <RefreshCw size={18} className="animate-spin" /> : <Banknote size={18} />} Confirmer l&apos;encaissement
                             </button>
                         </form>
@@ -2231,40 +2203,40 @@ export default function AdminComptabilitePage() {
         {/* ── MODAL ÉDITION DÉPENSE (admin) ── */}
         <AnimatePresence>
             {editDep && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setEditDep(null)}>
-                    <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }} onClick={e => e.stopPropagation()} className="w-full max-w-md bg-[#0c1420] border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
-                        <div className="p-6 border-b border-white/5 flex items-center justify-between">
-                            <h3 className="text-lg font-black text-white">Modifier la Dépense</h3>
-                            <button title="Fermer" onClick={() => setEditDep(null)} className="text-gray-500 hover:text-white"><X size={20} /></button>
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-[var(--panel-overlay)]  flex items-center justify-center z-50 p-4" onClick={() => setEditDep(null)}>
+                    <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }} onClick={e => e.stopPropagation()} className="w-full max-w-md bg-panel-surface border border-panel-border rounded-2xl overflow-hidden shadow-2xl">
+                        <div className="p-6 border-b border-panel-border flex items-center justify-between">
+                            <h3 className="text-lg font-medium text-panel-heading">Modifier la dépense</h3>
+                            <button title="Fermer" onClick={() => setEditDep(null)} className="text-panel-muted hover:text-panel-heading"><X size={20} /></button>
                         </div>
                         <form onSubmit={e => { e.preventDefault(); saveDep() }} className="p-6 space-y-4">
                             <div>
-                                <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Libellé</label>
-                                <input aria-label="Libellé" required value={editDep.titre} onChange={e => setEditDep(v => v ? { ...v, titre: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" />
+                                <label className="block text-xs font-medium text-panel-muted   mb-1.5">Libellé</label>
+                                <input aria-label="Libellé" required value={editDep.titre} onChange={e => setEditDep(v => v ? { ...v, titre: e.target.value } : v)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading focus:border-panel-accent outline-none text-sm" />
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Montant (XOF)</label>
-                                    <input aria-label="Montant (XOF)" required type="number" value={editDep.montant} onChange={e => setEditDep(v => v ? { ...v, montant: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm font-mono" />
+                                    <label className="block text-xs font-medium text-panel-muted   mb-1.5">Montant (XOF)</label>
+                                    <input aria-label="Montant (XOF)" required type="number" value={editDep.montant} onChange={e => setEditDep(v => v ? { ...v, montant: e.target.value } : v)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading focus:border-panel-accent outline-none text-sm font-mono" />
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Catégorie</label>
-                                    <select aria-label="Catégorie" title="Catégorie" value={editDep.categorie} onChange={e => setEditDep(v => v ? { ...v, categorie: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm appearance-none">
+                                    <label className="block text-xs font-medium text-panel-muted   mb-1.5">Catégorie</label>
+                                    <select aria-label="Catégorie" title="Catégorie" value={editDep.categorie} onChange={e => setEditDep(v => v ? { ...v, categorie: e.target.value } : v)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading focus:border-panel-accent outline-none text-sm appearance-none">
                                         {EXPENSE_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                                     </select>
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">Date exacte</label>
-                                    <input aria-label="Date exacte" type="date" title="Date de la dépense" value={editDep.date} onChange={e => setEditDep(v => v ? { ...v, date: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm" />
+                                    <label className="block text-xs font-medium text-panel-muted   mb-1.5">Date exacte</label>
+                                    <input aria-label="Date exacte" type="date" title="Date de la dépense" value={editDep.date} onChange={e => setEditDep(v => v ? { ...v, date: e.target.value } : v)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading focus:border-panel-accent outline-none text-sm" />
                                 </div>
                                 <div>
-                                    <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1.5">IFU <span className="normal-case text-gray-600">(optionnel)</span></label>
-                                    <input aria-label="IFU (optionnel)" value={editDep.ifu} onChange={e => setEditDep(v => v ? { ...v, ifu: e.target.value } : v)} className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-emerald-500/50 outline-none text-sm font-mono" placeholder="N° IFU" />
+                                    <label className="block text-xs font-medium text-panel-muted   mb-1.5">IFU <span className="normal-case text-panel-faint">(optionnel)</span></label>
+                                    <input aria-label="IFU (optionnel)" value={editDep.ifu} onChange={e => setEditDep(v => v ? { ...v, ifu: e.target.value } : v)} className="w-full bg-panel-surface border border-panel-border rounded-xl px-4 py-3 text-panel-heading focus:border-panel-accent outline-none text-sm font-mono" placeholder="N° IFU" />
                                 </div>
                             </div>
-                            <button disabled={savingDep} type="submit" className="w-full py-4 bg-emerald-500 text-white font-black rounded-xl hover:bg-emerald-600 transition-all disabled:opacity-50 flex items-center justify-center gap-2 mt-2">
+                            <button disabled={savingDep} type="submit" className="w-full py-4 bg-panel-action text-panel-on-action font-medium rounded-xl hover:bg-panel-action-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2 mt-2">
                                 {savingDep ? <RefreshCw size={18} className="animate-spin" /> : <Pencil size={18} />} Enregistrer les modifications
                             </button>
                         </form>

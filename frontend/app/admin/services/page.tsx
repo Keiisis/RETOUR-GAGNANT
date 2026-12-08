@@ -6,7 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, Trash as Trash2, Pencil as Edit2, MagnifyingGlass as Search, CircleNotch as Loader2, StackSimple as Layers, ArrowClockwise as RefreshCw, ToggleLeft, ToggleRight } from '@phosphor-icons/react';
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { cn } from '@/lib/utils'
+import { cn, pluriel } from '@/lib/utils'
+import { confirmer } from '@/components/panel/Retours'
 
 interface Service {
     id: string
@@ -62,7 +63,7 @@ export default function AdminServicesPage() {
     }
 
     const deleteService = async (service: Service) => {
-        if (!confirm(`Supprimer définitivement "${service.title}" ?\nCette action est irréversible.`)) return
+        if (!await confirmer(`Supprimer définitivement "${service.title}" ?\nCette action est irréversible.`)) return
         const res = await fetch(`/api/admin/services/${service.id}`, { method: 'DELETE' })
         if (res.ok) {
             setServices(prev => prev.filter(s => s.id !== service.id))
@@ -95,39 +96,35 @@ export default function AdminServicesPage() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-[#008751]">
-                        <Layers size={18} />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.4em]"><T>Gestion des Services</T></span>
-                    </div>
-                    <h1 className="text-4xl font-black text-white font-heading tracking-tighter">
-                        SERVICES <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#008751] to-[#FCD116]"><T>PREMIUM</T></span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Services <span className=" text-panel-heading   "><T>premium</T></span>
                     </h1>
-                    <p className="text-sm text-gray-500">
-                        {services.length} service(s) : {services.filter(s => s.is_active).length} actif(s)
+                    <p className="text-sm text-panel-muted">
+                        {services.length} {pluriel(services.length, 'service', 'services')} : {services.filter(s => s.is_active).length} {pluriel(services.filter(s => s.is_active).length, 'actif', 'actifs')}
                     </p>
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                     <button
                         type="button"
                         onClick={fetchServices}
-                        className="p-3 rounded-xl bg-white/5 border border-white/5 text-gray-400 hover:text-white transition-colors"
+                        className="p-3 rounded-xl bg-panel-surface border border-panel-border text-panel-muted hover:text-panel-heading transition-colors"
                         title={t("Rafraîchir")}
                     >
                         <RefreshCw size={16} />
                     </button>
                     <div className="relative">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" size={15} />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-panel-muted" size={15} />
                         <input
                             type="text"
                             placeholder={t("Rechercher...")}
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            className="bg-[#0a0f18] border border-white/5 rounded-xl py-3 pl-10 pr-4 text-white focus:outline-none focus:border-[#008751]/30 text-sm w-56"
+                            className="bg-panel-surface border border-panel-border rounded-xl py-3 pl-10 pr-4 text-panel-heading focus:outline-none focus:border-panel-accent text-sm w-56"
                         />
                     </div>
                     <Link
                         href="/admin/services/create"
-                        className="flex items-center gap-2 bg-[#008751] hover:bg-[#00a36b] text-white font-black text-xs tracking-widest px-5 py-3 rounded-xl transition-all shadow-lg"
+                        className="flex items-center gap-2 bg-panel-action hover:bg-panel-action-hover text-panel-on-action font-medium text-xs  px-5 py-3 rounded-xl transition-colors shadow-lg"
                     >
                         <Plus size={16} /> CRÉER UN SERVICE
                     </Link>
@@ -135,27 +132,27 @@ export default function AdminServicesPage() {
             </div>
 
             {error && (
-                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">{error}</div>
+                <div className="p-4 rounded-xl bg-panel-surface border border-panel-border text-panel-retard text-sm">{error}</div>
             )}
 
             {/* Grid */}
-            <div className="bg-[#0a0f18] border border-white/5 rounded-2xl overflow-hidden">
+            <div className="bg-panel-surface border border-panel-border rounded-2xl overflow-hidden">
                 {loading ? (
                     <div className="flex justify-center py-20">
-                        <Loader2 className="animate-spin text-[#008751]" size={36} />
+                        <Loader2 className="animate-spin text-panel-accent" size={36} />
                     </div>
                 ) : filtered.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-24 space-y-3">
-                        <Layers size={40} className="text-gray-700" />
-                        <p className="text-gray-500 text-xs font-bold uppercase tracking-widest"><T>Aucun service trouvé</T></p>
-                        <Link href="/admin/services/create" className="text-[#008751] text-xs font-bold hover:underline">
+                        <Layers size={40} className="text-panel-muted" />
+                        <p className="text-panel-muted text-xs font-medium  "><T>Aucun service trouvé</T></p>
+                        <Link href="/admin/services/create" className="text-panel-accent text-xs font-medium hover:underline">
                             + Créer le premier service
                         </Link>
                     </div>
                 ) : (
-                    <div className="divide-y divide-white/5">
+                    <div className="divide-y divide-panel-border">
                         {/* Table header */}
-                        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-white/[0.02] text-[9px] font-black text-gray-600 uppercase tracking-widest">
+                        <div className="hidden md:grid grid-cols-12 gap-4 px-6 py-3 bg-panel-badge text-xs font-medium text-panel-faint  ">
                             <div className="col-span-1"><T>Ordre</T></div>
                             <div className="col-span-3"><T>Service</T></div>
                             <div className="col-span-2"><T>Slug</T></div>
@@ -172,11 +169,11 @@ export default function AdminServicesPage() {
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     exit={{ opacity: 0 }}
-                                    className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-5 hover:bg-white/[0.02] transition-colors items-center"
+                                    className="grid grid-cols-1 md:grid-cols-12 gap-4 px-6 py-5 hover:bg-panel-hover transition-colors items-center"
                                 >
                                     {/* Order */}
                                     <div className="col-span-1">
-                                        <span className="text-xs font-black text-gray-600">#{service.order_index}</span>
+                                        <span className="text-xs font-medium text-panel-faint">#{service.order_index}</span>
                                     </div>
 
                                     {/* Title + color indicator */}
@@ -192,27 +189,27 @@ export default function AdminServicesPage() {
                                             )}
                                         </div>
                                         <div className="min-w-0">
-                                            <p className="text-sm font-bold text-white truncate">{service.title}</p>
-                                            <p className="text-[10px] text-gray-500 truncate">{service.subtitle}</p>
+                                            <p className="text-sm font-medium text-panel-heading truncate">{service.title}</p>
+                                            <p className="text-xs text-panel-muted truncate">{service.subtitle}</p>
                                         </div>
                                     </div>
 
                                     {/* Slug */}
                                     <div className="col-span-2">
-                                        <span className="text-[10px] font-mono text-gray-400 bg-white/5 px-2 py-1 rounded">
+                                        <span className="text-xs font-mono text-panel-muted bg-panel-badge px-2 py-1 rounded">
                                             /{service.slug}
                                         </span>
                                     </div>
 
                                     {/* Price */}
                                     <div className="col-span-3">
-                                        <p className="text-xs font-bold text-white">{service.price_display || '-'}</p>
+                                        <p className="text-xs font-medium text-panel-heading">{service.price_display || '-'}</p>
                                     </div>
 
                                     {/* Pricing options count */}
                                     <div className="col-span-1">
-                                        <span className="text-[10px] text-gray-500">
-                                            {(service.pricing_options || []).length} option(s)
+                                        <span className="text-xs text-panel-muted">
+                                            {(service.pricing_options || []).length} {pluriel((service.pricing_options || []).length, 'option', 'options')}
                                         </span>
                                     </div>
 
@@ -223,7 +220,7 @@ export default function AdminServicesPage() {
                                             onClick={() => toggleActive(service)}
                                             className={cn(
                                                 'transition-colors',
-                                                service.is_active ? 'text-[#008751]' : 'text-gray-600'
+                                                service.is_active ? 'text-panel-accent' : 'text-panel-faint'
                                             )}
                                             title={service.is_active ? 'Désactiver' : 'Activer'}
                                         >
@@ -239,7 +236,7 @@ export default function AdminServicesPage() {
                                         <button
                                             type="button"
                                             onClick={() => router.push(getEditHref(service))}
-                                            className="p-2 rounded-xl bg-white/5 text-gray-400 border border-white/5 hover:bg-white/10 hover:text-white transition-all"
+                                            className="p-2 rounded-xl bg-panel-surface text-panel-muted border border-panel-border hover:bg-panel-hover hover:text-panel-heading transition-colors"
                                             title={t("Modifier")}
                                         >
                                             <Edit2 size={13} />
@@ -247,7 +244,7 @@ export default function AdminServicesPage() {
                                         <button
                                             type="button"
                                             onClick={() => deleteService(service)}
-                                            className="p-2 rounded-xl bg-red-500/10 text-red-500 border border-red-500/10 hover:bg-red-500 hover:text-white transition-all"
+                                            className="p-2 rounded-xl bg-panel-surface text-panel-retard border border-panel-border hover:bg-[var(--panel-danger)] hover:text-panel-heading transition-colors"
                                             title={t("Supprimer")}
                                         >
                                             <Trash2 size={13} />

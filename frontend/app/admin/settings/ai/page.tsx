@@ -3,8 +3,8 @@
 import { useTranslation, T } from '@/lib/translation';
 import { useList, useUpdate } from '@refinedev/core'
 import { useState, useEffect } from 'react'
-import { Brain, Key, ChatText as MessageSquare, Sliders, FloppyDisk as Save, CircleNotch as Loader2, Eye, EyeSlash as EyeOff, ArrowClockwise as RefreshCw, Sparkle as Sparkles, CheckCircle as CheckCircle2, Warning as AlertTriangle, Cpu, Lightning as Zap } from '@phosphor-icons/react';
-import { Card, CardContent } from '@/components/ui/card'
+import { Key, ChatText as MessageSquare, Sliders, FloppyDisk as Save, CircleNotch as Loader2, Eye, EyeSlash as EyeOff, Sparkle as Sparkles, CheckCircle as CheckCircle2, Warning as AlertTriangle, Cpu, Lightning as Zap } from '@phosphor-icons/react';
+import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -144,8 +144,8 @@ export default function AIConfigPage() {
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center py-32 space-y-4">
-                <Loader2 className="animate-spin text-[#FCD116]" size={40} />
-                <p className="text-gray-500 font-mono text-sm"><T>Chargement de la configuration IA...</T></p>
+                <Loader2 className="animate-spin text-panel-accent" size={40} />
+                <p className="text-panel-muted font-mono text-sm"><T>Chargement de la configuration IA...</T></p>
             </div>
         )
     }
@@ -155,14 +155,10 @@ export default function AIConfigPage() {
             {/* Header */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-[#FCD116]">
-                        <Brain size={18} />
-                        <span className="text-[10px] font-black uppercase tracking-[0.5em]"><T>Intelligence Artificielle</T></span>
-                    </div>
-                    <h1 className="text-5xl font-black text-white font-heading tracking-tighter">
-                        ASSISTANT <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FCD116] to-[#f97316]">IA</span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        ASSISTANT <span className=" text-panel-heading   ">IA</span>
                     </h1>
-                    <p className="text-gray-500 max-w-xl font-medium text-sm">
+                    <p className="text-panel-muted max-w-xl font-medium text-sm">
                         Configurez le cerveau IA, changez de provider, ajustez la personnalité et testez en temps réel.
                     </p>
                 </div>
@@ -172,7 +168,7 @@ export default function AIConfigPage() {
                         onClick={handleTest}
                         disabled={testing}
                         variant="outline"
-                        className="h-14 px-6 rounded-2xl border-white/5 bg-white/5 text-gray-400 font-bold text-xs uppercase tracking-widest hover:bg-white/10"
+                        className="h-14 px-6 rounded-xl border-panel-border bg-panel-surface text-panel-muted font-medium text-xs   hover:bg-panel-hover"
                     >
                         {testing ? <Loader2 size={16} className="mr-2 animate-spin" /> : <Zap size={16} className="mr-2" />}
                         TESTER L’IA
@@ -181,10 +177,10 @@ export default function AIConfigPage() {
                         onClick={handleSave}
                         disabled={saving}
                         className={cn(
-                            'h-14 px-8 rounded-2xl font-black tracking-widest gap-2 shadow-xl transition-all',
+                            'h-14 px-8 rounded-2xl font-medium  gap-2 shadow-xl transition-colors',
                             saved
-                                ? 'bg-[#008751] text-white shadow-green-500/20'
-                                : 'bg-benin-gradient text-white shadow-yellow-500/20'
+                                ? 'bg-panel-action text-panel-on-action '
+                                : 'bg-panel-action text-panel-on-action '
                         )}
                     >
                         {saving ? <Loader2 size={20} className="animate-spin" /> : saved ? <CheckCircle2 size={20} /> : <Save size={20} />}
@@ -196,22 +192,22 @@ export default function AIConfigPage() {
             {/* Test Result */}
             {testResult && (
                 <Card className={cn(
-                    'border rounded-2xl p-6',
+                    'border rounded-xl p-6',
                     testResult.ok
-                        ? 'bg-[#008751]/10 border-[#008751]/30'
-                        : 'bg-red-500/10 border-red-500/30'
+                        ? 'bg-panel-accent-soft border-panel-border-strong'
+                        : 'bg-panel-badge border-panel-border'
                 )}>
                     <div className="flex items-start gap-4">
                         {testResult.ok ? (
-                            <CheckCircle2 size={24} className="text-[#008751] shrink-0 mt-1" />
+                            <CheckCircle2 size={24} className="text-panel-accent shrink-0 mt-1" />
                         ) : (
-                            <AlertTriangle size={24} className="text-red-500 shrink-0 mt-1" />
+                            <AlertTriangle size={24} className="text-panel-retard shrink-0 mt-1" />
                         )}
                         <div>
-                            <h4 className={cn('font-bold text-sm mb-1', testResult.ok ? 'text-[#008751]' : 'text-red-400')}>
+                            <h4 className={cn('font-medium text-sm mb-1', testResult.ok ? 'text-panel-accent' : 'text-panel-retard')}>
                                 {testResult.ok ? 'IA Opérationnelle ' : 'Erreur de connexion'}
                             </h4>
-                            <p className="text-gray-400 text-sm leading-relaxed">{testResult.message}</p>
+                            <p className="text-panel-muted text-sm leading-relaxed">{testResult.message}</p>
                         </div>
                     </div>
                 </Card>
@@ -221,9 +217,9 @@ export default function AIConfigPage() {
                 {/* Left: Provider + Config */}
                 <div className="xl:col-span-8 space-y-8">
                     {/* Provider Selection */}
-                    <Card className="bg-[#0a0f18] border-white/5 p-8 rounded-[2.5rem] shadow-3xl">
-                        <h3 className="text-xl font-black text-white font-heading mb-6 flex items-center gap-3">
-                            <Cpu size={20} className="text-[#FCD116]" /> Fournisseur IA
+                    <Card className="bg-panel-surface border-panel-border p-8 rounded-[2.5rem] shadow-3xl">
+                        <h3 className="text-xl font-medium text-panel-heading font-heading mb-6 flex items-center gap-3">
+                            <Cpu size={20} className="text-panel-accent" /> Fournisseur IA
                         </h3>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {PROVIDERS.map((provider) => (
@@ -231,22 +227,22 @@ export default function AIConfigPage() {
                                     key={provider.id}
                                     onClick={() => setForm((prev) => ({ ...prev, provider: provider.id, model: provider.models[0] }))}
                                     className={cn(
-                                        'relative p-6 rounded-2xl border-2 transition-all duration-300 text-left group',
+                                        'relative p-6 rounded-2xl border-2 transition-colors duration-300 text-left group',
                                         form.provider === provider.id
-                                            ? 'border-[#FCD116] bg-[#FCD116]/5 shadow-[0_0_30px_rgba(252,209,22,0.15)]'
-                                            : 'border-white/5 bg-white/[0.02] hover:border-white/20'
+                                            ? 'border-panel-accent bg-panel-badge '
+                                            : 'border-panel-border bg-panel-badge hover:border-panel-border-strong'
                                     )}
                                 >
                                     <div className="text-3xl mb-3">{provider.logo}</div>
                                     <h4 className={cn(
-                                        'font-black text-sm mb-1 transition-colors',
-                                        form.provider === provider.id ? 'text-[#FCD116]' : 'text-white'
+                                        'font-medium text-sm mb-1 transition-colors',
+                                        form.provider === provider.id ? 'text-panel-accent' : 'text-panel-heading'
                                     )}>
                                         {provider.name}
                                     </h4>
-                                    <p className="text-[10px] text-gray-500">{provider.description}</p>
+                                    <p className="text-xs text-panel-muted">{provider.description}</p>
                                     {form.provider === provider.id && (
-                                        <div className="absolute top-3 right-3 w-3 h-3 rounded-full bg-[#FCD116] animate-pulse shadow-[0_0_10px_#FCD116]" />
+                                        <div className="absolute top-3 right-3 w-3 h-3 rounded-full bg-panel-attente  " />
                                     )}
                                 </button>
                             ))}
@@ -254,13 +250,13 @@ export default function AIConfigPage() {
                     </Card>
 
                     {/* API Key + Model */}
-                    <Card className="bg-[#0a0f18] border-white/5 p-8 rounded-[2.5rem] shadow-3xl">
-                        <h3 className="text-xl font-black text-white font-heading mb-6 flex items-center gap-3">
-                            <Key size={20} className="text-[#3b82f6]" /> Clé API & Modèle
+                    <Card className="bg-panel-surface border-panel-border p-8 rounded-[2.5rem] shadow-3xl">
+                        <h3 className="text-xl font-medium text-panel-heading font-heading mb-6 flex items-center gap-3">
+                            <Key size={20} className="text-panel-muted" /> Clé API & Modèle
                         </h3>
                         <div className="space-y-6">
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
+                                <label className="text-xs font-medium text-panel-muted  ">
                                     Clé API {selectedProvider?.name}
                                 </label>
                                 <div className="relative">
@@ -270,13 +266,13 @@ export default function AIConfigPage() {
                                         value={form.api_key}
                                         onChange={(e) => setForm((prev) => ({ ...prev, api_key: e.target.value }))}
                                         placeholder={t("sk-... ou gsk_...")}
-                                        className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 pr-14 text-white text-sm font-mono focus:outline-none focus:border-[#3b82f6]/40 transition-all"
+                                        className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 pr-14 text-panel-heading text-sm font-mono focus:outline-none focus:border-panel-border transition-colors"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowKey((p) => !p)}
                                         aria-label={showKey ? 'Masquer la clé' : 'Afficher la clé'}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                                        className="absolute right-4 top-1/2 -translate-y-1/2 text-panel-muted hover:text-panel-heading transition-colors"
                                     >
                                         {showKey ? <EyeOff size={18} /> : <Eye size={18} />}
                                     </button>
@@ -284,13 +280,13 @@ export default function AIConfigPage() {
                             </div>
 
                             <div className="space-y-3">
-                                <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
+                                <label className="text-xs font-medium text-panel-muted  ">
                                     Modèle IA
                                 </label>
                                 <select aria-label="Modèle IA"
                                     value={form.model}
                                     onChange={(e) => setForm((prev) => ({ ...prev, model: e.target.value }))}
-                                    className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-sm font-bold focus:outline-none appearance-none"
+                                    className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading text-sm font-medium focus:outline-none appearance-none"
                                 >
                                     {selectedProvider?.models.map((model) => (
                                         <option key={model} value={model}>{model}</option>
@@ -300,7 +296,7 @@ export default function AIConfigPage() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                 <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
+                                    <label className="text-xs font-medium text-panel-muted  ">
                                         Température : {form.temperature}
                                     </label>
                                     <input
@@ -313,20 +309,20 @@ export default function AIConfigPage() {
                                         onChange={(e) => setForm((prev) => ({ ...prev, temperature: parseFloat(e.target.value) }))}
                                         className="w-full accent-[#FCD116]"
                                     />
-                                    <div className="flex justify-between text-[9px] text-gray-600">
+                                    <div className="flex justify-between text-xs text-panel-faint">
                                         <span><T>Précis</T></span>
                                         <span><T>Créatif</T></span>
                                     </div>
                                 </div>
                                 <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
+                                    <label className="text-xs font-medium text-panel-muted  ">
                                         Max Tokens
                                     </label>
                                     <input aria-label="Max Tokens"
                                         type="number"
                                         value={form.max_tokens}
                                         onChange={(e) => setForm((prev) => ({ ...prev, max_tokens: parseInt(e.target.value) || 400 }))}
-                                        className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-sm font-mono focus:outline-none"
+                                        className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading text-sm font-mono focus:outline-none"
                                     />
                                 </div>
                             </div>
@@ -334,19 +330,19 @@ export default function AIConfigPage() {
                     </Card>
 
                     {/* System Prompt */}
-                    <Card className="bg-[#0a0f18] border-white/5 p-8 rounded-[2.5rem] shadow-3xl">
-                        <h3 className="text-xl font-black text-white font-heading mb-6 flex items-center gap-3">
-                            <MessageSquare size={20} className="text-[#008751]" /> Prompt Système
+                    <Card className="bg-panel-surface border-panel-border p-8 rounded-[2.5rem] shadow-3xl">
+                        <h3 className="text-xl font-medium text-panel-heading font-heading mb-6 flex items-center gap-3">
+                            <MessageSquare size={20} className="text-panel-accent" /> Prompt Système
                         </h3>
                         <div className="space-y-3">
-                            <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
+                            <label className="text-xs font-medium text-panel-muted  ">
                                 Instructions pour l’IA (comportement, connaissances, limites)
                             </label>
                             <textarea aria-label="Instructions pour l'IA (comportement, connaissances, limites)"
                                 value={form.system_prompt}
                                 onChange={(e) => setForm((prev) => ({ ...prev, system_prompt: e.target.value }))}
                                 rows={16}
-                                className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-5 px-6 text-white text-sm font-mono focus:outline-none focus:border-[#008751]/40 transition-all resize-none leading-relaxed"
+                                className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-5 px-6 text-panel-heading text-sm font-mono focus:outline-none focus:border-panel-accent transition-colors resize-none leading-relaxed"
                                 placeholder={t("Décrivez le comportement de l'assistant...")}
                             />
                         </div>
@@ -357,24 +353,24 @@ export default function AIConfigPage() {
                 <div className="xl:col-span-4 space-y-8">
                     <div className="sticky top-10 space-y-8">
                         {/* Status */}
-                        <Card className="bg-[#0a0f18] border-white/5 p-8 rounded-[2.5rem] shadow-3xl">
-                            <h4 className="text-lg font-black text-white font-heading mb-4 flex items-center gap-2">
-                                <Sparkles size={16} className="text-[#FCD116]" /> Statut Actuel
+                        <Card className="bg-panel-surface border-panel-border p-8 rounded-[2.5rem] shadow-3xl">
+                            <h4 className="text-lg font-medium text-panel-heading font-heading mb-4 flex items-center gap-2">
+                                <Sparkles size={16} className="text-panel-accent" /> Statut Actuel
                             </h4>
                             <div className="space-y-4">
-                                <div className="flex justify-between items-center bg-white/5 p-4 rounded-2xl">
-                                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest"><T>Provider</T></span>
-                                    <span className="text-sm font-black text-[#FCD116]">{selectedProvider?.name}</span>
+                                <div className="flex justify-between items-center bg-panel-badge p-4 rounded-2xl">
+                                    <span className="text-xs font-medium text-panel-muted  "><T>Provider</T></span>
+                                    <span className="text-sm font-medium text-panel-accent">{selectedProvider?.name}</span>
                                 </div>
-                                <div className="flex justify-between items-center bg-white/5 p-4 rounded-2xl">
-                                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest"><T>Modèle</T></span>
-                                    <span className="text-[10px] font-mono text-white">{form.model}</span>
+                                <div className="flex justify-between items-center bg-panel-badge p-4 rounded-2xl">
+                                    <span className="text-xs font-medium text-panel-muted  "><T>Modèle</T></span>
+                                    <span className="text-xs font-mono text-panel-heading">{form.model}</span>
                                 </div>
-                                <div className="flex justify-between items-center bg-white/5 p-4 rounded-2xl">
-                                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest"><T>Clé API</T></span>
+                                <div className="flex justify-between items-center bg-panel-badge p-4 rounded-2xl">
+                                    <span className="text-xs font-medium text-panel-muted  "><T>Clé API</T></span>
                                     <span className={cn(
-                                        'text-[10px] font-black uppercase px-2 py-0.5 rounded-full',
-                                        form.api_key ? 'text-[#008751] bg-[#008751]/10' : 'text-red-400 bg-red-500/10'
+                                        'text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-full',
+                                        form.api_key ? 'text-panel-accent bg-panel-accent-soft' : 'text-panel-retard bg-panel-badge'
                                     )}>
                                         {form.api_key ? ' Configurée' : ' Manquante'}
                                     </span>
@@ -383,51 +379,51 @@ export default function AIConfigPage() {
                         </Card>
 
                         {/* Personality */}
-                        <Card className="bg-[#0a0f18] border-white/5 p-8 rounded-[2.5rem] shadow-3xl">
-                            <h4 className="text-lg font-black text-white font-heading mb-6 flex items-center gap-2">
-                                <Sliders size={16} className="text-purple-400" /> Personnalité
+                        <Card className="bg-panel-surface border-panel-border p-8 rounded-[2.5rem] shadow-3xl">
+                            <h4 className="text-lg font-medium text-panel-heading font-heading mb-6 flex items-center gap-2">
+                                <Sliders size={16} className="text-panel-muted" /> Personnalité
                             </h4>
                             <div className="space-y-5">
                                 <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
+                                    <label className="text-xs font-medium text-panel-muted  ">
                                         Traits de Personnalité
                                     </label>
                                     <input aria-label="Traits de Personnalité"
                                         value={form.personality}
                                         onChange={(e) => setForm((prev) => ({ ...prev, personality: e.target.value }))}
                                         placeholder={t("Ex: Chaleureux, professionnel...")}
-                                        className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-sm focus:outline-none"
+                                        className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading text-sm focus:outline-none"
                                     />
                                 </div>
                                 <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-gray-500 uppercase tracking-[0.4em]">
+                                    <label className="text-xs font-medium text-panel-muted  ">
                                         Ton de Communication
                                     </label>
                                     <input aria-label="Ton de Communication"
                                         value={form.tone}
                                         onChange={(e) => setForm((prev) => ({ ...prev, tone: e.target.value }))}
                                         placeholder={t("Ex: Amical et informatif")}
-                                        className="w-full bg-white/5 border-2 border-white/5 rounded-2xl py-4 px-6 text-white text-sm focus:outline-none"
+                                        className="w-full bg-panel-surface border-2 border-panel-border rounded-xl py-4 px-6 text-panel-heading text-sm focus:outline-none"
                                     />
                                 </div>
                             </div>
                         </Card>
 
                         {/* Context Info */}
-                        <Card className="bg-[#0a0f18] border-[#FCD116]/20 p-8 rounded-[2.5rem]">
-                            <h4 className="text-sm font-black text-white uppercase tracking-widest mb-4"><T>Modes Contextuels</T></h4>
-                            <div className="space-y-3 text-xs text-gray-500">
+                        <Card className="bg-panel-surface border-panel-border-strong p-8 rounded-[2.5rem]">
+                            <h4 className="text-sm font-medium text-panel-heading   mb-4"><T>Modes Contextuels</T></h4>
+                            <div className="space-y-3 text-xs text-panel-muted">
                                 <div className="flex gap-2 items-start">
-                                    <span className="w-2 h-2 rounded-full bg-[#008751] mt-1.5 shrink-0" />
-                                    <span><strong className="text-white"><T>Frontend</T></strong> <T>-Ton chaleureux, pas d&apos;infos confidentielles</T></span>
+                                    <span className="w-2 h-2 rounded-full bg-panel-ok mt-1.5 shrink-0" />
+                                    <span><strong className="text-panel-heading"><T>Frontend</T></strong> <T>-Ton chaleureux, pas d&apos;infos confidentielles</T></span>
                                 </div>
                                 <div className="flex gap-2 items-start">
-                                    <span className="w-2 h-2 rounded-full bg-[#3b82f6] mt-1.5 shrink-0" />
-                                    <span><strong className="text-white"><T>Agent</T></strong> <T>-Opérationnel, accès données, professionnel</T></span>
+                                    <span className="w-2 h-2 rounded-full bg-panel-attente mt-1.5 shrink-0" />
+                                    <span><strong className="text-panel-heading"><T>Agent</T></strong> <T>-Opérationnel, accès données, professionnel</T></span>
                                 </div>
                                 <div className="flex gap-2 items-start">
-                                    <span className="w-2 h-2 rounded-full bg-[#FCD116] mt-1.5 shrink-0" />
-                                    <span><strong className="text-white"><T>Admin</T></strong> <T>-Accès complet, analytique, exhaustif</T></span>
+                                    <span className="w-2 h-2 rounded-full bg-panel-attente mt-1.5 shrink-0" />
+                                    <span><strong className="text-panel-heading"><T>Admin</T></strong> <T>-Accès complet, analytique, exhaustif</T></span>
                                 </div>
                             </div>
                         </Card>

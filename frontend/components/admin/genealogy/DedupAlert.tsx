@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { GitMerge, X, CircleNotch as Loader2, Warning as AlertTriangle, ArrowRight, ArrowClockwise as RefreshCw, Check } from '@phosphor-icons/react';
 import { supabase } from '@/lib/supabase'
+import { confirmer } from '@/components/panel/Retours'
+import { pluriel } from '@/lib/utils'
 
 interface PersonStub {
     id: string
@@ -74,7 +76,7 @@ export default function DedupAlert({ treeId, isDark = false, onMerged }: Props) 
     useEffect(() => { load() }, [load])
 
     const handleMerge = async (keepId: string, mergeId: string) => {
-        if (!confirm('Fusionner ces deux personnes ? Cette action est irréversible : toutes les relations, documents et faits seront déplacés vers la personne conservée, puis le doublon sera supprimé.')) return
+        if (!await confirmer('Fusionner ces deux personnes ? Cette action est irréversible : toutes les relations, documents et faits seront déplacés vers la personne conservée, puis le doublon sera supprimé.')) return
 
         setMerging(mergeId)
         setError(null)
@@ -115,7 +117,7 @@ export default function DedupAlert({ treeId, isDark = false, onMerged }: Props) 
         <>
             <button
                 onClick={() => setOpen(true)}
-                className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold"
+                className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium"
                 style={{
                     background: isDark ? 'rgba(239,68,68,0.18)' : 'rgba(239,68,68,0.10)',
                     color: isDark ? '#FCA5A5' : '#DC2626',
@@ -127,7 +129,7 @@ export default function DedupAlert({ treeId, isDark = false, onMerged }: Props) 
                 Doublons
                 {pairs.length > 0 && (
                     <span
-                        className="min-w-[18px] h-[18px] rounded-full flex items-center justify-center text-[9px] font-black px-1.5"
+                        className="min-w-[18px] h-[18px] rounded-full flex items-center justify-center text-xs font-medium px-1.5"
                         style={{ background: '#EF4444', color: '#FFFFFF' }}
                     >
                         {pairs.length}
@@ -153,17 +155,17 @@ export default function DedupAlert({ treeId, isDark = false, onMerged }: Props) 
                                     <AlertTriangle size={18} color="#EF4444" />
                                 </div>
                                 <div>
-                                    <h2 className="text-sm font-black uppercase tracking-wide" style={{ color: textColor }}>Doublons potentiels</h2>
-                                    <p className="text-[10px] font-mono" style={{ color: subText }}>
-                                        {pairs.length} paire(s) détectée(s) · même nom complet + dates proches
+                                    <h2 className="text-sm font-medium  " style={{ color: textColor }}>Doublons potentiels</h2>
+                                    <p className="text-xs font-mono" style={{ color: subText }}>
+                                        {pairs.length} {pluriel(pairs.length, 'paire détectée', 'paires détectées')} · même nom complet + dates proches
                                     </p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2">
-                                <button onClick={load} className="p-2 rounded-lg hover:bg-white/10" title="Rafraîchir">
+                                <button onClick={load} className="p-2 rounded-lg hover:bg-panel-hover" title="Rafraîchir">
                                     <RefreshCw size={14} color={subText} className={loading ? 'animate-spin' : ''} />
                                 </button>
-                                <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-white/10">
+                                <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-panel-hover">
                                     <X size={16} color={subText} />
                                 </button>
                             </div>
@@ -172,7 +174,7 @@ export default function DedupAlert({ treeId, isDark = false, onMerged }: Props) 
                         {/* Body */}
                         <div className="flex-1 overflow-y-auto p-5">
                             {error && (
-                                <div className="mb-3 p-2.5 rounded-lg text-[11px]" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
+                                <div className="mb-3 p-2.5 rounded-lg text-xs" style={{ background: 'rgba(239,68,68,0.12)', color: '#EF4444', border: '1px solid rgba(239,68,68,0.25)' }}>
                                     {error}
                                 </div>
                             )}
@@ -199,18 +201,18 @@ export default function DedupAlert({ treeId, isDark = false, onMerged }: Props) 
                                                 borderColor: 'rgba(239,68,68,0.2)',
                                             }}
                                         >
-                                            <p className="text-[10px] mb-2 font-mono uppercase tracking-wider" style={{ color: subText }}>
-                                                Écart de naissance : {pair.birth_year_diff} an(s)
+                                            <p className="text-xs mb-2 font-mono  " style={{ color: subText }}>
+                                                Écart de naissance : {pair.birth_year_diff} {pluriel(pair.birth_year_diff, 'an', 'ans')}
                                             </p>
                                             <div className="space-y-2">
                                                 <div className="flex items-center justify-between gap-2 p-2 rounded-lg" style={{ background: isDark ? 'rgba(15,23,42,0.5)' : 'rgba(255,255,255,0.7)' }}>
-                                                    <p className="text-[11px] flex-1 min-w-0 truncate" style={{ color: textColor }}>
-                                                        <span className="font-bold">A:</span> {fmt(pair.person_a)}
+                                                    <p className="text-xs flex-1 min-w-0 truncate" style={{ color: textColor }}>
+                                                        <span className="font-medium">A:</span> {fmt(pair.person_a)}
                                                     </p>
                                                     <button
                                                         onClick={() => handleMerge(pair.person_a_id, pair.person_b_id)}
                                                         disabled={merging !== null}
-                                                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider transition-all disabled:opacity-50 flex-shrink-0"
+                                                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium   transition-colors disabled:opacity-50 flex-shrink-0"
                                                         style={{ background: '#10B981', color: '#FFFFFF' }}
                                                         title="Garder A, supprimer B"
                                                     >
@@ -219,13 +221,13 @@ export default function DedupAlert({ treeId, isDark = false, onMerged }: Props) 
                                                     </button>
                                                 </div>
                                                 <div className="flex items-center justify-between gap-2 p-2 rounded-lg" style={{ background: isDark ? 'rgba(15,23,42,0.5)' : 'rgba(255,255,255,0.7)' }}>
-                                                    <p className="text-[11px] flex-1 min-w-0 truncate" style={{ color: textColor }}>
-                                                        <span className="font-bold">B:</span> {fmt(pair.person_b)}
+                                                    <p className="text-xs flex-1 min-w-0 truncate" style={{ color: textColor }}>
+                                                        <span className="font-medium">B:</span> {fmt(pair.person_b)}
                                                     </p>
                                                     <button
                                                         onClick={() => handleMerge(pair.person_b_id, pair.person_a_id)}
                                                         disabled={merging !== null}
-                                                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider transition-all disabled:opacity-50 flex-shrink-0"
+                                                        className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium   transition-colors disabled:opacity-50 flex-shrink-0"
                                                         style={{ background: '#10B981', color: '#FFFFFF' }}
                                                         title="Garder B, supprimer A"
                                                     >

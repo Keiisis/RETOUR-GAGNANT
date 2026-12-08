@@ -9,6 +9,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { annoncer, confirmer } from '@/components/panel/Retours'
 
 export interface GalleryItem {
     id: string;
@@ -38,7 +39,7 @@ export default function GalleryList() {
     const { mutate: updateItem } = useUpdate();
     // Aucun notificationProvider Refine : sans onError, un échec était muet.
     const echec = (quoi: string) => (err: unknown) =>
-        alert(`${quoi} : ${(err as { message?: string })?.message || 'erreur'}`);
+        annoncer(`${quoi} : ${(err as { message?: string })?.message || 'erreur'}`);
     const [searchTerm, setSearchTerm] = useState("");
     // Filtre par catégorie RÉELLE (avant : 'hero'/'gallery' comparés à `type`,
     // qui vaut 'image' en base → « Slides » et « Mosaïque » toujours vides).
@@ -64,35 +65,31 @@ export default function GalleryList() {
             {/* ═══════════════════════════════════════════ */}
             <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6">
                 <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-[#FCD116]">
-                        <ImageIcon size={18} />
-                        <span className="text-[10px] font-bold uppercase tracking-[0.4em]"><T>Média & Archives Visuelles</T></span>
-                    </div>
-                    <h1 className="text-5xl font-black text-white font-heading tracking-tighter">
-                        GALERIE <span className="text- benin-gradient"><T>IMMERSIVE</T></span>
+                    <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">
+                        Galerie <span><T>immersive</T></span>
                     </h1>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 w-full lg:w-auto">
                     <div className="relative flex-1 min-w-[250px]">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={18} />
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-panel-muted" size={18} />
                         <input
                             type="text"
                             placeholder={t("Rechercher un média...")}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-[#0a0f18] border border-white/5 rounded-2xl py-3.5 pl-12 pr-4 text-white focus:outline-none focus:border-[#FCD116]/30 transition-all text-sm font-medium"
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3.5 pl-12 pr-4 text-panel-heading focus:outline-none focus:border-panel-accent transition-colors text-sm font-medium"
                         />
                     </div>
 
-                    <div className="flex items-center gap-1 p-1 bg-white/5 border border-white/5 rounded-2xl">
+                    <div className="flex items-center gap-1 p-1 bg-panel-surface border border-panel-border rounded-xl">
                         {['all', ...Array.from(new Set(items.map(i => i.category || 'Sans catégorie'))).sort()].map((f) => (
                             <button
                                 key={f}
                                 onClick={() => setFilter(f)}
                                 className={cn(
-                                    "px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all",
-                                    filter === f ? "bg-[#FCD116] text-black shadow-lg" : "text-gray-500 hover:text-white"
+                                    "px-4 py-2 rounded-xl text-xs font-medium   transition-colors",
+                                    filter === f ? "bg-panel-action text-panel-on-action shadow-lg" : "text-panel-muted hover:text-panel-heading"
                                 )}
                             >
                                 {f === 'all' ? 'Tous' : f}
@@ -102,7 +99,7 @@ export default function GalleryList() {
 
                     <Button
                         onClick={() => create("gallery")}
-                        className="bg-benin-gradient h-14 px-8 rounded-2xl text-white font-black tracking-widest gap-2 shadow-xl hover:shadow-[#FCD116]/10 transform active:scale-95 transition-all"
+                        className="bg-panel-action h-14 px-8 rounded-2xl text-panel-on-action font-medium  gap-2 shadow-xl  transform  transition-colors"
                     >
                         <Plus size={20} /> IMPORTER
                     </Button>
@@ -115,10 +112,10 @@ export default function GalleryList() {
             {isLoading ? (
                 <div className="flex flex-col items-center justify-center py-40 space-y-6">
                     <div className="relative">
-                        <Loader2 className="animate-spin text-[#FCD116]" size={48} />
-                        <div className="absolute inset-0 blur-xl bg-[#FCD116]/20 animate-pulse" />
+                        <Loader2 className="animate-spin text-panel-accent" size={48} />
+                        <div className="absolute inset-0 blur-xl bg-panel-badge " />
                     </div>
-                    <p className="text-gray-500 font-mono text-xs uppercase tracking-[0.2em]"><T>Synchronisation de la photothèque...</T></p>
+                    <p className="text-panel-muted font-mono text-xs  "><T>Synchronisation de la photothèque...</T></p>
                 </div>
             ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
@@ -132,62 +129,62 @@ export default function GalleryList() {
                                 exit={{ opacity: 0, scale: 0.9 }}
                                 transition={{ duration: 0.4, delay: (index % 10) * 0.05 }}
                             >
-                                <Card className="group relative bg-[#0a0f18] border-white/5 aspect-square overflow-hidden rounded-[2rem] hover:border-[#FCD116]/40 transition-all duration-500 shadow-2xl">
+                                <Card className="group relative bg-panel-surface border-panel-border aspect-square overflow-hidden rounded-[2rem] hover:border-panel-border-strong transition-colors duration-500 shadow-2xl">
                                     <Image
                                         src={item.url || item.image || item.image_url || '/images/placeholder.jpg'}
-                                        alt={item.title || "Gallery Item"}
+                                        alt={item.title || "Gallery item"}
                                         fill
-                                        className="object-cover group-hover:scale-110 transition-transform duration-700"
+                                        className="object-cover  transition-transform duration-700"
                                     />
 
                                     {/* Glass Overlay on Hover */}
-                                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-all duration-300 backdrop-blur-[2px] p-6 flex flex-col justify-between">
+                                    <div className="absolute inset-0 bg-panel-bg opacity-0 group-hover:opacity-100 transition-colors duration-300  p-6 flex flex-col justify-between">
                                         <div className="flex justify-between items-start">
-                                            <div className="px-3 py-1 bg-white/10 border border-white/10 rounded-full backdrop-blur-md">
-                                                <span className="text-[10px] font-bold text-white uppercase tracking-tighter">
+                                            <div className="px-3 py-1 bg-panel-active border border-panel-border rounded-full ">
+                                                <span className="text-xs font-medium text-panel-heading">
                                                     {item.category || item.type || 'Média'}
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     onClick={() => edit("gallery", item.id)}
-                                                    className="p-2 bg-white/20 text-white rounded-xl hover:bg-[#FCD116] hover:text-black transition-all shadow-lg"
+                                                    className="p-2 bg-panel-active text-panel-heading rounded-xl hover:bg-panel-action-hover hover:text-panel-on-action transition-colors shadow-lg"
                                                     title={t("Modifier cette image")}
                                                 >
                                                     <Edit2 size={16} />
                                                 </button>
                                                 <button
-                                                    onClick={() => {
-                                                        if (confirm("Confirmer la suppression ?")) deleteItem({ resource: "gallery", id: item.id }, { onError: echec("Suppression impossible") });
+                                                    onClick={async () => {
+                                                        if (await confirmer("Confirmer la suppression ?")) deleteItem({ resource: "gallery", id: item.id }, { onError: echec("Suppression impossible") });
                                                     }}
                                                     title="Supprimer cette image"
-                                                    className="p-2 bg-red-500/20 text-red-500 rounded-xl hover:bg-red-500 hover:text-white transition-all shadow-lg"
+                                                    className="p-2 bg-panel-badge text-panel-retard rounded-xl hover:bg-[var(--panel-danger)] hover:text-panel-heading transition-colors shadow-lg"
                                                 >
                                                     <Trash2 size={16} />
                                                 </button>
                                             </div>
                                         </div>
 
-                                        <div className="space-y-4 translate-y-4 group-hover:translate-y-0 transition-transform">
+                                        <div className="space-y-4 translate-y-4  transition-transform">
                                             <div>
-                                                <h4 className="text-white font-bold text-sm leading-tight line-clamp-1">{item.title || "Sans Titre"}</h4>
-                                                <p className="text-[10px] text-gray-400 mt-1 uppercase font-black tracking-widest">{item.location || 'Bénin'}</p>
+                                                <h4 className="text-panel-heading font-medium text-sm leading-tight line-clamp-1">{item.title || "Sans titre"}</h4>
+                                                <p className="text-xs text-panel-muted mt-1  font-medium ">{item.location || 'Bénin'}</p>
                                             </div>
 
                                             <div className="flex gap-2">
-                                                <Button size="sm" variant="outline" className="flex-1 h-9 rounded-xl border-white/10 text-white bg-white/5 hover:bg-white/10 text-[10px]"
+                                                <Button size="sm" variant="outline" className="flex-1 h-9 rounded-xl border-panel-border text-panel-heading bg-panel-badge hover:bg-panel-hover text-xs"
                                                     disabled={!(item.url || item.image_url || item.image)}
                                                     onClick={() => { const src = item.url || item.image_url || item.image; if (src) window.open(src, '_blank', 'noopener,noreferrer') }}>
                                                     <Maximize2 size={12} className="mr-2" /> APERÇU
                                                 </Button>
                                                 {item.is_featured ? (
-                                                    <div className="w-9 h-9 flex items-center justify-center rounded-xl bg-green-500/20 text-green-400 border border-green-500/20">
+                                                    <div className="w-9 h-9 flex items-center justify-center rounded-xl bg-panel-accent-soft text-panel-accent border border-panel-border-strong">
                                                         <CheckCircle2 size={16} />
                                                     </div>
                                                 ) : (
                                                     <button
                                                         onClick={() => updateItem({ resource: "gallery", id: item.id, values: { is_featured: true } }, { onError: echec("Mise en avant impossible") })}
-                                                        className="w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 text-white hover:bg-[#FCD116] hover:text-black transition-all"
+                                                        className="w-9 h-9 flex items-center justify-center rounded-xl bg-panel-active text-panel-heading hover:bg-panel-action-hover hover:text-panel-on-action transition-colors"
                                                         title={t("Mettre en avant")}
                                                     >
                                                         <Grid size={16} />
@@ -199,7 +196,7 @@ export default function GalleryList() {
 
                                     {/* Featured Badge */}
                                     {item.is_featured && (
-                                        <div className="absolute top-4 left-4 bg-[#FCD116] text-black px-3 py-0.5 rounded-full text-[8px] font-black uppercase tracking-[0.2em] shadow-lg">
+                                        <div className="absolute top-4 left-4 bg-panel-action text-panel-on-action px-3 py-0.5 rounded-full text-xs font-medium   shadow-lg">
                                             ⭐ Vedette
                                         </div>
                                     )}
@@ -209,9 +206,9 @@ export default function GalleryList() {
                     </AnimatePresence>
 
                     {filteredItems.length === 0 && !isLoading && (
-                        <div className="col-span-full py-32 flex flex-col items-center justify-center bg-white/5 rounded-[3rem] border border-dashed border-white/10">
-                            <ImageIcon size={48} className="text-gray-700 mb-4" />
-                            <p className="text-gray-500 font-bold uppercase tracking-widest text-xs"><T>Aucun média ne correspond à vos critères.</T></p>
+                        <div className="col-span-full py-32 flex flex-col items-center justify-center bg-panel-badge rounded-[3rem] border border-dashed border-panel-border">
+                            <ImageIcon size={48} className="text-panel-muted mb-4" />
+                            <p className="text-panel-muted font-medium   text-xs"><T>Aucun média ne correspond à vos critères.</T></p>
                         </div>
                     )}
                 </div>

@@ -156,7 +156,7 @@ export default function AgentProfilePage() {
     if (loading) {
         return (
             <div className="flex items-center justify-center h-96">
-                <div className="w-8 h-8 border-2 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
+                <div className="w-8 h-8 border-2 border-panel-border-strong border-t-emerald-500 rounded-full animate-spin" />
             </div>
         )
     }
@@ -165,12 +165,8 @@ export default function AgentProfilePage() {
         <div className="space-y-6 max-w-3xl">
             {/* Header */}
             <div>
-                <div className="flex items-center gap-2 mb-1">
-                    <User size={16} className="text-emerald-400" />
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-[0.3em]">Compte</span>
-                </div>
-                <h1 className="text-2xl font-black text-white">Mon Profil</h1>
-                <p className="text-gray-500 text-sm mt-1">Gérez vos informations personnelles et votre sécurité</p>
+                <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Mon profil</h1>
+                <p className="text-panel-muted text-sm mt-1">Gérez vos informations personnelles et votre sécurité</p>
             </div>
 
             {/* Alerts */}
@@ -178,32 +174,32 @@ export default function AgentProfilePage() {
                 <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 flex items-center gap-3"
+                    className="bg-panel-accent-soft border border-panel-border-strong rounded-xl p-4 flex items-center gap-3"
                 >
-                    <CheckCircle2 size={18} className="text-emerald-400 flex-shrink-0" />
-                    <p className="text-sm text-emerald-300">{success}</p>
+                    <CheckCircle2 size={18} className="text-panel-accent flex-shrink-0" />
+                    <p className="text-sm text-panel-accent">{success}</p>
                 </motion.div>
             )}
             {error && (
                 <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex items-center gap-3"
+                    className="bg-panel-surface border border-panel-border rounded-xl p-4 flex items-center gap-3"
                 >
-                    <AlertCircle size={18} className="text-red-400 flex-shrink-0" />
-                    <p className="text-sm text-red-300">{error}</p>
+                    <AlertCircle size={18} className="text-panel-retard flex-shrink-0" />
+                    <p className="text-sm text-panel-retard">{error}</p>
                 </motion.div>
             )}
 
             {/* Profile Info Card */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-sm font-bold text-white mb-5 flex items-center gap-2">
-                    <User size={14} className="text-emerald-400" /> Informations Personnelles
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-sm font-medium text-panel-heading mb-5 flex items-center gap-2">
+                    <User size={14} className="text-panel-accent" /> Informations Personnelles
                 </h2>
 
                 <div className="space-y-4">
                     <div>
-                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">
+                        <label className="text-xs font-medium   text-panel-muted mb-1.5 block">
                             Nom Complet
                         </label>
                         <input aria-label="Nom Complet"
@@ -212,24 +208,24 @@ export default function AgentProfilePage() {
                             onChange={(e) => setFullName(e.target.value)}
                             placeholder="Votre nom complet"
                             title="Nom complet"
-                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-emerald-500/50 text-sm"
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm"
                         />
                     </div>
 
                     <div>
-                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">
+                        <label className="text-xs font-medium   text-panel-muted mb-1.5 block">
                             Email Actuel
                         </label>
-                        <div className="bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-gray-400 text-sm flex items-center gap-2">
-                            <Mail size={14} className="text-emerald-400" />
+                        <div className="bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-muted text-sm flex items-center gap-2">
+                            <Mail size={14} className="text-panel-accent" />
                             {email}
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4 text-xs text-gray-500">
+                    <div className="flex items-center gap-4 text-xs text-panel-muted">
                         <span className="flex items-center gap-1.5">
-                            <Shield size={12} className="text-emerald-400" />
-                            Rôle : <strong className="text-white uppercase">{role}</strong>
+                            <Shield size={12} className="text-panel-accent" />
+                            Rôle : <strong className="text-panel-heading uppercase">{role}</strong>
                         </span>
                         <span>
                             Membre depuis : {createdAt && !isNaN(new Date(createdAt).getTime()) ? new Date(createdAt).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) : '-'}
@@ -239,7 +235,7 @@ export default function AgentProfilePage() {
                     <button
                         onClick={handleUpdateProfile}
                         disabled={saving}
-                        className="flex items-center gap-2 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-emerald-500/30 transition-all disabled:opacity-50"
+                        className="flex items-center gap-2 bg-panel-accent-soft text-panel-accent border border-panel-border-strong px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-panel-hover transition-colors disabled:opacity-50"
                     >
                         {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                         Sauvegarder le Profil
@@ -248,14 +244,14 @@ export default function AgentProfilePage() {
             </div>
 
             {/* Change Email Card */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-sm font-bold text-white mb-5 flex items-center gap-2">
-                    <Mail size={14} className="text-blue-400" /> Changer mon Email
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-sm font-medium text-panel-heading mb-5 flex items-center gap-2">
+                    <Mail size={14} className="text-panel-muted" /> Changer mon Email
                 </h2>
 
                 <div className="space-y-4">
                     <div>
-                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">
+                        <label className="text-xs font-medium   text-panel-muted mb-1.5 block">
                             Nouvel Email
                         </label>
                         <input aria-label="Nouvel Email"
@@ -264,18 +260,18 @@ export default function AgentProfilePage() {
                             onChange={(e) => setNewEmail(e.target.value)}
                             placeholder="nouveau@email.com"
                             title="Nouvel email"
-                            className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 text-white placeholder:text-gray-600 focus:outline-none focus:border-blue-500/50 text-sm"
+                            className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-border text-sm"
                         />
                     </div>
 
-                    <p className="text-[11px] text-gray-500">
+                    <p className="text-xs text-panel-muted">
                         Un email de confirmation sera envoyé à la nouvelle adresse. Vous devrez cliquer sur le lien pour finaliser le changement.
                     </p>
 
                     <button
                         onClick={handleChangeEmail}
                         disabled={changingEmail || !newEmail.trim()}
-                        className="flex items-center gap-2 bg-blue-500/20 text-blue-400 border border-blue-500/30 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-blue-500/30 transition-all disabled:opacity-50"
+                        className="flex items-center gap-2 bg-panel-surface text-panel-muted border border-panel-border px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-panel-hover transition-colors disabled:opacity-50"
                     >
                         {changingEmail ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
                         Changer mon Email
@@ -284,14 +280,14 @@ export default function AgentProfilePage() {
             </div>
 
             {/* Change Password Card */}
-            <div className="bg-white/[0.03] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-sm font-bold text-white mb-5 flex items-center gap-2">
-                    <Lock size={14} className="text-amber-400" /> Changer mon Mot de Passe
+            <div className="bg-panel-surface border border-panel-border rounded-xl p-6">
+                <h2 className="text-sm font-medium text-panel-heading mb-5 flex items-center gap-2">
+                    <Lock size={14} className="text-panel-muted" /> Changer mon Mot de Passe
                 </h2>
 
                 <div className="space-y-4">
                     <div>
-                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">
+                        <label className="text-xs font-medium   text-panel-muted mb-1.5 block">
                             Mot de passe actuel
                         </label>
                         <div className="relative">
@@ -301,12 +297,12 @@ export default function AgentProfilePage() {
                                 onChange={(e) => setCurrentPassword(e.target.value)}
                                 placeholder="Votre mot de passe actuel"
                                 title="Mot de passe actuel"
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 pr-12 text-white placeholder:text-gray-600 focus:outline-none focus:border-amber-500/50 text-sm"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 pr-12 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowCurrentPass(!showCurrentPass)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-panel-muted hover:text-panel-heading"
                                 title="Afficher/masquer le mot de passe"
                             >
                                 {showCurrentPass ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -315,7 +311,7 @@ export default function AgentProfilePage() {
                     </div>
 
                     <div>
-                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">
+                        <label className="text-xs font-medium   text-panel-muted mb-1.5 block">
                             Nouveau mot de passe
                         </label>
                         <div className="relative">
@@ -325,12 +321,12 @@ export default function AgentProfilePage() {
                                 onChange={(e) => setNewPassword(e.target.value)}
                                 placeholder="Minimum 8 caractères"
                                 title="Nouveau mot de passe"
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 pr-12 text-white placeholder:text-gray-600 focus:outline-none focus:border-amber-500/50 text-sm"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 pr-12 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowNewPass(!showNewPass)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-panel-muted hover:text-panel-heading"
                                 title="Afficher/masquer le mot de passe"
                             >
                                 {showNewPass ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -339,7 +335,7 @@ export default function AgentProfilePage() {
                     </div>
 
                     <div>
-                        <label className="text-[11px] font-bold uppercase tracking-widest text-gray-500 mb-1.5 block">
+                        <label className="text-xs font-medium   text-panel-muted mb-1.5 block">
                             Confirmer le nouveau mot de passe
                         </label>
                         <div className="relative">
@@ -349,12 +345,12 @@ export default function AgentProfilePage() {
                                 onChange={(e) => setConfirmPassword(e.target.value)}
                                 placeholder="Retapez le nouveau mot de passe"
                                 title="Confirmer le mot de passe"
-                                className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 pr-12 text-white placeholder:text-gray-600 focus:outline-none focus:border-amber-500/50 text-sm"
+                                className="w-full bg-panel-surface border border-panel-border rounded-xl py-3 px-4 pr-12 text-panel-heading placeholder:text-panel-faint focus:outline-none focus:border-panel-accent text-sm"
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowConfirmPass(!showConfirmPass)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-panel-muted hover:text-panel-heading"
                                 title="Afficher/masquer le mot de passe"
                             >
                                 {showConfirmPass ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -363,7 +359,7 @@ export default function AgentProfilePage() {
                     </div>
 
                     {newPassword && confirmPassword && newPassword !== confirmPassword && (
-                        <p className="text-[11px] text-red-400 flex items-center gap-1">
+                        <p className="text-xs text-panel-retard flex items-center gap-1">
                             <AlertCircle size={12} /> Les mots de passe ne correspondent pas
                         </p>
                     )}
@@ -371,7 +367,7 @@ export default function AgentProfilePage() {
                     <button
                         onClick={handleChangePassword}
                         disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword || newPassword !== confirmPassword}
-                        className="flex items-center gap-2 bg-amber-500/20 text-amber-400 border border-amber-500/30 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-amber-500/30 transition-all disabled:opacity-50"
+                        className="flex items-center gap-2 bg-panel-surface text-panel-muted border border-panel-border-strong px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-panel-hover transition-colors disabled:opacity-50"
                     >
                         {changingPassword ? <Loader2 size={14} className="animate-spin" /> : <Lock size={14} />}
                         Modifier le Mot de Passe

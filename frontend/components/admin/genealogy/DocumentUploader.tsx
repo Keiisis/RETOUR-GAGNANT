@@ -4,8 +4,9 @@ import { useState, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { DocType } from '@/lib/genealogy/types';
 import { EXPIRABLE_DOC_TYPES } from '@/lib/genealogy/expiry';
-import { Upload, FileText, Calendar, Check, WarningCircle as AlertCircle, CircleNotch as Loader2 } from '@phosphor-icons/react';
+import { Upload, WarningCircle as AlertCircle, CircleNotch as Loader2 } from '@phosphor-icons/react';
 import { cn } from '@/lib/utils';
+import { annoncer } from '@/components/panel/Retours'
 
 const DOC_TYPES: { value: DocType; label: string }[] = [
   { value: 'birth_certificate', label: 'Extrait de naissance' },
@@ -83,13 +84,13 @@ export default function DocumentUploader({
       if (insErr) throw insErr;
 
       onUploaded?.();
-      alert('Document téléversé et enregistré avec succès ! ');
+      annoncer('Document téléversé et enregistré avec succès ! ');
       
       // Reset inputs
       setIssuedDate('');
     } catch (err: any) {
       console.error(err);
-      alert('Erreur lors du transfert : ' + err.message);
+      annoncer('Erreur lors du transfert : ' + err.message);
     } finally {
       setLoading(false);
     }
@@ -131,12 +132,12 @@ export default function DocumentUploader({
       {/* Configuration row */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div>
-          <label className="text-[10px] font-black text-gray-500 mb-1.5 block uppercase tracking-widest">
+          <label className="text-xs font-medium text-panel-muted mb-1.5 block  ">
             Type de Pièce
           </label>
           <div className="relative">
             <select
-              className="w-full bg-[#0a0f14] border border-white/5 rounded-xl py-2.5 px-3 text-white text-xs focus:outline-none focus:border-emerald-500/50"
+              className="w-full bg-panel-surface border border-panel-border rounded-xl py-2.5 px-3 text-panel-heading text-xs focus:outline-none focus:border-panel-accent"
               value={docType}
               onChange={e => setDocType(e.target.value as DocType)}
             >
@@ -148,13 +149,13 @@ export default function DocumentUploader({
         </div>
 
         <div>
-          <label className="text-[10px] font-black text-gray-500 mb-1.5 block uppercase tracking-widest">
+          <label className="text-xs font-medium text-panel-muted mb-1.5 block  ">
             Date de délivrance / émission
           </label>
           <div className="relative flex items-center">
             <input
               type="date"
-              className="w-full bg-white/[0.03] border border-white/5 rounded-xl py-2 px-3 text-white text-xs focus:outline-none focus:border-emerald-500/50 placeholder:text-gray-600"
+              className="w-full bg-panel-surface border border-panel-border rounded-xl py-2 px-3 text-panel-heading text-xs focus:outline-none focus:border-panel-accent placeholder:text-panel-faint"
               value={issuedDate}
               onChange={e => setIssuedDate(e.target.value)}
               title="Date d'émission de la pièce"
@@ -171,10 +172,10 @@ export default function DocumentUploader({
         onDrop={handleDrop}
         onClick={onButtonClick}
         className={cn(
-          "border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 min-h-[140px]",
+          "border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center cursor-pointer transition-colors duration-300 min-h-[140px]",
           dragActive
-            ? "border-[#FCD116] bg-[#FCD116]/5"
-            : "border-white/5 bg-white/[0.01] hover:bg-white/[0.02] hover:border-white/10"
+            ? "border-panel-accent bg-panel-badge"
+            : "border-panel-border bg-panel-badge hover:bg-panel-hover hover:border-panel-border"
         )}
       >
         <input
@@ -189,19 +190,19 @@ export default function DocumentUploader({
 
         {loading ? (
           <div className="flex flex-col items-center gap-2">
-            <Loader2 className="animate-spin text-[#FCD116]" size={28} />
-            <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Téléversement en cours…</p>
+            <Loader2 className="animate-spin text-panel-accent" size={28} />
+            <p className="text-xs font-medium text-panel-muted  ">Téléversement en cours…</p>
           </div>
         ) : (
           <div className="flex flex-col items-center text-center">
-            <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center mb-3 text-gray-400 group-hover:text-white transition-colors">
+            <div className="w-10 h-10 rounded-full bg-panel-badge flex items-center justify-center mb-3 text-panel-muted group-hover:text-panel-heading transition-colors">
               <Upload size={18} />
             </div>
             
-            <p className="text-xs font-bold text-white mb-1">
-              Glissez votre fichier ici, ou <span className="text-[#FCD116] underline underline-offset-4">parcourez</span>
+            <p className="text-xs font-medium text-panel-heading mb-1">
+              Glissez votre fichier ici, ou <span className="text-panel-accent underline underline-offset-4">parcourez</span>
             </p>
-            <p className="text-[10px] text-gray-500 font-medium">
+            <p className="text-xs text-panel-muted font-medium">
               Formats acceptés : PDF, PNG, JPG (Max 15 Mo)
             </p>
           </div>
@@ -210,10 +211,10 @@ export default function DocumentUploader({
 
       {/* Requirements alerts */}
       {EXPIRABLE_DOC_TYPES.includes(docType) && (
-        <div className="flex items-start gap-2 bg-[#fffbeb]/5 border border-[#b45309]/20 p-3 rounded-xl">
-          <AlertCircle size={14} className="text-[#FCD116] mt-0.5 shrink-0" />
-          <p className="text-[10px] text-gray-400 font-medium leading-relaxed">
-            <strong className="text-[#FCD116]">Règle de validité :</strong> Ce type de document doit impérativement dater de <strong className="text-[#FCD116]">moins de 3 mois</strong> pour être accepté dans le dossier officiel. Veuillez indiquer la date d&apos;émission correcte.
+        <div className="flex items-start gap-2 bg-panel-surface border border-panel-border p-3 rounded-xl">
+          <AlertCircle size={14} className="text-panel-accent mt-0.5 shrink-0" />
+          <p className="text-xs text-panel-muted font-medium leading-relaxed">
+            <strong className="text-panel-accent">Règle de validité :</strong> Ce type de document doit impérativement dater de <strong className="text-panel-accent">moins de 3 mois</strong> pour être accepté dans le dossier officiel. Veuillez indiquer la date d&apos;émission correcte.
           </p>
         </div>
       )}

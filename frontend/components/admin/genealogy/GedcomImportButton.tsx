@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { Upload, CircleNotch as Loader2, CheckCircle as CheckCircle2, Warning as AlertTriangle, X } from '@phosphor-icons/react';
 import { supabase } from '@/lib/supabase'
+import { pluriel } from '@/lib/utils'
 
 interface Props {
     treeId: string
@@ -33,7 +34,7 @@ export default function GedcomImportButton({ treeId, onImported, isDark = false 
         if (!file) return
 
         if (file.size > 10 * 1024 * 1024) {
-            setError('Fichier trop volumineux (max 10 Mo)')
+            setError('Fichier trop volumineux (max 10 mo)')
             return
         }
 
@@ -86,7 +87,7 @@ export default function GedcomImportButton({ treeId, onImported, isDark = false 
             <button
                 onClick={() => fileRef.current?.click()}
                 disabled={importing}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-[11px] font-bold disabled:opacity-50"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors text-xs font-medium disabled:opacity-50"
                 style={{
                     background: isDark ? 'rgba(99,102,241,0.18)' : 'rgba(99,102,241,0.10)',
                     color: '#6366F1',
@@ -115,12 +116,12 @@ export default function GedcomImportButton({ treeId, onImported, isDark = false 
                                     {error ? <AlertTriangle size={18} color="#EF4444" /> : <CheckCircle2 size={18} color="#10B981" />}
                                 </div>
                                 <div>
-                                    <h2 className="text-sm font-black uppercase tracking-wide" style={{ color: textColor }}>
+                                    <h2 className="text-sm font-medium  " style={{ color: textColor }}>
                                         {error ? 'Échec import' : 'Import terminé'}
                                     </h2>
                                 </div>
                             </div>
-                            <button onClick={() => { setSummary(null); setError(null) }} className="p-1.5 rounded-lg hover:bg-white/10">
+                            <button onClick={() => { setSummary(null); setError(null) }} className="p-1.5 rounded-lg hover:bg-panel-hover">
                                 <X size={16} color={subText} />
                             </button>
                         </div>
@@ -133,33 +134,33 @@ export default function GedcomImportButton({ treeId, onImported, isDark = false 
                                 <>
                                     <div className="grid grid-cols-2 gap-3">
                                         <div className="p-3 rounded-xl" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.25)' }}>
-                                            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Personnes</p>
-                                            <p className="text-2xl font-black mt-1" style={{ color: textColor }}>{summary.individuals_imported}</p>
+                                            <p className="text-xs font-medium   text-panel-on-action">Personnes</p>
+                                            <p className="text-2xl font-medium mt-1" style={{ color: textColor }}>{summary.individuals_imported}</p>
                                         </div>
                                         <div className="p-3 rounded-xl" style={{ background: 'rgba(99,102,241,0.12)', border: '1px solid rgba(99,102,241,0.25)' }}>
-                                            <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#6366F1' }}>Relations</p>
-                                            <p className="text-2xl font-black mt-1" style={{ color: textColor }}>{summary.relations_set}</p>
+                                            <p className="text-xs font-medium  " style={{ color: '#6366F1' }}>Relations</p>
+                                            <p className="text-2xl font-medium mt-1" style={{ color: textColor }}>{summary.relations_set}</p>
                                         </div>
                                     </div>
 
                                     {summary.warnings.length > 0 && (
                                         <details className="rounded-xl border p-3" style={{ borderColor: 'rgba(245,158,11,0.25)', background: 'rgba(245,158,11,0.08)' }}>
-                                            <summary className="text-[11px] font-bold cursor-pointer" style={{ color: '#D97706' }}>
-                                                {summary.warnings.length} avertissement(s)
+                                            <summary className="text-xs font-medium cursor-pointer" style={{ color: '#D97706' }}>
+                                                {summary.warnings.length} {pluriel(summary.warnings.length, 'avertissement', 'avertissements')}
                                             </summary>
-                                            <ul className="mt-2 space-y-1 text-[10px]" style={{ color: subText }}>
+                                            <ul className="mt-2 space-y-1 text-xs" style={{ color: subText }}>
                                                 {summary.warnings.slice(0, 10).map((w, i) => (<li key={i}>• {w}</li>))}
-                                                {summary.warnings.length > 10 && <li>… et {summary.warnings.length - 10} autres</li>}
+                                                {summary.warnings.length > 10 && <li>… et {summary.warnings.length - 10} {pluriel(summary.warnings.length - 10, 'autre', 'autres')}</li>}
                                             </ul>
                                         </details>
                                     )}
 
                                     {summary.errors.length > 0 && (
                                         <details className="rounded-xl border p-3" style={{ borderColor: 'rgba(239,68,68,0.25)', background: 'rgba(239,68,68,0.08)' }}>
-                                            <summary className="text-[11px] font-bold cursor-pointer" style={{ color: '#EF4444' }}>
-                                                {summary.errors.length} erreur(s)
+                                            <summary className="text-xs font-medium cursor-pointer" style={{ color: '#EF4444' }}>
+                                                {summary.errors.length} {pluriel(summary.errors.length, 'erreur', 'erreurs')}
                                             </summary>
-                                            <ul className="mt-2 space-y-1 text-[10px]" style={{ color: subText }}>
+                                            <ul className="mt-2 space-y-1 text-xs" style={{ color: subText }}>
                                                 {summary.errors.slice(0, 10).map((er, i) => (<li key={i}>• {er}</li>))}
                                             </ul>
                                         </details>
@@ -171,7 +172,7 @@ export default function GedcomImportButton({ treeId, onImported, isDark = false 
                         <div className="p-4 border-t" style={{ borderColor: isDark ? 'rgba(148,163,184,0.15)' : 'rgba(203,213,225,0.4)' }}>
                             <button
                                 onClick={() => { setSummary(null); setError(null) }}
-                                className="w-full py-2.5 rounded-xl text-xs font-bold transition-all"
+                                className="w-full py-2.5 rounded-xl text-xs font-medium transition-colors"
                                 style={{ background: error ? '#EF4444' : '#10B981', color: '#FFFFFF' }}
                             >
                                 Fermer
