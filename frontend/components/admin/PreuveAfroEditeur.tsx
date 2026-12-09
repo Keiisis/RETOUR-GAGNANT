@@ -10,6 +10,7 @@ import {
 import { telechargerPreuvePdf } from '@/lib/preuve-afro-pdf'
 import { annoncer, confirmer } from '@/components/panel/Retours'
 import { pluriel } from '@/lib/utils'
+import { useTheme } from '@/lib/theme/ThemeContext'
 
 /* Éditeur de la « Preuve d'afro-descendance » (onglet Demandes de Nationalité).
 
@@ -73,6 +74,8 @@ function Bloc({ num, titre, resume, ouvert, children }: { num: string; titre: st
 const nomDe = (prenoms: string, nom: string) => [prenoms, nom].map(s => s.trim()).filter(Boolean).join(' ')
 
 export default function PreuveAfroEditeur({ source, onClose }: { source?: DossierSource | null; onClose: () => void }) {
+    // Le portail sort du conteneur [data-panel] : il reprend le panneau et le thème en cours.
+    const { theme, panel } = useTheme()
     const depart = useMemo(() => source ? preuveDepuisDossier(source) : preuveVierge(), [source])
     const cle = CLE(source?.application_ref || '')
     const [d, setD] = useState<PreuveAfro>(() => lireBrouillon(cle) || depart)
@@ -169,7 +172,7 @@ export default function PreuveAfroEditeur({ source, onClose }: { source?: Dossie
     // Ouvert seulement par un clic : toujours rendu côté navigateur.
     if (typeof document === 'undefined') return null
     return createPortal(
-        <div className="fixed inset-0 z-[2147483000] bg-panel-badge flex flex-col text-panel-heading" role="dialog" aria-modal="true" aria-label="Preuve d'afro-descendance">
+        <div data-panel={panel} data-theme={theme} className="fixed inset-0 z-[2147483000] bg-panel-badge flex flex-col text-panel-heading" role="dialog" aria-modal="true" aria-label="Preuve d'afro-descendance">
             {/* Barre d'actions : toujours visible */}
             <header className="shrink-0 bg-panel-surface border-b border-panel-border px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <div className="min-w-0 flex-1">

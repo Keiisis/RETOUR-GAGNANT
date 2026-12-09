@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { Check, CircleNotch, FileText, Plus, Prohibit, X } from '@phosphor-icons/react'
 import { ETAPES_NATIONALITE, lireAvancement, statutPourAvancement, type Avancement, type EtapeSuivi } from '@/lib/suivi-nationalite'
 import { statutNationalite } from '@/lib/constants/statuts'
+import { useTheme } from '@/lib/theme/ThemeContext'
 
 /* Panneau « Suivi client » (onglets nationalité admin + agent).
    Montre et règle exactement ce que le client voit sur /suivi-dossier :
@@ -23,6 +24,8 @@ export default function SuiviClientPanneau({ id, titre, onClose, onEnregistre }:
     /** Appelé avec le nouveau statut de la demande après enregistrement. */
     onEnregistre?: (status: string) => void
 }) {
+    // Le portail sort du conteneur [data-panel] : il reprend le panneau et le thème en cours.
+    const { theme, panel } = useTheme()
     const [donnees, setDonnees] = useState<Donnees | null>(null)
     const [erreur, setErreur] = useState('')
     const [av, setAv] = useState<Avancement>({ faites: 1, enCours: false })
@@ -87,7 +90,7 @@ export default function SuiviClientPanneau({ id, titre, onClose, onEnregistre }:
 
     if (typeof document === 'undefined') return null
     return createPortal(
-        <div className="fixed inset-0 z-[2147483000] bg-[var(--panel-overlay)]  flex items-stretch sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label="Suivi client">
+        <div data-panel={panel} data-theme={theme} className="fixed inset-0 z-[2147483000] bg-[var(--panel-overlay)]  flex items-stretch sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label="Suivi client">
             <div className="w-full sm:max-w-3xl h-full sm:h-auto sm:max-h-[94vh] bg-panel-surface sm:rounded-2xl flex flex-col overflow-hidden text-panel-heading">
                 <header className="shrink-0 px-5 py-4 border-b border-panel-border flex items-start gap-3">
                     <div className="min-w-0 flex-1">
@@ -195,7 +198,7 @@ export default function SuiviClientPanneau({ id, titre, onClose, onEnregistre }:
 
                 <footer className="shrink-0 px-5 py-3 border-t border-panel-border flex flex-wrap items-center gap-3">
                     <p className="flex-1 min-w-0 text-sm text-panel-faint">
-                        Statut de la demande : <span className={`ml-1 text-xs font-medium px-2 py-0.5 rounded-full ${statutCalcule.badge}`} style={{ color: statutCalcule.hex }}>{statutCalcule.label}</span> <span className="text-xs text-panel-muted">(automatique)</span>
+                        Statut de la demande : <span className={`ml-1 text-xs font-medium px-2 py-0.5 rounded-full ${statutCalcule.badge}`}>{statutCalcule.label}</span> <span className="text-xs text-panel-muted">(automatique)</span>
                     </p>
                     <button onClick={enregistrer} disabled={!donnees || enregistrement === 'cours'} className="h-10 px-5 rounded-lg bg-panel-action hover:bg-panel-action-hover disabled:opacity-60 text-panel-on-action text-sm font-medium flex items-center gap-2">
                         {enregistrement === 'cours' ? <><CircleNotch size={16} className="animate-spin" /> Enregistrement…</> : enregistrement === 'ok' ? <><Check size={16} /> Enregistré</> : 'Enregistrer le suivi'}

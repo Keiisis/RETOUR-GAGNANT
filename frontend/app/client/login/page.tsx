@@ -90,7 +90,8 @@ export default function ClientLoginPage() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+        // Fond photo clair : jetons clairs, quel que soit le thème choisi dans l'espace client.
+        <div data-panel="client" data-theme="light" className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
             {/* La Porte du Retour : ce que vient accomplir la personne qui se connecte. */}
             <AuthBackdrop
                 tone="parchment"

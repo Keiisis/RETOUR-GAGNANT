@@ -91,7 +91,8 @@ export default function AgentLoginPage() {
 
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+        // Page hors de la coquille : elle porte ses propres jetons, en clair comme sa photo de fond.
+        <div data-panel="agent" data-theme="light" className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
             {/* Planter le jeune arbre : le geste quotidien de l'agent sur le terrain. */}
             <AuthBackdrop
                 tone="parchment"

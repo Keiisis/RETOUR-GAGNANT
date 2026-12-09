@@ -32,7 +32,8 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+        // Page hors de la coquille : elle porte ses propres jetons, en sombre comme sa photo de fond.
+        <div data-panel="admin" data-theme="dark" className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
             {/* L'arbre-réseau vu d'en haut : la vue d'ensemble, propre à l'administration. */}
             <AuthBackdrop
                 tone="charcoal"
