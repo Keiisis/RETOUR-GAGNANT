@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Servie à l'adresse /histoires/behanzin (sans barre finale, réécriture dans next.config.ts) :
-     la base garde les chemins relatifs (assets/, css/, js/) sous /histoires/behanzin/. -->
-<base href="/histoires/behanzin/">
+<!-- Servie à l'adresse /histoires/behanzin (réécriture dans next.config.ts).
+     Le récit (images, son : environ 12 Mo par écoute) est hébergé chez Cloudflare (fichiers statiques gratuits),
+     pour ne pas consommer la bande passante Vercel. Cette page n'est qu'un cadre plein écran (quelques Ko). -->
 <title>Béhanzin, le roi qui voulait rentrer | Retour Gagnant Bénin</title>
 <meta name="description" content="Récit narré en onze chapitres : Béhanzin, roi du Dahomey, exilé en Martinique de 1894 à 1906.">
 <link rel="canonical" href="https://www.retourgagnantbenin.bj/histoires/behanzin">
@@ -15,118 +15,28 @@
 <meta property="og:url" content="https://www.retourgagnantbenin.bj/histoires/behanzin">
 <meta property="og:title" content="Béhanzin, le roi qui voulait rentrer">
 <meta property="og:description" content="Récit narré en onze chapitres : Béhanzin, roi du Dahomey, exilé en Martinique de 1894 à 1906.">
-<meta property="og:image" content="https://www.retourgagnantbenin.bj/histoires/behanzin/assets/img/og-fauteuil.jpg">
+<meta property="og:image" content="https://retourgagnantbenin.kevinrtgagnant.workers.dev/behanzin/assets/img/og-fauteuil.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Béhanzin assis dans un fauteuil à bascule, en Martinique ; près de lui, une de ses épouses, debout sous une ombrelle">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Béhanzin, le roi qui voulait rentrer">
 <meta name="twitter:description" content="Récit narré en onze chapitres : Béhanzin, roi du Dahomey, exilé en Martinique de 1894 à 1906.">
-<meta name="twitter:image" content="https://www.retourgagnantbenin.bj/histoires/behanzin/assets/img/og-fauteuil.jpg">
+<meta name="twitter:image" content="https://retourgagnantbenin.kevinrtgagnant.workers.dev/behanzin/assets/img/og-fauteuil.jpg">
 <meta name="theme-color" content="#0b0d0c">
-<link rel="icon" href="assets/icone.png" type="image/png">
-<link rel="apple-touch-icon" href="assets/icone-apple.png">
-<link rel="preload" href="assets/polices/geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/polices/libre-baskerville.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/recit.css">
+<link rel="icon" href="https://retourgagnantbenin.kevinrtgagnant.workers.dev/behanzin/assets/icone.png" type="image/png">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d0c; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+</style>
 </head>
-<body data-etat="accueil">
-
-<!-- ouverture A+B (validée par Kevin le 11/12) : après « Écouter l'histoire », 19 s sur Pélagie, puis le récit (js/ouverture.js) -->
-<section class="ouverture" aria-label="Retour Gagnant Bénin vous raconte Béhanzin, de la Martinique au Bénin, avec Ouidah Heritage Tour" hidden>
-  <div class="o-plan o-anime" id="o1">
-    <img class="o-fond o-anime" data-src="assets/img/fauteuil.webp" width="2000" height="1404" alt="">
-    <div class="o-voile"></div>
-    <div class="o-anime" id="o-pile">
-      <img class="o-piece o-anime" id="o-p1" data-src="assets/img/journal-1894-rogne.webp" width="1280" height="948" alt="">
-      <img class="o-piece o-anime" id="o-p2" data-src="assets/img/carte-timbre.webp" width="1280" height="815" alt="">
-      <img class="o-piece o-anime" id="o-p3" data-src="assets/img/carte-cunge-rognee.webp" width="721" height="1280" alt="">
-      <img class="o-anime" id="o-rgb" data-src="assets/logos/rgb-grand.webp" width="679" height="640" alt="Retour Gagnant Bénin">
-    </div>
-    <p class="o-carte o-carte-rgb" aria-hidden="true"><span class="o-nom"><span class="o-mot o-anime">Retour&nbsp;Gagnant&nbsp;Bénin</span></span><span class="o-role"><span class="o-mot o-anime">vous raconte</span></span></p>
-  </div>
-  <div class="o-plan o-anime" id="o2">
-    <img class="o-fond o-anime" data-src="assets/img/plage-ouidah.webp" width="1920" height="1272" alt="">
-    <div class="o-voile"></div>
-    <img class="o-anime" id="o-oht" data-src="assets/logos/oht-embleme-grand.webp" width="639" height="640" alt="Ouidah Heritage Tour">
-    <p class="o-carte o-carte-oht" aria-hidden="true"><span class="o-role"><span class="o-mot o-anime">avec</span></span><span class="o-nom"><span class="o-mot o-anime">Ouidah&nbsp;Heritage&nbsp;Tour</span></span></p>
-  </div>
-  <div class="o-plan o-anime" id="o3">
-    <img class="o-fond o-anime" data-src="assets/img/debout-ouverture.webp" width="1247" height="1560" alt="">
-    <div class="o-voile"></div>
-    <div class="o-duo o-anime" aria-hidden="true"><img data-src="assets/logos/rgb.webp" width="204" height="192" alt=""><img data-src="assets/logos/oht-embleme.webp" width="192" height="192" alt=""></div>
-    <div class="o-generique" aria-hidden="true">
-      <p class="o-titre" data-lettres>Béhanzin</p>
-      <p class="o-sous-titre"><span class="o-mot o-anime">De la Martinique au Bénin</span></p>
-    </div>
-  </div>
-  <button type="button" class="o-passer" data-action="passer">Passer</button>
-</section>
-<!-- musique de l'ouverture : sources posées au toucher « Écouter » (rien ne se charge à l'accueil) -->
-<audio class="o-son" preload="none"></audio>
-
-<div class="scene" aria-hidden="true"></div>
-
-<section class="accueil" aria-labelledby="titre">
-  <div class="fil" aria-hidden="true"><span></span></div>
-  <img class="accueil-img" src="assets/img/fauteuil.webp" width="2000" height="1404" fetchpriority="high"
-       alt="Béhanzin assis dans un fauteuil à bascule, en Martinique ; près de lui, une de ses épouses, debout sous une ombrelle">
-  <div class="accueil-texte">
-    <h1 id="titre">Béhanzin, le roi qui voulait&nbsp;rentrer</h1>
-    <p class="duree"><span class="duree-min"></span></p>
-    <div class="actions">
-      <button type="button" class="btn-principal" data-action="ecouter">Écouter l’histoire</button>
-      <button type="button" class="lien" data-action="lire">Lire sans le son</button>
-    </div>
-  </div>
-</section>
-
-<div class="carton" aria-hidden="true"><p class="carton-n"></p><p class="carton-titre"></p></div>
-
-<main class="recit" aria-label="Récit">
-  <p class="soustitre" aria-live="off"></p>
-</main>
-
-<div class="progression" aria-hidden="true"><span></span></div>
-<nav class="rail" aria-label="Chapitres"><ol></ol></nav>
-
-<section class="lecteur" aria-label="Lecteur">
-  <button type="button" class="l-jouer" data-action="jouer" aria-label="Pause">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-pause" d="M6 4v12M14 4v12"/><path class="i-jouer" d="M6 3.8v12.4L16 10z"/></svg>
-  </button>
-  <span class="l-temps"><span class="l-t">0:00</span><span class="l-sep" aria-hidden="true"> / </span><span class="l-d"></span></span>
-  <button type="button" class="l-son" data-action="son" aria-pressed="false" aria-label="Couper le son">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3.5v11L6 12H3z"/><path class="i-ondes" d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/><path class="i-coupe" d="M13 7.5l5 5M18 7.5l-5 5"/></svg>
-  </button>
-  <button type="button" class="l-suite" data-action="suite">Phrase suivante</button>
-  <span class="l-chap" aria-live="polite"></span>
-  <button type="button" class="l-chapitres" data-action="chapitres" aria-expanded="false" aria-controls="menu-chap">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h8"/></svg><span class="vh">Chapitres</span>
-  </button>
-  <nav class="menu-chap" id="menu-chap" aria-label="Liste des chapitres" hidden><ol></ol></nav>
-</section>
-
-<section class="fin" aria-labelledby="fin-titre" hidden>
-  <h2 id="fin-titre" tabindex="-1">Le vôtre, vous pouvez le choisir.</h2>
-  <div class="actions">
-    <a class="btn-principal" href="/">Commencer mon retour</a>
-    <a class="lien" href="/patrimoine">Lire une autre histoire</a>
-  </div>
-  <div class="fin-pied">
-    <p class="fin-credit"></p>
-    <div class="logos fin-logos"></div>
-  </div>
-</section>
-
-<!-- les sources (WebM d'abord, m4a de secours) sont posées au toucher « Écouter » : rien ne se charge avant le geste -->
-<audio class="bande" preload="none"></audio>
-
-<script src="contenu/marque.js"></script>
-<script src="js/timeline.js"></script>
-<script src="js/images.js"></script>
-<script src="js/portraits.js"></script>
-<script src="js/scenes.js"></script>
-<script src="js/ouverture.js"></script>
-<script src="js/recit.js"></script>
+<body>
+<iframe id="recit" title="Béhanzin, le roi qui voulait rentrer : récit narré"
+        src="https://retourgagnantbenin.kevinrtgagnant.workers.dev/behanzin/"
+        allow="autoplay; fullscreen" allowfullscreen></iframe>
+<script>
+  // Transmet les réglages d'adresse (?ouverture=0, ?rendu=1…) au récit.
+  if (location.search) document.getElementById('recit').src += location.search;
+</script>
 </body>
 </html>

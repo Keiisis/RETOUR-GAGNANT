@@ -151,7 +151,7 @@ const nextConfig: NextConfig = {
     // Le récit 3D est remplacé par le récit narré (14/12/2026) ; l'ancienne page reste dans le code.
     { source: '/patrimoine/behanzin', destination: '/histoires/behanzin', permanent: true },
   ],
-  // Récit narré : page HTML statique (public/histoires/behanzin/index.html) servie
+  // Récit narré : cadre plein écran (public/histoires/behanzin/index.html, quelques Ko) servi
   // à l'adresse sans barre finale ; sa balise <base> garde les chemins relatifs.
   rewrites: async () => [
     { source: '/histoires/behanzin', destination: '/histoires/behanzin/index.html' },
