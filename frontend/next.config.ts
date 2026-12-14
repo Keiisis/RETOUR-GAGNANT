@@ -91,7 +91,9 @@ const securityHeaders = [
         " https://js.stripe.com https://hooks.stripe.com" +
         " https://www.paypal.com https://www.sandbox.paypal.com" +
         " https://*.kkiapay.me" +
-        " https://checkout.fedapay.com",
+        " https://checkout.fedapay.com" +
+        // Récits narrés (/histoires/behanzin) : hébergés chez Cloudflare, affichés en plein cadre.
+        " https://retourgagnantbenin.kevinrtgagnant.workers.dev",
       "worker-src 'self' blob:",
       "media-src 'self' data: blob: https://*.supabase.co",
     ].join('; '),
