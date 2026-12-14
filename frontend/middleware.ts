@@ -1291,7 +1291,9 @@ export const config = {
          * continuerait de fonctionner.
          * Même raison pour le fichier de vérification Google Search Console
          * (public/google<code>.html) : à garder en ligne, même après validation.
+         * `histoires/behanzin/` : fichiers statiques du récit (js, css, son m4a).
+         * La page /histoires/behanzin elle-même, sans barre finale, reste filtrée.
          */
-        '/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|robots\\.txt|sitemap\\.xml|manifest(?:-agent)?\\.json|google[0-9a-f]+\\.html$|\\.well-known/|icons/|images/|fonts/|models/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|eot|mp4|webm|mp3|pdf|glb|gltf|bin)$).*)',
+        '/((?!_next/static|_next/image|favicon\\.ico|sw\\.js|robots\\.txt|sitemap\\.xml|manifest(?:-agent)?\\.json|google[0-9a-f]+\\.html$|\\.well-known/|icons/|images/|fonts/|models/|histoires/behanzin/|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|eot|mp4|webm|mp3|pdf|glb|gltf|bin)$).*)',
     ],
 }

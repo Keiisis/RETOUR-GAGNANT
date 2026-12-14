@@ -50,7 +50,7 @@ export default async function Home() {
       {/* Notre démarche : timeline verticale */}
       <ProcessSteps />
 
-      {/* L'Héritage : aperçu ; récit 3D complet sur /patrimoine/behanzin */}
+      {/* Béhanzin : photo de 1902 et lien vers le récit narré /histoires/behanzin */}
       <BehanzinApercu />
 
       {/* Patrimoine : galerie défilante */}

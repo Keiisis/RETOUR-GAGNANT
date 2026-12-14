@@ -20,6 +20,8 @@ const withPWA = withPWAInit({
     '!videos/**/*',
     '!audio/**/*',
     '!vendor/**/*',
+    // Récits narrés (19 Mo pour Béhanzin : images, bande-son) : chargés à l'écoute seulement.
+    '!histoires/**/*',
     '!logo_backup.jpg',
     '!email_confirm_template.html',
   ],
@@ -146,6 +148,13 @@ const nextConfig: NextConfig = {
   // partagée et indexée, redirige de façon permanente vers la nouvelle.
   redirects: async () => [
     { source: '/services/nationalite-vip', destination: '/services/nationalite-beninoise', permanent: true },
+    // Le récit 3D est remplacé par le récit narré (14/12/2026) ; l'ancienne page reste dans le code.
+    { source: '/patrimoine/behanzin', destination: '/histoires/behanzin', permanent: true },
+  ],
+  // Récit narré : cadre plein écran (public/histoires/behanzin/index.html, quelques Ko) servi
+  // à l'adresse sans barre finale ; sa balise <base> garde les chemins relatifs.
+  rewrites: async () => [
+    { source: '/histoires/behanzin', destination: '/histoires/behanzin/index.html' },
   ],
   images: {
     // Images Supabase optimisées gardées 31 jours par Vercel (défaut : 4 h) :
