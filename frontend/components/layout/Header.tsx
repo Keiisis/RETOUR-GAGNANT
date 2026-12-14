@@ -21,6 +21,7 @@ export default function Header() {
         { label: t("Services"), href: "/services" },
         { label: t("Nationalité"), href: "/nationalite" },
         { label: t("Notre histoire"), href: "/notre-histoire" },
+        { label: t("Histoires"), href: "/histoires" },
         { label: t("Événements"), href: "/evenements" },
         { label: t("Boutique"), href: "/boutique" },
         { label: t("Blog"), href: "/blog" },
@@ -104,7 +105,9 @@ export default function Header() {
                         </div>
                     </div>
 
-                    {/* Menu bureau (à partir de 1280 px) ; le logo mène à l'accueil */}
+                    {/* Menu bureau (à partir de 1280 px) ; le logo mène à l'accueil.
+                        Liens resserrés sous 1536 px depuis l'onglet « Histoires » (8 liens) :
+                        à 12 px de marge, ils débordaient de la barre jusqu'à 1460 px de large. */}
                     <nav className="hidden xl:flex flex-1 min-w-0 items-center justify-center">
                         <div className="flex items-center gap-1">
                             {navLinks.filter(link => link.href !== '/').map((link) => {
@@ -115,12 +118,12 @@ export default function Header() {
                                         href={link.href}
                                         aria-current={isActive ? 'page' : undefined}
                                         className={cn(
-                                            "relative px-3 py-3 text-[15px] font-medium transition-colors duration-200 font-geist whitespace-nowrap",
+                                            "relative px-1.5 2xl:px-3 py-3 text-[15px] font-medium transition-colors duration-200 font-geist whitespace-nowrap",
                                             isActive ? "text-white" : "text-white/80 hover:text-white"
                                         )}
                                     >
                                         {link.label}
-                                        {isActive && <span aria-hidden className="absolute inset-x-3 bottom-1.5 h-0.5 rounded-full bg-[#FCD116]" />}
+                                        {isActive && <span aria-hidden className="absolute inset-x-1.5 2xl:inset-x-3 bottom-1.5 h-0.5 rounded-full bg-[#FCD116]" />}
                                     </Link>
                                 )
                             })}
