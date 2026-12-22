@@ -205,8 +205,6 @@ const modalIOS: NativeStackNavigationOptions = {
     gestureEnabled: true,
     gestureDirection: 'vertical',
     contentStyle: { backgroundColor: '#FFFFFF' },
-    statusBarStyle: 'light',
-    statusBarAnimation: 'fade',
 }
 
 // Form sheet façon iOS 17 : la vue parent reste visible derrière,
@@ -274,8 +272,6 @@ export default function AppNavigator() {
             animation: 'fade',
             animationDuration: 320,
             contentStyle: { backgroundColor: '#FFFFFF' },
-            statusBarAnimation: 'fade',
-            statusBarStyle: 'dark',
             statusBarTranslucent: true,
             navigationBarColor: '#FFFFFF',
             navigationBarHidden: false,

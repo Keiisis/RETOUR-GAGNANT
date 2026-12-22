@@ -67,7 +67,7 @@ function BarreNavigation({ state, navigation, descriptors }: BottomTabBarProps) 
 
     if (masquee) return null
     return (
-        <View style={[styles.barre, { paddingBottom: Math.max(insets.bottom, espace.e3) }]} accessibilityRole="tablist">
+        <View style={[styles.barre, { paddingBottom: insets.bottom + espace.e3 }]} accessibilityRole="tablist">
             {DESTINATIONS.map(d => {
                 const r = state.routes.find(x => x.name === d.route)
                 if (!r) return null
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
         paddingTop: espace.e3,
     },
     destination: { flex: 1, alignItems: 'center', gap: espace.e1, minHeight: 48 },
-    indicateur: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    indicateur: { width: 56, height: 32, borderRadius: 16, overflow: 'hidden', backgroundColor: couleurs.barreNav, alignItems: 'center', justifyContent: 'center' },
     pastille: { position: 'absolute', top: -2, right: 4 },
     indicateurActif: { backgroundColor: couleurs.indicateur },
 })

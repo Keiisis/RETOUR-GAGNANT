@@ -8,6 +8,7 @@ import { Image, Linking, ScrollView, StyleSheet, Text, View, useWindowDimensions
 import Constants from 'expo-constants'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
+import { BarreClaire } from '../../components/g/BarreClaire'
 import { BoutonRond } from '../../components/g/Bouton'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
 import { useLang } from '../../contexts/LangContext'
@@ -52,6 +53,7 @@ export default function AboutScreen() {
                 </View>
             </ScrollView>
             <View style={[styles.ronds, { top: insets.top + espace.e2 }]}>
+                <BarreClaire />
                 <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={navigation.goBack} surPhoto />
             </View>
         </View>

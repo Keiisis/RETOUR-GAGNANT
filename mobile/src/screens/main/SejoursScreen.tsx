@@ -21,6 +21,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { confirm } from '../../lib/feedback'
 import { cleDuClient, ecrireMemoire, lireMemoire, oublierMemoire } from '../../lib/memoire'
 import { PHRASE_INTERROMPU_SUITE, PHRASE_REFUS_OPERATEUR, conclurePaiement, issueAffichee } from '../../lib/paiement-suivi'
+import { BarreClaire } from '../../components/g/BarreClaire'
 import { Statut } from '../../components/g/Badge'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { Champ } from '../../components/g/Champ'
@@ -361,6 +362,7 @@ export default function SejoursScreen({ navigation, route }: Props) {
 
     const ronds = (
         <View style={[styles.ronds, { top: insets.top + espace.e2 }]} pointerEvents="box-none">
+            <BarreClaire />
             <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={() => navigation.goBack()} surPhoto />
             {occasion ? <BoutonRond picto="partager" libelle={t('Partager l’occasion')} onPress={partager} surPhoto /> : null}
         </View>

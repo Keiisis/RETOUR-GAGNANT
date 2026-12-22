@@ -15,6 +15,7 @@ import { cibles, couleurs, espace, rayons, texte } from '../../config/theme'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { allerOnglet } from '../../navigation/aller'
+import { BarreClaire } from './BarreClaire'
 import { Bouton, BoutonRond } from './Bouton'
 import { Dessin, type MotifService } from './Dessin'
 import { Groupe, Ligne, Section } from './Liste'
@@ -93,6 +94,7 @@ export function FicheService({ titre, sousTitre, motif, photo, objet, navigation
             </ScrollView>
 
             <View style={[styles.barre, { top: insets.top + espace.e2 }]} pointerEvents="box-none">
+                {clair ? null : <BarreClaire />}
                 <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={() => navigation.goBack()} surPhoto={!clair} />
                 <BoutonRond picto="points-v" libelle={t('Plus d’actions : écrire à l’équipe RGB, partager la fiche')} onPress={() => setMenu(true)} surPhoto={!clair} />
             </View>

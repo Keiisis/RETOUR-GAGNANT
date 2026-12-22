@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
+import { BarreClaire } from '../../components/g/BarreClaire'
 import { Statut } from '../../components/g/Badge'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { EtatErreur, Squelette, SqueletteListe } from '../../components/g/Etats'
@@ -185,6 +186,7 @@ export default function PropositionDetailScreen({ navigation, route }: { navigat
     const hCouverture = Math.round(width * 0.78)
     const retour = (
         <View style={[styles.ronds, { top: insets.top + espace.e2 }]}>
+            <BarreClaire />
             <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={navigation.goBack} surPhoto />
             <View style={styles.flex} />
             {prop ? <BoutonRond picto="partager" libelle={t('Partager')} onPress={partager} surPhoto /> : null}

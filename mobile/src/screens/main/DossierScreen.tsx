@@ -28,6 +28,7 @@ import { localeActuelle, dateLongue } from '../../lib/dates'
 import { ETAPES_MOBILE, MOT_ETAPE, statutAffiche } from '../../lib/statuts'
 import type { RootStackParamList } from '../../navigation/AppNavigator'
 import { allerOnglet } from '../../navigation/aller'
+import { BarreClaire } from '../../components/g/BarreClaire'
 import { Statut, type EtatStatut } from '../../components/g/Badge'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { Avance } from '../../components/g/CarteMaintenant'
@@ -382,6 +383,7 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
                                 </View>
                             </View>
                             <View style={[styles.retour, { top: insets.top + espace.e1 }]}>
+                                <BarreClaire />
                                 <BoutonRond picto="retour-and" libelle={t('Revenir aux démarches')} surPhoto onPress={() => navigation.goBack()} />
                             </View>
                         </View>

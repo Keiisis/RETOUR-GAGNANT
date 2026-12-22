@@ -687,7 +687,7 @@ export default function NationaliteFormScreen({ navigation }: any) {
             <>
                 <Section titre={t('Vos racines')}>
                     <View style={styles.champs}>
-                        {champ('afro_descendant_description', t('Comment êtes-vous afro-descendant(e) ?'), { obligatoire: true, multiligne: true, indice: t('Décrivez votre histoire familiale…') })}
+                        {champ('afro_descendant_description', t('Votre ascendance'), { obligatoire: true, multiligne: true, indice: t('Décrivez votre histoire familiale…') })}
                     </View>
                 </Section>
                 {blocAncetre(1)}

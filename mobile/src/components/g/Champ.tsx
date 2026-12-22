@@ -3,7 +3,7 @@
    iOS (prévu) : champ groupé, libellé au-dessus. */
 
 import React, { useState } from 'react'
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native'
+import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle } from 'react-native'
 import { couleurs, espace, rayons, texte } from '../../config/theme'
 import { Picto } from './Picto'
 
@@ -15,12 +15,22 @@ export interface ChampProps extends Omit<TextInputProps, 'style' | 'placeholderT
     fin?: React.ReactNode
 }
 
+/** Libellé posé sur le trait : une bande de la hauteur du trait le coupe derrière le texte. */
+function Libelle({ texte: contenu, style }: { texte: string; style?: StyleProp<TextStyle> }) {
+    return (
+        <View style={styles.lib} pointerEvents="none">
+            <View style={styles.coupe} />
+            <Text style={[texte.legende, styles.libTexte, style]} numberOfLines={1}>{contenu}</Text>
+        </View>
+    )
+}
+
 export function Champ({ libelle, aide, erreur, fin, onFocus, onBlur, ...reste }: ChampProps) {
     const [actif, setActif] = useState(false)
     return (
         <View style={styles.bloc}>
             <View style={[styles.cadre, actif && styles.cadreActif, !!erreur && styles.cadreErreur, !!fin && styles.avecFin]}>
-                <Text style={[styles.lib, actif && styles.libActif, !!erreur && styles.libErreur]} numberOfLines={1}>{libelle}</Text>
+                <Libelle texte={libelle} style={[actif && styles.libActif, !!erreur && styles.libErreur]} />
                 <TextInput
                     {...reste}
                     accessibilityLabel={libelle}
@@ -49,7 +59,7 @@ export function ChampChoix({ libelle, valeur, onPress, ouvert = false }: {
             accessibilityState={{ expanded: ouvert }}
             style={[styles.cadre, styles.choix, ouvert && styles.cadreActif]}
         >
-            <Text style={[styles.lib, ouvert && styles.libActif]} numberOfLines={1}>{libelle}</Text>
+            <Libelle texte={libelle} style={ouvert && styles.libActif} />
             <Text style={[texte.corps, styles.flex, { color: valeur ? couleurs.texte : couleurs.texte2 }]}>{valeur ?? 'Choisir'}</Text>
             <Picto name={ouvert ? 'chevron-h' : 'chevron-b'} size={20} color={couleurs.texte} />
         </Pressable>
@@ -67,9 +77,10 @@ const styles = StyleSheet.create({
     avecFin: { flexDirection: 'row', alignItems: 'center', paddingRight: espace.e1 },
     choix: { flexDirection: 'row', alignItems: 'center', gap: espace.e3 },
     lib: {
-        position: 'absolute', top: -9, left: espace.e3, paddingHorizontal: espace.e1,
-        backgroundColor: couleurs.surface, ...texte.legende, color: couleurs.texte2, maxWidth: '90%',
+        position: 'absolute', top: -9, left: espace.e3, paddingHorizontal: espace.e1, maxWidth: '94%',
     },
+    coupe: { position: 'absolute', left: 0, right: 0, top: 7, height: 3, backgroundColor: couleurs.surface },
+    libTexte: { color: couleurs.texte2 },
     libActif: { color: couleurs.actionTexte },
     libErreur: { color: couleurs.erreurTexte },
     saisie: { color: couleurs.texte, paddingVertical: espace.e3 },
