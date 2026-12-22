@@ -5,10 +5,14 @@ import { oublierClient } from '../lib/db/base'
 import { oublierMemoireDuClient } from '../lib/memoire'
 import { supabase } from '../config/supabase'
 import { registerPushToken, clearPushToken } from '../utils/pushToken'
+import { fetchWithTimeout } from '../lib/fetch'
+import {
+    garderPreuve2FA, lirePreuve2FA, oublierPreuve2FA, preuveValidePour, surDefi2FA,
+} from '../lib/preuve-2fa'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
-const TWOFA_UNTIL_KEY = '@rg_2fa_verified_until'
-const TWOFA_WINDOW_MS = 8 * 60 * 60 * 1000 // 8 h, comme le web
+// Dernière réponse du serveur pour CE compte sur CE téléphone : '1' = pas de 2FA.
+const SANS_2FA = (uid: string) => `2fa_absente:${uid}`
 
 /* ═══════════════════════════════════════════════════════════
    Auth Context : Session management + Profile management
@@ -35,6 +39,8 @@ interface AuthState {
     loading: boolean
     profile: UserProfile | null
     twoFactorRequired: boolean
+    /** Vérification 2FA impossible (hors réseau) et aucune preuve : accès bloqué. */
+    twoFactorUnreachable: boolean
 }
 
 interface AuthContextType extends AuthState {
@@ -45,6 +51,7 @@ interface AuthContextType extends AuthState {
     updateProfile: (data: Partial<UserProfile>) => Promise<{ error: Error | null }>
     refreshProfile: () => Promise<void>
     verifyTwoFactor: (code: string) => Promise<{ error: Error | null }>
+    retryTwoFactor: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -56,26 +63,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading: true,
         profile: null,
         twoFactorRequired: false,
+        twoFactorUnreachable: false,
     })
 
-    // Vérifie si le client a la 2FA active et n'a pas validé récemment.
+    /* Le défi 2FA est-il dû ? Le serveur dit si la 2FA est active ; la preuve
+       signée (trousseau) dit si elle a été passée, et le serveur la revérifie à
+       chaque appel API. Hors réseau, plus de passage sans preuve (avant :
+       fail-open, et une fenêtre de 8 h gardée sur le seul téléphone suffisait).
+       Seule exception : un compte que le serveur a déclaré SANS 2FA au dernier
+       contrôle sur ce téléphone, faute de défi à passer. */
     const checkTwoFactor = async (session: Session | null) => {
         const token = session?.access_token
-        if (!token) { setState(prev => ({ ...prev, twoFactorRequired: false })); return }
+        const uid = session?.user?.id
+        if (!token || !uid) {
+            setState(prev => ({ ...prev, twoFactorRequired: false, twoFactorUnreachable: false }))
+            return
+        }
+        const preuveOk = preuveValidePour(await lirePreuve2FA(), uid)
         try {
-            const res = await fetch(`${API_BASE}/api/client/2fa/status`, {
+            const res = await fetchWithTimeout(`${API_BASE}/api/client/2fa/status`, {
                 headers: { Authorization: `Bearer ${token}` },
+                timeoutMs: 10000,
             })
-            const json = await res.json().catch(() => ({}))
-            if (!json?.enabled) { setState(prev => ({ ...prev, twoFactorRequired: false })); return }
-            const until = lire(TWOFA_UNTIL_KEY)
-            const stillValid = until && Date.now() < Number(until)
-            setState(prev => ({ ...prev, twoFactorRequired: !stillValid }))
+            if (!res.ok) throw new Error(`2fa/status HTTP ${res.status}`)
+            const json = await res.json() as { enabled?: boolean }
+            const active = !!json?.enabled
+            ecrire(SANS_2FA(uid), active ? '0' : '1')
+            setState(prev => ({ ...prev, twoFactorRequired: active && !preuveOk, twoFactorUnreachable: false }))
         } catch {
-            // Fail-open : en cas d'erreur réseau on ne verrouille pas (évite le blocage total)
-            setState(prev => ({ ...prev, twoFactorRequired: false }))
+            const sansDeuxFA = lire(SANS_2FA(uid)) === '1'
+            setState(prev => ({ ...prev, twoFactorRequired: false, twoFactorUnreachable: !preuveOk && !sansDeuxFA }))
         }
     }
+
+    const retryTwoFactor = async () => {
+        const { data: { session } } = await supabase.auth.getSession()
+        await checkTwoFactor(session)
+    }
+
+    // Un appel API a répondu 2FA_REQUISE (preuve absente, échue ou refusée) : défi.
+    useEffect(() => surDefi2FA(() => {
+        void oublierPreuve2FA()
+        setState(prev => (prev.session ? { ...prev, twoFactorRequired: true, twoFactorUnreachable: false } : prev))
+    }), [])
 
     useEffect(() => {
         supabase.auth.getSession().then(({ data: { session } }) => {
@@ -109,7 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 registerPushToken(session.user.id).catch(() => {})
                 checkTwoFactor(session)
             } else {
-                setState(prev => ({ ...prev, profile: null, twoFactorRequired: false }))
+                setState(prev => ({ ...prev, profile: null, twoFactorRequired: false, twoFactorUnreachable: false }))
             }
         })
 
@@ -194,7 +224,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (state.user?.id) {
                 await clearPushToken(state.user.id).catch(() => {})
             }
-            supprimer(TWOFA_UNTIL_KEY)
+            await oublierPreuve2FA()
+            if (state.user?.id) supprimer(SANS_2FA(state.user.id))
             /* Les données personnelles quittent le téléphone avec le compte :
                sur un appareil partagé, le suivant ne doit pas retrouver les
                dossiers et factures du précédent dans la base locale. */
@@ -205,15 +236,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (state.user?.id) oublierMemoireDuClient(state.user.id)
             await supabase.auth.signOut()
         } catch (e) {
-            console.error('Sign out error:', e)
+            if (__DEV__) console.error('Sign out error:', e)
         }
-        setState({ session: null, user: null, loading: false, profile: null, twoFactorRequired: false })
+        setState({ session: null, user: null, loading: false, profile: null, twoFactorRequired: false, twoFactorUnreachable: false })
     }
 
-    // Valide le code 2FA à la connexion (mobile). Mémorise la validation 8 h.
+    /* Valide le code 2FA à la connexion. Le serveur rend une preuve signée
+       (8 h, liée au compte) : gardée dans le trousseau, envoyée à chaque appel. */
     const verifyTwoFactor = async (code: string) => {
         const token = state.session?.access_token
-        if (!token) return { error: new Error('Session expirée') }
+        const uid = state.session?.user?.id
+        if (!token || !uid) return { error: new Error('Session expirée') }
         try {
             const res = await fetch(`${API_BASE}/api/client/2fa/verify`, {
                 method: 'POST',
@@ -222,8 +255,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             })
             const json = await res.json().catch(() => ({}))
             if (!res.ok) return { error: new Error(json?.error || 'Code incorrect') }
-            ecrire(TWOFA_UNTIL_KEY, String(Date.now() + TWOFA_WINDOW_MS))
-            setState(prev => ({ ...prev, twoFactorRequired: false }))
+            if (typeof json?.preuve === 'string') await garderPreuve2FA(uid, json.preuve)
+            setState(prev => ({ ...prev, twoFactorRequired: false, twoFactorUnreachable: false }))
             return { error: null }
         } catch (e: any) {
             return { error: e instanceof Error ? e : new Error('Erreur réseau') }
@@ -231,14 +264,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const resetPassword = async (email: string) => {
-        const { error } = await supabase.auth.resetPasswordForEmail(email)
+        /* Même page que le site (frontend/app/client/reset-password) : sans
+           redirectTo, le lien de l'e-mail ouvrait l'URL par défaut de Supabase,
+           sans formulaire pour saisir le nouveau mot de passe. */
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+            redirectTo: 'https://www.retourgagnantbenin.bj/client/reset-password',
+        })
         return { error: error as Error | null }
     }
 
     const updateProfile = async (data: Partial<UserProfile>) => {
         if (!state.user?.id) return { error: new Error('Non authentifié') }
 
-        const { role: _role, ...brut } = data
+        /* `email` jamais envoyé : l'adresse se change par le compte
+           d'authentification, comme sur le site. Le serveur rattache factures,
+           billets et dossiers à l'e-mail du compte, et la base refuse qu'un
+           client réécrive celui de son profil (migration 20261216). */
+        const { role: _role, email: _email, ...brut } = data
         /* `undefined` disparaît du JSON envoyé à PostgREST : vider un champ
            (téléphone effacé, push_token retiré) ne changeait RIEN en base alors
            que l'écran annonçait « mis à jour ». Une clé présente mais vide
@@ -285,7 +327,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         <AuthContext.Provider value={{
             ...state,
             signIn, signUp, signOut, resetPassword,
-            updateProfile, refreshProfile, verifyTwoFactor,
+            updateProfile, refreshProfile, verifyTwoFactor, retryTwoFactor,
         }}>
             {children}
         </AuthContext.Provider>

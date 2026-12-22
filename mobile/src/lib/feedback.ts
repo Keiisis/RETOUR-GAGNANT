@@ -14,7 +14,27 @@
    perdre un message.
 ═══════════════════════════════════════════════════════════ */
 
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Alert } from 'react-native'
+
+/* Hôtes de la barre d'information (FeedbackProvider) : la dernière fenêtre modale ouverte (Feuille)
+   la rend DANS sa fenêtre ; sinon une erreur émise sous une feuille restait cachée derrière elle. */
+export interface ValeurRetours {
+    hoteActif: number | null
+    ouvrirHote: (id: number) => () => void
+    barre: (bas: number) => ReactNode
+}
+export const ContexteRetours = createContext<ValeurRetours | null>(null)
+let compteurHotes = 0
+
+/** Dans une fenêtre modale : rend la barre d'information quand cette fenêtre est au premier plan. */
+export function useBarreRetours(visible: boolean, bas: number): ReactNode {
+    const ctx = useContext(ContexteRetours)
+    const [id] = useState(() => ++compteurHotes)
+    const ouvrir = ctx?.ouvrirHote
+    useEffect(() => (visible && ouvrir ? ouvrir(id) : undefined), [visible, ouvrir, id])
+    return ctx && visible && ctx.hoteActif === id ? ctx.barre(bas) : null
+}
 
 export type ToastTone = 'success' | 'danger' | 'warning' | 'neutral'
 
@@ -22,6 +42,8 @@ export interface ToastOptions {
     title: string
     message?: string
     tone?: ToastTone
+    /** Action texte de la barre d'information (« Annuler » après un retrait). */
+    action?: { libelle: string; onPress: () => void }
 }
 
 export interface ConfirmOptions {
@@ -77,12 +99,12 @@ export function toneFromTitle(title: string, message = ''): ToastTone {
 }
 
 /** Message passager. N'interrompt pas l'utilisateur. */
-export function toast(title: string, message?: string, tone?: ToastTone) {
+export function toast(title: string, message?: string, tone?: ToastTone, action?: ToastOptions['action']) {
     if (!handler) {
         Alert.alert(title, message)
         return
     }
-    handler.toast({ title, message, tone: tone ?? toneFromTitle(title, message) })
+    handler.toast({ title, message, tone: tone ?? toneFromTitle(title, message), action })
 }
 
 /** Plusieurs actions possibles (choisir un avatar, une source d'image…). */

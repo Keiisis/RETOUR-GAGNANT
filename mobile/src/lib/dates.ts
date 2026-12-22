@@ -47,3 +47,30 @@ export function langueActuelle(): string {
     const code = lire(CLE_LANGUE)
     return code && LOCALES[code] ? code : 'fr'
 }
+
+/** Date écrite dans la langue de l'application. En français, le premier du mois s'écrit
+    « 1er décembre », jamais « 1 décembre » (mois en lettres seulement). Date illisible : ''. */
+export function dateLongue(iso: string | number | Date, options: Intl.DateTimeFormatOptions): string {
+    const d = iso instanceof Date ? iso : new Date(iso)
+    if (Number.isNaN(d.getTime())) return ''
+    const locale = localeActuelle()
+    const ordinal = locale.startsWith('fr') && (options.month === 'long' || options.month === 'short')
+    return new Intl.DateTimeFormat(locale, options).formatToParts(d)
+        .map(p => (ordinal && p.type === 'day' && p.value === '1' ? '1er' : p.value))
+        .join('')
+}
+
+/* Événements et séjours ont lieu au Bénin : leurs dates et heures s'écrivent à l'heure de Cotonou,
+   pas à celle du téléphone (un Gala à 19:00 UTC est à 20:00 à Cotonou, 21:00 à Paris en été). */
+export const FUSEAU_BENIN = 'Africa/Porto-Novo'
+
+export function dateBenin(iso: string | Date, options: Intl.DateTimeFormatOptions): string {
+    return dateLongue(iso, { ...options, timeZone: FUSEAU_BENIN })
+}
+
+export function heureBenin(iso: string | Date): string {
+    return dateBenin(iso, { hour: '2-digit', minute: '2-digit' })
+}
+
+/** Le téléphone n'est pas à l'heure du Bénin (UTC+1, sans heure d'été) : il faut le dire à côté de l'heure. */
+export const horsFuseauBenin = (): boolean => new Date().getTimezoneOffset() !== -60

@@ -119,7 +119,7 @@ export function rejouerOnboardingEnDev(marque: string): void {
     stockage.remove('onboarding_complete_v2')
     stockage.remove('lang_chosen')
     stockage.set(MARQUE_REINIT, marque)
-    console.log('[stockage] onboarding réarmé (développement) — marque :', marque)
+    if (__DEV__) console.log('[stockage] onboarding réarmé (développement) — marque :', marque)
 }
 
 export async function reprendreDonneesAsyncStorage(): Promise<void> {

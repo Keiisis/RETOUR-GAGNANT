@@ -5,7 +5,7 @@
    La voix circule en pair-à-pair : Supabase ne transporte que la
    négociation (SDP et candidats ICE).
 
-   ⚠️ react-native-webrtc est un module NATIF. Il n'existe pas dans un
+   Attention : react-native-webrtc est un module NATIF. Il n'existe pas dans un
    build compilé avant son ajout. `isCallSupported()` permet donc à
    l'interface de retomber proprement sur l'appel téléphonique
    classique au lieu de planter.
@@ -305,7 +305,7 @@ export class MobileCallEngine {
         pc.onconnectionstatechange = () => {
             this.opts.onStateChange?.(pc.connectionState)
             if (pc.connectionState === 'failed') {
-                this.opts.onEnded?.("La connexion audio n'a pas pu s'établir.")
+                this.opts.onEnded?.('La connexion audio n’a pas pu s’établir.')
             }
         }
 

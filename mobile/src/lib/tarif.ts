@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
-   Montant présenté à Kkiapay : une seule règle pour tous les écrans
-   de service (nationalité, recherche ancestrale, récap MyAfroOrigins).
+   Conversion d’AFFICHAGE en XOF (bloc montant de la signature). Aucun montant
+   encaissé ne vient d’ici : la passerelle reçoit le montant XOF du serveur.
 
    - Le tarif vient TOUJOURS de page_sections (le serveur fait foi) ;
      l'app ne saisit aucun prix.
@@ -12,8 +12,6 @@
    - La TVA s'ajoute au HT (lib/tax, miroir du web — taux effectif lu
      dans ce fichier, 0 % pendant l'exonération).
 ═══════════════════════════════════════════════════════════ */
-import { ttcFromHt } from './tax'
-
 export const EUR_TO_XOF = 655.957
 
 /** Montant HT converti en XOF, ou `null` si la devise n'a pas de parité fixe. */
@@ -26,8 +24,3 @@ export function convertirEnXof(montant: number, devise: string | null | undefine
     return null
 }
 
-/** Montant TTC en XOF à présenter à la passerelle, ou `null` si impossible. */
-export function montantAEncaisserXof(montant: number, devise: string | null | undefined): number | null {
-    const xof = convertirEnXof(montant, devise)
-    return xof === null ? null : ttcFromHt(xof)
-}

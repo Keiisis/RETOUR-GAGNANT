@@ -6,13 +6,13 @@
 export function serviceCompletionPhrase(serviceType: string | null | undefined): string {
     const s = (serviceType || '').toLowerCase()
 
-    if (s.includes('passeport')) return "pour l'obtention de votre passeport"
+    if (s.includes('passeport')) return 'pour l’obtention de votre passeport'
     if (s.includes('nationalit')) return 'pour la reconnaissance de votre nationalité béninoise'
-    if (s.includes('permis')) return "pour l'obtention de votre permis de conduire"
+    if (s.includes('permis')) return 'pour l’obtention de votre permis de conduire'
     if (s.includes('entreprise') || s.includes('business') || s.includes('société') || s.includes('societe')) {
         return 'pour la création de votre entreprise'
     }
-    if (s.includes('investiss')) return "pour votre projet d'investissement"
+    if (s.includes('investiss')) return 'pour votre projet d’investissement'
     if (s.includes('logement') || s.includes('immobil') || s.includes('acheter') || s.includes('louer') || s.includes('rent')) {
         return 'pour votre projet immobilier'
     }
@@ -31,5 +31,5 @@ export function serviceCompletionPhrase(serviceType: string | null | undefined):
 
 /** Phrase complète (à passer à t() pour traduction). */
 export function thankYouMessage(serviceType: string | null | undefined): string {
-    return `Merci d'avoir fait confiance à Retour Gagnant Bénin ${serviceCompletionPhrase(serviceType)}.`
+    return `Merci d’avoir fait confiance à Retour Gagnant Bénin ${serviceCompletionPhrase(serviceType)}.`
 }

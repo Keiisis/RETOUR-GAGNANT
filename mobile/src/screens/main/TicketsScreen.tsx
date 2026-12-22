@@ -1,423 +1,411 @@
-/* ═══════════════════════════════════════════════════════════
-   Mes Tickets — billets d'événement du client.
-
-   Un pass acheté depuis l'application ne produisait AUCUN billet : le client
-   n'avait rien à présenter à l'entrée. Le serveur émet désormais le billet dès
-   que la place est acquise (gratuite, ou paiement vérifié auprès de la
-   passerelle), et cet écran le présente.
-
-   ANTI-FRAUDE : le QR porte une signature HMAC vérifiée au scan, le code est
-   unique en base, et le premier scan invalide le billet. Un billet déjà scanné
-   est affiché comme tel ici aussi — inutile d'espérer le repasser.
-
-   Le billet complet (design fourni par l'équipe + QR injecté) est rendu par le
-   serveur : on l'affiche dans une WebView et on peut le partager /
-   l'enregistrer hors de l'application.
-═══════════════════════════════════════════════════════════ */
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import {
-    View, Text, StyleSheet, FlatList, Pressable, ActivityIndicator,
-    Modal, RefreshControl, Share,
-} from 'react-native'
+/* Mes passes : billets d'événement et passes de séjour (g-pass.html, ge-evenements.html).
+   · L'écran s'ouvre sur le segment qui a du contenu ; Billets / Séjours restent des filtres d'affichage.
+   · Le pass s'ouvre en plein écran (composant canon Pass). Billet : QR SIGNÉ par le serveur
+     (GET /api/tickets/<code>?format=png), jamais recalculé ici. Séjour : QR du voyageur lu dans le
+     justificatif. Un billet déjà scanné devient « Passé · scanné », sans action verte.
+   · Partager = le fichier du billet (image) préparé par le serveur ; hors ligne, la liste et les
+     billets déjà vus restent lisibles (mémoire). Reprise d'un paiement abandonné : fiche de l'événement. */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Modal, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { WebView } from 'react-native-webview'
-import {
-    ChevronLeft, Ticket, QrCode, CheckCircle, Clock, MapPin,
-    CalendarDays, X, Share2, Download,
-} from 'lucide-react-native'
-import { screenColors as C, spacing, radius, typography, shadows, fonts } from '../../config/theme'
-import { FlagBar } from '../../components/ui'
-import { useLang } from '../../contexts/LangContext'
+import { useFocusEffect } from '@react-navigation/native'
+import * as FileSystem from 'expo-file-system/legacy'
+import * as Sharing from 'expo-sharing'
+import { Statut } from '../../components/g/Badge'
+import { Entete } from '../../components/g/Entete'
+import { EtatErreur, EtatVide, SqueletteListe } from '../../components/g/Etats'
+import { Feuille } from '../../components/g/Feuille'
+import { Groupe, Ligne, Section } from '../../components/g/Liste'
+import { Pass } from '../../components/g/Pass'
+import { Segmente } from '../../components/g/Segmente'
 import { useAuth } from '../../contexts/AuthContext'
+import { useLang } from '../../contexts/LangContext'
+import { authHeaders } from '../../config/api'
+import { couleurs, espace, texte } from '../../config/theme'
+import { LIBELLE_BILLET } from '../../lib/billets'
+import { lireEvenements } from '../../lib/db/depots'
+import { dateBenin, heureBenin } from '../../lib/dates'
 import { toast } from '../../lib/feedback'
 import { fetchWithTimeout } from '../../lib/fetch'
 import { aEnMemoire, avecMemoire, cleDuClient, etatMemorise } from '../../lib/memoire'
-import { authHeaders } from '../../config/api'
-import { lireEvenements } from '../../lib/db/depots'
-/* API « legacy » d'expo-file-system : `expo-file-system` v57 expose une API
-   objet (`File`, `Directory`) et a deplace `downloadAsync` / `cacheDirectory`
-   sous `/legacy`, qui reste maintenu et fourni exprès pour cet usage. */
-import * as FileSystem from 'expo-file-system/legacy'
-import * as Sharing from 'expo-sharing'
-import { localeActuelle } from '../../lib/dates'
+import { conclurePaiement, issueAffichee, lirePaiementSuivi, paiementsSuivis, relirePaiementSuivi } from '../../lib/paiement-suivi'
+import { BlocPaiementSuivi } from '../../components/g/BlocPaiementSuivi'
+import {
+    envoyerReservation, jourCourt, lireJustificatif, lireMesReservations, montant,
+    type Commande, type Justificatif, type ReservationClient,
+} from '../../lib/sejours'
+import KkiapayModal from '../../components/KkiapayModal'
+import { Bouton } from '../../components/g/Bouton'
+import { usePaymentSettings } from '../../contexts/PaymentSettingsContext'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import type { RootStackParamList } from '../../navigation/AppNavigator'
+import { allerOnglet } from '../../navigation/aller'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
 
 interface TicketItem {
-    registration_id: string
-    event_id: string
-    event_title: string
-    event_date: string | null
-    event_location: string | null
-    ticket_type: string
-    payment_status: string
-    ticket_code: string | null
-    is_used: boolean
-    used_at: string | null
+    registration_id: string; event_id: string; event_title: string; event_date: string | null
+    event_location: string | null; ticket_type: string; payment_status: string
+    ticket_code: string | null; is_used: boolean; used_at: string | null
 }
+type Segment = 'billets' | 'sejours'
+type Props = NativeStackScreenProps<RootStackParamList, 'Tickets'>
 
-const dateFr = (iso: string | null) => {
+const dateLongue = (iso: string | null) => {
     if (!iso) return ''
-    try {
-        return new Date(iso).toLocaleDateString(localeActuelle(), { day: '2-digit', month: 'long', year: 'numeric' })
-    } catch { return '' }
+    return dateBenin(iso, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export default function TicketsScreen({ navigation, route }: { navigation: any; route?: any }) {
+export default function TicketsScreen({ navigation, route }: Props) {
     const insets = useSafeAreaInsets()
     const { t } = useLang()
     const { profile } = useAuth()
 
-    /* Valeur de depart lue en memoire : l'ecran s'ouvre sur son contenu,
-       sans passer par une image de chargement. */
-    const cleAffichage = cleDuClient(profile?.id, 'billets')
-    const [tickets, setTickets] = useState<TicketItem[]>(() => etatMemorise<TicketItem[]>(cleAffichage, []))
-    const [loading, setLoading] = useState(() => !aEnMemoire(cleAffichage))
-    const [refreshing, setRefreshing] = useState(false)
-    const [open, setOpen] = useState<TicketItem | null>(null)
+    const cleBillets = cleDuClient(profile?.id, 'billets')
+    const cleSejours = cleDuClient(profile?.id, 'sejours')
+    const [tickets, setTickets] = useState<TicketItem[]>(() => etatMemorise<TicketItem[]>(cleBillets, []))
+    const [sejours, setSejours] = useState<ReservationClient[]>(() => etatMemorise<ReservationClient[]>(cleSejours, []))
+    const [chargement, setChargement] = useState(() => !aEnMemoire(cleBillets) && !aEnMemoire(cleSejours))
+    const [erreur, setErreur] = useState(false)
+    const [rafraichit, setRafraichit] = useState(false)
+    /* `segment` : ouverture sur Séjours depuis la fin d'une réservation de séjour. */
+    const [choix, setChoix] = useState<Segment | null>(route?.params?.segment ?? null)
+    const [billet, setBillet] = useState<TicketItem | null>(null)
+    const [justificatif, setJustificatif] = useState<Justificatif | null>(null)
+    const [voyageur, setVoyageur] = useState<number | null>(null)
+    const [occupe, setOccupe] = useState('')
+    /* Paiements en vérification (lib/paiement-suivi, MMKV par compte) : relus au serveur à chaque chargement. */
+    const [, setVersionSuivi] = useState(0)
+    const suiviSejour = (code: string) => lirePaiementSuivi(profile?.id, `sejour:${code}`)
+    const suiviBillet = (eventId: string) => lirePaiementSuivi(profile?.id, `billet:${eventId}`)
 
     const charger = useCallback(async () => {
-        // Billets deja emis : affiches instantanement, meme hors ligne — c'est
-        // precisement le moment ou l'on en a besoin, a l'entree d'un evenement.
-        try {
-            await avecMemoire<TicketItem[]>(
-                cleAffichage,
-                async () => {
-                    const res = await fetchWithTimeout(`${API_BASE}/api/mobile/events/tickets`, {
-                        headers: { ...(await authHeaders()) },
-                        timeoutMs: 15000,
-                    })
-                    // 401 / 500 : lever — une liste vide effaçait les billets
-                    // gardés en mémoire, ceux-là mêmes qu'on présente hors ligne.
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                    const json = await res.json().catch(() => ({}))
-                    return Array.isArray(json.tickets) ? json.tickets : []
-                },
-                (liste) => { setTickets(liste); setLoading(false) },
-            )
-        } catch {
-            /* liste vide : l'écran affiche son état vide */
-        } finally {
-            setLoading(false)
-            setRefreshing(false)
-        }
-        /* Dépendance à la clé : figée à `[]`, `charger` gardait la clé du
-           premier rendu (profil pas encore chargé → clé sans identifiant). */
-    }, [cleAffichage])
+        /* Billets déjà émis : affichés tout de suite, même hors ligne (c'est le moment où l'on en a besoin). */
+        const [b, s] = await Promise.allSettled([
+            avecMemoire<TicketItem[]>(cleBillets, async () => {
+                const res = await fetchWithTimeout(`${API_BASE}/api/mobile/events/tickets`, { headers: { ...(await authHeaders()) }, timeoutMs: 15000 })
+                /* 401 / 500 : lever. Une liste vide effacerait les billets gardés en mémoire. */
+                if (!res.ok) throw new Error(`HTTP ${res.status}`)
+                const json = await res.json().catch(() => ({}))
+                return Array.isArray(json.tickets) ? json.tickets : []
+            }, v => setTickets(v)),
+            avecMemoire<ReservationClient[]>(cleSejours, lireMesReservations, v => setSejours(v), { fraicheurMs: 0 }),
+        ])
+        setErreur(b.status === 'rejected' && s.status === 'rejected' && !aEnMemoire(cleBillets) && !aEnMemoire(cleSejours))
+        setChargement(false)
+        setRafraichit(false)
+        const suivis = paiementsSuivis(profile?.id).filter(p => /^(sejour|billet):/.test(p.cible))
+        const issues = await Promise.all(suivis.map(p => relirePaiementSuivi(profile?.id, p.cible)))
+        setVersionSuivi(n => n + 1)
+        /* Encaissé depuis : les listes lues au-dessus datent d'avant, la feuille ouverte aussi. */
+        if (issues.some(i => i?.etat === 'paye')) { setDetail(null); void charger() }
+    }, [cleBillets, cleSejours, profile?.id])
 
-    useEffect(() => { if (profile) charger(); else setLoading(false) }, [profile, charger])
+    /* Un seul appel à l'ouverture (le focus initial compte), puis un à chaque retour sur l'écran. */
+    useFocusEffect(useCallback(() => { if (profile) void charger(); else setChargement(false) }, [profile, charger]))
 
-    /* Ouverture directe d'un billet (`route.params.ouvrir`).
-       L'onglet « Mes billets » de l'agenda liste desormais les billets
-       eux-memes : le toucher doit montrer LE billet, pas une liste de plus. */
-    const codeAOuvrir = route?.params?.ouvrir as string | undefined
+    /* Ouverture directe d'un billet (`route.params.ouvrir`). */
+    const codeAOuvrir = route?.params?.ouvrir
     const dejaOuvert = useRef(false)
     useEffect(() => {
         if (!codeAOuvrir || dejaOuvert.current) return
         const trouve = tickets.find(x => x.ticket_code === codeAOuvrir)
-        if (trouve) { dejaOuvert.current = true; setOpen(trouve) }
+        if (trouve) { dejaOuvert.current = true; setBillet(trouve) }
     }, [codeAOuvrir, tickets])
 
-    /* Un billet peut être émis pendant que l'écran est ouvert (paiement
-       confirmé depuis l'écran événement) : on rafraîchit au retour. */
-    useEffect(() => {
-        const unsub = navigation?.addListener?.('focus', charger)
-        return () => { if (typeof unsub === 'function') unsub() }
-    }, [navigation, charger])
+    /* Segment Séjours = toutes les réservations du compte (ancien écran MesSejours, carte G n° 33, fusionné ici) :
+       payée = pass ; en attente de règlement = « À régler » (montant du serveur), réglée dans la feuille ci-dessous. */
+    const segment: Segment = choix ?? (tickets.length > 0 || sejours.length === 0 ? 'billets' : 'sejours')
+    const { kkiapayEnabled } = usePaymentSettings()
+    const [detail, setDetail] = useState<ReservationClient | null>(null)
+    const [commande, setCommande] = useState<Commande | null>(null)
+    const [payer, setPayer] = useState(false)
+    const [message, setMessage] = useState('')
+    const aRegler = (r: ReservationClient) => r.statut !== 'payee' && r.paiement_possible && !r.expiree
+    const datesSejour = (r: ReservationClient) => r.date_arrivee && r.date_depart
+        ? `${jourCourt(r.date_arrivee)} – ${jourCourt(r.date_depart)}`
+        : r.journees.length ? r.journees.map(jourCourt).join(', ') : r.code
+    const statutSejour = (r: ReservationClient): { etat: 'fait' | 'attente' | 'erreur'; libelle: string } =>
+        r.statut === 'payee' ? { etat: 'fait', libelle: t('Payé') }
+            : suiviSejour(r.code) ? { etat: 'attente', libelle: suiviSejour(r.code)?.etat === 'a_regulariser' ? t('Paiement reçu') : t('En vérification') }
+            : aRegler(r) ? { etat: 'attente', libelle: t('À régler') }
+                : r.statut === 'annulee' || r.expiree ? { etat: 'erreur', libelle: r.expiree ? t('Délai dépassé') : t(r.statut_libelle) }
+                    : { etat: 'attente', libelle: t(r.statut_libelle) }
 
-    /* Enregistrer / partager le billet — un FICHIER, pas un lien.
-       Avant : `Share.share({ url })` n'envoyait que l'adresse de la page. Un
-       contact recevait donc « https://…/api/tickets/RGB-… » sur WhatsApp, pas
-       un billet ; et sans réseau ou sans compte, ce lien ne vaut rien. Le
-       serveur produit maintenant l'image et le PDF : on télécharge le fichier
-       demandé et c'est LUI qu'on partage.
-
-       `expo-sharing` ouvre la feuille de partage du système, celle qui sait
-       déposer une image dans WhatsApp ou un PDF dans Fichiers. */
-    const [enPreparation, setEnPreparation] = useState<'image' | 'pdf' | null>(null)
-
-    const partagerFichier = async (ti: TicketItem, format: 'image' | 'pdf') => {
-        if (!ti.ticket_code || enPreparation) return
-        setEnPreparation(format)
+    /* Règlement d'une réservation en attente : la commande est relue par le serveur (relance par code),
+       montant et devise du serveur ; hors FCFA, pas de paiement dans l'app. */
+    const reglerReservation = async (r: ReservationClient) => {
+        if (!r.occasion || occupe || suiviSejour(r.code)) return
+        setOccupe(r.code); setMessage('')
         try {
-            const ext = format === 'pdf' ? 'pdf' : 'png'
-            const cible = `${FileSystem.cacheDirectory}billet-${ti.ticket_code}.${ext}`
-            const url = `${API_BASE}/api/tickets/${encodeURIComponent(ti.ticket_code)}?format=${format}`
+            const res = await envoyerReservation(r.occasion.slug, true, { code: r.code })
+            if (!res.ok) { setMessage(t(res.erreur)); if (res.statut === 410) void charger(); return }
+            const c = res.valeur.commande
+            if (!c || c.currency !== 'XOF') { setMessage(t('Aucun moyen de paiement en ligne n’est ouvert. Contactez l’équipe.')); return }
+            setDetail(null)
+            setCommande(c)
+            setPayer(true)
+        } catch {
+            setMessage(t('Connexion impossible. Vérifiez votre réseau puis réessayez.'))
+        } finally { setOccupe('') }
+    }
+    /* Après le succès du widget : jamais d'annulation ; verify, puis « en vérification » tant que le serveur n'a pas tranché. */
+    const confirmerReglement = async (transactionId: string) => {
+        if (!commande) return
+        setOccupe(commande.code)
+        const issue = await conclurePaiement(profile?.id, {
+            cible: `sejour:${commande.code}`, order_id: commande.order_id, transaction_id: transactionId, service: `${t('Séjour')} (${commande.code})`,
+        })
+        setOccupe('')
+        setVersionSuivi(n => n + 1)
+        setMessage(issue.etat === 'paye'
+            ? t('Paiement confirmé. Votre justificatif arrive par e-mail.')
+            : issueAffichee(issue, transactionId).phrases.map(x => t(x)).join(' '))
+        void charger()
+    }
+    const echeance = (iso: string) => dateBenin(iso, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
-            const { status } = await FileSystem.downloadAsync(url, cible, {
-                headers: { ...(await authHeaders()) },
-            })
+    /* Partager = un FICHIER (image du billet produite par le serveur), pas un lien. */
+    const partager = async (ti: TicketItem) => {
+        if (!ti.ticket_code || occupe) return
+        setOccupe(ti.ticket_code)
+        try {
+            const cible = `${FileSystem.cacheDirectory}billet-${ti.ticket_code}.png`
+            const { status } = await FileSystem.downloadAsync(`${API_BASE}/api/tickets/${encodeURIComponent(ti.ticket_code)}?format=image`, cible, { headers: { ...(await authHeaders()) } })
             if (status !== 200) throw new Error(`HTTP ${status}`)
-
-            if (!(await Sharing.isAvailableAsync())) {
-                toast(t('Partage indisponible'), t('Votre téléphone ne propose pas de partage de fichier.'))
-                return
-            }
-            await Sharing.shareAsync(cible, {
-                mimeType: format === 'pdf' ? 'application/pdf' : 'image/png',
-                dialogTitle: t('Mon billet'),
-                UTI: format === 'pdf' ? 'com.adobe.pdf' : 'public.png',
-            })
+            if (!(await Sharing.isAvailableAsync())) { toast(t('Partage indisponible'), t('Votre téléphone ne propose pas de partage de fichier.')); return }
+            await Sharing.shareAsync(cible, { mimeType: 'image/png', dialogTitle: t('Mon billet'), UTI: 'public.png' })
         } catch {
             toast(t('Billet indisponible'), t('Impossible de préparer le fichier. Réessayez dans un instant.'))
-        } finally {
-            setEnPreparation(null)
-        }
+        } finally { setOccupe('') }
     }
 
-    /* Reprendre un paiement abandonne.
-       Avant : la carte n'affichait qu'un message (« votre billet sera emis des
-       que le paiement sera confirme ») et le toucher ne menait NULLE PART. Une
-       personne ayant ferme le widget de paiement se retrouvait donc bloquee :
-       son inscription existait, elle ne pouvait plus la regler, et rien ne le
-       lui disait. On la ramene sur la fiche de l'evenement, ou le paiement
-       repart. L'evenement est cherche d'abord dans la base LOCALE (immediat),
-       et seulement a defaut sur le reseau. */
-    const reprendrePaiement = useCallback(async (item: TicketItem) => {
+    /* Paiement abandonné : on ramène sur la fiche de l'événement, où le paiement repart. */
+    const reprendrePaiement = async (item: TicketItem) => {
         try {
             const locaux = await lireEvenements<Record<string, unknown>>()
             const trouve = locaux.find(e => String(e.id) === item.event_id)
             if (trouve) { navigation.navigate('EventDetail', { event: trouve }); return }
-
-            const r = await fetchWithTimeout(`${API_BASE}/api/mobile/events`, {
-                timeoutMs: 9000, headers: { ...(await authHeaders()) },
-            })
+            const r = await fetchWithTimeout(`${API_BASE}/api/mobile/events`, { timeoutMs: 9000, headers: { ...(await authHeaders()) } })
             const d = await r.json().catch(() => ({}))
             const dist = (d?.events || []).find((e: Record<string, unknown>) => String(e.id) === item.event_id)
             if (dist) navigation.navigate('EventDetail', { event: dist })
             else toast(t('Événement indisponible'), t('Il n’est plus proposé à l’inscription.'))
-        } catch {
-            toast(t('Connexion interrompue'), t('Réessayez dans un instant.'))
-        }
-    }, [navigation, t])
+        } catch { toast(t('Connexion interrompue'), t('Réessayez dans un instant.')) }
+    }
 
-    const renderItem = ({ item }: { item: TicketItem }) => {
-        const emis = !!item.ticket_code
-        /* `payment_status` vaut pending | completed | failed | refunded : la
-           valeur 'paid' testee ici n'a JAMAIS existe en base, la comparaison
-           etait donc toujours vraie. Sans consequence visible (l'emission du
-           billet tranchait), mais trompeuse a la lecture. */
-        const rembourse = item.payment_status === 'refunded' && !emis
-        const attente = item.payment_status !== 'completed' && !emis && !rembourse
+    const ouvrirSejour = async (r: ReservationClient) => {
+        if (occupe) return
+        setOccupe(r.code)
+        const res = await avecMemoire<Justificatif>(cleDuClient(profile?.id, `sejour-${r.code}`), () => lireJustificatif(r.code), v => { setJustificatif(v); setVoyageur(v.passes.length > 1 ? null : 0) }, { fraicheurMs: 0 })
+        setOccupe('')
+        if (!res.ok) toast(t('Justificatifs indisponibles.'), t('Connexion impossible. Vérifiez votre réseau puis réessayez.'))
+    }
+
+    const fermerSejour = () => { setJustificatif(null); setVoyageur(null) }
+    /* Un pass est une fenêtre plein écran (Modal) : si un autre écran passe devant (notification, lien),
+       il se retire, sinon il resterait posé au-dessus de l'écran suivant. */
+    useEffect(() => navigation.addListener('blur', () => { setBillet(null); setJustificatif(null); setVoyageur(null); setDetail(null) }), [navigation])
+    const porteur = `${profile?.prenom ?? ''} ${profile?.nom ?? ''}`.trim()
+    const suiviDetail = detail ? suiviSejour(detail.code) : null
+
+    const ligneBillet = (ti: TicketItem) => {
+        const emis = !!ti.ticket_code
+        const rembourse = ti.payment_status === 'refunded' && !emis
+        const attente = ti.payment_status !== 'completed' && !emis && !rembourse
+        /* Payé, confirmation en cours : la fiche de l'événement montre la référence, sans reprise de paiement. */
+        const enVerification = attente && !!suiviBillet(ti.event_id)
+        const statut = ti.is_used ? { etat: 'avenir' as const, libelle: t('Passé') }
+            : emis ? { etat: 'fait' as const, libelle: t('Valide') }
+            : rembourse ? { etat: 'erreur' as const, libelle: t('Remboursé') }
+            : enVerification ? { etat: 'attente' as const, libelle: t('En vérification') }
+            : { etat: 'attente' as const, libelle: t('Paiement en attente') }
         return (
-            <Pressable
-                onPress={() => emis ? setOpen(item) : rembourse ? undefined : reprendrePaiement(item)}
-                style={[styles.card, item.is_used && styles.cardUsed]}
-                accessibilityRole="button"
-            >
-                <View style={styles.cardTop}>
-                    <View style={[styles.iconTile, item.is_used && { backgroundColor: C.dangerSoft }]}>
-                        {item.is_used
-                            ? <CheckCircle size={20} color={C.danger} strokeWidth={2.2} />
-                            : emis
-                                ? <QrCode size={20} color={C.primary} strokeWidth={2.2} />
-                                : <Clock size={20} color={C.textMuted} strokeWidth={2.2} />}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.cardTitle} numberOfLines={2}>{item.event_title}</Text>
-                        <View style={styles.metaRow}>
-                            {!!item.event_date && (
-                                <View style={styles.metaItem}>
-                                    <CalendarDays size={11} color={C.textMuted} />
-                                    <Text style={styles.metaText}>{dateFr(item.event_date)}</Text>
-                                </View>
-                            )}
-                            {!!item.event_location && (
-                                <View style={styles.metaItem}>
-                                    <MapPin size={11} color={C.textMuted} />
-                                    <Text style={styles.metaText} numberOfLines={1}>{item.event_location}</Text>
-                                </View>
-                            )}
-                        </View>
-                    </View>
-                    <View style={[styles.badge, item.ticket_type === 'vip' && styles.badgeVip]}>
-                        <Text style={[styles.badgeText, item.ticket_type === 'vip' && styles.badgeTextVip]}>
-                            {item.ticket_type === 'vip' ? 'VIP' : t('Standard')}
-                        </Text>
-                    </View>
-                </View>
-
-                <View style={styles.cardBottom}>
-                    {item.is_used ? (
-                        <Text style={styles.usedText}>
-                            {t('Déjà scanné')}{item.used_at ? ` · ${dateFr(item.used_at)}` : ''}
-                        </Text>
-                    ) : rembourse ? (
-                        <Text style={styles.pendingText}>{t('Inscription remboursée')}</Text>
-                    ) : attente ? (
-                        <Text style={styles.pendingText}>
-                            {item.payment_status === 'failed' ? t('Paiement échoué') : t('Paiement à finaliser')}
-                        </Text>
-                    ) : !emis ? (
-                        // Payé mais billet pas encore émis : la ligne restait vide.
-                        <Text style={styles.pendingText}>{t('Billet en cours d’émission')}</Text>
-                    ) : (
-                        <Text style={styles.codeText}>{item.ticket_code}</Text>
-                    )}
-                    {emis && !item.is_used && (
-                        <Text style={styles.openHint}>{t('Voir mon billet')}</Text>
-                    )}
-                    {attente && (
-                        <Text style={styles.openHint}>{t('Reprendre le paiement')}</Text>
-                    )}
-                </View>
-            </Pressable>
+            <Ligne
+                key={ti.registration_id}
+                titre={ti.event_title}
+                sous={[dateLongue(ti.event_date), t(ti.ticket_type === 'vip' ? LIBELLE_BILLET.vip.long : LIBELLE_BILLET.standard.long)].filter(Boolean).join(', ')}
+                droite={<Statut etat={statut.etat} libelle={statut.libelle} />}
+                onPress={emis ? () => setBillet(ti) : attente ? () => void reprendrePaiement(ti) : undefined}
+                type={emis || attente ? 'lien' : 'valeur'}
+                accessibilityLabel={`${ti.event_title}, ${statut.libelle}`}
+            />
         )
     }
 
+    const passeBillet = (() => {
+        if (!billet) return null
+        const d = billet.event_date ? new Date(billet.event_date) : null
+        const date = d && !isNaN(d.getTime())
+            ? { jour: dateBenin(d, { day: 'numeric' }), mois: dateBenin(d, { month: 'long' }), heure: heureBenin(d) }
+            : undefined
+        return (
+            <Pass
+                type="billet"
+                titre={billet.event_title}
+                lieu={billet.event_location || ''}
+                date={date}
+                champs={[
+                    { libelle: t('Billet'), valeur: t(billet.ticket_type === 'vip' ? LIBELLE_BILLET.vip.long : LIBELLE_BILLET.standard.long) },
+                    ...(porteur ? [{ libelle: t('Porteur'), valeur: porteur }] : []),
+                ]}
+                code={billet.ticket_code ?? undefined}
+                qrUri={billet.ticket_code ? `${API_BASE}/api/tickets/${encodeURIComponent(billet.ticket_code)}?format=png` : undefined}
+                etat={billet.is_used ? 'passe' : 'valide'}
+                aide={t('Présentez ce code à l’entrée. Il ne sert qu’une fois.')}
+                onFermer={() => setBillet(null)}
+                onPartager={billet.is_used ? undefined : () => void partager(billet)}
+            />
+        )
+    })()
+
+    const passeSejour = (() => {
+        const j = justificatif
+        if (!j || voyageur === null) return null
+        const p = j.passes[voyageur]
+        return (
+            <Pass
+                type="sejour"
+                titre={j.evenement.titre}
+                lieu={j.evenement.lieu}
+                voyageur={{ rang: voyageur + 1, total: Math.max(1, j.passes.length) }}
+                champs={[
+                    ...(j.date_arrivee ? [{ libelle: t('Arrivée'), valeur: jourCourt(j.date_arrivee) }] : []),
+                    ...(j.date_depart ? [{ libelle: t('Départ'), valeur: jourCourt(j.date_depart) }] : []),
+                    ...(j.logement ? [{ libelle: t('Appartement'), valeur: j.logement.type }] : []),
+                ]}
+                code={p?.contenu}
+                aide={j.code}
+                etat={p ? 'valide' : 'attente'}
+                onFermer={fermerSejour}
+            />
+        )
+    })()
+
     return (
-        <View style={styles.container}>
-            <View style={{ paddingTop: insets.top }}>
-                <FlagBar height={6} radiusTop={false} />
-            </View>
-
-            <View style={styles.header}>
-                <Pressable onPress={() => navigation.goBack()} style={styles.circleBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Retour')}>
-                    <ChevronLeft size={24} color={C.text} strokeWidth={2.2} />
-                </Pressable>
-                <Text style={styles.headerTitle}>{t('Mes Tickets')}</Text>
-                <View style={{ width: 40 }} />
-            </View>
-
-            {loading ? (
-                <View style={styles.center}><ActivityIndicator color={C.primary} size="large" /></View>
+        <View style={styles.ecran}>
+            <Entete mode="poussee" titre={t('Mes passes')} onRetour={navigation.goBack} />
+            {chargement ? (
+                <View style={styles.marges}><SqueletteListe n={3} /></View>
+            ) : erreur ? (
+                <EtatErreur phrase={t('Vos passes ne se chargent pas pour le moment.')} onReessayer={() => { setChargement(true); void charger() }} />
             ) : (
-                <FlatList
-                    data={tickets}
-                    keyExtractor={i => i.registration_id}
-                    renderItem={renderItem}
-                    contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 32 }]}
-                    refreshControl={
-                        <RefreshControl
-                            refreshing={refreshing}
-                            onRefresh={() => { setRefreshing(true); charger() }}
-                            tintColor={C.primary}
+                <ScrollView
+                    contentContainerStyle={{ paddingBottom: insets.bottom + espace.e8 }}
+                    refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); void charger() }} tintColor={couleurs.action} colors={[couleurs.action]} />}
+                >
+                    <View style={styles.marges}>
+                        <Segmente
+                            libelle={t('Type de pass')}
+                            segments={[{ cle: 'billets', libelle: t('Billets') }, { cle: 'sejours', libelle: t('Séjours') }]}
+                            valeur={segment}
+                            onChange={setChoix}
                         />
-                    }
-                    ListEmptyComponent={
-                        <View style={styles.empty}>
-                            <Ticket size={34} color={C.textMuted} />
-                            <Text style={styles.emptyTitle}>{t('Aucun billet pour le moment')}</Text>
-                            <Text style={styles.emptyText}>
-                                {t('Réservez votre place pour un événement : votre billet apparaîtra ici, prêt à être présenté à l’entrée.')}
-                            </Text>
-                            <Pressable onPress={() => navigation.navigate('Main', { screen: 'Events' })} style={styles.emptyBtn} accessibilityRole="button">
-                                <Text style={styles.emptyBtnText}>{t('Voir les événements')}</Text>
-                            </Pressable>
-                        </View>
-                    }
-                />
+                    </View>
+                    {segment === 'billets' ? (
+                        tickets.length === 0 ? (
+                            <EtatVide picto="ticket" titre={t('Aucun billet pour le moment')} phrase={t('Vos billets apparaissent ici dès qu’une place est réservée.')} action={t('Voir les événements')} onAction={() => allerOnglet(navigation, 'Events')} />
+                        ) : (
+                            <Section>
+                                <Groupe>{tickets.map(ligneBillet)}</Groupe>
+                            </Section>
+                        )
+                    ) : sejours.length === 0 ? (
+                        <EtatVide picto="valise" titre={t('Pas encore de pass')} phrase={t('Votre pass apparaîtra ici après la réservation.')} action={t('Voir l’occasion')} onAction={() => allerOnglet(navigation, 'Events')} />
+                    ) : (
+                        <>
+                            {message ? <Text style={[texte.sous, styles.message]} accessibilityRole="alert">{message}</Text> : null}
+                            <Section>
+                                <Groupe>
+                                    {sejours.map(r => {
+                                        const s = statutSejour(r)
+                                        const titre = r.occasion?.titre ?? t('Séjour')
+                                        const sous = aRegler(r) ? `${datesSejour(r)}, ${montant(r.montant_total, r.devise)}` : datesSejour(r)
+                                        return (
+                                            <Ligne
+                                                key={r.code}
+                                                titre={titre}
+                                                sous={sous}
+                                                droite={<Statut etat={s.etat} libelle={s.libelle} />}
+                                                onPress={() => (r.statut === 'payee' ? void ouvrirSejour(r) : setDetail(r))}
+                                                desactive={occupe === r.code}
+                                                accessibilityLabel={`${titre}, ${sous}, ${s.libelle}`}
+                                            />
+                                        )
+                                    })}
+                                </Groupe>
+                            </Section>
+                        </>
+                    )}
+                </ScrollView>
             )}
 
-            {/* Billet complet : design fourni par l'équipe, QR injecté par le serveur */}
-            <Modal visible={!!open} animationType="slide" onRequestClose={() => setOpen(null)}>
-                <View style={styles.viewerWrap}>
-                    <View style={{ paddingTop: insets.top }}>
-                        <FlagBar height={6} radiusTop={false} />
-                    </View>
-                    <View style={styles.header}>
-                        <Pressable onPress={() => setOpen(null)} style={styles.circleBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Fermer')}>
-                            <X size={22} color={C.text} strokeWidth={2.2} />
-                        </Pressable>
-                        <Text style={styles.headerTitle} numberOfLines={1}>{open?.event_title}</Text>
-                        <Pressable onPress={() => open && partagerFichier(open, 'image')} style={styles.circleBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Partager')}>
-                            <Share2 size={19} color={C.text} strokeWidth={2} />
-                        </Pressable>
-                    </View>
+            <Modal visible={!!billet} animationType="slide" onRequestClose={() => setBillet(null)}>{passeBillet}</Modal>
 
-                    {!!open?.ticket_code && (
-                        <WebView
-                            source={{ uri: `${API_BASE}/api/tickets/${encodeURIComponent(open.ticket_code)}?app=1` }}
-                            style={{ flex: 1, backgroundColor: C.bg }}
-                            startInLoadingState
-                            renderLoading={() => (
-                                <View style={styles.center}><ActivityIndicator color={C.primary} size="large" /></View>
-                            )}
-                        />
-                    )}
+            {/* Plusieurs voyageurs : on choisit d'abord le pass à présenter. */}
+            <Feuille visible={!!justificatif && voyageur === null} onFermer={fermerSejour} titre={t('Quel voyageur ?')} crans={['moyen']}>
+                <Groupe>
+                    {(justificatif?.passes ?? []).map((p, i) => (
+                        <Ligne key={p.passager} titre={`${t('Voyageur')} ${i + 1} ${t('sur')} ${justificatif?.passes.length}`} onPress={() => setVoyageur(i)} />
+                    ))}
+                </Groupe>
+            </Feuille>
+            <Modal visible={!!justificatif && voyageur !== null} animationType="slide" onRequestClose={fermerSejour}>{passeSejour}</Modal>
 
-                    {/* Deux sorties, deux usages reels : l'image part sur
-                        WhatsApp, le PDF s'imprime et se garde. Les boutons de la
-                        page HTML (« Telecharger l'image », « Imprimer ») ne
-                        fonctionnaient pas ici — une WebView n'a pas de
-                        gestionnaire de telechargement et ignore `window.print()`
-                        — ce sont donc ces boutons NATIFS qui agissent. */}
-                    <View style={[styles.viewerFooter, { paddingBottom: insets.bottom + 12 }]}>
-                        <Pressable
-                            onPress={() => open && partagerFichier(open, 'image')}
-                            style={[styles.dlBtn, !!enPreparation && styles.dlBtnEteint]}
-                            disabled={!!enPreparation}
-                            accessibilityRole="button"
-                        >
-                            {enPreparation === 'image'
-                                ? <ActivityIndicator color="#FFFFFF" size="small" />
-                                : <Download size={17} color="#FFFFFF" strokeWidth={2} />}
-                            <Text style={styles.dlBtnText}>{t('Enregistrer l’image')}</Text>
-                        </Pressable>
+            {/* Réservation de séjour pas encore réglée : détail et règlement, dans une feuille (ex-MesSejours). */}
+            <Feuille visible={!!detail && !payer} onFermer={() => setDetail(null)} titre={detail?.occasion?.titre ?? t('Séjour')} sousTitre={detail?.code} crans={['moyen']}>
+                {detail ? (
+                    <>
+                        <Groupe>
+                            {[
+                                ...(detail.date_arrivee && detail.date_depart ? [<Ligne key="d" type="valeur" titre={t('Dates')} valeur={datesSejour(detail)} />] : []),
+                                ...(detail.logement ? [<Ligne key="l" type="valeur" titre={t('Appartement')} valeur={`${detail.logement.type}, ${detail.logement.site}`} />] : []),
+                                ...detail.options.map(o => <Ligne key={`${o.libelle}-${o.circuit ?? ''}`} type="valeur" titre={o.libelle} valeur={montant(o.total, detail.devise)} />),
+                                <Ligne key="v" type="valeur" titre={t('Voyageurs')} valeur={String(detail.personnes)} />,
+                                <Ligne key="t" type="valeur" titre={t('Total')} valeur={montant(detail.montant_total, detail.devise)} />,
+                            ]}
+                        </Groupe>
+                        {detail.echeance && !detail.expiree && !suiviDetail ? (
+                            <Text style={[texte.note, styles.aide]}>{t('À payer avant le {date}. Passé ce délai, les places sont libérées.', { date: echeance(detail.echeance) })}</Text>
+                        ) : null}
+                        {suiviDetail ? (
+                            <View style={styles.action}>
+                                <BlocPaiementSuivi suivi={suiviDetail} onActualiser={charger} />
+                            </View>
+                        ) : aRegler(detail) ? (
+                            kkiapayEnabled && detail.devise === 'XOF' ? (
+                                <View style={styles.action}>
+                                    <Bouton libelle={t('Régler {montant}', { montant: montant(detail.montant_total, detail.devise) })} plein chargement={occupe === detail.code} onPress={() => void reglerReservation(detail)} />
+                                </View>
+                            ) : (
+                                <Text style={[texte.note, styles.aide]}>{t('Aucun moyen de paiement en ligne n’est ouvert. Contactez l’équipe.')}</Text>
+                            )
+                        ) : null}
+                    </>
+                ) : null}
+            </Feuille>
 
-                        <Pressable
-                            onPress={() => open && partagerFichier(open, 'pdf')}
-                            style={[styles.pdfBtn, !!enPreparation && styles.dlBtnEteint]}
-                            disabled={!!enPreparation}
-                            accessibilityRole="button"
-                        >
-                            {enPreparation === 'pdf'
-                                ? <ActivityIndicator color={C.primary} size="small" />
-                                : <Share2 size={16} color={C.primary} strokeWidth={2} />}
-                            <Text style={styles.pdfBtnText}>{t('PDF à imprimer')}</Text>
-                        </Pressable>
-                    </View>
-                </View>
-            </Modal>
+            {commande ? (
+                <KkiapayModal
+                    visible={payer}
+                    amount={String(Math.round(commande.amount))}
+                    serviceName={`${t('Séjour')} (${commande.code})`}
+                    reference={commande.code}
+                    orderId={commande.order_id}
+                    cible={`sejour:${commande.code}`}
+                    onClose={() => setPayer(false)}
+                    onTransaction={confirmerReglement}
+                    onCancel={(initie) => { if (initie) setVersionSuivi(n => n + 1) }}
+                />
+            ) : null}
         </View>
     )
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: C.bg },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.gutter, paddingTop: spacing.md, paddingBottom: spacing.sm },
-    headerTitle: { flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 15, color: C.text },
-    circleBtn: { width: 40, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-
-    list: { paddingHorizontal: spacing.gutter, paddingTop: spacing.sm, gap: spacing.md },
-
-    card: { backgroundColor: C.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: C.border, padding: spacing.md, ...shadows.card },
-    cardUsed: { opacity: 0.75 },
-    cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-    iconTile: { width: 42, height: 42, borderRadius: radius.lg, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    cardTitle: { fontFamily: fonts.bold, fontSize: 15, color: C.text, lineHeight: 20 },
-    metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: 4 },
-    metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
-    metaText: { fontFamily: fonts.body, fontSize: 11.5, color: C.textMuted },
-    badge: { backgroundColor: C.primarySoft, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
-    badgeVip: { backgroundColor: '#FEF7DC' },
-    badgeText: { fontFamily: fonts.bold, fontSize: 11, color: C.primary, letterSpacing: 0.5 },
-    badgeTextVip: { color: '#8A6D08' },
-
-    cardBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: C.border },
-    codeText: { fontFamily: fonts.bold, fontSize: 13, color: C.text, letterSpacing: 0.6 },
-    usedText: { fontFamily: fonts.bodyBold, fontSize: 12, color: C.danger },
-    pendingText: { fontFamily: fonts.bodyBold, fontSize: 12, color: C.textMuted },
-    openHint: { fontFamily: fonts.bodyBold, fontSize: 12, color: C.primary },
-
-    empty: { alignItems: 'center', gap: spacing.sm, paddingTop: 80, paddingHorizontal: spacing.lg },
-    emptyTitle: { fontFamily: fonts.bold, fontSize: 16, color: C.text, marginTop: spacing.sm },
-    emptyText: { ...typography.bodySmall, color: C.textMuted, textAlign: 'center', lineHeight: 19 },
-    emptyBtn: { marginTop: spacing.md, backgroundColor: C.primary, borderRadius: radius.pill, paddingHorizontal: 22, paddingVertical: 12 },
-    emptyBtnText: { fontFamily: fonts.bold, fontSize: 14, color: '#FFFFFF' },
-
-    viewerWrap: { flex: 1, backgroundColor: C.bg },
-    viewerFooter: { paddingHorizontal: spacing.gutter, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.surface },
-    dlBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.primary, borderRadius: radius.pill, paddingVertical: 15 },
-    dlBtnText: { fontFamily: fonts.bold, fontSize: 14.5, color: '#FFFFFF' },
-    dlBtnEteint: { opacity: 0.6 },
-    pdfBtn: {
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-        backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.primary,
-        borderRadius: radius.pill, paddingVertical: 13, marginTop: 10,
-    },
-    pdfBtnText: { fontFamily: fonts.bold, fontSize: 14, color: C.primary },
+    ecran: { flex: 1, backgroundColor: couleurs.fond },
+    marges: { marginHorizontal: espace.marge, marginTop: espace.e2 },
+    message: { color: couleurs.actionTexte, marginHorizontal: espace.marge, marginTop: espace.e3 },
+    aide: { color: couleurs.texte2, marginTop: espace.e3 },
+    action: { marginTop: espace.e4 },
 })

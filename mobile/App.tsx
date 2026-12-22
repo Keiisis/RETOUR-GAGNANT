@@ -1,32 +1,11 @@
 import React, { useEffect, useState } from 'react'
-import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native'
+import { NavigationContainer, createNavigationContainerRef, getStateFromPath } from '@react-navigation/native'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Linking, Alert } from 'react-native'
-import {
-    useFonts,
-    PlayfairDisplay_700Bold,
-    PlayfairDisplay_400Regular,
-} from '@expo-google-fonts/playfair-display'
-import {
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
-} from '@expo-google-fonts/inter'
-import {
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
-} from '@expo-google-fonts/plus-jakarta-sans'
-import {
-    Outfit_400Regular,
-    Outfit_500Medium,
-    Outfit_600SemiBold,
-    Outfit_700Bold,
-} from '@expo-google-fonts/outfit'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { useFonts } from 'expo-font'
+import { FICHIERS_POLICES } from './src/config/polices'
 import * as Notifications from 'expo-notifications'
 
 import { reprendreDonneesAsyncStorage, rejouerOnboardingEnDev } from './src/lib/stockage'
@@ -63,9 +42,15 @@ const linking = {
         screens: {
             Main: 'main',
             ServiceDetails: 'service/:serviceId',
-            Payments: 'payments',
+            // Ancien lien « payments » : les règlements vivent dans Factures et devis (carte-g n° 44).
+            Invoices: 'payments',
+            // Galerie des composants G : développement seulement.
+            ...(__DEV__ ? { Galerie: 'galerie' } : {}),
         },
     },
+    /* « payments » = l'historique des règlements : segment « Réglées » (paramètre de requête → paramètre de route). */
+    getStateFromPath: (chemin: string, options?: Parameters<typeof getStateFromPath>[1]) =>
+        getStateFromPath(/^\/?payments\/?$/.test(chemin) ? 'payments?segment=reglees' : chemin, options),
 }
 
 export default function App() {
@@ -102,24 +87,8 @@ export default function App() {
         return () => { vivant = false; arreterFile() }
     }, [])
 
-    const [fontsLoaded] = useFonts({
-        // Design v2 : Plus Jakarta Sans porte toute l'interface.
-        PlusJakartaSans_400Regular,
-        PlusJakartaSans_500Medium,
-        PlusJakartaSans_600SemiBold,
-        PlusJakartaSans_700Bold,
-        PlusJakartaSans_800ExtraBold,
-        PlayfairDisplay_700Bold,
-        PlayfairDisplay_400Regular,
-        Inter_400Regular,
-        Inter_500Medium,
-        Inter_600SemiBold,
-        Inter_700Bold,
-        Outfit_400Regular,
-        Outfit_500Medium,
-        Outfit_600SemiBold,
-        Outfit_700Bold,
-    })
+    // Direction G : Geist (400, 500, 600) porte toute l'interface, Geist Mono les références.
+    const [fontsLoaded] = useFonts(FICHIERS_POLICES)
 
     /* ── Écouter les deep links entrants (retour paiement Kkiapay) ── */
     useEffect(() => {
@@ -129,13 +98,13 @@ export default function App() {
                 const txMatch = url.match(/transactionId=([^&]+)/)
                 const txId = txMatch ? txMatch[1] : 'N/A'
                 Alert.alert(
-                    '✅ Paiement confirmé',
+                    'Paiement confirmé',
                     `Votre paiement a bien été reçu.\nRéférence : ${txId}\n\nVotre dossier est en cours de création.`,
                     [{ text: 'OK', style: 'default' }]
                 )
             } else if (url.includes('payment-failed')) {
                 Alert.alert(
-                    '❌ Paiement échoué',
+                    'Paiement non abouti',
                     'Le paiement n\'a pas pu être finalisé. Veuillez réessayer.',
                     [{ text: 'OK', style: 'cancel' }]
                 )
@@ -176,6 +145,7 @@ export default function App() {
     }
 
     return (
+        <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
                 <PaymentSettingsProvider>
                     <LangProvider>
@@ -198,5 +168,6 @@ export default function App() {
                     </LangProvider>
                 </PaymentSettingsProvider>
         </SafeAreaProvider>
+        </GestureHandlerRootView>
     )
 }

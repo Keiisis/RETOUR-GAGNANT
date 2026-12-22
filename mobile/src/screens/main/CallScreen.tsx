@@ -1,37 +1,40 @@
-'use strict'
-/* ══════════════════════════════════════════════════════════════
-   APPEL VOCAL : écran mobile
-
-   Le client appelle ; tous les agents connectés voient l'appel sonner
-   dans leur panel et le premier qui décroche prend la communication.
-   La voix circule en pair-à-pair, sans passer par nos serveurs.
-══════════════════════════════════════════════════════════════ */
-
+/* Appel avec un conseiller (carte-g n° 53, g-appel.html) : plein écran à l'encre, gabarit G8.
+   Emblème réel, état écrit (« Appel sortant », « En communication »), durée en chiffres
+   tabulaires. Le dossier et le devis restent « sur la table » pendant l'appel : on en parle en
+   les voyant, le devis s'ouvre sans raccrocher. Trois commandes de 72 dp dans la zone du pouce,
+   état écrit sous chacune (« Micro coupé », « Haut-parleur activé ») ; rouge seulement pour
+   « Raccrocher » (convention système des appels).
+   Moteur inchangé : ligne `calls` en base, voix en pair-à-pair (lib/call-engine), micro demandé
+   AVANT de faire sonner les agents ; build sans WebRTC : bascule sur l'appel téléphonique. */
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, Image, Linking } from 'react-native'
+import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Phone, PhoneOff, Mic, MicOff, Volume2, Settings } from 'lucide-react-native'
+import * as Haptics from 'expo-haptics'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import type { RouteProp } from '@react-navigation/native'
+import { Bouton } from '../../components/g/Bouton'
+import { Picto, type NomPicto } from '../../components/g/Picto'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { supabase } from '../../config/supabase'
-import { FlagBar } from '../../components/ui'
+import { couleurs, espace, rayons, texte } from '../../config/theme'
+import { basculerHautParleur, demanderMicro, formatDuree, isCallSupported, MobileCallEngine } from '../../lib/call-engine'
+import { useCompteurs } from '../../lib/compteurs'
+import { cleDocuments, estADevisSigner, type Invoice } from '../../lib/documents-liste'
 import { toast } from '../../lib/feedback'
-import {
-    MobileCallEngine, isCallSupported, formatDuree, basculerHautParleur, demanderMicro,
-} from '../../lib/call-engine'
-import { screenColors, typography, spacing, radius, shadows } from '../../config/theme'
+import { etatMemorise } from '../../lib/memoire'
+import { ETAPES_MOBILE, MOT_ETAPE, statutDossierMobile } from '../../lib/statuts'
+import type { RootStackParamList } from '../../navigation/AppNavigator'
 
-const C = screenColors
 const AGENCE_TEL = '+2290160322121'
 
+type Nav = NativeStackNavigationProp<RootStackParamList, 'Call'>
+type Route = RouteProp<RootStackParamList, 'Call'>
 type Etat = 'connexion' | 'sonne' | 'actif' | 'termine'
+type Canal = ReturnType<typeof supabase.channel>
 
-/* Lecture défensive d'une cause d'erreur.
-   Tous les rejets ne sont pas des instances d'Error : react-native-webrtc
-   rejette avec un MediaStreamError, qui est un objet simple. Le test
-   `e instanceof Error` renvoyait donc une chaîne vide, et la vraie cause
- : y compris un refus de micro : disparaissait derrière un message
-   générique. */
+/* Tous les rejets ne sont pas des Error : react-native-webrtc rejette avec un objet simple. */
 function detailErreur(e: unknown): string {
     if (typeof e === 'string' && e) return e
     if (e && typeof e === 'object') {
@@ -43,11 +46,13 @@ function detailErreur(e: unknown): string {
     return 'cause inconnue'
 }
 
-export default function CallScreen({ navigation, route }: any) {
+export default function CallScreen({ navigation, route }: { navigation: Nav; route: Route }) {
     const insets = useSafeAreaInsets()
     const { profile } = useAuth()
     const { t } = useLang()
-    const sujet: string | undefined = route?.params?.sujet
+    const sujet = route.params?.sujet
+    const { dossier, rafraichir } = useCompteurs()
+    const [devis] = useState<Invoice | null>(() => etatMemorise<Invoice[]>(cleDocuments(profile?.id), []).find(estADevisSigner) ?? null)
 
     const [etat, setEtat] = useState<Etat>('connexion')
     const [muet, setMuet] = useState(false)
@@ -55,79 +60,54 @@ export default function CallScreen({ navigation, route }: any) {
     const [secondes, setSecondes] = useState(0)
     const [agentNom, setAgentNom] = useState<string | null>(null)
     const [message, setMessage] = useState<string | null>(null)
-    /* Android a enregistré un refus définitif du micro : il ne redemandera
-       plus. Réessayer ne sert à rien, on propose les réglages système. */
+    /* Refus définitif du micro (Android ne redemande plus) : seuls les réglages système aident. */
     const [microBloque, setMicroBloque] = useState(false)
+    const moteur = useRef<MobileCallEngine | null>(null)
+    const idAppel = useRef<string | null>(null)
+    const canal = useRef<Canal | null>(null)
 
-    const engine = useRef<MobileCallEngine | null>(null)
-    const callIdRef = useRef<string | null>(null)
-    const canalRef = useRef<any>(null)
-
-    /* Chronomètre de conversation. */
+    useEffect(() => { void rafraichir() }, [rafraichir])
     useEffect(() => {
         if (etat !== 'actif') return
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
         const id = setInterval(() => setSecondes(s => s + 1), 1000)
         return () => clearInterval(id)
     }, [etat])
 
     const fermer = useCallback(() => {
-        engine.current?.hangup(); engine.current = null
-        if (canalRef.current) { void supabase.removeChannel(canalRef.current); canalRef.current = null }
+        moteur.current?.hangup(); moteur.current = null
+        if (canal.current) { void supabase.removeChannel(canal.current); canal.current = null }
     }, [])
 
+    const clore = (id: string) => supabase.from('calls')
+        .update({ statut: 'ended', termine_par: 'client', ended_at: new Date().toISOString() })
+        .eq('id', id).in('statut', ['ringing', 'active'])
+
     const raccrocher = useCallback(async (silencieux = false) => {
-        const id = callIdRef.current
-        callIdRef.current = null
+        const id = idAppel.current
+        idAppel.current = null
         fermer()
         setEtat('termine')
-        if (id) {
-            await supabase
-                .from('calls')
-                .update({ statut: 'ended', termine_par: 'client', ended_at: new Date().toISOString() })
-                .eq('id', id)
-                .in('statut', ['ringing', 'active'])
-        }
+        if (id) await clore(id)
         if (!silencieux) navigation.goBack()
     }, [fermer, navigation])
 
-    /* ── Lancement de l'appel ── */
     useEffect(() => {
         let vivant = true
-
         const lancer = async () => {
             if (!profile?.id) {
                 toast(t('Non connecté'), t('Connectez-vous pour appeler un conseiller.'))
                 navigation.goBack()
                 return
             }
-
-            // Build sans le module natif : on ne bloque pas l'utilisateur,
-            // on bascule sur l'appel téléphonique classique.
-            // La detection est elle-meme protegee : si elle echoue, on
-            // considere que l'appel in-app n'est pas disponible plutot que
-            // de laisser une exception remonter jusqu'a l'ecran.
-            //
-            // Deux situations mènent ici, et le message doit valoir pour les
-            // deux : un build de développement antérieur à l'ajout de
-            // react-native-webrtc, ou Expo Go : qui embarque un jeu figé de
-            // modules natifs et ne pourra JAMAIS passer cet appel, quelle
-            // que soit la version de l'application. Parler de simple « mise
-            // à jour » envoyait chercher un correctif inexistant.
             let disponible = false
             try { disponible = isCallSupported() } catch { disponible = false }
-
             if (!disponible) {
-                toast(
-                    t('Appel téléphonique'),
-                    t("Cet appel exige le build RGB à jour : Expo Go ne le permet pas. Nous ouvrons votre téléphone."),
-                )
-                Linking.openURL(`tel:${AGENCE_TEL}`).catch(() => { })
+                toast(t('Appel téléphonique'), t('L’appel dans l’application n’est pas disponible sur cette version. Nous ouvrons votre téléphone.'))
+                Linking.openURL(`tel:${AGENCE_TEL}`).catch(() => {})
                 navigation.goBack()
                 return
             }
-
-            // Le micro AVANT toute chose : inutile d'ouvrir une ligne en base
-            // et de faire sonner les agents si la voix ne pourra pas passer.
             const micro = await demanderMicro({
                 titre: t('Autoriser le micro'),
                 message: t('RGB a besoin de votre micro pour vous mettre en relation avec un conseiller.'),
@@ -137,241 +117,173 @@ export default function CallScreen({ navigation, route }: any) {
             if (!vivant) return
             if (micro !== 'accorde') {
                 setMicroBloque(micro === 'bloque')
-                setMessage(
-                    micro === 'bloque'
-                        ? t("Le micro est bloqué pour RGB. Ouvrez les réglages du téléphone pour l'autoriser.")
-                        : t('Autorisez le micro pour appeler.'),
-                )
+                setMessage(micro === 'bloque' ? t('Le micro est bloqué pour RGB. Ouvrez les réglages du téléphone pour l’autoriser.') : t('Autorisez le micro pour appeler.'))
                 setEtat('termine')
                 return
             }
-
-            // Quelle etape a echoue : ouvrir la ligne en base, ou ouvrir le
-            // micro et negocier la connexion. Sans cette distinction, les
-            // deux pannes rendaient le meme message et il etait impossible
-            // de savoir laquelle traiter.
             let etape: 'ligne' | 'audio' = 'ligne'
-
             try {
                 const nom = `${profile.prenom || ''} ${profile.nom || ''}`.trim() || (profile.email || '')
-                const { data: appel, error } = await supabase
-                    .from('calls')
-                    .insert({
-                        client_id: profile.id,
-                        client_nom: nom,
-                        client_email: profile.email || '',
-                        sujet: sujet || null,
-                        statut: 'ringing',
-                    })
-                    .select()
-                    .single()
+                const { data: appel, error } = await supabase.from('calls')
+                    .insert({ client_id: profile.id, client_nom: nom, client_email: profile.email || '', sujet: sujet || null, statut: 'ringing' })
+                    .select().single()
                 if (error) throw new Error(error.message)
                 if (!vivant) return
-
-                callIdRef.current = appel.id
+                idAppel.current = appel.id
                 setEtat('sonne')
-
-                // Nom UNIQUE par abonnement (voir call-engine) : un nom stable
-                // retombe sur un canal déjà souscrit au remontage, et .on() y
-                // est refusé. L'écoute porte sur la table `calls`, donc le nom
-                // n'a aucune valeur de rendez-vous.
-                canalRef.current = supabase
+                /* Nom unique par abonnement : un nom stable retombe sur un canal déjà souscrit au remontage. */
+                canal.current = supabase
                     .channel(`client-appel-${appel.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
-                    .on('postgres_changes', {
-                        event: 'UPDATE', schema: 'public', table: 'calls',
-                        filter: `id=eq.${appel.id}`,
-                    }, (p: any) => {
-                        const row = p.new as { statut: string; agent_nom: string | null }
-                        if (row.statut === 'active') { setAgentNom(row.agent_nom); setEtat('actif') }
-                        else if (row.statut === 'declined') {
-                            setMessage(t('Aucun conseiller disponible pour le moment.'))
-                            void raccrocher(true)
-                        } else if (row.statut === 'missed') {
-                            setMessage(t('Personne n\'a décroché.'))
-                            void raccrocher(true)
-                        } else if (row.statut === 'ended') {
-                            void raccrocher(true)
-                        }
+                    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter: `id=eq.${appel.id}` }, (p) => {
+                        const ligne = p.new as { statut?: string; agent_nom?: string | null }
+                        if (ligne.statut === 'active') { setAgentNom(ligne.agent_nom ?? null); setEtat('actif') }
+                        else if (ligne.statut === 'declined') { setMessage(t('Aucun conseiller disponible pour le moment.')); void raccrocher(true) }
+                        else if (ligne.statut === 'missed') { setMessage(t('Personne n’a décroché.')); void raccrocher(true) }
+                        else if (ligne.statut === 'ended') void raccrocher(true)
                     })
                     .subscribe()
-
-                const moteur = new MobileCallEngine({
-                    supabase,
-                    callId: appel.id,
-                    onEnded: (raison) => { setMessage(raison); void raccrocher(true) },
-                })
-                engine.current = moteur
+                const m = new MobileCallEngine({ supabase, callId: appel.id, onEnded: (raison) => { setMessage(raison); void raccrocher(true) } })
+                moteur.current = m
                 etape = 'audio'
-                await moteur.start()
+                await m.start()
             } catch (e) {
                 const cause = detailErreur(e)
-                console.error(`[appel] échec à l'étape « ${etape} » :`, cause)
-
-                const refus = /permission|denied|autoris/i.test(cause)
-                setMessage(
-                    refus
-                        ? t('Autorisez le micro pour appeler.')
-                        : `${etape === 'ligne'
-                            ? t("La ligne n'a pas pu être ouverte.")
-                            : t("Le micro ou la connexion audio a échoué.")}\n${cause}`,
-                )
+                if (__DEV__) console.error(`[appel] échec à l'étape « ${etape} » :`, cause)
+                setMessage(/permission|denied|autoris/i.test(cause)
+                    ? t('Autorisez le micro pour appeler.')
+                    : `${etape === 'ligne' ? t('La ligne n’a pas pu être ouverte.') : t('Le micro ou la connexion audio a échoué.')}\n${cause}`)
                 setEtat('termine')
             }
         }
-
-        lancer()
+        void lancer()
         return () => {
             vivant = false
-            const id = callIdRef.current
-            callIdRef.current = null
+            const id = idAppel.current
+            idAppel.current = null
             fermer()
-            /* Quitter l'écran sans raccrocher : geste de retour, application
-               fermée : laissait l'appel ouvert en base : l'agent voyait une
-               communication qui n'existait plus. On clôt aussi côté serveur.
-               La requête part sans être attendue : le composant disparaît. */
-            if (id) {
-                void supabase
-                    .from('calls')
-                    .update({ statut: 'ended', termine_par: 'client', ended_at: new Date().toISOString() })
-                    .eq('id', id)
-                    .in('statut', ['ringing', 'active'])
-            }
+            /* Quitter sans raccrocher (retour, application fermée) : l'appel est clos aussi côté serveur. */
+            if (id) void clore(id)
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [profile?.id])
+    }, [profile?.id]) // l'appel ne se relance qu'avec un autre compte
 
-    const basculerMicro = () => {
-        const suivant = !muet
-        setMuet(suivant)
-        engine.current?.setMuted(suivant)
-    }
+    const basculerMicro = () => { const s = !muet; setMuet(s); moteur.current?.setMuted(s) }
+    const basculerSortie = () => { const s = !hautParleur; setHautParleur(s); basculerHautParleur(s) }
 
-    /* Ecouteur par defaut : c'est ce qui limite le plus l'echo. Le
-       haut-parleur reste a portee d'un appui pour les mains libres. */
-    const basculerSortie = () => {
-        const suivant = !hautParleur
-        setHautParleur(suivant)
-        basculerHautParleur(suivant)
-    }
-
-    const titre =
-        etat === 'actif' ? (agentNom || t('Conseiller RGB'))
+    const titre = etat === 'actif' ? (agentNom || t('Conseiller RGB'))
         : etat === 'sonne' ? t('Nous cherchons un conseiller…')
-        : etat === 'connexion' ? t('Connexion…')
-        : t('Appel terminé')
+            : etat === 'connexion' ? t('Connexion…') : t('Appel terminé')
+    const statutDossier = dossier ? statutDossierMobile(dossier.status) : null
+    const rang = statutDossier && statutDossier !== 'annule' ? ETAPES_MOBILE.indexOf(statutDossier) + 1 : 0
 
     return (
-        <View style={styles.container}>
-            <View style={[styles.topFlag, { marginTop: insets.top + 8 }]}>
-                <FlagBar height={6} radiusTop={false} />
+        <View style={[styles.ecran, { paddingTop: insets.top + espace.e6, paddingBottom: insets.bottom + espace.e6 }]}>
+            <StatusBar style="light" />
+            <View style={styles.haut} accessible accessibilityLabel={`${etat === 'actif' ? t('En communication') : t('Appel sortant')}, ${titre}${etat === 'actif' ? `, ${secondes} ${t('secondes')}` : ''}`}>
+                <View style={styles.embleme}>
+                    <Image source={require('../../../assets/images/logo-transparent.png')} style={styles.emblemeImg} accessibilityIgnoresInvertColors />
+                </View>
+                <Text style={[texte.sous, styles.surEncre2]}>{etat === 'actif' ? t('En communication') : t('Appel sortant')}</Text>
+                <Text style={[texte.titreFort, styles.surEncre, styles.centre]} numberOfLines={2}>{titre}</Text>
+                {etat === 'actif' ? <Text style={[texte.chiffreJour, styles.surEncre]}>{formatDuree(secondes)}</Text> : null}
+                {message ? <Text style={[texte.sous, styles.surEncre2, styles.centre]} accessibilityLiveRegion="polite">{message}</Text> : null}
             </View>
 
-            <View style={styles.body}>
-                <Image
-                    source={require('../../../assets/images/conseillere.webp')}
-                    style={styles.avatar}
-                    accessible={false}
-                />
+            {dossier || devis ? (
+                <View style={styles.table}>
+                    <Text style={[texte.note, styles.surEncre3]}>{t('Visible pendant l’appel')}</Text>
+                    {dossier ? (
+                        <View style={styles.ligneTable} accessible>
+                            <Picto name="dossier" size={22} color={couleurs.surEncre2} />
+                            <View style={styles.flex}>
+                                <Text style={[texte.corpsFort, styles.surEncre]} numberOfLines={1}>{dossier.service_type || t('Démarche')}</Text>
+                                {rang > 0 && statutDossier ? <Text style={[texte.sous, styles.surEncre2]}>{t('Étape')} {rang} {t('sur')} {ETAPES_MOBILE.length}, {t(MOT_ETAPE[statutDossier])}</Text> : null}
+                            </View>
+                        </View>
+                    ) : null}
+                    {devis ? (
+                        <View style={styles.ligneTable}>
+                            <Picto name="recu" size={22} color={couleurs.surEncre2} />
+                            <View style={styles.flex}>
+                                <Text style={[texte.corpsFort, styles.surEncre]} numberOfLines={1}>{devis.description || t('Devis')}</Text>
+                                <Text style={[texte.sous, styles.surEncre2]}>{t('Devis à signer')}</Text>
+                            </View>
+                            <Bouton libelle={t('Voir')} variante="tonal" onPress={() => navigation.navigate('Invoices', { ouvrir: devis.id })} accessibilityLabel={`${t('Voir le devis')} ${devis.description ?? ''}`} />
+                        </View>
+                    ) : null}
+                </View>
+            ) : <View style={styles.flex} />}
 
-                <Text style={styles.label}>
-                    {etat === 'actif' ? t('EN COMMUNICATION') : t('APPEL SORTANT')}
-                </Text>
-                <Text style={styles.title} numberOfLines={2}>{titre}</Text>
-
-                {etat === 'actif' && (
-                    <Text style={styles.timer}>{formatDuree(secondes)}</Text>
-                )}
-                {message && <Text style={styles.message}>{message}</Text>}
-            </View>
-
-            <View style={[styles.actions, { paddingBottom: insets.bottom + spacing.lg }]}>
-                {etat === 'actif' && (
-                    <Pressable
-                        onPress={basculerSortie}
-                        accessibilityRole="button"
-                        accessibilityLabel={hautParleur ? t("Revenir à l'écouteur") : t('Activer le haut-parleur')}
-                        accessibilityState={{ selected: hautParleur }}
-                        style={[styles.roundBtn, hautParleur && styles.roundBtnActif]}
-                    >
-                        <Volume2 size={22} color={hautParleur ? C.primary : C.text} strokeWidth={2} />
-                    </Pressable>
-                )}
-
-                {etat === 'actif' && (
-                    <Pressable
+            {etat === 'termine' ? (
+                <View style={styles.fin}>
+                    {microBloque ? <Bouton libelle={t('Ouvrir les réglages du téléphone')} variante="tonal" onPress={() => { void Linking.openSettings().catch(() => {}) }} plein /> : null}
+                    <Bouton libelle={t('Appeler l’agence par téléphone')} variante="tonal" picto="telephone" onPress={() => { Linking.openURL(`tel:${AGENCE_TEL}`).catch(() => {}) }} plein />
+                    <Bouton libelle={t('Fermer')} variante="texte-encre" onPress={navigation.goBack} />
+                </View>
+            ) : (
+                <View style={styles.commandes}>
+                    <Commande
+                        picto={muet ? 'micro-coupe' : 'micro'}
+                        etatTexte={muet ? t('Micro coupé') : t('Micro')}
+                        libelle={muet ? `${t('Micro coupé')}. ${t('Réactiver le micro')}` : t('Couper le micro')}
+                        actif={muet}
+                        desactive={etat !== 'actif'}
                         onPress={basculerMicro}
-                        accessibilityRole="button"
-                        accessibilityLabel={muet ? t('Réactiver le micro') : t('Couper le micro')}
-                        style={[styles.roundBtn, muet && styles.roundBtnMuted]}
-                    >
-                        {muet
-                            ? <MicOff size={22} color={C.error} strokeWidth={2} />
-                            : <Mic size={22} color={C.text} strokeWidth={2} />}
-                    </Pressable>
-                )}
+                    />
+                    <Commande picto="raccrocher" etatTexte={t('Raccrocher')} libelle={t('Raccrocher')} rouge onPress={() => void raccrocher()} />
+                    <Commande
+                        picto="haut-parleur"
+                        etatTexte={hautParleur ? t('Haut-parleur activé') : t('Haut-parleur désactivé')}
+                        libelle={hautParleur ? t('Revenir à l’écouteur') : t('Activer le haut-parleur')}
+                        actif={hautParleur}
+                        desactive={etat !== 'actif'}
+                        onPress={basculerSortie}
+                    />
+                </View>
+            )}
+        </View>
+    )
+}
 
-                <Pressable
-                    onPress={() => raccrocher()}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('Raccrocher')}
-                    style={styles.hangupBtn}
-                >
-                    <PhoneOff size={24} color={C.primaryText} strokeWidth={2} />
-                </Pressable>
-
-                {/* Micro bloqué : le seul geste utile est d'ouvrir les
-                    réglages du téléphone : Android ne redemandera pas. */}
-                {etat === 'termine' && microBloque && (
-                    <Pressable
-                        onPress={() => { void Linking.openSettings().catch(() => { }) }}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('Ouvrir les réglages du téléphone')}
-                        style={styles.roundBtn}
-                    >
-                        <Settings size={22} color={C.primary} strokeWidth={2} />
-                    </Pressable>
-                )}
-
-                {etat === 'termine' && (
-                    <Pressable
-                        onPress={() => Linking.openURL(`tel:${AGENCE_TEL}`).catch(() => { })}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('Appeler par téléphone')}
-                        style={styles.roundBtn}
-                    >
-                        <Phone size={22} color={C.primary} strokeWidth={2} />
-                    </Pressable>
-                )}
-            </View>
+function Commande({ picto, etatTexte, libelle, actif = false, rouge = false, desactive = false, onPress }: {
+    picto: NomPicto; etatTexte: string; libelle: string; actif?: boolean; rouge?: boolean; desactive?: boolean; onPress: () => void
+}) {
+    const fond = rouge ? couleurs.erreur : actif ? couleurs.surEncre : 'rgba(255,255,255,0.14)'
+    const encre = rouge ? couleurs.surEncre : actif ? couleurs.encre : couleurs.surEncre
+    return (
+        <View style={[styles.commande, desactive && styles.inactive]}>
+            <Pressable
+                onPress={desactive ? undefined : onPress}
+                accessibilityRole="button"
+                accessibilityLabel={libelle}
+                accessibilityState={{ selected: actif, disabled: desactive }}
+                android_ripple={{ color: 'rgba(255,255,255,0.2)', borderless: true, radius: 36 }}
+                style={[styles.rond72, { backgroundColor: fond }]}
+            >
+                <Picto name={picto} size={28} color={encre} strokeWidth={1.8} />
+            </Pressable>
+            <Text style={[texte.note, styles.surEncre2, styles.centre]} importantForAccessibility="no">{etatTexte}</Text>
         </View>
     )
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: C.bg },
-    topFlag: { marginHorizontal: 20, borderRadius: radius.pill, overflow: 'hidden' },
-
-    body: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
-    avatar: { width: 128, height: 128, borderRadius: 64, marginBottom: spacing.lg },
-    label: { ...typography.overline, fontSize: 12, color: C.textMuted },
-    title: { ...typography.h1, fontSize: 26, color: C.text, textAlign: 'center', marginTop: spacing.sm },
-    timer: { ...typography.h2, color: C.primary, marginTop: spacing.md },
-    message: { ...typography.bodySmall, color: C.primary, textAlign: 'center', marginTop: spacing.md },
-
-    actions: {
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-        gap: spacing.lg, paddingTop: spacing.lg,
+    ecran: { flex: 1, backgroundColor: couleurs.encre, paddingHorizontal: espace.marge, gap: espace.e6 },
+    flex: { flex: 1 },
+    centre: { textAlign: 'center' },
+    surEncre: { color: couleurs.surEncre },
+    surEncre2: { color: couleurs.surEncre2 },
+    surEncre3: { color: couleurs.surEncre3 },
+    haut: { alignItems: 'center', gap: espace.e2, paddingTop: espace.e6 },
+    embleme: { width: 96, height: 96, borderRadius: 48, backgroundColor: couleurs.emblemeFond, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: espace.e3 },
+    emblemeImg: { width: 76, height: 76 },
+    table: { flex: 1, justifyContent: 'flex-end', gap: espace.e2 },
+    ligneTable: {
+        flexDirection: 'row', alignItems: 'center', gap: espace.e3, minHeight: 72,
+        paddingHorizontal: espace.e4, paddingVertical: espace.e3, borderRadius: rayons.tuile, backgroundColor: couleurs.encre2,
     },
-    roundBtn: {
-        width: 60, height: 60, borderRadius: 30,
-        backgroundColor: C.surface, borderWidth: 1, borderColor: C.border,
-        alignItems: 'center', justifyContent: 'center', ...shadows.card,
-    },
-    roundBtnMuted: { backgroundColor: C.surfaceAlt },
-    roundBtnActif: { backgroundColor: C.surfaceSoft, borderColor: C.primary },
-    hangupBtn: {
-        width: 68, height: 68, borderRadius: 34,
-        backgroundColor: C.error,
-        alignItems: 'center', justifyContent: 'center', ...shadows.card,
-    },
+    commandes: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start' },
+    commande: { width: 104, alignItems: 'center', gap: espace.e2 },
+    inactive: { opacity: 0.4 },
+    rond72: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+    fin: { gap: espace.e2 },
 })

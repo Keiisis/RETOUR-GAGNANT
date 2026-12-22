@@ -5,34 +5,30 @@
    démarche passeport séparée ; l'action principale ouvre la demande de
    nationalité (écran `NationaliteForm`). */
 import React from 'react'
-import {
-    BookMarked, FileCheck2, ShieldCheck, Eye, Award, Unlock, UserCheck, Lock,
-} from 'lucide-react-native'
 import ServiceRdvLanding, { type RdvLandingContent } from '../../components/ServiceRdvLanding'
 
 const CONTENT: RdvLandingContent = {
     serviceLabel: 'Passeport béninois',
     shareMessage: 'Passeport béninois : gratuit et inclus dans la demande de nationalité, avec Retour Gagnant : https://www.retourgagnantbenin.bj/services/passeport',
-    heroIcon: BookMarked,
     badge: 'Gratuit — agence agréée',
     title: 'Votre passeport est inclus dans la demande de nationalité',
-    subtitle: "Aucune démarche séparée, aucun frais : le passeport béninois fait partie de votre demande de nationalité. L'État vous le remet directement lors de la cérémonie officielle de remise.",
+    subtitle: "Aucune démarche séparée, aucun frais : le passeport béninois fait partie de votre demande de nationalité. L’État vous le remet directement lors de la cérémonie officielle de remise.",
     chips: [
-        { icon: FileCheck2, label: 'Inclus dans la nationalité' },
-        { icon: ShieldCheck, label: 'Gratuit — agence agréée' },
-        { icon: Award, label: 'Remis lors de la cérémonie' },
-        { icon: Eye, label: 'Suivi de votre dossier' },
+        { label: 'Inclus dans la nationalité' },
+        { label: 'Gratuit — agence agréée' },
+        { label: 'Remis lors de la cérémonie' },
+        { label: 'Suivi de votre dossier' },
     ],
     trust: ['Gratuit', 'Inclus dans la nationalité', 'Remis par l’État'],
     piliers: [
-        { icon: FileCheck2, title: 'Une seule demande', desc: 'La nationalité et le passeport ensemble.' },
-        { icon: ShieldCheck, title: 'Gratuit', desc: 'Aucun frais de démarche.' },
-        { icon: Award, title: 'Remise officielle', desc: 'Lors de la cérémonie de remise.' },
-        { icon: Eye, title: 'Suivi transparent', desc: 'Jusqu’à la remise de votre titre.' },
+        { title: 'Une seule demande', desc: 'La nationalité et le passeport ensemble.' },
+        { title: 'Gratuit', desc: 'Aucun frais de démarche.' },
+        { title: 'Remise officielle', desc: 'Lors de la cérémonie de remise.' },
+        { title: 'Suivi transparent', desc: 'Jusqu’à la remise de votre titre.' },
     ],
     missionEyebrow: 'Ce qui change',
     missionTitle: 'Le passeport fait partie de la nationalité.',
-    missionText: "Retour Gagnant Bénin est désormais une agence agréée. Votre demande de nationalité est gratuite et elle inclut le passeport béninois : vous n'avez aucune démarche passeport à engager de votre côté. L'État vous remet votre passeport directement, lors de la cérémonie officielle de remise.",
+    missionText: "Retour Gagnant Bénin est désormais une agence agréée. Votre demande de nationalité est gratuite et elle inclut le passeport béninois : vous n’avez aucune démarche passeport à engager de votre côté. L’État vous remet votre passeport directement, lors de la cérémonie officielle de remise.",
     etapesEyebrow: 'Comment cela se passe',
     etapes: [
         { num: '01', title: 'Demande de nationalité', desc: 'Vous déposez gratuitement votre demande de nationalité depuis l’application.' },
@@ -64,9 +60,14 @@ const CONTENT: RdvLandingContent = {
     ],
     prestaNote: 'Aucune démarche passeport séparée n’est à engager. Nos conseillers restent disponibles pour toute question.',
     reassurance: [
-        { icon: Unlock, title: 'Gratuit', desc: 'Demande de nationalité et passeport sans frais.' },
-        { icon: UserCheck, title: 'Un référent dédié', desc: 'La même personne suit votre dossier.' },
-        { icon: Lock, title: 'Confidentialité', desc: 'Vos documents restent strictement privés.' },
+        { title: 'Gratuit', desc: 'Demande de nationalité et passeport sans frais.' },
+        { title: 'Un référent dédié', desc: 'La même personne suit votre dossier.' },
+        { title: 'Confidentialité', desc: 'Vos documents restent strictement privés.' },
+    ],
+    faits: [
+        { titre: 'Frais', valeur: 'Aucun' },
+        { titre: 'Démarche passeport séparée', valeur: 'Aucune' },
+        { titre: 'Remise', valeur: 'Par l’État, à la cérémonie officielle' },
     ],
     faqEyebrow: 'Questions fréquentes',
     faq: [
@@ -87,5 +88,5 @@ const CONTENT: RdvLandingContent = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function PasseportScreen({ navigation }: { navigation: any }) {
-    return <ServiceRdvLanding navigation={navigation} content={CONTENT} />
+    return <ServiceRdvLanding navigation={navigation} content={CONTENT} slug="passeport" couverture={{}} />
 }

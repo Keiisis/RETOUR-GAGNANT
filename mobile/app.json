@@ -2,7 +2,7 @@
   "expo": {
     "name": "Retour Gagnant Bénin",
     "slug": "retour-gagnant-benin",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "bj.retourgagnantbenin.app",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "infoPlist": {
         "NSCameraUsageDescription": "Prenez une photo pour votre profil ou vos documents.",
         "NSPhotoLibraryUsageDescription": "Sélectionnez des photos pour votre profil ou vos documents.",
@@ -26,16 +26,14 @@
     },
     "android": {
       "package": "bj.retourgagnantbenin.app",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#FFFFFF"
       },
-      "predictiveBackGestureEnabled": false,
+      "predictiveBackGestureEnabled": true,
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.VIBRATE",
         "android.permission.RECORD_AUDIO",
@@ -107,12 +105,19 @@
         {
           "image": "./assets/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#FFFFFF"
+          "backgroundColor": "#0B0C0C"
         }
       ],
       "expo-video",
       "expo-sharing",
-      "expo-sqlite"
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Déverrouillez Retour Gagnant Bénin avec Face ID."
+        }
+      ],
+      "expo-sqlite",
+      "@react-native-community/datetimepicker"
     ],
     "owner": "keysosi"
   }

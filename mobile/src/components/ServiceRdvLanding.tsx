@@ -1,44 +1,94 @@
 /* ═══════════════════════════════════════════════════════════
-   ServiceRdvLanding - gabarit d'écran de service SANS paiement (RDV / devis).
-   Même présentation que la maquette Sleek « Création d'Entreprise » :
-   hero éditorial + bande verte de piliers + mission + timeline 01/02/03 +
-   contraste Solo vs RGB + prestations + réassurance + FAQ accordéon + CTA +
-   barre collante. Paramétré par `content` → réutilisé par Business,
-   Investissement, Guide Culturel (et tout futur service par devis).
-   Actions réelles : Prendre rendez-vous (Appointments) + Nous contacter
-   (onglet Messages). Charte v2, aucun prix.
+   ServiceRdvLanding : gabarit de fiche de service SANS paiement (RDV / devis),
+   refait sur le canon G (g-services\gs-business.html et ses sept frères).
+   Couverture (dessin ou photo) + engagements en lignes + prestations + étapes +
+   questions en divulgation ; action unique « Prendre rendez-vous » qui ouvre le
+   sélecteur canon (FeuilleRdvService, API /api/rendez-vous). Aucun prix à
+   l'écran : ces services s'établissent sur devis.
+   Texte : /api/service-landing/<slug> (site + admin) ; repli = `content`.
 ═══════════════════════════════════════════════════════════ */
 
-import React, { useState, useRef } from 'react'
-import {
-    View, Text, StyleSheet, ScrollView, Pressable, Share,
-    LayoutAnimation, Platform, UIManager,
-} from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { type LucideIcon, ChevronLeft, Share2, AlertTriangle, X, Check, CheckCircle, ChevronDown, Calendar } from 'lucide-react-native'
-import Animated, { FadeInUp } from 'react-native-reanimated'
-import { screenColors as C, spacing, radius, shadows, typography, fonts } from '../config/theme'
-import { FlagBar } from './ui'
+import React, { useEffect, useMemo, useState } from 'react'
+import type { ImageSourcePropType } from 'react-native'
+import { type MotifService } from './g/Dessin'
+import { FeuilleRdvService } from './g/FeuilleRdvService'
+import { Segmente } from './g/Segmente'
+import type { ModeRdv } from './g/SelecteurRdv'
+import { Etapes, FicheService, Faits, ListeSimple, Paragraphe, Questions } from './g/FicheService'
+import { Groupe, Ligne, Section } from './g/Liste'
+import { View } from 'react-native'
+import { espace } from '../config/theme'
 import { useLang } from '../contexts/LangContext'
+import { fetchWithTimeout } from '../lib/fetch'
+import { avecMemoire, lireMemoire } from '../lib/memoire'
+import { useServiceBase } from '../lib/prix-services'
+import { allerOnglet } from '../navigation/aller'
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-    UIManager.setLayoutAnimationEnabledExperimental(true)
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
+
+/* Texte de la page web, servi par /api/service-landing/<slug> : défauts du
+   site (frontend/lib/content/<service>.ts) + texte saisi dans l'admin. Même
+   schéma que frontend/lib/content/serviceLanding.ts, champs textes seulement. */
+interface LandingWeb {
+    hero_badge?: string
+    hero_title?: string
+    hero_subtitle?: string
+    hero_chips?: string[]
+    piliers?: { title: string; desc: string }[]
+    intro_eyebrow?: string
+    intro_title?: string
+    intro_text?: string
+    etapes_title?: string
+    etapes?: { num: string; title: string; desc: string }[]
+    contrast_title?: string
+    contrast_accent?: string
+    contrast_intro?: string
+    solo?: string[]
+    avec?: string[]
+    features_eyebrow?: string
+    features_title?: string
+    features?: string[]
+    features_note?: string
+    reassurance?: { title: string; desc: string }[]
+    faq?: { q: string; r: string }[]
+    final_title?: string
+    final_text?: string
+    final_note?: string
+}
+
+/* Le texte du site remplace celui de l'écran. */
+function appliquerWeb(k: RdvLandingContent, w: LandingWeb): RdvLandingContent {
+    const texte = (v: string | undefined, repli: string) => v || repli
+    const liste = <T,>(v: T[] | undefined, repli: T[]) => (v?.length ? v : repli)
+    return {
+        ...k,
+        title: texte(w.hero_title, k.title),
+        subtitle: texte(w.hero_subtitle, k.subtitle),
+        missionTitle: texte(w.intro_title, k.missionTitle),
+        missionText: texte(w.intro_text, k.missionText),
+        etapes: liste(w.etapes, k.etapes),
+        prestaTitle: texte(w.features_title, k.prestaTitle),
+        presta: liste(w.features, k.presta),
+        prestaCards: k.prestaCards && w.features?.length === k.prestaCards.length
+            ? k.prestaCards.map((c, i) => ({ ...c, desc: w.features![i] }))
+            : k.prestaCards,
+        prestaNote: w.features_note ?? k.prestaNote,
+        reassurance: liste(w.reassurance, k.reassurance),
+        faq: liste(w.faq, k.faq),
+    }
 }
 
 export interface RdvLandingContent {
     serviceLabel: string
-    /** Écran dédié à ouvrir au lieu de la simple demande de rendez-vous.
-        Le Guide Culturel s'en sert : préparer un séjour suppose de recueillir
-        l'itinéraire souhaité, pas seulement une date. */
+    /** Écran dédié à ouvrir au lieu de la prise de rendez-vous (Guide Culturel). */
     primaryScreen?: string
     shareMessage: string
-    heroIcon: LucideIcon
     badge: string
     title: string
     subtitle: string
-    chips: { icon: LucideIcon; label: string }[]
+    chips: { label: string }[]
     trust: string[]
-    piliers: { icon: LucideIcon; title: string; desc: string }[]
+    piliers: { title: string; desc: string }[]
     missionEyebrow: string
     missionTitle: string
     missionText: string
@@ -57,10 +107,12 @@ export interface RdvLandingContent {
     prestaTitle: string
     presta: string[]
     prestaNote: string
-    /** Optionnel : « Détail des services » en cartes riches (icône + titre + desc)
-        au lieu de la simple checklist. Ex. Autres Services. */
-    prestaCards?: { icon: LucideIcon; title: string; desc: string }[]
-    reassurance: { icon: LucideIcon; title: string; desc: string }[]
+    /** « Détail des services » en lignes à deux niveaux (Autres Services). */
+    prestaCards?: { title: string; desc: string }[]
+    reassurance: { title: string; desc: string }[]
+    /** Faits du service en tête de fiche (libellé, valeur) : remplacent la triade de réassurance du site,
+        qui n'est plus affichée. Chaque valeur reprend un texte du site (frontend/lib/content). */
+    faits: { titre: string; valeur: string }[]
     faqEyebrow: string
     faq: { q: string; r: string }[]
     finalTitle: string
@@ -70,438 +122,179 @@ export interface RdvLandingContent {
     stickyLabel: string
     stickyValue: string
     stickyBtnLabel: string
-    /** Optionnel : bloc « Choisir mon format » (ex. Langues & Racines). */
+    /** Bloc « Choisir mon format » (Langues & Racines) : rien de choisi d'office. */
     formatSelector?: {
         eyebrow: string
         title: string
         formatLabel: string
-        formats: { icon: LucideIcon; label: string }[]
+        formats: { label: string }[]
         languesLabel: string
         langues: string[]
         niveauLabel: string
         niveaux: string[]
         note: string
     }
-    /** Si vrai, le bouton de la barre collante scrolle vers le sélecteur au lieu du RDV. */
     stickyScrollToSelector?: boolean
-    /** Si vrai, l'action principale = « Nous contacter » (RDV en secondaire). Ex. Autres Services. */
+    /** L'action principale = « Nous contacter » (Autres Services). */
     primaryContact?: boolean
 }
 
-export default function ServiceRdvLanding({ navigation, content: k }: {
+/* Fiches en couverture + parties (Aperçu, Étapes, Questions), comme Nationalité et
+   Recherche ancestrale ; les autres gardent la page continue. */
+const PAR_PARTIES = new Set(['investissement', 'construction', 'culture'])
+type Partie = 'apercu' | 'etapes' | 'questions'
+
+/** Façon d'échanger déduite du format choisi sur la fiche (Langues) ; sinon rien. */
+function modeDuFormat(format: string | null): ModeRdv | undefined {
+    if (!format) return undefined
+    if (/visio/i.test(format)) return 'visio'
+    if (/pr[ée]sentiel/i.test(format)) return 'presentiel'
+    return undefined
+}
+
+export interface CouvertureService { motif?: MotifService; photo?: ImageSourcePropType; objet?: ImageSourcePropType }
+
+export default function ServiceRdvLanding({ navigation, content, slug, slugCatalogue, couverture, dejaSuivi }: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     navigation: any
+    /** Repli : texte du site recopié dans l'écran (premier lancement hors ligne). */
     content: RdvLandingContent
+    /** Slug de /api/service-landing/<slug>. Absent : seul `content` est affiché. */
+    slug?: string
+    couverture: CouvertureService
+    /** Slug du catalogue (`services.slug`) quand il diffère de `slug` : libellé lu en base. */
+    slugCatalogue?: string
+    /** Le client suit déjà ce sujet : l'action devient « Suivre ma demande ». */
+    dejaSuivi?: { titre: string; sous?: string; libelle: string; onPress: () => void }
 }) {
-    const insets = useSafeAreaInsets()
     const { t } = useLang()
-    const [openFaq, setOpenFaq] = useState<number | null>(null)
+    const cle = `service-landing:${slug}`
+    const [web, setWeb] = useState<LandingWeb | null>(() => (slug ? lireMemoire<LandingWeb>(cle) : null))
+    useEffect(() => {
+        if (!slug) return
+        let annule = false
+        void avecMemoire<LandingWeb>(
+            cle,
+            async () => {
+                const r = await fetchWithTimeout(`${API_BASE}/api/service-landing/${slug}`, { timeoutMs: 8000 })
+                const j = r.ok ? await r.json() : null
+                return j?.content ? (j.content as LandingWeb) : null
+            },
+            (contenu) => { if (!annule) setWeb(contenu) },
+            { fraicheurMs: 10 * 60_000 },
+        )
+        return () => { annule = true }
+    }, [slug, cle])
+    const k = useMemo(() => (web ? appliquerWeb(content, web) : content), [content, web])
 
-    const scrollRef = useRef<ScrollView>(null)
     const fs = k.formatSelector
-    const [fmtIdx, setFmtIdx] = useState(0)
-    const [langueIdx, setLangueIdx] = useState(0)
-    const [niveauIdx, setNiveauIdx] = useState(0)
-    const [bodyY, setBodyY] = useState(0)
-    const [selY, setSelY] = useState(0)
+    const [format, setFormat] = useState<string | null>(null)
+    const [langue, setLangue] = useState<string | null>(null)
+    const [niveau, setNiveau] = useState<string | null>(null)
+    const [rdv, setRdv] = useState(false)
+    const [partie, setPartie] = useState<Partie>('apercu')
+    const parties = !!slug && PAR_PARTIES.has(slug)
+    /* Libellé affiché = titre lu en base (services.title), sinon celui de l'écran ;
+       la clé envoyée au serveur reste `serviceLabel`. */
+    const { service: serviceBase } = useServiceBase(slugCatalogue ?? slug ?? '')
+    const libelle = serviceBase?.title || k.serviceLabel
 
-    const goRdv = () => {
-        let label = k.serviceLabel
-        if (fs) {
-            const fmt = fs.formats[fmtIdx]?.label || ''
-            const lg = fs.langues[langueIdx] || ''
-            const nv = fs.niveaux[niveauIdx] || ''
-            label = `${k.serviceLabel} (${fmt}, ${lg}, niveau ${nv})`
-        }
-        if (k.primaryScreen) { navigation.navigate(k.primaryScreen); return }
-        navigation.navigate('Appointments', { openRequest: true, serviceLabel: label })
-    }
-    const scrollToSelector = () =>
-        scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + selY - 16), animated: true })
+    const choixManquant = fs && (!format || !langue || !niveau)
+    const contexte = fs && format && langue && niveau
+        ? `${libelle} : ${format.toLowerCase()}, ${langue.toLowerCase()}, ${niveau.toLowerCase()}`
+        : libelle
 
-    // « Messages » est un onglet imbriqué (route 'Main') : on le cible via les tabs.
-    const goContact = () => navigation.navigate('Main', { screen: 'Messages' })
-    const onShare = () => Share.share({ message: k.shareMessage }).catch(() => {})
-
-    // Autres Services : l'action principale est « Nous contacter ».
-    const primaryAction = k.primaryContact ? goContact : goRdv
-    const secondaryAction = k.primaryContact ? goRdv : goContact
-    const secondaryLabel = k.primaryContact ? 'Prendre rendez-vous' : 'Nous contacter'
-    const stickyAction = k.primaryContact ? goContact : (k.stickyScrollToSelector ? scrollToSelector : goRdv)
-
-    const toggleFaq = (i: number) => {
-        LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'))
-        setOpenFaq(prev => (prev === i ? null : i))
-    }
-
-    const HeroIcon = k.heroIcon
+    const primaire = dejaSuivi
+        ? { libelle: dejaSuivi.libelle, onPress: dejaSuivi.onPress }
+        : k.primaryContact
+        ? { libelle: t('Nous contacter'), onPress: () => allerOnglet(navigation, 'Messages') }
+        : k.primaryScreen
+            ? { libelle: t(k.primaryCtaLabel), onPress: () => navigation.navigate(k.primaryScreen) }
+            : { libelle: t('Prendre rendez-vous'), onPress: () => setRdv(true) }
 
     return (
-        <View style={styles.container}>
-            <View style={{ paddingTop: insets.top }}>
-                <FlagBar height={6} radiusTop={false} />
-            </View>
-
-            <View style={styles.header}>
-                <Pressable onPress={() => navigation.goBack()} style={styles.circleBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Retour')}>
-                    <ChevronLeft size={24} color={C.text} strokeWidth={2.2} />
-                </Pressable>
-                <Pressable onPress={onShare} style={styles.circleBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Partager')}>
-                    <Share2 size={19} color={C.text} strokeWidth={2} />
-                </Pressable>
-            </View>
-
-            <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-                {/* Hero */}
-                <Animated.View entering={FadeInUp.duration(420)} style={styles.hero}>
-                    <View style={styles.heroIcon}><HeroIcon size={30} color={C.primary} strokeWidth={2} /></View>
-                    <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>{t(k.badge)}</Text></View>
-                    <Text style={styles.heroTitle}>{t(k.title)}</Text>
-                    <Text style={styles.heroSub}>{t(k.subtitle)}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-                        {k.chips.map(({ icon: Icon, label }) => (
-                            <View key={label} style={styles.chip}>
-                                <Icon size={14} color={C.primary} strokeWidth={2.2} />
-                                <Text style={styles.chipText}>{t(label)}</Text>
-                            </View>
-                        ))}
-                    </ScrollView>
-                </Animated.View>
-
-                {/* Trust strip */}
-                <View style={styles.trustStrip}>
-                    {k.trust.map((tr, i) => (
-                        <React.Fragment key={tr}>
-                            {i > 0 && <Text style={styles.trustDot}>•</Text>}
-                            <Text style={styles.trustText}>{t(tr)}</Text>
-                        </React.Fragment>
-                    ))}
-                </View>
-
-                {/* Bande verte piliers */}
-                <View style={styles.pilierBand}>
-                    {k.piliers.map(({ icon: Icon, title, desc }) => (
-                        <View key={title} style={styles.pilier}>
-                            <Icon size={24} color={C.primaryText} strokeWidth={2} />
-                            <Text style={styles.pilierTitle}>{t(title)}</Text>
-                            <Text style={styles.pilierDesc}>{t(desc)}</Text>
-                        </View>
-                    ))}
-                </View>
-
-                <View style={styles.body} onLayout={e => setBodyY(e.nativeEvent.layout.y)}>
-                    {/* Mission */}
-                    <View style={styles.section}>
-                        <Text style={styles.eyebrow}>{t(k.missionEyebrow)}</Text>
-                        <Text style={styles.h2}>{t(k.missionTitle)}</Text>
-                        <Text style={styles.para}>{t(k.missionText)}</Text>
+        <>
+            <FicheService
+                titre={t(libelle)}
+                sousTitre={t(k.title)}
+                motif={couverture.motif}
+                photo={couverture.photo}
+                objet={couverture.objet}
+                navigation={navigation}
+                partage={k.shareMessage}
+                action={{
+                    ...primaire,
+                    desactive: !!choixManquant,
+                    raison: choixManquant ? t('Choisissez le format, la langue et le niveau.') : undefined,
+                }}
+                resume={dejaSuivi || k.primaryScreen || k.primaryContact ? undefined : { libelle: t('Devis'), valeur: t('Établi en rendez-vous') }}
+            >
+                {dejaSuivi ? (
+                    <Section>
+                        <Groupe><Ligne titre={dejaSuivi.titre} sous={dejaSuivi.sous} onPress={dejaSuivi.onPress} /></Groupe>
+                    </Section>
+                ) : null}
+                {parties ? (
+                    <View style={{ marginTop: espace.e4, marginHorizontal: espace.marge }}>
+                        <Segmente<Partie>
+                            libelle={t('Parties de la fiche')}
+                            valeur={partie}
+                            onChange={setPartie}
+                            segments={[
+                                { cle: 'apercu', libelle: t('Aperçu') },
+                                { cle: 'etapes', libelle: t('Étapes') },
+                                { cle: 'questions', libelle: t('Questions') },
+                            ]}
+                        />
                     </View>
+                ) : null}
 
-                    {/* Timeline */}
-                    <View style={styles.section}>
-                        <Text style={styles.eyebrow}>{t(k.etapesEyebrow)}</Text>
-                        <View style={styles.timeline}>
-                            <View style={styles.timelineLine} />
-                            {k.etapes.map((e, i) => (
-                                <View key={e.num} style={styles.step}>
-                                    <View style={[styles.stepDot, i === 0 ? styles.stepDotGold : styles.stepDotGreen]}>
-                                        <Text style={[styles.stepNum, i === 0 && styles.stepNumGold]}>{e.num}</Text>
-                                    </View>
-                                    <View style={styles.stepBody}>
-                                        <Text style={styles.stepTitle}>{t(e.title)}</Text>
-                                        <Text style={styles.stepDesc}>{t(e.desc)}</Text>
-                                    </View>
-                                </View>
-                            ))}
-                        </View>
-                    </View>
+                {!parties || partie === 'apercu' ? (
+                    <>
+                        <Faits lignes={k.faits.map(f => ({ titre: t(f.titre), valeur: t(f.valeur) }))} />
+                        <Paragraphe>{t(k.subtitle)}</Paragraphe>
 
-                    {/* Contraste */}
-                    <View style={styles.section}>
-                        <View style={{ alignItems: 'center', marginBottom: spacing.lg }}>
-                            <Text style={styles.eyebrowCenter}>{t(k.contrastEyebrow)}</Text>
-                            <Text style={styles.contrastTitle}>
-                                {t(k.contrastPre)}
-                                <Text style={{ color: C.danger }}> {t(k.contrastAccent)}</Text>
-                                {k.contrastPost ? t(k.contrastPost) : ''}
-                            </Text>
-                            <Text style={styles.contrastSub}>{t(k.contrastSub)}</Text>
-                        </View>
-
-                        <View style={styles.soloCard}>
-                            <View style={styles.contrastHead}>
-                                <AlertTriangle size={20} color={C.danger} />
-                                <Text style={[styles.contrastHeadText, { color: C.danger }]}>{t(k.soloTitle)}</Text>
-                            </View>
-                            {k.solo.map((s, i) => (
-                                <View key={i} style={styles.contrastItem}>
-                                    <X size={14} color={C.danger} strokeWidth={2.5} style={{ marginTop: 2 }} />
-                                    <Text style={styles.soloText}>{t(s)}</Text>
-                                </View>
-                            ))}
-                        </View>
-
-                        <View style={styles.avecCard}>
-                            <View style={styles.contrastHead}>
-                                <CheckCircle size={20} color={C.primary} />
-                                <Text style={[styles.contrastHeadText, { color: C.primary }]}>{t(k.avecTitle)}</Text>
-                            </View>
-                            {k.avec.map((s, i) => (
-                                <View key={i} style={styles.contrastItem}>
-                                    <Check size={14} color={C.primary} strokeWidth={3} style={{ marginTop: 2 }} />
-                                    <Text style={styles.avecText}>{t(s)}</Text>
-                                </View>
-                            ))}
-                        </View>
-                    </View>
-
-                    {/* Choisir mon format (optionnel) */}
-                    {fs && (
-                        <View style={styles.selectorCard} onLayout={e => setSelY(e.nativeEvent.layout.y)}>
-                            <Text style={styles.eyebrow}>{t(fs.eyebrow)}</Text>
-                            <Text style={styles.selectorTitle}>{t(fs.title)}</Text>
-
-                            <Text style={styles.selectorLabel}>{t(fs.formatLabel)}</Text>
-                            <View style={styles.fmtRow}>
-                                {fs.formats.map((f, i) => {
-                                    const active = fmtIdx === i
-                                    const Ic = f.icon
-                                    return (
-                                        <Pressable key={f.label} onPress={() => setFmtIdx(i)} style={[styles.fmtCard, active && styles.fmtCardActive]} accessibilityRole="button" accessibilityState={{ selected: active }}>
-                                            <Ic size={24} color={active ? C.primary : C.textMuted} strokeWidth={2} />
-                                            <Text style={[styles.fmtText, active && { color: C.primary }]}>{t(f.label)}</Text>
-                                        </Pressable>
-                                    )
-                                })}
-                            </View>
-
-                            <Text style={styles.selectorLabel}>{t(fs.languesLabel)}</Text>
-                            <View style={styles.pillWrap}>
-                                {fs.langues.map((lg, i) => {
-                                    const a = langueIdx === i
-                                    return (
-                                        <Pressable key={lg} onPress={() => setLangueIdx(i)} style={[styles.pill, a && styles.pillActive]} accessibilityRole="button" accessibilityState={{ selected: a }}>
-                                            <Text style={[styles.pillText, a && styles.pillTextActive]}>{t(lg)}</Text>
-                                        </Pressable>
-                                    )
-                                })}
-                            </View>
-
-                            <Text style={styles.selectorLabel}>{t(fs.niveauLabel)}</Text>
-                            <View style={styles.pillWrap}>
-                                {fs.niveaux.map((nv, i) => {
-                                    const a = niveauIdx === i
-                                    return (
-                                        <Pressable key={nv} onPress={() => setNiveauIdx(i)} style={[styles.pill, a && styles.pillActive]} accessibilityRole="button" accessibilityState={{ selected: a }}>
-                                            <Text style={[styles.pillText, a && styles.pillTextActive]}>{t(nv)}</Text>
-                                        </Pressable>
-                                    )
-                                })}
-                            </View>
-
-                            <Text style={styles.selectorNote}>{t(fs.note)}</Text>
-                        </View>
-                    )}
-
-                    {/* Prestations */}
-                    <View style={styles.section}>
-                        <Text style={styles.eyebrow}>{t(k.prestaEyebrow)}</Text>
-                        <Text style={styles.h2}>{t(k.prestaTitle)}</Text>
-                        {k.prestaCards ? (
+                        {fs ? (
                             <>
-                                {k.prestaCards.map(({ icon: Icon, title, desc }) => (
-                                    <View key={title} style={styles.detailCard}>
-                                        <View style={styles.detailIcon}><Icon size={22} color={C.primary} strokeWidth={2} /></View>
-                                        <View style={{ flex: 1 }}>
-                                            <Text style={styles.detailTitle}>{t(title)}</Text>
-                                            <Text style={styles.detailDesc}>{t(desc)}</Text>
-                                        </View>
-                                    </View>
-                                ))}
-                                {!!k.prestaNote && (
-                                    <View style={styles.detailNoteBox}>
-                                        <Text style={styles.detailNoteText}>{t(k.prestaNote)}</Text>
-                                    </View>
-                                )}
+                                <ChoixDonnee titre={t(fs.formatLabel)} options={fs.formats.map(f => f.label)} valeur={format} onChoix={setFormat} t={t} />
+                                <ChoixDonnee titre={t(fs.languesLabel)} options={fs.langues} valeur={langue} onChoix={setLangue} t={t} />
+                                <ChoixDonnee titre={t(fs.niveauLabel)} options={fs.niveaux} valeur={niveau} onChoix={setNiveau} t={t} pied={t(fs.note)} />
                             </>
+                        ) : null}
+
+                        {k.prestaCards ? (
+                            <Section titre={t(k.prestaTitle)} pied={k.prestaNote ? t(k.prestaNote) : undefined}>
+                                <Groupe>
+                                    {k.prestaCards.map(c => <Ligne key={c.title} type="valeur" titre={t(c.title)} sous={t(c.desc)} />)}
+                                </Groupe>
+                            </Section>
                         ) : (
-                            <View style={styles.prestaCard}>
-                                {k.presta.map((p, i) => (
-                                    <View key={i} style={styles.prestaRow}>
-                                        <View style={styles.prestaCheck}><Check size={16} color={C.primary} strokeWidth={2.5} /></View>
-                                        <Text style={styles.prestaText}>{t(p)}</Text>
-                                    </View>
-                                ))}
-                                {!!k.prestaNote && <Text style={styles.prestaNote}>{t(k.prestaNote)}</Text>}
-                            </View>
+                            <ListeSimple titre={t(k.prestaTitle)} items={k.presta.map(p => t(p))} pied={k.prestaNote ? t(k.prestaNote) : undefined} />
                         )}
-                    </View>
+                    </>
+                ) : null}
+                {!parties || partie === 'etapes' ? (
+                    <Etapes titre={t(k.etapesEyebrow)} etapes={k.etapes.map(e => ({ titre: t(e.title), desc: t(e.desc) }))} />
+                ) : null}
+                {!parties || partie === 'questions' ? (
+                    <Questions titre={t(k.faqEyebrow)} items={k.faq.map(f => ({ q: t(f.q), r: t(f.r) }))} />
+                ) : null}
+            </FicheService>
 
-                    {/* Réassurance */}
-                    <View style={styles.reassureRow}>
-                        {k.reassurance.map(({ icon: Icon, title, desc }) => (
-                            <View key={title} style={styles.reassure}>
-                                <View style={styles.reassureIcon}><Icon size={20} color={C.primary} strokeWidth={2} /></View>
-                                <Text style={styles.reassureTitle}>{t(title)}</Text>
-                                <Text style={styles.reassureDesc}>{t(desc)}</Text>
-                            </View>
-                        ))}
-                    </View>
-
-                    {/* FAQ */}
-                    <View style={styles.section}>
-                        <Text style={styles.eyebrow}>{t(k.faqEyebrow)}</Text>
-                        {k.faq.map((f, i) => {
-                            const open = openFaq === i
-                            return (
-                                <Pressable key={i} onPress={() => toggleFaq(i)} style={styles.faqCard} accessibilityRole="button">
-                                    <View style={styles.faqHead}>
-                                        <Text style={styles.faqQ}>{t(f.q)}</Text>
-                                        <ChevronDown size={18} color={C.textMuted} style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }} />
-                                    </View>
-                                    {open && <Text style={styles.faqA}>{t(f.r)}</Text>}
-                                </Pressable>
-                            )
-                        })}
-                    </View>
-
-                    {/* CTA final */}
-                    <View style={styles.finalCard}>
-                        <Text style={styles.finalTitle}>{t(k.finalTitle)}</Text>
-                        <Text style={styles.finalText}>{t(k.finalText)}</Text>
-                        <Pressable onPress={primaryAction} style={({ pressed }) => [styles.finalBtn, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
-                            <Text style={styles.finalBtnText}>{t(k.primaryCtaLabel)}</Text>
-                            {!k.primaryContact && <Calendar size={19} color={C.primaryText} />}
-                        </Pressable>
-                        <Pressable onPress={secondaryAction} style={({ pressed }) => [styles.finalBtnGhost, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
-                            <Text style={styles.finalBtnGhostText}>{t(secondaryLabel)}</Text>
-                        </Pressable>
-                        <Text style={styles.finalNote}>{t(k.finalNote)}</Text>
-                    </View>
-                </View>
-            </ScrollView>
-
-            {/* Barre collante : conseil & devis, jamais de prix */}
-            <View style={[styles.stickyBar, { paddingBottom: insets.bottom + 12 }]}>
-                <View>
-                    <Text style={styles.stickyLabel}>{t(k.stickyLabel)}</Text>
-                    <Text style={styles.stickyValue}>{t(k.stickyValue)}</Text>
-                </View>
-                <Pressable onPress={stickyAction} style={({ pressed }) => [styles.stickyBtn, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button">
-                    <Text style={styles.stickyBtnText}>{t(k.stickyBtnLabel)}</Text>
-                </Pressable>
-            </View>
-        </View>
+            <FeuilleRdvService visible={rdv} onFermer={() => setRdv(false)} service={k.serviceLabel} contexte={contexte} modeFige={modeDuFormat(format)} />
+        </>
     )
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: C.bg },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.gutter, paddingTop: spacing.md, paddingBottom: spacing.sm },
-    circleBtn: { width: 40, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', ...shadows.card },
-
-    scroll: { paddingBottom: 120 },
-
-    hero: { paddingHorizontal: spacing.gutter, marginBottom: spacing.lg },
-    heroIcon: { width: 56, height: 56, borderRadius: radius.xl, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
-    heroBadge: { alignSelf: 'flex-start', backgroundColor: C.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5, marginBottom: spacing.sm },
-    heroBadgeText: { fontSize: 11, fontFamily: fonts.extrabold, color: C.primary, letterSpacing: 1.5, textTransform: 'uppercase' },
-    heroTitle: { ...typography.h1, color: C.text, lineHeight: 36 },
-    heroSub: { ...typography.body, color: C.textMuted, marginTop: spacing.sm, marginBottom: spacing.md },
-    chipsRow: { gap: spacing.sm, paddingVertical: 2 },
-    chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.surfaceAlt, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
-    chipText: { fontSize: 11, fontFamily: fonts.bold, color: C.text },
-
-    trustStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: spacing.gutter, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border, marginBottom: spacing.lg, flexWrap: 'wrap' },
-    trustText: { fontSize: 11, fontFamily: fonts.bold, color: C.textMuted, letterSpacing: 0.5, textTransform: 'uppercase' },
-    trustDot: { color: C.accent, fontSize: 12 },
-
-    pilierBand: { backgroundColor: C.primary, borderRadius: radius.xxl, marginHorizontal: spacing.md, paddingVertical: 28, paddingHorizontal: spacing.gutter, marginBottom: spacing.xl, flexDirection: 'row', flexWrap: 'wrap', ...shadows.cardRaised },
-    pilier: { width: '50%', paddingRight: spacing.md, marginBottom: spacing.lg },
-    pilierTitle: { color: '#FFFFFF', fontSize: 12, fontFamily: fonts.bold, letterSpacing: 1, textTransform: 'uppercase', marginTop: 8 },
-    pilierDesc: { color: 'rgba(255,255,255,0.72)', fontSize: 11, lineHeight: 16, marginTop: 4 },
-
-    body: { paddingHorizontal: spacing.gutter },
-    section: { marginBottom: spacing.xxl },
-    eyebrow: { fontSize: 11, fontFamily: fonts.extrabold, color: C.primary, letterSpacing: 2, textTransform: 'uppercase', marginBottom: spacing.sm },
-    eyebrowCenter: { fontSize: 11, fontFamily: fonts.extrabold, color: C.primary, letterSpacing: 2, textTransform: 'uppercase', marginBottom: spacing.sm, textAlign: 'center' },
-    h2: { ...typography.h2, color: C.text, marginBottom: spacing.md },
-    para: { ...typography.body, color: C.textMuted, lineHeight: 23 },
-
-    timeline: { position: 'relative', paddingTop: spacing.xs },
-    timelineLine: { position: 'absolute', left: 15, top: 6, bottom: 6, width: 2, backgroundColor: C.border },
-    step: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.xl },
-    stepDot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', ...shadows.card },
-    stepDotGold: { backgroundColor: C.accent },
-    stepDotGreen: { backgroundColor: C.primary },
-    stepNum: { fontSize: 13, fontFamily: fonts.extrabold, color: '#FFFFFF' },
-    stepNumGold: { color: '#FFFFFF' },
-    stepBody: { flex: 1, paddingTop: 3 },
-    stepTitle: { fontSize: 15, fontFamily: fonts.bold, color: C.text, marginBottom: 2 },
-    stepDesc: { fontSize: 13, lineHeight: 19, color: C.textMuted },
-
-    contrastTitle: { ...typography.h2, color: C.text, textAlign: 'center', lineHeight: 30 },
-    contrastSub: { ...typography.bodySmall, color: C.textMuted, textAlign: 'center', marginTop: spacing.sm },
-    soloCard: { backgroundColor: C.surfaceAlt, borderRadius: radius.xxl, borderWidth: 1, borderColor: C.border, padding: spacing.lg, marginBottom: spacing.md },
-    avecCard: { backgroundColor: C.primarySoft, borderRadius: radius.xxl, borderWidth: 1, borderColor: C.primary, padding: spacing.lg, ...shadows.card },
-    contrastHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md },
-    contrastHeadText: { fontSize: 14, fontFamily: fonts.bold },
-    contrastItem: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-    soloText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: C.textMuted },
-    avecText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: C.text, fontFamily: fonts.bold },
-
-    prestaCard: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: radius.xxl, padding: spacing.lg, ...shadows.card },
-    prestaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
-    prestaCheck: { width: 30, height: 30, borderRadius: radius.sm, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    prestaText: { flex: 1, fontSize: 14, fontFamily: fonts.semibold, color: C.text },
-    prestaNote: { fontSize: 11, fontStyle: 'italic', color: C.textMuted, marginTop: spacing.sm },
-
-    /* Détail des services (cartes riches) */
-    detailCard: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: radius.xl, padding: spacing.md, marginBottom: spacing.sm, ...shadows.card },
-    detailIcon: { width: 48, height: 48, borderRadius: radius.lg, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    detailTitle: { fontSize: 15, fontFamily: fonts.bold, color: C.text, marginBottom: 3 },
-    detailDesc: { fontSize: 12, lineHeight: 18, color: C.textMuted },
-    detailNoteBox: { borderWidth: 1, borderColor: C.border, borderStyle: 'dashed', borderRadius: radius.xl, backgroundColor: C.surfaceAlt, padding: spacing.md, marginTop: spacing.sm, alignItems: 'center' },
-    detailNoteText: { fontSize: 12, fontFamily: fonts.medium, color: C.textMuted, textAlign: 'center' },
-
-    /* Choisir mon format */
-    selectorCard: { backgroundColor: C.surfaceAlt, borderRadius: radius.xxl, borderWidth: 1, borderColor: C.border, padding: spacing.lg, marginBottom: spacing.xxl },
-    selectorTitle: { ...typography.h2, fontSize: 20, color: C.text, marginBottom: spacing.lg },
-    selectorLabel: { fontSize: 11, fontFamily: fonts.bold, color: C.textMuted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: spacing.sm, marginTop: spacing.md },
-    fmtRow: { flexDirection: 'row', gap: spacing.sm },
-    fmtCard: { flex: 1, alignItems: 'center', gap: spacing.sm, backgroundColor: C.surface, borderWidth: 2, borderColor: C.border, borderRadius: radius.lg, paddingVertical: spacing.md },
-    fmtCardActive: { borderColor: C.primary, backgroundColor: C.primarySoft },
-    fmtText: { fontSize: 12, fontFamily: fonts.bold, color: C.textMuted },
-    pillWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-    pill: { paddingHorizontal: spacing.md, paddingVertical: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface },
-    pillActive: { borderColor: C.primary, backgroundColor: C.primary },
-    pillText: { fontSize: 12, fontFamily: fonts.bold, color: C.textSec },
-    pillTextActive: { color: C.primaryText },
-    selectorNote: { fontSize: 11, fontStyle: 'italic', color: C.textMuted, textAlign: 'center', marginTop: spacing.lg },
-
-    reassureRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xxl },
-    reassure: { flex: 1, alignItems: 'center' },
-    reassureIcon: { width: 48, height: 48, borderRadius: radius.lg, backgroundColor: C.surfaceAlt, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-    reassureTitle: { fontSize: 11, fontFamily: fonts.bold, color: C.text, letterSpacing: 0.5, textTransform: 'uppercase', textAlign: 'center', marginBottom: 3 },
-    reassureDesc: { fontSize: 11, color: C.textMuted, textAlign: 'center', lineHeight: 13 },
-
-    faqCard: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.sm },
-    faqHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-    faqQ: { flex: 1, fontSize: 14, fontFamily: fonts.bold, color: C.text },
-    faqA: { fontSize: 13, lineHeight: 20, color: C.textMuted, marginTop: spacing.sm },
-
-    finalCard: { backgroundColor: C.surfaceAlt, borderRadius: radius.xxl, borderWidth: 1, borderColor: C.border, padding: spacing.lg, alignItems: 'center', marginBottom: spacing.xl },
-    finalTitle: { ...typography.h2, fontSize: 20, color: C.text, marginBottom: spacing.sm, textAlign: 'center' },
-    finalText: { ...typography.bodySmall, color: C.textMuted, textAlign: 'center', marginBottom: spacing.lg, lineHeight: 20 },
-    finalBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', backgroundColor: C.primary, borderRadius: radius.lg, paddingVertical: 16, ...shadows.card },
-    finalBtnText: { ...typography.button, fontSize: 16, color: C.primaryText },
-    finalBtnGhost: { width: '100%', backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: radius.lg, paddingVertical: 16, alignItems: 'center', marginTop: spacing.sm },
-    finalBtnGhostText: { ...typography.button, fontSize: 16, color: C.text },
-    finalNote: { fontSize: 11, fontFamily: fonts.bold, color: C.textMuted, letterSpacing: 1, textTransform: 'uppercase', marginTop: spacing.lg, textAlign: 'center' },
-
-    stickyBar: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border, paddingHorizontal: spacing.gutter, paddingTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', shadowColor: '#3C3C3C', shadowOffset: { width: 0, height: -8 }, shadowOpacity: 0.04, shadowRadius: 32, elevation: 12 },
-    stickyLabel: { fontSize: 11, fontFamily: fonts.bold, color: C.textMuted, letterSpacing: 0.5, textTransform: 'uppercase' },
-    stickyValue: { fontSize: 17, fontFamily: fonts.extrabold, color: '#00643C', marginTop: 1 },
-    stickyBtn: { backgroundColor: C.primary, borderRadius: radius.pill, paddingHorizontal: 28, paddingVertical: 13, ...shadows.card },
-    stickyBtnText: { ...typography.button, fontSize: 14, color: C.primaryText },
-})
+/** Choix d'une donnée en lignes radio du canon : rien de choisi à l'ouverture. */
+function ChoixDonnee({ titre, options, valeur, onChoix, pied, t }: {
+    titre: string; options: string[]; valeur: string | null; onChoix: (v: string) => void; pied?: string; t: (s: string) => string
+}) {
+    return (
+        <Section titre={titre} pied={pied}>
+            <Groupe role="radiogroup" libelle={titre}>
+                {options.map(o => <Ligne key={o} type="radio" titre={t(o)} coche={o === valeur} onPress={() => onChoix(o)} />)}
+            </Groupe>
+        </Section>
+    )
+}

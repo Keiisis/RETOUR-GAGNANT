@@ -1,5 +1,5 @@
 import React, {
-    createContext, useContext, useState, useEffect, useCallback, useRef,
+    createContext, useContext, useState, useEffect, useCallback, useMemo, useRef,
 } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 import { lire, ecrire, supprimer } from '../lib/stockage'
@@ -13,16 +13,15 @@ export interface LangConfig {
     code: LangCode
     label: string
     nativeLabel: string
-    flag: string
 }
 
 export const SUPPORTED_LANGUAGES: LangConfig[] = [
-    { code: 'fr', label: 'Français',         nativeLabel: 'Français',         flag: '🇫🇷' },
-    { code: 'en', label: 'Anglais',           nativeLabel: 'English',          flag: '🇬🇧' },
-    { code: 'es', label: 'Espagnol',          nativeLabel: 'Español',          flag: '🇪🇸' },
-    { code: 'pt', label: 'Portugais',         nativeLabel: 'Português',        flag: '🇧🇷' },
-    { code: 'cr', label: 'Créole',            nativeLabel: 'Kréyòl',           flag: '🇬🇵' },
-    { code: 'ht', label: 'Créole Haïtien',    nativeLabel: 'Kreyòl Ayisyen',   flag: '🇭🇹' },
+    { code: 'fr', label: 'Français',         nativeLabel: 'Français' },
+    { code: 'en', label: 'Anglais',           nativeLabel: 'English' },
+    { code: 'es', label: 'Espagnol',          nativeLabel: 'Español' },
+    { code: 'pt', label: 'Portugais',         nativeLabel: 'Português' },
+    { code: 'cr', label: 'Créole',            nativeLabel: 'Kréyòl' },
+    { code: 'ht', label: 'Créole Haïtien',    nativeLabel: 'Kreyòl Ayisyen' },
 ]
 
 const DEFAULT_LANG: LangCode = 'fr'
@@ -55,6 +54,12 @@ interface LangContextType {
     retryFailed: () => void
     clearCache: (target?: LangCode) => Promise<void>
 }
+
+/* Lot 4 (21/12/2026) : des libellés sont passés en casse normale (« Mes Commandes » → « Mes commandes »,
+   « PAIEMENT RÉUSSI » → « Paiement réussi »), apostrophe courbe comprise. La clé change, pas le sens :
+   tant que le serveur n'a pas traduit la nouvelle clé, on reprend la traduction déjà connue de
+   l'ancienne (même texte à la casse, aux apostrophes et aux espaces près), dans chaque langue. */
+const normaliserCle = (s: string) => s.replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr')
 
 // Replace `{key}` placeholders in a string with values from `vars`.
 // Translation cache stays template-based : interpolation happens after lookup.
@@ -167,6 +172,13 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
     // Cleared when language changes OR when retryFailed() is called (e.g. on foreground).
     const failedForever = useRef<Set<string>>(new Set())
 
+    /* Index des traductions connues par clé normalisée : reprise des anciennes clés (voir normaliserCle). */
+    const parCleNormalisee = useMemo(() => {
+        const m = new Map<string, string>()
+        cache.forEach((v, k) => { const n = normaliserCle(k); if (!m.has(n)) m.set(n, v) })
+        return m
+    }, [cache])
+
     // ── Cache du disque quand la langue change ──
     //    Lecture synchrone : le rendu suivant porte deja les traductions.
     const premierRendu = useRef(true)
@@ -240,7 +252,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
 
         const failedTexts: string[] = []
 
-        console.log(`[LangContext] Translating ${toTranslate.length} texts in ${Math.ceil(toTranslate.length / CHUNK_SIZE)} chunks (lang=${currentLang}, retry=${retryCount.current})`)
+        if (__DEV__) console.log(`[LangContext] Translating ${toTranslate.length} texts in ${Math.ceil(toTranslate.length / CHUNK_SIZE)} chunks (lang=${currentLang}, retry=${retryCount.current})`)
 
         try {
             for (let i = 0; i < toTranslate.length; i += CHUNK_SIZE) {
@@ -261,7 +273,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
                     clearTimeout(timeoutId)
 
                     if (!res.ok) {
-                        console.warn(`[LangContext] Chunk ${chunkNum} HTTP ${res.status}`)
+                        if (__DEV__) console.warn(`[LangContext] Chunk ${chunkNum} HTTP ${res.status}`)
                         failedTexts.push(...chunk)
                         continue
                     }
@@ -269,7 +281,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
                     const responseText = await res.text()
                     let data: { translations?: Record<string, string> } = {}
                     try { data = JSON.parse(responseText) } catch {
-                        console.warn(`[LangContext] Chunk ${chunkNum}: invalid JSON`)
+                        if (__DEV__) console.warn(`[LangContext] Chunk ${chunkNum}: invalid JSON`)
                         failedTexts.push(...chunk)
                         continue
                     }
@@ -308,9 +320,9 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
                 } catch (err: unknown) {
                     const msg = err instanceof Error ? err.message : ''
                     if (msg.includes('aborted')) {
-                        console.warn(`[LangContext] Chunk ${chunkNum} timed out`)
+                        if (__DEV__) console.warn(`[LangContext] Chunk ${chunkNum} timed out`)
                     } else {
-                        console.warn(`[LangContext] Chunk ${chunkNum} failed: ${msg}`)
+                        if (__DEV__) console.warn(`[LangContext] Chunk ${chunkNum} failed: ${msg}`)
                     }
                     failedTexts.push(...chunk)
                 }
@@ -327,14 +339,14 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
             if (retryCount.current < MAX_RETRIES && uncached.length > 0) {
                 // Retry once after a delay
                 retryCount.current++
-                console.log(`[LangContext] Retry ${retryCount.current}/${MAX_RETRIES}: ${uncached.length} texts in 3s...`)
+                if (__DEV__) console.log(`[LangContext] Retry ${retryCount.current}/${MAX_RETRIES}: ${uncached.length} texts in 3s...`)
                 for (const t of uncached) pendingTexts.current.add(t)
                 setTimeout(flushBatch, 3000)
             } else {
                 // MAX RETRIES REACHED : mark texts as permanently failed
                 // This STOPS the infinite loop: t() will not re-queue these texts
                 // until retryFailed() is called (e.g. when app returns from background)
-                console.log(`[LangContext] Giving up on ${uncached.length} texts after ${retryCount.current} retries (will retry on app foreground)`)
+                if (__DEV__) console.log(`[LangContext] Giving up on ${uncached.length} texts after ${retryCount.current} retries (will retry on app foreground)`)
                 for (const t of uncached) {
                     failedForever.current.add(t)
                 }
@@ -361,7 +373,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
         if (cache.has(text)) return interpolate(cache.get(text)!, vars)
 
         // If text permanently failed, return original (don't re-queue!)
-        if (failedForever.current.has(text)) return interpolate(text, vars)
+        if (failedForever.current.has(text)) return interpolate(parCleNormalisee.get(normaliserCle(text)) ?? text, vars)
 
         // Queue for batch translation
         if (!pendingTexts.current.has(text)) {
@@ -375,8 +387,9 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
             }, 200)
         }
 
-        return interpolate(text, vars) // Return original while translating
-    }, [lang, cache, flushBatch])
+        // Ancienne clé déjà traduite (casse ou apostrophe différente) : reprise en attendant la nouvelle.
+        return interpolate(parCleNormalisee.get(normaliserCle(text)) ?? text, vars)
+    }, [lang, cache, flushBatch, parCleNormalisee])
 
     // ── preloadTexts() : immediately queue critical texts for translation ──
     const preloadTexts = useCallback((texts: string[]) => {
@@ -407,7 +420,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
         failedForever.current.clear()
         retryCount.current = 0
 
-        console.log(`[LangContext] retryFailed: re-queueing ${failed.length} texts`)
+        if (__DEV__) console.log(`[LangContext] retryFailed: re-queueing ${failed.length} texts`)
         for (const text of failed) {
             if (!cacheRef.current.has(text)) {
                 pendingTexts.current.add(text)
@@ -446,7 +459,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
             failedForever.current.clear()
             setCache(new Map())
         }
-        console.log(`[LangContext] Cleared cache for: ${targets.join(', ')}`)
+        if (__DEV__) console.log(`[LangContext] Cleared cache for: ${targets.join(', ')}`)
     }, [])
 
     // ── AppState listener: retry failed texts when app returns to foreground ──

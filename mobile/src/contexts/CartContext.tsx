@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from 'react'
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import type { BoutiqueProduct, CartItemNav } from '../navigation/AppNavigator'
+import { useAuth } from './AuthContext'
 
 /* ══════════════════════════════════════════════════════════════════════════
    CartContext : global shopping cart state.
@@ -34,6 +35,14 @@ const unitPrice = (p: BoutiqueProduct) =>
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
     const [cart, setCart] = useState<CartItemNav[]>([])
+
+    /* Un panier par compte : vidé dès que l'utilisateur change (déconnexion, autre compte). */
+    const idUtilisateur = useAuth().user?.id ?? null
+    const dernierId = useRef(idUtilisateur)
+    useEffect(() => {
+        if (dernierId.current !== idUtilisateur) setCart([])
+        dernierId.current = idUtilisateur
+    }, [idUtilisateur])
 
     const addToCart = useCallback((product: BoutiqueProduct, qty: number = 1) => {
         setCart(prev => {

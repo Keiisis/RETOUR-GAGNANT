@@ -7,7 +7,7 @@
    dit le montant. C'est le portage de la maquette Sleek « Moyens de paiement »
    déjà validée pour le règlement du séjour.
 
-   ⚠️ NE PAS revenir à `KkiapayProvider` / `useKkiapay()`. Le provider du SDK
+   Attention : ne PAS revenir à `KkiapayProvider` / `useKkiapay()`. Le provider du SDK
    rend `{!widgetOpened && children}` : ouvrir le widget démonte toute
    l'application, et la fermer la remonte à neuf — navigation réinitialisée,
    saisies perdues, écran de résultat impossible. Le widget passe donc par
@@ -17,34 +17,62 @@
 ═══════════════════════════════════════════════════════════ */
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from '../lib/feedback'
-import {
-    View, Text, StyleSheet, Modal, Pressable, ActivityIndicator,
-} from 'react-native'
-import { CreditCard, Lock, ShieldCheck, Smartphone, X } from 'lucide-react-native'
+import { FeuillePaiement, type FeuillePaiementProps, type LigneMontant } from './g/FeuillePaiement'
 import { useNavigation } from '@react-navigation/native'
 import KkiapayWidget, { type ConfigKkiapay } from './KkiapayWidget'
 import { useAuth } from '../contexts/AuthContext'
 import { useLang } from '../contexts/LangContext'
 import { usePaymentSettings } from '../contexts/PaymentSettingsContext'
-import { screenColors as C, radius, shadows, fonts } from '../config/theme'
 import { localeActuelle } from '../lib/dates'
-
-const VERT_PROFOND = '#00643C'
-const VERT_LISERE = 'rgba(0,135,81,0.15)'
+import { noterPaiementSuivi, PHRASE_INTERROMPU_SUITE, type PaiementSuivi } from '../lib/paiement-suivi'
 
 interface KkiapayModalProps {
     visible: boolean
     amount: string
     serviceName: string
     onClose: () => void
-    /* Appelé quand le client referme SANS avoir payé. Sans ce retour, l'écran
-       appelant restait figé et une éventuelle commande gardait le statut
-       « en attente » — le client repartait sans savoir où il en était. */
-    onCancel?: () => void
-    onSuccess: (transactionId: string) => void
+    /* Appelé quand le widget se ferme sans issue. `paiementInitie` : le client avait lancé un
+       paiement (demande Mobile Money envoyée…) ; il peut encore aboutir, la commande NE DOIT PAS
+       être annulée. Faux : rien n'a été lancé, l'appelant peut annuler sa commande en attente. */
+    onCancel?: (paiementInitie: boolean) => void
+    /** `transactionId` vide : le widget n'a rendu aucune référence (paiement à confirmer par le serveur). */
+    /** Le widget a rendu une transaction, réussie ou refusée : l'écran la fait trancher par le serveur
+        (`conclure`, lib/paiement-suivi). Vide : succès annoncé sans transaction. */
+    onTransaction: (transactionId: string) => void
+    /* Données JSON attachées à la transaction (`data` du widget). Le webhook
+       Kkiapay du site les relit : `{ order_id, doc_id }` lui permettent de solder la commande
+       même si l'application se ferme avant la confirmation. `orderId` y est ajouté ici. */
+    data?: string
+    /** Commande serveur déjà créée (Fa, Permis, séjour, billet) : passée au widget dans `data.order_id`. */
+    orderId?: string | null
+    /** Cible du verrou « paiement en vérification » (lib/paiement-suivi) : posé dès que le client lance le
+        paiement (une app tuée ensuite le retrouve), complété par la transaction quand le widget la rend. */
+    cible?: string
+    /** Sans commande (billet, devis) : identifiant relu par le verrou (inscription, document). Jamais mis dans `data`. */
+    referenceSuivi?: string | null
+    /** Boutique : pièces de la commande, gardées avec le verrou. */
+    pieces?: PaiementSuivi['pieces']
+    /** Complément de la feuille canon : référence (DEV-…, RG-CMD-…), détail, conversion, étape. */
+    reference?: string
+    lignes?: LigneMontant[]
+    conversion?: string
+    etape?: string
+    /** Présent : la feuille affiche ce résultat à la place du formulaire (même feuille). */
+    resultat?: FeuillePaiementProps['resultat']
+    /** Appelé avant l'ouverture du widget (création de la commande). Renvoie le montant XOF
+        LU AU SERVEUR à encaisser (il remplace `amount`) et la commande créée, ou null : on n'ouvre pas le paiement. */
+    avantPaiement?: () => Promise<{ montant: number; orderId: string } | null>
 }
 
-export default function KkiapayModal({ visible, amount, serviceName, onClose, onSuccess, onCancel }: KkiapayModalProps) {
+/** `data` du widget avec `order_id` (lu par le webhook du site). */
+function donneesAvecCommande(data: string | undefined, orderId: string | null | undefined): string | undefined {
+    if (!orderId) return data
+    let base: Record<string, unknown> = {}
+    try { if (data) base = JSON.parse(data) as Record<string, unknown> } catch { /* data illisible : on repart de zéro */ }
+    return JSON.stringify({ ...base, order_id: orderId })
+}
+
+export default function KkiapayModal({ visible, amount, serviceName, onClose, onTransaction, onCancel, data, orderId, cible, referenceSuivi, pieces, reference, lignes, conversion, etape, resultat, avantPaiement }: KkiapayModalProps) {
     /* La navigation vit ICI, pas dans chaque écran appelant. Répartie, elle
        produisait exactement ce qu'on voulait éviter : certains parcours
        menaient à l'écran de résultat, d'autres à une simple alerte. */
@@ -53,7 +81,17 @@ export default function KkiapayModal({ visible, amount, serviceName, onClose, on
     const [loading, setLoading] = useState(false)
     const { profile } = useAuth()
     const { t } = useLang()
-    const { kkiapayPublicKey: kkiapayKey, kkiapaySandbox: sandbox } = usePaymentSettings()
+    const {
+        kkiapayPublicKey: kkiapayKey, kkiapaySandbox: sandbox,
+        kkiapayEnabled, loaded: reglagesLus, refresh: relireReglages,
+    } = usePaymentSettings()
+    /* Relu à chaque ouverture : un Kkiapay coupé par l'admin pendant que
+       l'application tourne ne doit pas rester ouvert jusqu'au redémarrage. */
+    const relireRef = useRef(relireReglages)
+    useEffect(() => { relireRef.current = relireReglages }, [relireReglages])
+    useEffect(() => { if (visible) relireRef.current() }, [visible])
+    // Règle du web : Kkiapay activé par l'admin ET clé publique présente.
+    const payable = kkiapayEnabled && !!kkiapayKey
 
     // Configuration du widget : `null` tant qu'aucun paiement n'est lancé.
     const [config, setConfig] = useState<ConfigKkiapay | null>(null)
@@ -62,20 +100,36 @@ export default function KkiapayModal({ visible, amount, serviceName, onClose, on
        présente ensuite le formulaire correspondant. Le choix n'est donc pas
        décoratif : il dit à la passerelle par quoi commencer, et il rassure le
        client qui cherche « carte bancaire » et ne voit que « Mobile Money ». */
-    const [moyen, setMoyen] = useState<'momo' | 'carte'>('momo')
+    const [moyen, setMoyen] = useState<'momo' | 'carte' | null>(null)
 
     /* Les retours de l'écran appelant sont lus via des références : le widget
        peut conclure longtemps après le rendu qui l'a ouvert. */
-    const onSuccessRef = useRef(onSuccess)
+    const onTransactionRef = useRef(onTransaction)
     const onCloseRef = useRef(onClose)
     const onCancelRef = useRef(onCancel)
     const serviceNameRef = useRef(serviceName)
     const montantRef = useRef(0)
+    /* Commande encaissée par l’ouverture en cours (orderId ou celle créée par avantPaiement). */
+    const commandeRef = useRef<string | null>(null)
+    const cibleRef = useRef(cible)
+    useEffect(() => { cibleRef.current = cible }, [cible])
+    const suiviRef = useRef({ referenceSuivi, pieces })
+    useEffect(() => { suiviRef.current = { referenceSuivi, pieces } }, [referenceSuivi, pieces])
+    /** Pose le verrou « en vérification » de la cible (transaction vide : paiement lancé, issue inconnue). */
+    const poserVerrou = useCallback((transactionId: string) => {
+        const oid = commandeRef.current ?? suiviRef.current.referenceSuivi ?? null
+        if (!oid || !cibleRef.current) return
+        noterPaiementSuivi(profile?.id, {
+            cible: cibleRef.current, order_id: oid, transaction_id: transactionId, service: serviceNameRef.current,
+            date: Date.now(), etat: 'verification',
+            pieces: suiviRef.current.pieces,
+        })
+    }, [profile?.id])
     // Un paiement a-t-il abouti pendant cette ouverture ? Sert à distinguer
     // « fermeture après issue » de « fermeture par abandon ».
     const abouti = useRef(false)
 
-    useEffect(() => { onSuccessRef.current = onSuccess }, [onSuccess])
+    useEffect(() => { onTransactionRef.current = onTransaction }, [onTransaction])
     useEffect(() => { onCloseRef.current = onClose }, [onClose])
     useEffect(() => { onCancelRef.current = onCancel }, [onCancel])
     useEffect(() => { serviceNameRef.current = serviceName }, [serviceName])
@@ -90,84 +144,123 @@ export default function KkiapayModal({ visible, amount, serviceName, onClose, on
         if (suite) setTimeout(suite, 320)
     }, [])
 
-    const surSucces = useCallback((transactionId: string) => {
+    const surInitie = useCallback(() => poserVerrou(''), [poserVerrou])
+
+    /* Verrou posé AVANT le délai de fermeture : une app tuée dans ces 320 ms ne perd plus le paiement. */
+    const surTransaction = useCallback((transactionId: string) => {
         abouti.current = true
-        terminer(() => onSuccessRef.current(transactionId))
-    }, [terminer])
+        poserVerrou(transactionId)
+        terminer(() => onTransactionRef.current(transactionId))
+    }, [terminer, poserVerrou])
 
     /* Le moyen REELLEMENT choisi, pour le recapitulatif.
        L'ecran de resultat affichait « Mobile Money » en dur : quelqu'un ayant
        choisi la carte bancaire lisait donc le contraire de ce qu'il avait fait.
        La valeur suit ici la selection, et une reference evite de capturer un
        etat perime dans les rappels du widget. */
-    const moyenRef = useRef(moyen)
+    const moyenRef = useRef<'momo' | 'carte' | null>(moyen)
     useEffect(() => { moyenRef.current = moyen }, [moyen])
     const libelleMoyen = () => (moyenRef.current === 'carte' ? 'Carte bancaire' : 'Mobile Money')
 
-    const surEchec = useCallback((motif?: string) => {
-        abouti.current = true
-        terminer(() => nav.navigate('ResultatPaiement', {
-            etat: 'echec',
-            objet: serviceNameRef.current,
-            montant: montantRef.current,
-            devise: 'XOF',
-            moyen: libelleMoyen(),
-            motif,
-        }))
-    }, [terminer, nav])
-
-    /* Fermeture sans paiement : le client doit le savoir sur un écran, pas
-       dans une alerte qui disparaît en trois secondes. */
-    const surAbandon = useCallback(() => {
+    /* Fermeture sans issue : le client doit le savoir sur un écran, pas dans une alerte qui
+       disparaît en trois secondes. On ne sait pas s'il a validé sur son téléphone : aucune
+       promesse « rien n'a été débité ». */
+    const surAbandon = useCallback((initie: boolean) => {
         if (abouti.current) return
+        // Paiement lancé : verrou reposé à l'heure de la fermeture, avant le délai.
+        if (initie) poserVerrou('')
         terminer(() => {
-            // D'abord la conséquence métier (annuler une commande en attente),
+            // D'abord la conséquence métier (annuler la commande SEULEMENT si rien n'a été lancé),
             // puis l'écran qui l'annonce.
-            onCancelRef.current?.()
+            onCancelRef.current?.(initie)
             nav.navigate('ResultatPaiement', {
                 etat: 'annule',
                 objet: serviceNameRef.current,
                 montant: montantRef.current,
                 devise: 'XOF',
                 moyen: libelleMoyen(),
+                /* Lancé : il peut encore arriver, l'écran n'invite pas à repayer. */
+                sansReessai: initie,
+                message: t(initie ? PHRASE_INTERROMPU_SUITE : 'La fenêtre de paiement a été fermée avant l’envoi du paiement.'),
             })
         })
-    }, [terminer, nav])
+    }, [terminer, nav, poserVerrou, t])
 
     /* Croix de CETTE feuille : le widget n'est pas encore ouvert, il n'y a donc
        rien à annuler — on referme, simplement. */
     const fermer = useCallback(() => { terminer() }, [terminer])
 
-    /* Le montant arrive parfois habillé (« À partir de 150 000 FCFA ») : on en
+    /* Le montant arrive parfois habillé (texte autour du nombre) : on en
        extrait le nombre, seule chose que la passerelle accepte. */
     const montant = (() => {
         const trouve = amount.match(/\d+([\s]?\d+)*/g)
-        // Illisible → 0 : on REFUSE d'ouvrir le paiement (avant : 1000 XOF encaissés
+        // Illisible → 0 : on REFUSE d'ouvrir le paiement (avant : un montant sans rapport encaissé
         // en silence, sans rapport avec le prix réel).
         const n = trouve?.length ? parseInt(trouve[0].replace(/\s/g, ''), 10) : 0
         return Number.isFinite(n) && n > 0 ? n : 0
     })()
     const montantLisible = `${montant.toLocaleString(localeActuelle())} FCFA`
 
-    const ouvrirWidget = useCallback(() => {
-        if (!kkiapayKey) {
-            toast(t('Paiement indisponible'), t('La clé de paiement n’est pas configurée. Contactez-nous.'))
-            return
+    /* Verrou SYNCHRONE : un double appui sur « Payer » avant le rendu suivant créait deux
+       commandes (avantPaiement appelé deux fois). Levé quand le widget est fermé. */
+    const ouverture = useRef(false)
+    useEffect(() => { if (!config) ouverture.current = false }, [config])
+    const ouvrirWidget = async () => {
+        if (ouverture.current) return
+        ouverture.current = true
+        const ouvert = await preparerWidget().catch(() => false)
+        if (!ouvert) ouverture.current = false
+    }
+
+    /** Rend vrai si le widget a été ouvert. */
+    const preparerWidget = async (): Promise<boolean> => {
+        /* Réglages pas encore lus : on les relit et on juge sur la lecture fraîche,
+           jamais sur l'état initial « fermé ». */
+        let actif = kkiapayEnabled
+        let cle = kkiapayKey
+        let bac = sandbox
+        if (!reglagesLus) {
+            setLoading(true)
+            const lu = await relireRef.current()
+            setLoading(false)
+            actif = lu.actif; cle = lu.cle; bac = lu.sandbox
         }
-        if (montant <= 0) {
+        if (!actif) {
+            toast(t('Paiement indisponible'), t('Le paiement en ligne est momentanément fermé. Réessayez plus tard ou contactez-nous.'))
+            return false
+        }
+        if (!cle) {
+            toast(t('Paiement indisponible'), t('La clé de paiement n’est pas configurée. Contactez-nous.'))
+            return false
+        }
+        /* La prop était déclarée mais jamais appelée : la commande d'un séjour n'était donc jamais
+           créée avant l'encaissement. L'appelant crée la commande et rend le montant du serveur. */
+        let aEncaisser = montant
+        let commande = orderId ?? null
+        if (avantPaiement) {
+            setLoading(true)
+            const lu = await avantPaiement().catch(() => null)
+            setLoading(false)
+            if (lu == null) return false
+            aEncaisser = Math.round(lu.montant)
+            commande = lu.orderId
+        }
+        if (aEncaisser <= 0) {
             toast(t('Paiement indisponible'), t('Le montant à régler est introuvable. Réessayez ou contactez-nous.'))
-            return
+            return false
         }
         setLoading(true)
-        montantRef.current = montant
+        montantRef.current = aEncaisser
+        commandeRef.current = commande
         setConfig({
-            amount: montant,
-            api_key: kkiapayKey,
-            sandbox, // Lu depuis settings.kkiapay_sandbox — jamais codé en dur.
+            amount: aEncaisser,
+            api_key: cle,
+            sandbox: bac, // Lu depuis settings.kkiapay_sandbox — jamais codé en dur.
             email: profile?.email || '',
             phone: profile?.phone || '',
             reason: serviceName || t('Paiement de service'),
-            /* ⚠️ On n'envoie PAS `paymentmethod`. Le widget attend un tableau et
+            data: donneesAvecCommande(data, commande),
+            /* Attention : on n'envoie PAS `paymentmethod`. Le widget attend un tableau et
                rejette la configuration — « paramètres invalides » — comme
                constaté sur le web (voir les trois pages de paiement, où le
                champ est explicitement écarté pour cette raison). Le choix
@@ -175,186 +268,40 @@ export default function KkiapayModal({ visible, amount, serviceName, onClose, on
                acceptée, et la passerelle lui présente les deux onglets. */
         })
         setLoading(false)
-    }, [kkiapayKey, montant, profile, sandbox, serviceName, t])
+        return true
+    }
 
     return (
-        <Modal visible={visible} animationType="slide" transparent onRequestClose={fermer}>
-            <Pressable style={styles.voile} onPress={fermer} accessibilityRole="button" accessibilityLabel={t('Fermer')} />
-
-            <View style={styles.feuille}>
-                <View style={styles.poignee} />
-
-                <View style={styles.entete}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.overline}>{t('Étape 2/2')}</Text>
-                        <Text style={styles.titre}>{t('Moyen de paiement')}</Text>
-                    </View>
-                    <Pressable
-                        onPress={fermer}
-                        style={styles.croix}
-                        hitSlop={10}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('Fermer le paiement')}
-                    >
-                        <X size={16} color={C.textSec} strokeWidth={2.4} />
-                    </Pressable>
-                </View>
-
-                {/* Ce qui est payé, et combien. */}
-                <View style={styles.recap}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.recapLabel}>{t('Vous réglez')}</Text>
-                        <Text style={styles.recapObjet} numberOfLines={2}>{serviceName}</Text>
-                    </View>
-                    <Text style={styles.recapMontant}>{montantLisible}</Text>
-                </View>
-
-                <View style={styles.moyens}>
-                    {([
-                        {
-                            cle: 'momo' as const,
-                            Icone: Smartphone,
-                            titre: 'Mobile Money',
-                            sous: 'MTN MoMo · Moov Money · Celtiis',
-                            recommande: true,
-                        },
-                        {
-                            cle: 'carte' as const,
-                            Icone: CreditCard,
-                            titre: 'Carte bancaire',
-                            sous: 'Visa · Mastercard — l’onglet carte s’ouvre dans la fenêtre de paiement',
-                            recommande: false,
-                        },
-                    ]).map(m => {
-                        const actif = moyen === m.cle
-                        return (
-                            <Pressable
-                                key={m.cle}
-                                onPress={() => setMoyen(m.cle)}
-                                style={({ pressed }) => [
-                                    styles.moyen, actif && styles.moyenActif,
-                                    pressed && { transform: [{ scale: 0.99 }] },
-                                ]}
-                                accessibilityRole="radio"
-                                accessibilityState={{ checked: actif }}
-                                accessibilityLabel={t(m.titre)}
-                            >
-                                <View style={[styles.tuile, actif && styles.tuileActive]}>
-                                    <m.Icone size={22} color={actif ? C.primary : C.textSec} strokeWidth={2.2} />
-                                </View>
-                                <View style={{ flex: 1 }}>
-                                    <View style={styles.moyenTitreLigne}>
-                                        <Text style={styles.moyenTitre}>{t(m.titre)}</Text>
-                                        {m.recommande && (
-                                            <View style={styles.badge}>
-                                                <Text style={styles.badgeText}>{t('Recommandé au Bénin')}</Text>
-                                            </View>
-                                        )}
-                                    </View>
-                                    <Text style={styles.moyenSous}>{t(m.sous)}</Text>
-                                </View>
-                                <View style={[styles.radio, actif && styles.radioActif]}>
-                                    {actif && <View style={styles.radioPoint} />}
-                                </View>
-                            </Pressable>
-                        )
-                    })}
-                </View>
-
-                <View style={styles.rassurance}>
-                    <Lock size={14} color={C.primary} strokeWidth={2.2} />
-                    <Text style={styles.rassuranceText}>
-                        {t('Paiement vérifié auprès de la passerelle avant validation.')}
-                    </Text>
-                </View>
-
-                <Pressable
-                    onPress={ouvrirWidget}
-                    disabled={loading || !kkiapayKey}
-                    style={({ pressed }) => [
-                        styles.cta,
-                        (loading || !kkiapayKey) && { opacity: 0.5 },
-                        pressed && !loading && { transform: [{ scale: 0.98 }] },
-                    ]}
-                    accessibilityRole="button"
-                >
-                    {loading ? (
-                        <ActivityIndicator color="#FFFFFF" size="small" />
-                    ) : (
-                        <>
-                            <ShieldCheck size={18} color="#FFFFFF" strokeWidth={2.2} />
-                            <Text style={styles.ctaText}>{t('Payer')} {montantLisible}</Text>
-                        </>
-                    )}
-                </Pressable>
-
-                <Text style={styles.mention}>
-                    {t('En confirmant, vous acceptez les conditions de vente de Retour Gagnant Bénin.')}
-                </Text>
-            </View>
+        <>
+            {/* Feuille de paiement unique du canon G : montant en tête, rien de coché,
+                « Payer <montant> » inactif tant qu'aucun moyen n'est choisi. */}
+            <FeuillePaiement
+                visible={visible}
+                onFermer={fermer}
+                objet={serviceName}
+                reference={reference}
+                lignes={lignes}
+                total={montant > 0 ? montant : null}
+                conversion={conversion}
+                etape={etape}
+                indisponible={reglagesLus && !payable
+                    ? t('Le paiement en ligne est momentanément fermé. Réessayez plus tard ou contactez-nous.')
+                    : undefined}
+                paiementEnCours={loading}
+                onPayer={(cle) => { setMoyen(cle === 'carte' ? 'carte' : 'momo'); moyenRef.current = cle === 'carte' ? 'carte' : 'momo'; void ouvrirWidget() }}
+                resultat={resultat}
+            />
 
             {/* Le widget vit dans SA propre fenêtre : il ne démonte pas
                 l'application, contrairement au provider du SDK. */}
             <KkiapayWidget
                 visible={!!config}
                 config={config}
-                onSucces={surSucces}
-                onEchec={surEchec}
+                onInitie={surInitie}
+                onTransaction={surTransaction}
                 onAnnule={surAbandon}
             />
-        </Modal>
+        </>
     )
 }
 
-const styles = StyleSheet.create({
-    voile: { flex: 1, backgroundColor: 'rgba(60,60,60,0.18)' },
-
-    feuille: {
-        backgroundColor: C.surface,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        borderTopWidth: 1,
-        borderTopColor: C.border,
-        paddingHorizontal: 20,
-        paddingTop: 10,
-        paddingBottom: 30,
-        gap: 14,
-        shadowColor: '#3C3C3C',
-        shadowOffset: { width: 0, height: -12 },
-        shadowOpacity: 0.12,
-        shadowRadius: 40,
-        elevation: 20,
-    },
-    poignee: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: C.borderStrong },
-
-    entete: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: C.border, paddingBottom: 12 },
-    overline: { fontFamily: fonts.bold, fontSize: 11, color: C.primary, letterSpacing: 1.4, textTransform: 'uppercase' },
-    titre: { fontFamily: fonts.extrabold, fontSize: 16, color: C.text, marginTop: 2 },
-    croix: { width: 32, height: 32, borderRadius: radius.pill, backgroundColor: C.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
-
-    recap: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surfaceAlt, borderWidth: 1, borderColor: C.border, borderRadius: 16, padding: 14 },
-    recapLabel: { fontFamily: fonts.bold, fontSize: 11, color: C.textMuted, letterSpacing: 1.2, textTransform: 'uppercase' },
-    recapObjet: { fontFamily: fonts.bodySemibold, fontSize: 13, color: C.text, marginTop: 3 },
-    recapMontant: { fontFamily: fonts.extrabold, fontSize: 17, color: VERT_PROFOND },
-
-    moyens: { gap: 10 },
-    moyen: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.surface, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 18, padding: 12 },
-    moyenActif: { borderWidth: 2, borderColor: C.primary, backgroundColor: C.primarySoft },
-    tuile: { width: 46, height: 46, borderRadius: 14, backgroundColor: C.surfaceAlt, borderWidth: 1, borderColor: C.borderStrong, alignItems: 'center', justifyContent: 'center' },
-    tuileActive: { backgroundColor: '#FFFFFF', borderColor: VERT_LISERE },
-    moyenTitreLigne: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-    moyenTitre: { fontFamily: fonts.extrabold, fontSize: 13, color: C.text },
-    moyenSous: { fontFamily: fonts.body, fontSize: 11.5, color: C.textSec, marginTop: 3 },
-    badge: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: VERT_LISERE, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 2 },
-    badgeText: { fontFamily: fonts.bold, fontSize: 11, color: C.primary, letterSpacing: 0.8, textTransform: 'uppercase' },
-    radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: C.borderStrong, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
-    radioActif: { borderColor: C.primary, backgroundColor: C.primary },
-    radioPoint: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' },
-
-    rassurance: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surfaceAlt, borderWidth: 1, borderColor: C.borderStrong, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 },
-    rassuranceText: { flex: 1, fontFamily: fonts.body, fontSize: 11, color: C.textSec },
-
-    cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.primary, borderRadius: radius.pill, paddingVertical: 16 },
-    ctaText: { fontFamily: fonts.bold, fontSize: 14, color: '#FFFFFF' },
-    mention: { fontFamily: fonts.body, fontSize: 11, color: C.textMuted, textAlign: 'center' },
-})

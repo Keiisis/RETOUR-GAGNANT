@@ -1,46 +1,40 @@
-'use strict'
+/* Messages (carte-g n° 12, g-messages.html) : la conversation avec l'Équipe RGB.
+   Barre d'application : identité de l'équipe (« En ligne » de la maquette NON affiché : aucune
+   donnée de présence de l'équipe n'existe, on n'invente pas), Ablawa (monogramme
+   et nom écrit à côté), Rendez-vous, Appeler, avatar. Le dossier en cours est épinglé
+   en tête (encre de la carte Maintenant, ligne d'avancement continue). Fil à bulles,
+   jours en séparateurs, champ de message au pouce. Données et temps réel : inchangés
+   (Supabase messages / chat_messages). Aucun message d'exemple. */
+
 import React, { useEffect, useState, useRef, useCallback } from 'react'
 import { toast } from '../../lib/feedback'
 import {
-    View, Text, FlatList, TextInput, TouchableOpacity,
-    StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
-    Pressable, Dimensions,
+    View, Text, FlatList, TextInput, StyleSheet, KeyboardAvoidingView, Pressable, Image, useWindowDimensions,
 } from 'react-native'
+import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { LucideIcon } from '../../components/Icon'
-import Animated, {
-    useSharedValue,
-    useAnimatedStyle,
-    withSpring,
-    withTiming,
-    withDelay,
-    withRepeat,
-    withSequence,
-    Easing,
-    interpolate,
-    interpolateColor,
-} from 'react-native-reanimated'
 import { ecrire } from '../../lib/stockage'
 import { aEnMemoire, avecMemoire, cleDuClient, etatMemorise } from '../../lib/memoire'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../config/supabase'
-import { FlagBar } from '../../components/ui'
 import { useLang } from '../../contexts/LangContext'
-import { screenColors, typography, spacing, radius, shadows } from '../../config/theme'
-import { localeActuelle } from '../../lib/dates'
+import { couleurs, espace, polices, rayons, texte } from '../../config/theme'
+import { localeActuelle, dateLongue } from '../../lib/dates'
+import { useCompteurs } from '../../lib/compteurs'
+import { cleDocuments, estADevisSigner, lireDocumentsServeur, type Invoice } from '../../lib/documents-liste'
+import { referenceAffichee } from '../../lib/reference'
+import { ETAPES_MOBILE, MOT_ETAPE, statutAffiche } from '../../lib/statuts'
+import { convertirEnXof } from '../../lib/tarif'
+import type { RootStackParamList } from '../../navigation/AppNavigator'
+import { ActionsRacine } from '../../components/g/ActionsRacine'
+import { Bouton, BoutonRond } from '../../components/g/Bouton'
+import { Avance } from '../../components/g/CarteMaintenant'
+import { EtatErreur, EtatVide, SqueletteListe } from '../../components/g/Etats'
+import { Feuille } from '../../components/g/Feuille'
+import { FeuilleSignature } from '../../components/g/FeuilleSignature'
+import { Groupe, Ligne } from '../../components/g/Liste'
+import { Picto } from '../../components/g/Picto'
 
-/* ═══════════════════════════════════════════════════════════
-   MessagesScreen : THEME "CORPORATE PREMIUM 2026"
-═══════════════════════════════════════════════════════════ */
-
-const { width } = Dimensions.get('window')
-
-// Palette de l'agence (cohérente avec Register & Legal)
-// Palette de l'ecran : plus de copie locale. Toutes les couleurs
-// viennent du design system v2 (blanc + tricolore Benin).
-const C = screenColors
-
-/* ── Types ── */
 interface ChatMessage {
     id: string
     conversation_id: string
@@ -49,62 +43,40 @@ interface ChatMessage {
     created_at: string
 }
 
-/* ═══════════════════════════════════════════════════════════
-   COMPOSANT : SUGGESTION CHIP (animée)
-═══════════════════════════════════════════════════════════ */
-function SuggestionChip({ text, onPress, delay = 0 }: { text: string; onPress: () => void; delay?: number }) {
-    const anim = useSharedValue(0)
-    const pressAnim = useSharedValue(0)
+/* Les 6 étapes du site (lib/statuts), Finalisation incluse. */
+const ETAPES = ETAPES_MOBILE
+const MOT = MOT_ETAPE
 
-    useEffect(() => {
-        anim.value = withDelay(delay, withTiming(1, { duration: 600, easing: Easing.out(Easing.quad) }))
-    }, [delay])
-
-    const entryStyle = useAnimatedStyle(() => ({
-        opacity: anim.value,
-        transform: [{ translateY: 20 * (1 - anim.value) }],
-    }))
-
-    const pressStyle = useAnimatedStyle(() => ({
-        backgroundColor: interpolateColor(
-            pressAnim.value, [0, 1],
-            [C.surface, 'rgba(0, 135, 81, 0.08)']
-        ),
-        borderColor: interpolateColor(
-            pressAnim.value, [0, 1],
-            [C.border, C.primary]
-        ),
-        transform: [{ scale: interpolate(pressAnim.value, [0, 1], [1, 0.98]) }],
-    }))
-
+/** Message de l'équipe ou du client : bulle, heure. Jamais de coche « lu » inventée.
+    `action` : le message parle d'un devis encore à signer → carte « Voir et signer ». */
+function Bulle({ item, premierDuJour, jour, heure, t, action }: {
+    item: ChatMessage; premierDuJour: boolean; jour: string; heure: string; t: (s: string) => string
+    action?: { libelle: string; onPress: () => void; picto?: 'stylo' | 'trombone' }
+}) {
+    const moi = item.role === 'client'
+    const envoi = item.id.startsWith('temp-')
     return (
-        <Animated.View style={entryStyle}>
-            <Pressable
-                onPress={onPress}
-                onPressIn={() => { pressAnim.value = withSpring(1) }}
-                onPressOut={() => { pressAnim.value = withSpring(0) }}
-                accessibilityRole="button"
-                hitSlop={6}
-            >
-                <Animated.View style={[styles.suggestion, pressStyle]}>
-                    <View style={styles.suggestionIconWrap}>
-                        <LucideIcon name="chatbubble-ellipses-outline" size={13} color={C.primary} />
-                    </View>
-                    <Text style={styles.suggestionText} numberOfLines={2}>{text}</Text>
-                    <LucideIcon name="arrow-forward" size={14} color={C.textMuted} />
-                </Animated.View>
-            </Pressable>
-        </Animated.View>
+        <>
+            {premierDuJour ? <Text style={[texte.note, styles.jour]} accessibilityRole="header">{jour}</Text> : null}
+            <View style={[styles.rang, moi ? styles.rangMoi : styles.rangEquipe]}>
+                <View
+                    style={[styles.bulle, moi ? styles.bulleMoi : styles.bulleEquipe]}
+                    accessible={!action}
+                    accessibilityLabel={`${moi ? t('Vous') : t('Équipe RGB')}, ${heure}. ${item.content}`}
+                >
+                    <Text style={[texte.corps, { color: moi ? couleurs.surEncre : couleurs.texte }]}>{item.content}</Text>
+                    {action ? <Bouton libelle={action.libelle} picto={action.picto} variante="tonal" onPress={action.onPress} style={styles.carteAction} /> : null}
+                    <Text style={[texte.legende, moi ? styles.heureMoi : styles.heureEquipe]}>{envoi ? t('Envoi en cours') : heure}</Text>
+                </View>
+            </View>
+        </>
     )
 }
 
-/* ═══════════════════════════════════════════════════════════
-   ÉCRAN PRINCIPAL : MESSAGES
-═══════════════════════════════════════════════════════════ */
-export default function MessagesScreen({ navigation }: any) {
+export default function MessagesScreen() {
+    const navigation = useNavigation<NavigationProp<RootStackParamList>>()
     const { profile } = useAuth()
     const { t } = useLang()
-    const insets = useSafeAreaInsets()
     // `conversationId` = fil dans lequel le client ÉCRIT.
     // `threadIds` = TOUS les fils qui le concernent (RDV, contact, nationalité,
     // chat…), car l'agent peut écrire dans n'importe lequel depuis sa console.
@@ -118,34 +90,36 @@ export default function MessagesScreen({ navigation }: any) {
     const [newMessage, setNewMessage] = useState('')
     const [sending, setSending] = useState(false)
     const [loading, setLoading] = useState(() => !aEnMemoire(cleFil))
-    const [inputFocused, setInputFocused] = useState(false)
+    const [erreur, setErreur] = useState(false)
+    const { dossier } = useCompteurs()
     const flatListRef = useRef<FlatList>(null)
 
-    /* ── Animations Corporate ── */
-    const headerAnim = useSharedValue(0)
-    const contentAnim = useSharedValue(0)
-    const onlineDot = useSharedValue(0)
-
-    useEffect(() => {
-        headerAnim.value = withTiming(1, { duration: 800, easing: Easing.out(Easing.quad) })
-        contentAnim.value = withDelay(200, withTiming(1, { duration: 800, easing: Easing.out(Easing.quad) }))
-
-        // Pulsation du dot "en ligne"
-        onlineDot.value = withTiming(1, { duration: 600 })
-    }, [])
-
-    const styleHeader = useAnimatedStyle(() => ({
-        opacity: headerAnim.value,
-        transform: [{ translateY: 30 * (1 - headerAnim.value) }],
-    }))
-    const styleContent = useAnimatedStyle(() => ({
-        opacity: contentAnim.value,
-        transform: [{ translateY: 40 * (1 - contentAnim.value) }],
-    }))
-    const onlineDotStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(onlineDot.value, [0, 1], [0.4, 1]),
-        transform: [{ scale: interpolate(onlineDot.value, [0, 1], [0.8, 1.2]) }],
-    }))
+    /* Un message de l'équipe qui cite la référence d'un devis encore à signer porte une carte
+       « Voir et signer » : la liste des documents est celle de « Factures et devis ». */
+    const cleDocs = cleDocuments(profile?.id)
+    const [docs, setDocs] = useState<Invoice[]>(() => etatMemorise<Invoice[]>(cleDocs, []))
+    const relireDocs = useCallback(async () => {
+        if (!profile) return
+        await avecMemoire<Invoice[]>(cleDocs, lireDocumentsServeur, liste => setDocs(liste), { fraicheurMs: 10_000 })
+    }, [profile, cleDocs])
+    const [signerDoc, setSignerDoc] = useState<Invoice | null>(null)
+    const [menuOuvert, setMenuOuvert] = useState(false)
+    useEffect(() => { void relireDocs() }, [relireDocs, chatMessages.length])
+    const devisCite = (m: ChatMessage): Invoice | undefined =>
+        m.role === 'agent' ? docs.find(d => estADevisSigner(d) && !!d.invoice_ref && m.content.includes(d.invoice_ref)) : undefined
+    /* Carte « Ajouter une pièce » (g-messages) : un message de l'équipe qui demande une pièce,
+       quand une démarche est en cours. L'API ne dit pas encore QUELLE pièce manque (besoin serveur) :
+       la carte ouvre l'ajout de pièce du suivi, sans nommer la pièce. */
+    const demandePiece = (m: ChatMessage) =>
+        m.role === 'agent' && !!dossier
+        && /(^|[^a-zàâäçéèêëîïôöùûüœ])(pi[eè]ces?|documents?|extraits?|actes?|justificatifs?|copies?)(?![a-zàâäçéèêëîïôöùûüœ])/i.test(m.content)
+        && /(manqu|ajout|envoy|transmet|fourni|t[eé]l[eé]vers|joind)/i.test(m.content)
+    /* Puce de dossier dans le champ : le message est rattaché au dossier en cours (mention en tête,
+       lue par l'équipe) ; on la retire d'une touche. */
+    const [puceRetiree, setPuceRetiree] = useState(false)
+    const libellePuce = dossier ? `${t('Dossier')} ${dossier.service_type || t('en cours')}` : ''
+    const avecPuce = !!dossier && !puceRetiree
+    const { height: hauteurEcran } = useWindowDimensions()
 
     /* ── 1. Retrouver TOUS les fils du client ──────────────────────────
        L'agent répond depuis sa Console Live dans la conversation qu'il a sous
@@ -179,7 +153,7 @@ export default function MessagesScreen({ navigation }: any) {
             /* `null` = « inconnu », pas « aucun fil » : l'appelant garde la
                conversation affichée. Rendre [] vidait l'écran ET la mémoire,
                et le message suivant ouvrait une conversation EN DOUBLE. */
-            console.warn('[Messages] Find threads error:', error.message)
+            if (__DEV__) console.warn('[Messages] Find threads error:', error.message)
             return null
         }
 
@@ -225,9 +199,10 @@ export default function MessagesScreen({ navigation }: any) {
             const fils = await findThreads()
             if (!fils) {
                 setLoading(false)
-                if (!aEnMemoire(cleFil)) toast(t('Messagerie indisponible'), t('Vérifiez votre connexion puis revenez sur cet écran.'))
+                if (!aEnMemoire(cleFil)) setErreur(true)
                 return
             }
+            setErreur(false)
             await fetchChatHistory(fils.ids)
             if (profile?.id) {
                 ecrire(`@rg_chat_last_seen_${profile.id}`, new Date().toISOString())
@@ -300,7 +275,8 @@ export default function MessagesScreen({ navigation }: any) {
     /* ── 4. Send message ── */
     const sendMessage = async () => {
         if (!newMessage.trim() || !profile || sending) return
-        const text = newMessage.trim()
+        const saisi = newMessage.trim()
+        const text = avecPuce ? `${libellePuce} : ${saisi}` : saisi
         setNewMessage('')
         setSending(true)
 
@@ -312,9 +288,9 @@ export default function MessagesScreen({ navigation }: any) {
         if (!activeConvId) {
             const fils = await findThreads()
             if (!fils) {
-                setNewMessage(text)
+                setNewMessage(saisi)
                 setSending(false)
-                toast(t('Erreur'), t('Impossible d\'envoyer le message. Vérifiez votre connexion.'))
+                toast(t('Erreur'), t('Impossible d’envoyer le message. Vérifiez votre connexion.'))
                 return
             }
             activeConvId = fils.writeId
@@ -341,7 +317,7 @@ export default function MessagesScreen({ navigation }: any) {
                 .single()
 
             if (convErr || !convData) {
-                console.warn('[Messages] Create conversation error:', convErr?.message)
+                if (__DEV__) console.warn('[Messages] Create conversation error:', convErr?.message)
                 setSending(false)
                 toast(t('Erreur'), t('Impossible de démarrer la conversation.'))
                 return
@@ -373,9 +349,9 @@ export default function MessagesScreen({ navigation }: any) {
         setSending(false)
 
         if (error) {
-            console.warn('[Messages] Send error:', error.message, error.code)
+            if (__DEV__) console.warn('[Messages] Send error:', error.message, error.code)
             setChatMessages(prev => prev.filter(m => m.id !== tempId))
-            toast(t('Erreur'), t('Impossible d\'envoyer le message. Vérifiez votre connexion.'))
+            toast(t('Erreur'), t('Impossible d’envoyer le message. Vérifiez votre connexion.'))
         } else if (data) {
             setChatMessages(prev => prev.map(m => m.id === tempId ? data as ChatMessage : m))
         }
@@ -385,526 +361,227 @@ export default function MessagesScreen({ navigation }: any) {
     const fmtTime = (d: string) =>
         new Date(d).toLocaleTimeString(localeActuelle(), { hour: '2-digit', minute: '2-digit' })
     const fmtDate = (d: string) =>
-        new Date(d).toLocaleDateString(localeActuelle(), { weekday: 'long', day: 'numeric', month: 'long' })
+        dateLongue(new Date(d), { weekday: 'long', day: 'numeric', month: 'long' })
 
-    /* ── Render Message ── */
-    const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => {
-        const isMe = item.role === 'client'
-        const isTemp = item.id.startsWith('temp-')
-        const showDate = index === 0 ||
-            fmtDate(chatMessages[index - 1].created_at) !== fmtDate(item.created_at)
-
-        return (
-            <>
-                {showDate && (
-                    <View style={styles.dateSep}>
-                        <View style={styles.dateLine} />
-                        <View style={styles.datePill}>
-                            <Text style={styles.dateText}>{fmtDate(item.created_at)}</Text>
-                        </View>
-                        <View style={styles.dateLine} />
-                    </View>
-                )}
-                <View style={[styles.row, isMe ? styles.rowMe : styles.rowThem]}>
-                    {!isMe && (
-                        <View style={styles.agentAvatar}>
-                            <LucideIcon name="people" size={14} color={C.primaryText} />
-                        </View>
-                    )}
-                    <View style={[styles.bubble, isMe ? styles.myBubble : styles.theirBubble]}>
-                        {!isMe && (
-                            <View style={styles.agentNameRow}>
-                                <Text style={styles.agentName}>{t('Équipe RGB')}</Text>
-                                <View style={styles.agentBadge}>
-                                    <LucideIcon name="shield-checkmark" size={9} color={C.primary} />
-                                </View>
-                            </View>
-                        )}
-                        <Text style={[styles.bubbleText, isMe ? styles.myText : styles.theirText]}>
-                            {item.content}
-                        </Text>
-                        <View style={styles.bubbleMeta}>
-                            <Text style={[styles.bubbleTime, isMe ? styles.myTime : styles.theirTime]}>
-                                {fmtTime(item.created_at)}
-                            </Text>
-                            {isMe && (
-                                isTemp
-                                    ? <LucideIcon name="time-outline" size={12} color="rgba(255,255,255,0.55)" />
-                                    : <LucideIcon name="checkmark-done" size={13} color={C.accentLight} />
-                            )}
-                        </View>
-                    </View>
-                </View>
-            </>
-        )
-    }
-
-    const inputBorderColor = inputFocused ? C.accent : C.border
+    /* ── Rendu ── */
+    const aDossier = !!dossier
+    const statutDossier = dossier ? statutAffiche(dossier.status, dossier.progress) : null
+    const etape = statutDossier ? Math.max(1, ETAPES.indexOf(statutDossier as typeof ETAPES[number]) + 1) : 0
+    const suivante = dossier && etape < ETAPES.length ? MOT[ETAPES[etape]] : undefined
+    const peutEnvoyer = !!newMessage.trim() && !sending
+    const motEtape = MOT[statutDossier ?? 'soumis']
+    const insets = useSafeAreaInsets()
 
     return (
-        <KeyboardAvoidingView
-            style={styles.container}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-
-            {/* NAV BAR */}
-            {/* LISERÉ TRICOLORE */}
-            <View style={[styles.topFlag, { marginTop: insets.top + 8 }]}>
-                <FlagBar height={6} radiusTop={false} />
-            </View>
-
-            {/* EN-TÊTE */}
-            <View style={styles.navBar}>
-                {navigation?.canGoBack?.() ? (
+        /* Android 15 (edge-to-edge) : la fenêtre ne se redimensionne plus pour le clavier ;
+           c'est KeyboardAvoidingView qui remonte le champ, sur Android comme sur iOS. */
+        <KeyboardAvoidingView style={styles.ecran} behavior="padding">
+            {/* Une seule barre d'application : équipe, Ablawa, menu (Rendez-vous, Appeler), avatar. */}
+            <View style={[styles.barre, { paddingTop: insets.top + espace.e3 }]}>
+                <View style={styles.embleme}>
+                    <Image source={require('../../../assets/images/logo-transparent.png')} style={styles.emblemeImg} accessibilityIgnoresInvertColors />
+                </View>
+                <View style={styles.qui}>
+                    <Text style={[texte.corpsFort, styles.encre]} numberOfLines={1} accessibilityRole="header">{t('Équipe RGB')}</Text>
+                </View>
+                <ActionsRacine recherche={false}>
                     <Pressable
-                        onPress={() => navigation?.goBack()}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('Retour')}
-                        hitSlop={8}
-                        style={styles.iconContainer}
+                        onPress={() => navigation.navigate('Ablawa')}
+                        accessibilityRole="link"
+                        accessibilityLabel={t('Ablawa, l’assistante')}
+                        style={styles.ablawa}
                     >
-                        <LucideIcon name="arrow-back" size={20} color={C.text} />
+                        <View style={styles.ablawaRond}><Text style={styles.ablawaA} allowFontScaling={false}>A</Text></View>
+                        <Text style={[texte.etiquette, styles.encre]}>{t('Ablawa')}</Text>
                     </Pressable>
-                ) : null}
-
-                <View style={styles.headerAvatar}>
-                    <LucideIcon name="people" size={20} color={C.primaryText} />
-                </View>
-
-                <View style={{ flex: 1 }}>
-                    {/* On nomme l'interlocuteur (vérifiable) + statut de présence réel :
-                        l'équipe répond depuis le panel admin, pas de SLA fictif affiché. */}
-                    <Text style={styles.navTitle} numberOfLines={1}>{t('Équipe RGB')}</Text>
-                    <View style={styles.statusRow}>
-                        <View style={styles.statusDot} />
-                        <Text style={styles.statusText} numberOfLines={1}>{t('En ligne')}</Text>
-                    </View>
-                </View>
+                    <BoutonRond picto="points-v" libelle={t('Plus d’actions')} onPress={() => setMenuOuvert(true)} />
+                </ActionsRacine>
             </View>
 
-            {/* ZONE MESSAGES */}
-            <Animated.View style={[{ flex: 1 }, styleContent]}>
-                {loading ? (
-                    <View style={styles.loadingState}>
-                        <View style={styles.loadingIconWrap}>
-                            <ActivityIndicator color={C.primary} size="large" />
-                        </View>
-                        <Text style={styles.loadingTitle}>{t('Chargement')}</Text>
-                        <Text style={styles.loadingText}>{t('Récupération de vos messages…')}</Text>
+            {aDossier ? (
+                <Pressable
+                    onPress={() => navigation.navigate('DossierDetail', dossier.id ? { dossierId: dossier.id } : undefined)}
+                    accessibilityRole="link"
+                    accessibilityLabel={`${t('Dossier épinglé')} : ${dossier.service_type || t('Démarche')}, ${t('étape')} ${etape} ${t('sur')} ${ETAPES.length}, ${t(motEtape)}${suivante ? `. ${t('Prochaine étape')} : ${t(suivante)}` : ''}. ${t('Ouvrir le suivi')}`}
+                    style={styles.epingle}
+                >
+                    <View style={styles.epingleHaut}>
+                        <Text style={[texte.corpsFort, styles.surEncre, styles.flex]} numberOfLines={1}>{dossier.service_type || t('Démarche')}</Text>
+                        <Text style={[texte.note, styles.surEncre2]}>{t('Étape')} {etape} {t('sur')} {ETAPES.length}</Text>
                     </View>
-                ) : chatMessages.length === 0 ? (
-                    <View style={styles.empty}>
-                        {/* Hero icon premium */}
-                        <View style={styles.emptyHero}>
-                            <View style={styles.emptyHeroGlow} />
-                            <View style={styles.emptyIconWrap}>
-                                <LucideIcon name="chatbubbles" size={36} color={C.primary} />
-                            </View>
-                        </View>
-
-                        <Text style={styles.emptyTitle}>{t('Démarrez la conversation')}</Text>
-                        <Text style={styles.emptyText}>
-                            {t('Échangez directement avec notre équipe d\'experts pour être accompagné dans votre projet de retour au Bénin.')}
+                    <Avance part={Math.max(0, Math.min(100, dossier.progress)) / 100} surEncre />
+                    <View style={styles.epingleBas}>
+                        <Text style={[texte.note, styles.surEncre2, styles.flex]} numberOfLines={1}>
+                            {t(motEtape)}{suivante ? `, ${t('prochaine étape')} : ` : ''}
+                            {suivante ? <Text style={styles.surEncre}>{t(suivante)}</Text> : null}
                         </Text>
+                        <Picto name="chevron-d" size={16} color={couleurs.surEncre2} />
+                    </View>
+                </Pressable>
+            ) : null}
 
-                        {/* Suggestions */}
-                        <View style={styles.suggestionsHeader}>
-                            <View style={styles.suggestionsLine} />
-                            <Text style={styles.suggestionsTitle}>{t('SUGGESTIONS')}</Text>
-                            <View style={styles.suggestionsLine} />
-                        </View>
-
-                        <View style={styles.suggestionsWrap}>
+            <View style={styles.zone}>
+                {loading ? (
+                    <View style={styles.marges}><SqueletteListe n={3} /></View>
+                ) : erreur && chatMessages.length === 0 ? (
+                    <EtatErreur
+                        titre={t('Messagerie indisponible')}
+                        phrase={t('Vérifiez votre connexion puis réessayez.')}
+                        horsLigne
+                        onReessayer={() => { setErreur(false); setLoading(true); void findThreads().then(fils => (fils ? fetchChatHistory(fils.ids) : setLoading(false))) }}
+                    />
+                ) : chatMessages.length === 0 ? (
+                    <View style={[styles.vide, { minHeight: hauteurEcran * 0.4 }]}>
+                        <EtatVide
+                            picto="bulle"
+                            titre={t('Démarrez la conversation')}
+                            phrase={t('Échangez directement avec notre équipe pour être accompagné dans votre projet de retour au Bénin.')}
+                        />
+                        <Groupe style={styles.suggestions}>
                             {[
                                 t('Bonjour, je souhaite des informations sur la nationalité béninoise.'),
                                 t('Comment fonctionne le service de recherche ancestrale ?'),
                                 t('Quels documents faut-il pour initier un dossier ?'),
-                            ].map((s, i) => (
-                                <SuggestionChip
-                                    key={i}
-                                    text={s}
-                                    delay={i * 100}
-                                    onPress={() => setNewMessage(s)}
-                                />
-                            ))}
-                        </View>
+                            ].map(s => <Ligne key={s} titre={s} onPress={() => setNewMessage(s)} />)}
+                        </Groupe>
                     </View>
                 ) : (
                     <FlatList
                         ref={flatListRef}
                         data={chatMessages}
                         keyExtractor={i => i.id}
-                        renderItem={renderMessage}
-                        contentContainerStyle={styles.list}
+                        renderItem={({ item, index }) => {
+                            const devis = devisCite(item)
+                            const piece = !devis && demandePiece(item)
+                            return (
+                                <Bulle
+                                    item={item}
+                                    premierDuJour={index === 0 || fmtDate(chatMessages[index - 1].created_at) !== fmtDate(item.created_at)}
+                                    jour={fmtDate(item.created_at)}
+                                    heure={fmtTime(item.created_at)}
+                                    t={t}
+                                    action={devis ? { libelle: t('Voir et signer'), picto: 'stylo', onPress: () => setSignerDoc(devis) }
+                                        /* Dossier épinglé transmis ; avec plusieurs dossiers, le suivi demande lequel. */
+                                        : piece && dossier ? { libelle: t('Ajouter une pièce'), picto: 'trombone', onPress: () => navigation.navigate('DossierDetail', { ajouter: true, dossierId: dossier.id }) }
+                                            : undefined}
+                                />
+                            )
+                        }}
+                        extraData={docs}
+                        contentContainerStyle={styles.liste}
                         showsVerticalScrollIndicator={false}
                         onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: false })}
                         onLayout={() => flatListRef.current?.scrollToEnd({ animated: false })}
+                        accessibilityLabel={t('Conversation avec l’Équipe RGB')}
+                        accessibilityLiveRegion="polite"
                     />
                 )}
-            </Animated.View>
-
-            {/* BARRE D'ENVOI */}
-            <View style={[styles.inputBar, { paddingBottom: insets.bottom + 10 }]}>
-                <View style={[styles.inputWrap, { borderColor: inputBorderColor }]}>
-                    <LucideIcon
-                        name="chatbubble-outline"
-                        size={18}
-                        color={inputFocused ? C.accent : C.placeholder}
-                        style={styles.inputIcon}
-                    />
-                    <TextInput
-                        style={styles.input}
-                        placeholder={t('Votre message…')}
-                        placeholderTextColor={C.placeholder}
-                        value={newMessage}
-                        onChangeText={setNewMessage}
-                        onFocus={() => setInputFocused(true)}
-                        onBlur={() => setInputFocused(false)}
-                        multiline
-                        maxLength={1000}
-                        selectionColor={C.primary}
-                    />
-                </View>
-                <TouchableOpacity
-                    style={[
-                        styles.sendBtn,
-                        (!newMessage.trim() || sending) && styles.sendBtnDisabled,
-                    ]}
-                    onPress={sendMessage}
-                    disabled={!newMessage.trim() || sending}
-                    activeOpacity={0.85}
-                    accessibilityLabel={t('Envoyer le message')}
-                    accessibilityState={{ disabled: !newMessage.trim() || sending }}
-                    accessibilityRole="button"
-                    hitSlop={6}
-                >
-                    {sending ? (
-                        <ActivityIndicator color={C.primaryText} size="small" />
-                    ) : (
-                        <LucideIcon name="arrow-up" size={20} color={C.primaryText} />
-                    )}
-                </TouchableOpacity>
             </View>
+
+            <View style={styles.compo}>
+                <View style={styles.champ}>
+                {avecPuce ? (
+                    <View style={styles.puce}>
+                        <Picto name="dossier" size={14} color={couleurs.texte2} />
+                        <Text style={[texte.etiquette, styles.encre]} numberOfLines={1}>{libellePuce}</Text>
+                        <Pressable
+                            onPress={() => setPuceRetiree(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel={`${t('Ne plus rattacher le message au')} ${libellePuce}`}
+                            hitSlop={12}
+                            style={styles.puceRetirer}
+                        >
+                            <Picto name="croix" size={14} color={couleurs.texte2} />
+                        </Pressable>
+                    </View>
+                ) : null}
+                <TextInput
+                    style={[texte.corps, styles.saisie]}
+                    placeholder={t('Votre message…')}
+                    placeholderTextColor={couleurs.texte2}
+                    value={newMessage}
+                    onChangeText={setNewMessage}
+                    multiline
+                    maxLength={1000}
+                    selectionColor={couleurs.action}
+                    accessibilityLabel={t('Votre message…')}
+                />
+                </View>
+                <Pressable
+                    onPress={sendMessage}
+                    disabled={!peutEnvoyer}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Envoyer le message')}
+                    accessibilityState={{ disabled: !peutEnvoyer, busy: sending }}
+                    style={[styles.envoyer, peutEnvoyer && styles.envoyerActif]}
+                >
+                    <Picto name="envoyer" size={20} color={peutEnvoyer ? couleurs.surAction : couleurs.inactifTexte} strokeWidth={1.8} />
+                </Pressable>
+            </View>
+
+            {/* Menu de la barre : Rendez-vous et Appeler (feuille du bas, une seule fenêtre à la fois). */}
+            <Feuille visible={menuOuvert} onFermer={() => setMenuOuvert(false)} crans={['moyen']}>
+                <Groupe>
+                    <Ligne titre={t('Rendez-vous')} picto="calendrier" onPress={() => { setMenuOuvert(false); navigation.navigate('Appointments') }} />
+                    <Ligne titre={t('Appeler l’agence')} picto="telephone" onPress={() => { setMenuOuvert(false); navigation.navigate('Call') }} />
+                </Groupe>
+            </Feuille>
+
+            {/* « Voir et signer » : la feuille unique Signer → Payer → Résultat. */}
+            <FeuilleSignature
+                visible={!!signerDoc}
+                onFermer={() => setSignerDoc(null)}
+                onSignee={(suite) => {
+                    void relireDocs()
+                    if (suite === 'fin') { setSignerDoc(null); toast(t('Devis signé'), t('Votre signature est enregistrée.')) }
+                }}
+                onPaye={() => void relireDocs()}
+                objet={signerDoc ? `${t('Devis')} ${signerDoc.description || ''}`.trim() : ''}
+                reference={signerDoc ? referenceAffichee(signerDoc.invoice_ref) : undefined}
+                total={signerDoc ? (typeof signerDoc.amount === 'number' ? convertirEnXof(signerDoc.amount, signerDoc.currency) : null) : undefined}
+                documentId={signerDoc?.id}
+                paiement={signerDoc ? { type: 'devis' } : undefined}
+            />
         </KeyboardAvoidingView>
     )
 }
 
-/* ═══════════════════════════════════════════════════════════
-   STYLES
-═══════════════════════════════════════════════════════════ */
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: C.bg,
-    },
-
-    /* ── Nav Bar ── */
-    topFlag: { marginHorizontal: spacing.gutter, borderRadius: radius.pill, overflow: 'hidden' },
-    navTitle: { ...typography.h3, fontSize: 17, color: C.text },
-    navSubtitle: { ...typography.bodySmall, color: C.textMuted, marginTop: 2 },
-    navBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.gutter, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
-    iconContainer: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-    headerAvatar: {
-        width: 44,
-        height: 44,
-        borderRadius: radius.lg,
-        backgroundColor: C.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-        ...shadows.card,
-    },
-    statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
-    statusText: { ...typography.bodySmall, color: C.success, fontSize: 12 },
-    statusDot: {
-        width: 8,
-        height: 8,
-        borderRadius: 4,
-        backgroundColor: C.success,
-    },
-
-    /* ── Header ── */
-
-    /* ── Loading ── */
-    loadingState: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: spacing.md,
-        paddingHorizontal: 40,
-    },
-    loadingIconWrap: {
-        width: 70,
-        height: 70,
-        borderRadius: 35,
-        backgroundColor: C.surface,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: C.border,
-        ...shadows.card,
-    },
-    loadingTitle: {
-        ...typography.h3, fontSize: 16,
-                color: C.primary,
-        letterSpacing: -0.2,
-        marginTop: spacing.xs,
-    },
-    loadingText: {
-        ...typography.label,
-        color: C.textSec,
-            },
-
-    /* ── Empty State ── */
-    empty: {
-        flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: 28,
-        paddingTop: spacing.sm,
-    },
-    emptyHero: {
-        position: 'relative',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: spacing.gutter,
-    },
-    emptyHeroGlow: { display: 'none' },
-    emptyIconWrap: {
-        width: 84,
-        height: 84,
-        borderRadius: radius.xxl,
-        backgroundColor: C.surfaceSolid,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: C.border,
-        ...shadows.card,
-    },
-    emptyTitle: {
-        ...typography.h2,
-                color: C.primary,
-        letterSpacing: -0.3,
-        textAlign: 'center',
-        marginBottom: spacing.sm,
-    },
-    emptyText: {
-        ...typography.bodySmall, fontSize: 13.5,
-        color: C.textSec,
-        textAlign: 'center',
-                marginBottom: 28,
-        paddingHorizontal: spacing.sm,
-    },
-
-    /* ── Suggestions ── */
-    suggestionsHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        marginBottom: spacing.md,
-        width: '100%',
-    },
-    suggestionsLine: {
-        flex: 1,
-        height: 1,
-        backgroundColor: C.border,
-    },
-    suggestionsTitle: {
-        ...typography.button, fontSize: 12,
-                color: C.primary,
-        letterSpacing: 1.5,
-    },
-    suggestionsWrap: {
-        width: '100%',
-        gap: spacing.sm,
-    },
-    suggestion: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: C.surface,
-        borderRadius: radius.md,
-        padding: spacing.md,
-        borderWidth: 1,
-        borderColor: C.border,
-        ...shadows.card,
-    },
-    suggestionIconWrap: {
-        width: 32,
-        height: 32,
-        borderRadius: radius.xs,
-        backgroundColor: C.accentSoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    suggestionText: {
-        flex: 1,
-        ...typography.label, fontSize: 12.5,
-        color: C.primary,
-    },
-
-    /* ── Chat List ── */
-    list: {
-        paddingHorizontal: spacing.gutter,
-        paddingBottom: 12,
-        paddingTop: spacing.sm,
-    },
-
-    /* ── Date Separator ── */
-    dateSep: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        marginVertical: spacing.md,
-    },
-    dateLine: {
-        flex: 1,
-        height: 1,
-        backgroundColor: C.border,
-    },
-    datePill: {
-        backgroundColor: C.surface,
-        paddingHorizontal: 12,
-        paddingVertical: spacing.xs,
-        borderRadius: radius.xs,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    dateText: {
-        ...typography.button, fontSize: 12,
-        color: C.textSec,
-                letterSpacing: 0.3,
-        textTransform: 'capitalize',
-    },
-
-    /* ── Bubbles ── */
-    row: {
-        flexDirection: 'row',
-        marginBottom: spacing.sm,
-        alignItems: 'flex-end',
-    },
-    rowMe: { justifyContent: 'flex-end' },
-    rowThem: { justifyContent: 'flex-start', gap: 8 },
-
-    agentAvatar: {
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        backgroundColor: C.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: C.primary,
-    },
-    agentNameRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        marginBottom: spacing.xs,
-    },
-    agentName: {
-        ...typography.overline,
-                color: C.primary,
-    },
-    agentBadge: {
-        width: 14,
-        height: 14,
-        borderRadius: 7,
-        backgroundColor: C.accentSoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-
-    bubble: {
-        maxWidth: '78%',
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        borderRadius: radius.lg,
-    },
-    myBubble: {
-        backgroundColor: C.primary,
-        borderBottomRightRadius: 4,
-        borderWidth: 1,
-        borderColor: C.border,
-        ...shadows.card,
-    },
-    theirBubble: {
-        backgroundColor: C.surfaceSolid,
-        borderBottomLeftRadius: 4,
-        borderWidth: 1,
-        borderColor: C.border,
-        ...shadows.card,
-    },
-    bubbleText: {
-        ...typography.body, fontSize: 14.5,
-            },
-    myText: { color: C.primaryText },
-    theirText: { color: C.primary },
-
-    bubbleMeta: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        marginTop: spacing.xs,
-        justifyContent: 'flex-end',
-    },
-    bubbleTime: {
-        ...typography.caption,
-                letterSpacing: 0.2,
-    },
-    myTime: { color: 'rgba(255,255,255,0.65)' },
-    theirTime: { color: C.textMuted },
-
-    /* ── Input Bar ── */
-    inputBar: {
-        flexDirection: 'row',
-        alignItems: 'flex-end',
-        backgroundColor: C.surfaceSolid,
-        paddingHorizontal: spacing.md,
-        paddingTop: 12,
-        // paddingBottom fourni au montage depuis insets.bottom
-        borderTopWidth: 1,
-        borderTopColor: C.border,
-        gap: spacing.sm,
-        ...shadows.card,
-    },
-    inputWrap: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: C.bg,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        paddingHorizontal: spacing.md,
-        minHeight: 52,
-        maxHeight: 120,
-    },
-    inputIcon: {
-        marginRight: spacing.sm,
-    },
-    input: {
-        flex: 1,
-        ...typography.body, fontSize: 14.5,
-        color: C.primary,
-                paddingVertical: Platform.OS === 'ios' ? 14 : 10,
-        maxHeight: 100,
-    },
-    sendBtn: {
-        width: 52,
-        height: 52,
-        borderRadius: radius.lg,
-        backgroundColor: C.primary,
-        alignItems: 'center',
-        justifyContent: 'center',
-        ...shadows.card,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    sendBtnDisabled: {
-        backgroundColor: C.borderStrong,
-        shadowOpacity: 0,
-        elevation: 0,
-        borderColor: 'transparent',
-    },
+    ecran: { flex: 1, backgroundColor: couleurs.fond },
+    barre: { flexDirection: 'row', alignItems: 'center', gap: espace.e3, paddingLeft: espace.marge, paddingRight: espace.e2, paddingBottom: espace.e2 },
+    carteAction: { marginTop: espace.e1 },
+    embleme: { width: 40, height: 40, borderRadius: 20, backgroundColor: couleurs.emblemeFond, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    emblemeImg: { width: 32, height: 32 },
+    qui: { flex: 1, minWidth: 0 },
+    ablawa: { minWidth: 48, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: espace.e2, paddingHorizontal: espace.e1 },
+    ablawaRond: { width: 32, height: 32, borderRadius: 16, backgroundColor: couleurs.attente, alignItems: 'center', justifyContent: 'center' },
+    ablawaA: { fontFamily: polices.fort, fontSize: 16, color: couleurs.surAttente },
+    encre: { color: couleurs.texte },
+    surEncre: { color: couleurs.surEncre },
+    surEncre2: { color: couleurs.surEncre2 },
+    flex: { flex: 1 },
+    epingle: { marginHorizontal: espace.marge, marginTop: espace.e1, padding: espace.e4, gap: espace.e2, borderRadius: rayons.groupe, backgroundColor: couleurs.encre },
+    epingleHaut: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: espace.e3 },
+    epingleBas: { flexDirection: 'row', alignItems: 'center', gap: espace.e2 },
+    zone: { flex: 1 },
+    marges: { marginHorizontal: espace.marge, marginTop: espace.e4 },
+    vide: { justifyContent: 'center' },
+    suggestions: { marginHorizontal: espace.marge },
+    liste: { paddingHorizontal: espace.marge, paddingVertical: espace.e3, gap: espace.e2 },
+    jour: { color: couleurs.texte2, textAlign: 'center', marginTop: espace.e3, marginBottom: espace.e1 },
+    rang: { flexDirection: 'row' },
+    rangMoi: { justifyContent: 'flex-end' },
+    rangEquipe: { justifyContent: 'flex-start' },
+    bulle: { maxWidth: '82%', paddingHorizontal: espace.e4, paddingVertical: espace.e3, borderRadius: 20, gap: espace.e1 },
+    bulleMoi: { backgroundColor: couleurs.bulleMoi, borderBottomRightRadius: 6 },
+    bulleEquipe: { backgroundColor: couleurs.bulleAgence, borderBottomLeftRadius: 6 },
+    heureMoi: { color: couleurs.surEncre2, alignSelf: 'flex-end' },
+    heureEquipe: { color: couleurs.texte2, alignSelf: 'flex-end' },
+    compo: { flexDirection: 'row', alignItems: 'flex-end', gap: espace.e2, paddingHorizontal: espace.marge, paddingVertical: espace.e3, backgroundColor: couleurs.surface },
+    champ: { flex: 1, minHeight: 48, borderRadius: 24, paddingHorizontal: espace.e4, paddingVertical: espace.e2, backgroundColor: couleurs.fond, justifyContent: 'center', gap: espace.e1 },
+    saisie: { maxHeight: 120, paddingVertical: espace.e1, color: couleurs.texte },
+    puce: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: espace.e1, maxWidth: '100%', minHeight: 32, paddingLeft: espace.e2, paddingRight: espace.e1, borderRadius: rayons.petit, borderWidth: 1, borderColor: couleurs.filet, backgroundColor: couleurs.surface },
+    puceRetirer: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+    envoyer: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: couleurs.inactif },
+    envoyerActif: { backgroundColor: couleurs.action },
 })

@@ -1,1416 +1,410 @@
-'use strict'
-import React, { useEffect, useState, useCallback, useMemo } from 'react'
+/* Factures et devis (carte-g n° 43, g-argent.html) : « seule maison de l'argent ».
+   Écran poussé dans la pile du Compte : titre en ligne, deux segments
+   « À traiter » / « Réglées » (filtre d'affichage, un segment reste actif).
+   Un devis « À signer » ouvre directement la feuille unique Signer → Payer → Résultat
+   (FeuilleSignature : une seule feuille, étapes en glissement latéral). Les autres
+   documents ouvrent leur fiche. Les montants viennent de l'API ; `null` ou illisible =
+   « Prix indisponible » (ou « Montant sur le reçu » pour un document réglé).
+   Données : mémoire rapide + base locale, puis /api/mobile/invoices (inchangé). */
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { useFocusEffect, type RouteProp } from '@react-navigation/native'
+import { useAuth } from '../../contexts/AuthContext'
+import { useLang } from '../../contexts/LangContext'
+import { usePaymentSettings } from '../../contexts/PaymentSettingsContext'
+import { couleurs, espace, texte } from '../../config/theme'
 import { telechargerDocument } from '../../lib/documents'
 import { toast } from '../../lib/feedback'
-import {
-    View, Text, ScrollView, FlatList, StyleSheet, TouchableOpacity,
-    RefreshControl, Platform, ActivityIndicator, Linking, Pressable, Dimensions, Modal,
-} from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { LucideIcon } from '../../components/Icon'
-import Animated, {
-    useSharedValue,
-    useAnimatedStyle,
-    withDelay,
-    withSpring,
-    withTiming,
-    withRepeat,
-    withSequence,
-    Easing,
-    interpolate,
-    interpolateColor,
-} from 'react-native-reanimated'
-import { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { useAuth } from '../../contexts/AuthContext'
-import { FlagBar } from '../../components/ui'
-import { useLang } from '../../contexts/LangContext'
-import { fetchWithTimeout } from '../../lib/fetch'
 import { lireFactures, enregistrerFactures } from '../../lib/db/depots'
-import { avecMemoire, cleDuClient, etatMemorise, aEnMemoire } from '../../lib/memoire'
-import { authHeaders } from '../../config/api'
-import { RootStackParamList } from '../../navigation/AppNavigator'
-import { screenColors, typography, spacing, radius, shadows, fonts } from '../../config/theme'
-import { localeActuelle, langueActuelle } from '../../lib/dates'
-
-/* ═══════════════════════════════════════════════════════════
-   InvoicesScreen : THEME "CORPORATE PREMIUM 2026"
-═══════════════════════════════════════════════════════════ */
-
-const { width } = Dimensions.get('window')
-
-// Palette de l'agence (identique aux autres écrans)
-// Palette de l'ecran : plus de copie locale. Toutes les couleurs
-// viennent du design system v2 (blanc + tricolore Benin).
-const C = screenColors
+import { aEnMemoire, avecMemoire, etatMemorise } from '../../lib/memoire'
+import { cleDocuments, estADevisSigner, estATraiter, lireDocumentsServeur, type Invoice } from '../../lib/documents-liste'
+import { formaterFcfa } from '../../lib/montant'
+import { lireReglement, type Reglement } from '../../lib/reglement'
+import { lirePaiementSuivi } from '../../lib/paiement-suivi'
+import { referenceAffichee } from '../../lib/reference'
+import { convertirEnXof } from '../../lib/tarif'
+import { langueActuelle, localeActuelle, dateLongue } from '../../lib/dates'
+import type { RootStackParamList } from '../../navigation/AppNavigator'
+import { Bouton } from '../../components/g/Bouton'
+import { Entete } from '../../components/g/Entete'
+import { EtatErreur, EtatVide, SqueletteListe } from '../../components/g/Etats'
+import { Feuille } from '../../components/g/Feuille'
+import { FeuilleSignature } from '../../components/g/FeuilleSignature'
+import { Groupe, Ligne, Section } from '../../components/g/Liste'
+import { Segmente } from '../../components/g/Segmente'
+import { Statut, type EtatStatut } from '../../components/g/Badge'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Invoices'>
 
-/* Un DEVIS et une FACTURE sont le même objet en base (`documents_financiers`,
-   colonne `type`) : même numérotation, même PDF, même propriétaire. L'écran les
-   affiche dans deux onglets, mais n'en manipule qu'un seul type de données. */
-type TypeDoc = 'facture' | 'devis'
-
-interface Invoice {
-    id: string
-    type?: TypeDoc
-    invoice_ref: string
-    numero?: string | null
-    order_id?: string | null
-    dossier_id?: string | null
-    customer_name: string
-    amount: number
-    currency: string
-    description: string | null
-    status: string
-    /** Statut d'origine du panel : « envoye », « signe », « accepte »… */
-    raw_status?: string | null
-    issued_at: string
-    paid_at: string | null
-    signed_at?: string | null
-    validite?: string | null
-    sent_to_email: boolean
-    pdf_url: string | null
-    items: unknown
+/* Libellés alignés sur le site (DOC_FIN_LIBELLE_CLIENT) ; la forme (coche, point, « ! »,
+   anneau) est donnée par `etat` : l'état n'est jamais porté par la couleur seule. */
+const STATUT_DEVIS: Record<string, { label: string; etat: EtatStatut }> = {
+    brouillon: { label: 'Brouillon', etat: 'avenir' },
+    envoye: { label: 'À signer', etat: 'attente' },
+    accepte: { label: 'Signé', etat: 'fait' },
+    signe: { label: 'Signé', etat: 'fait' },
+    refuse: { label: 'Refusé', etat: 'erreur' },
+    expire: { label: 'Expiré', etat: 'avenir' },
+    paye: { label: 'Payé', etat: 'fait' },
+    en_retard: { label: 'En retard', etat: 'erreur' },
+    annule: { label: 'Annulé', etat: 'avenir' },
+}
+const STATUT_FACTURE: Record<string, { label: string; etat: EtatStatut }> = {
+    paid: { label: 'Réglée', etat: 'fait' },
+    pending: { label: 'À payer', etat: 'attente' },
+    cancelled: { label: 'Annulée', etat: 'avenir' },
+    en_retard: { label: 'En retard', etat: 'erreur' },
+    refunded: { label: 'Remboursée', etat: 'avenir' },
 }
 
-const STATUS_CONFIG: Record<string, {
-    label: string
-    color: string
-    bg: string
-    icon: string
-}> = {
-    paid: {
-        label: 'Payée',
-        color: C.success,
-        bg: C.surfaceSoft,
-        icon: 'checkmark-circle',
-    },
-    pending: {
-        label: 'En attente',
-        color: C.primary,
-        bg: C.accentSoft,
-        icon: 'time-outline',
-    },
-    cancelled: {
-        label: 'Annulée',
-        color: C.error,
-        bg: C.dangerSoft,
-        icon: 'close-circle-outline',
-    },
-    /* `en_retard` (documents_financiers.status) : servi `pending` par la route,
-       affiché « En attente » alors que l'échéance est dépassée. */
-    en_retard: {
-        label: 'En retard',
-        color: C.error,
-        bg: C.dangerSoft,
-        icon: 'alert-circle-outline',
-    },
-    refunded: {
-        label: 'Remboursée',
-        color: C.info,
-        bg: C.surfaceSoft,
-        icon: 'return-up-back-outline',
-    },
-}
-
-/* Un devis ne se dit pas « payé » : il est envoyé, signé, accepté ou refusé.
-   Afficher « En attente » sur un devis signé serait faux. */
-/* Libellés alignés sur DOC_FIN_LIBELLE_CLIENT (frontend/lib/constants/statuts.ts).
-   `en_retard` et `annule` manquaient : un devis annulé retombait sur « Reçu ». */
-const STATUT_DEVIS: Record<string, { label: string; color: string; bg: string; icon: string }> = {
-    brouillon: { label: 'Brouillon', color: C.textMuted, bg: C.surfaceAlt, icon: 'document-outline' },
-    envoye: { label: 'En attente', color: C.info, bg: C.surfaceSoft, icon: 'mail-outline' },
-    accepte: { label: 'Signé', color: C.success, bg: C.primarySoft, icon: 'checkmark-circle' },
-    signe: { label: 'Signé', color: C.success, bg: C.primarySoft, icon: 'create-outline' },
-    refuse: { label: 'Refusé', color: C.error, bg: C.dangerSoft, icon: 'close-circle-outline' },
-    expire: { label: 'Expiré', color: C.textMuted, bg: C.surfaceAlt, icon: 'time-outline' },
-    paye: { label: 'Payé', color: C.success, bg: C.primarySoft, icon: 'checkmark-circle' },
-    en_retard: { label: 'En retard', color: C.error, bg: C.dangerSoft, icon: 'alert-circle-outline' },
-    annule: { label: 'Annulé', color: C.textMuted, bg: C.surfaceAlt, icon: 'close-circle-outline' },
-}
-
-function configStatut(doc: Invoice) {
-    if (doc.type === 'devis') {
-        const brut = String(doc.raw_status || '').toLowerCase()
-        return STATUT_DEVIS[brut]
-            || (doc.signed_at ? STATUT_DEVIS.signe : STATUT_DEVIS.envoye)
+function statutDe(d: Invoice): { label: string; etat: EtatStatut } {
+    if (d.type === 'devis') {
+        const brut = String(d.raw_status || '').toLowerCase()
+        return STATUT_DEVIS[brut] || (d.signed_at ? STATUT_DEVIS.signe : STATUT_DEVIS.envoye)
     }
-    if (doc.status === 'pending' && String(doc.raw_status || '').toLowerCase() === 'en_retard') {
-        return STATUS_CONFIG.en_retard
-    }
-    return STATUS_CONFIG[doc.status] || STATUS_CONFIG.pending
+    if (d.status === 'pending' && String(d.raw_status || '').toLowerCase() === 'en_retard') return STATUT_FACTURE.en_retard
+    return STATUT_FACTURE[d.status] || STATUT_FACTURE.pending
 }
 
-/* ═══════════════════════════════════════════════════════════
-   COMPOSANT : ANIMATED SECTION
-═══════════════════════════════════════════════════════════ */
+type Segment = 'traiter' | 'reglees'
 
-function AnimatedSection({
-    children, delay = 0, style,
-}: {
-    children: React.ReactNode
-    delay?: number
-    style?: any
-}) {
-    const anim = useSharedValue(0)
+/** Document ouvert dans la feuille Signer → Payer ; `reste` présent = directement l'étape Payer. */
+interface Flux { doc: Invoice; reste?: number }
 
-    useEffect(() => {
-        anim.value = withDelay(delay, withTiming(1, {
-            duration: 800,
-            easing: Easing.out(Easing.quad),
-        }))
-    }, [delay])
-
-    const animStyle = useAnimatedStyle(() => ({
-        opacity: anim.value,
-        transform: [{ translateY: 30 * (1 - anim.value) }],
-    }))
-
-    return <Animated.View style={[animStyle, style]}>{children}</Animated.View>
-}
-
-/* ═══════════════════════════════════════════════════════════
-   COMPOSANT : FILTER PILL
-═══════════════════════════════════════════════════════════ */
-
-function FilterPill({
-    label, icon, count, active, onPress,
-}: {
-    label: string
-    icon: string
-    count: number
-    active: boolean
-    onPress: () => void
-}) {
-    const anim = useSharedValue(active ? 1 : 0)
-
-    useEffect(() => {
-        anim.value = withSpring(active ? 1 : 0, { damping: 18, stiffness: 180 })
-    }, [active])
-
-    const pillStyle = useAnimatedStyle(() => ({
-        backgroundColor: interpolateColor(anim.value, [0, 1], [C.surface, C.primary]),
-        borderColor: interpolateColor(anim.value, [0, 1], [C.border, C.primary]),
-    }))
-
-    return (
-        <Pressable onPress={onPress}
-            accessibilityRole="button"
-            hitSlop={6}>
-            <Animated.View style={[styles.filterPill, pillStyle]}>
-                <LucideIcon
-                    name={icon}
-                    size={13}
-                    color={active ? C.accent : C.textSec}
-                />
-                <Text style={[
-                    styles.filterText,
-                    { color: active ? C.primaryText : C.textSec },
-                ]}>
-                    {label}
-                </Text>
-                <View style={[styles.filterCount, active && styles.filterCountActive]}>
-                    <Text style={[
-                        styles.filterCountText,
-                        active && styles.filterCountTextActive,
-                    ]}>
-                        {count}
-                    </Text>
-                </View>
-            </Animated.View>
-        </Pressable>
-    )
-}
-
-/* ═══════════════════════════════════════════════════════════
-   COMPOSANT : INVOICE CARD
-═══════════════════════════════════════════════════════════ */
-
-function InvoiceCard({
-    invoice, index, onPress, t, formatPrice, formatDate,
-}: {
-    invoice: Invoice
-    index: number
-    onPress: () => void
-    t: (s: string) => string
-    formatPrice: (n: number, c: string) => string
-    formatDate: (iso: string) => string
-}) {
-    const enterAnim = useSharedValue(0)
-    const pressAnim = useSharedValue(0)
-
-    useEffect(() => {
-        enterAnim.value = withDelay(
-            index * 70,
-            withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) })
-        )
-    }, [index])
-
-    const cardStyle = useAnimatedStyle(() => ({
-        opacity: enterAnim.value,
-        transform: [
-            { translateY: 25 * (1 - enterAnim.value) },
-            { scale: interpolate(pressAnim.value, [0, 1], [1, 0.98]) },
-        ],
-    }))
-
-    const cfg = configStatut(invoice)
-    const estDevis = invoice.type === 'devis'
-    const isPaid = !estDevis && invoice.status === 'paid'
-
-    return (
-        <Animated.View style={cardStyle}>
-            <Pressable
-                onPress={onPress}
-                onPressIn={() => { pressAnim.value = withSpring(1) }}
-                onPressOut={() => { pressAnim.value = withSpring(0) }}
-                accessibilityRole="button"
-                hitSlop={6}
-            >
-                <View style={styles.invCard}>
-                    {/* Status accent bar à gauche */}
-                    <View style={[styles.statusBar, { backgroundColor: cfg.color }]} />
-
-                    {/* Icône statut */}
-                    <View style={[styles.statusIconWrap, { backgroundColor: cfg.bg }]}>
-                        <LucideIcon name={cfg.icon} size={22} color={cfg.color} />
-                    </View>
-
-                    {/* Contenu */}
-                    <View style={styles.invInfo}>
-                        <View style={styles.refRow}>
-                            <LucideIcon
-                                name={estDevis ? 'document-text-outline' : 'receipt-outline'}
-                                size={11}
-                                color={C.primary}
-                            />
-                            <Text style={styles.invRef}>{invoice.invoice_ref}</Text>
-                        </View>
-
-                        {/* Descriptions multi-lignes (« - élément » par ligne) : pas de troncature. */}
-                        <Text style={styles.invDesc}>
-                            {t(invoice.description || (estDevis ? 'Devis' : 'Facture'))}
-                        </Text>
-
-                        <View style={styles.metaRow}>
-                            <LucideIcon name="calendar-outline" size={10} color={C.textMuted} />
-                            <Text style={styles.invDate}>{formatDate(invoice.issued_at)}</Text>
-
-                            {invoice.sent_to_email && (
-                                <>
-                                    <View style={styles.metaDot} />
-                                    <LucideIcon name="mail-outline" size={10} color={C.success} />
-                                    <Text style={styles.emailText}>{t('Envoyée')}</Text>
-                                </>
-                            )}
-                        </View>
-                    </View>
-
-                    {/* Right column */}
-                    <View style={styles.invRight}>
-                        <Text style={[styles.invAmount, isPaid && { color: C.primary }]}>
-                            {formatPrice(invoice.amount, invoice.currency)}
-                        </Text>
-
-                        <View style={[styles.statusBadge, { backgroundColor: cfg.bg }]}>
-                            <View style={[styles.statusDot, { backgroundColor: cfg.color }]} />
-                            <Text style={[styles.statusText, { color: cfg.color }]}>
-                                {t(cfg.label)}
-                            </Text>
-                        </View>
-
-                        <View style={styles.openHint}>
-                            <LucideIcon
-                                name={invoice.pdf_url ? 'download-outline' : 'open-outline'}
-                                size={12}
-                                color={C.primary}
-                            />
-                        </View>
-                    </View>
-                </View>
-            </Pressable>
-        </Animated.View>
-    )
-}
-
-/* ═══════════════════════════════════════════════════════════
-   ÉCRAN PRINCIPAL : INVOICES
-═══════════════════════════════════════════════════════════ */
-
-export default function InvoicesScreen({ navigation }: { navigation: Nav }) {
+export default function InvoicesScreen({ navigation, route }: { navigation: Nav; route: RouteProp<RootStackParamList, 'Invoices'> }) {
     const { profile } = useAuth()
     const { t } = useLang()
-    const insets = useSafeAreaInsets()
-    /* Peinture au PREMIER rendu. La base SQLite etait bien lue, mais APRES un
-       `await` : l'ecran commencait donc toujours par un rond qui tourne. MMKV
-       est synchrone, la liste est donc deja la avant la premiere image ; SQLite
-       reste la reserve durable et interrogeable. */
-    /* Une seule reserve pour les deux onglets : devis et factures sont le meme
-       document en base. La cle a change (`documents-affichage`) parce que
-       l'ancienne ne contenait que des factures — et venait d'une table vide. */
-    const cleDocs = cleDuClient(profile?.id, 'documents-affichage')
+    const { kkiapayEnabled, kkiapayPublicKey } = usePaymentSettings()
+    /* Paiement dans l'application : Kkiapay ouvert par l'admin ET clé présente (règle du site). */
+    const paiementEnApplication = kkiapayEnabled && !!kkiapayPublicKey
+
+    const cleDocs = cleDocuments(profile?.id)
     const [docs, setDocs] = useState<Invoice[]>(() => etatMemorise<Invoice[]>(cleDocs, []))
-    const [loading, setLoading] = useState(() => !aEnMemoire(cleDocs))
-    const [refreshing, setRefreshing] = useState(false)
-    const [filter, setFilter] = useState<'all' | 'paid' | 'pending'>('all')
-    const [onglet, setOnglet] = useState<TypeDoc>('facture')
+    const [chargement, setChargement] = useState(() => !aEnMemoire(cleDocs))
+    const [erreur, setErreur] = useState(false)
+    const [rafraichit, setRafraichit] = useState(false)
+    const [segment, setSegment] = useState<Segment>(() => route.params?.segment ?? 'traiter')
+    /* Notification de règlement alors que l'écran est déjà ouvert : on bascule sur « Réglées ». */
+    const segmentDemande = route.params?.segment
+    useEffect(() => { if (segmentDemande) setSegment(segmentDemande) }, [segmentDemande])
 
-    /* Les deux piles, tirees de la meme liste. */
-    const factures = useMemo(() => docs.filter(d => d.type !== 'devis'), [docs])
-    const devis = useMemo(() => docs.filter(d => d.type === 'devis'), [docs])
-    const invoices = onglet === 'devis' ? devis : factures
-    const estOngletDevis = onglet === 'devis'
-
-    /* ── Animations Corporate ── */
-    const headerAnim = useSharedValue(0)
-    const totalGlow = useSharedValue(0)
-
-    useEffect(() => {
-        headerAnim.value = withTiming(1, { duration: 800, easing: Easing.out(Easing.quad) })
-
-
-        // Halo doré pulsant pour la card total
-        totalGlow.value = withTiming(1, { duration: 600 })
-    }, [])
-
-    const styleHeader = useAnimatedStyle(() => ({
-        opacity: headerAnim.value,
-        transform: [{ translateY: 30 * (1 - headerAnim.value) }],
-    }))
-
-    const totalGlowStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(totalGlow.value, [0, 1], [0.15, 0.35]),
-        transform: [{ scale: interpolate(totalGlow.value, [0, 1], [1, 1.1]) }],
-    }))
-
-    const fetchInvoices = useCallback(async () => {
-        if (!profile) { setLoading(false); return }
-
-        // Repli : la reserve SQLite, si la memoire rapide etait vide.
+    /* « force » : après une signature ou un paiement, le serveur est relu même si la mémoire est fraîche
+       (sinon « À traiter » restait affiché sous le résultat « Paiement reçu »). */
+    const charger = useCallback(async (force = false) => {
+        /* Le profil arrive APRÈS la fin du chargement de la session : tant qu'il manque,
+           le squelette reste, jamais l'état vide. */
+        if (!profile) return
+        /* Repli : la réserve SQLite, si la mémoire rapide était vide. */
         if (!aEnMemoire(cleDocs)) {
             try {
                 const locales = await lireFactures<Invoice>(profile.id)
-                if (locales.length > 0) { setDocs(locales); setLoading(false) }
+                if (locales.length > 0) { setDocs(locales); setChargement(false) }
             } catch { /* confort seulement */ }
         }
-
-        await avecMemoire<Invoice[]>(
+        const r = await avecMemoire<Invoice[]>(
             cleDocs,
-            async () => {
-                const res = await fetchWithTimeout(
-                    `${API_BASE}/api/mobile/invoices`,
-                    { timeoutMs: 10000, headers: { ...(await authHeaders()) } },
-                )
-                /* Réponse en erreur (401, 500) : avant, `data.invoices` absent
-                   devenait une liste VIDE, peinte puis écrite en cache et en
-                   base locale — les documents disparaissaient. */
-                if (!res.ok) throw new Error(`HTTP ${res.status}`)
-                const data = await res.json().catch(() => ({}))
-                /* La route sert les deux natures. Le `type` est pose ici pour
-                   les documents anciens qui ne le portent pas : sans lui, un
-                   devis atterrirait dans l'onglet des factures. */
-                const f: Invoice[] = (data.invoices || []).map((d: Invoice) => ({ ...d, type: d.type || 'facture' }))
-                const dv: Invoice[] = (data.devis || []).map((d: Invoice) => ({ ...d, type: 'devis' as const }))
-                return [...f, ...dv]
-            },
+            lireDocumentsServeur,
             (liste, depuisCache) => {
                 setDocs(liste)
-                setLoading(false)
-                // La reserve durable n'est reecrite que sur du frais.
-                if (!depuisCache) {
-                    void enregistrerFactures(profile.id, liste as unknown as Array<Record<string, unknown>>)
-                }
+                setChargement(false)
+                if (!depuisCache) void enregistrerFactures(profile.id, liste as unknown as Array<Record<string, unknown>>)
             },
+            force ? { fraicheurMs: 0 } : undefined,
         )
-        setLoading(false)
+        setErreur(!r.ok)
+        setChargement(false)
+        setRafraichit(false)
     }, [profile, cleDocs])
 
-    useEffect(() => { fetchInvoices() }, [fetchInvoices])
+    /* Relu à chaque retour sur l'écran : après une signature ou un paiement, le statut est celui du serveur. */
+    useFocusEffect(useCallback(() => { void charger() }, [charger]))
 
-    const onRefresh = async () => {
-        setRefreshing(true)
-        await fetchInvoices()
-        setRefreshing(false)
+    const aTraiter = useMemo(() => docs.filter(estATraiter), [docs])
+    const reglees = useMemo(() => docs.filter(d => !estATraiter(d) && statutDe(d).etat === 'fait'), [docs])
+    const clos = useMemo(() => docs.filter(d => !estATraiter(d) && statutDe(d).etat !== 'fait'), [docs])
+
+    /** null = pas de montant lisible dans l'API. */
+    const montantDe = (d: Invoice): string | null => {
+        if (typeof d.amount !== 'number' || !Number.isFinite(d.amount)) return null
+        if (d.currency === 'XOF' || d.currency === 'XAF') return formaterFcfa(d.amount)
+        if (d.currency === 'EUR') return `${d.amount.toLocaleString(localeActuelle())} €`
+        return `${d.amount} ${d.currency}`
     }
+    const dateDe = (iso: string) => dateLongue(new Date(iso), { day: 'numeric', month: 'long', year: 'numeric' })
+    const objetDe = (d: Invoice) => `${d.type === 'devis' ? t('Devis') : t('Facture')} ${d.description || ''}`.trim()
+    /** Montant absent : un document réglé renvoie au reçu ; sinon « Prix indisponible ». */
+    const manque = (d: Invoice) => (statutDe(d).etat === 'fait' ? t('Montant sur le reçu') : t('Prix indisponible'))
 
-    const formatPrice = (n: number, c: string) => {
-        if (c === 'XOF' || c === 'XAF') return `${n.toLocaleString(localeActuelle())} FCFA`
-        if (c === 'EUR') return `${n.toLocaleString(localeActuelle())} €`
-        return `${n} ${c}`
-    }
-
-    const formatDate = (iso: string) => new Date(iso).toLocaleDateString(localeActuelle(), {
-        day: '2-digit', month: 'short', year: 'numeric',
-    })
-
-    /* La facture s'ouvre DANS l'application, en fiche native. Auparavant on
-       envoyait le client dans son navigateur, sur une page web où il n'était
-       même pas connecté. */
-    const [ouverte, setOuverte] = useState<Invoice | null>(null)
+    /* ── Fiche d'un document (feuille) : détail, puis l'action que le SERVEUR autorise ── */
+    const [ouverteId, setOuverteId] = useState<string | null>(null)
+    const ouverte = useMemo(() => docs.find(d => d.id === ouverteId) || null, [docs, ouverteId])
+    /* Paiement déjà lancé sur ce document : ni « Payer », ni lien vers le site ; la feuille de paiement montre où il en est. */
+    const paiementLance = !!ouverte && !!lirePaiementSuivi(profile?.id, `devis:${ouverte.id}`)
+    const [reglement, setReglement] = useState<Reglement | null>(null)
+    const [reglementErreur, setReglementErreur] = useState(false)
     const [telechargement, setTelechargement] = useState(false)
 
-    const openInvoice = (inv: Invoice) => setOuverte(inv)
+    const statutOuverte = ouverte?.raw_status
+    useEffect(() => {
+        setReglement(null)
+        setReglementErreur(false)
+        if (!ouverteId) return
+        let vivant = true
+        void lireReglement(ouverteId).then(r => {
+            if (!vivant) return
+            if (r) setReglement(r)
+            else setReglementErreur(true)
+        })
+        return () => { vivant = false }
+    }, [ouverteId, statutOuverte])
 
-    /* Téléchargement : un VRAI PDF, produit par le générateur officiel de
-       l'agence, remis au système (« Enregistrer », « Envoyer »). */
+    /* Fiche → feuille de paiement : deux feuilles distinctes, la seconde s'ouvre quand la première a fini de se fermer. */
+    const apres = (suite: () => void) => { setTimeout(suite, 350) }
+
+    /* ── Signer → Payer → Résultat : UNE feuille ── */
+    const [flux, setFlux] = useState<Flux | null>(null)
+
+    const surSignee = useCallback((suite: 'payer' | 'fin') => {
+        void charger(true)
+        if (suite === 'payer') return
+        setFlux(null)
+        toast(t('Devis signé'), t('Votre signature est enregistrée.'))
+    }, [charger, t])
+
+    /* Retour d'un lien « ouvrir » (devis signé ailleurs, message du fil, Aujourd'hui) : on reprend à la bonne étape. */
+    const aRouvrir = route.params?.ouvrir
+    useEffect(() => {
+        if (!aRouvrir) return
+        const d = docs.find(x => x.id === aRouvrir)
+        if (!d) return
+        const minuterie = setTimeout(async () => {
+            navigation.setParams({ ouvrir: undefined })
+            const r = await lireReglement(d.id)
+            if (r?.peut_signer) setFlux({ doc: d })
+            else if (r?.peut_payer && paiementEnApplication) setFlux({ doc: d, reste: r.reste_xof })
+            else setOuverteId(d.id)
+        }, 400)
+        return () => clearTimeout(minuterie)
+    }, [aRouvrir, docs, navigation, paiementEnApplication])
+
+    /* Moyens absents de l'application : page publique du site (lien à capacité). */
+    const ouvrirLienPublic = (lien: string) =>
+        Linking.openURL(`${API_BASE}${lien}`).catch(() =>
+            toast(t('Ouverture impossible'), t('Réessayez dans un instant.')))
+
+    /* Téléchargement : un VRAI PDF, produit par le générateur officiel de l'agence. */
     const telecharger = async (inv: Invoice) => {
-        const devisCi = inv.type === 'devis'
+        const estDevis = inv.type === 'devis'
         setTelechargement(true)
         try {
             const r = await telechargerDocument(
                 `${API_BASE}/api/mobile/invoices/${inv.id}/pdf?lang=${langueActuelle()}`,
-                `${devisCi ? 'Devis' : 'Facture'}-${inv.invoice_ref || inv.id}`,
+                `${estDevis ? 'Devis' : 'Facture'}-${inv.invoice_ref || inv.id}`,
             )
-            if (!r.ok) {
-                toast(t('Téléchargement impossible'), r.erreur || t('Réessayez dans un instant.'))
-            } else if (!r.partage) {
-                toast(
-                    devisCi ? t('Devis enregistré') : t('Facture enregistrée'),
-                    t('Le document est sur votre téléphone.'),
-                )
-            }
+            if (!r.ok) toast(t('Téléchargement impossible'), t(r.erreur || 'Réessayez dans un instant.'))
+            else if (!r.partage) toast(estDevis ? t('Devis enregistré') : t('Facture enregistrée'), t('Le document est sur votre téléphone.'))
         } finally { setTelechargement(false) }
     }
 
-    /* ── Stats financières calculées ── */
-    const stats = useMemo(() => {
-        // Annulés / refusés hors total : ils ne sont ni dus ni proposés.
-        const total = invoices.filter(i => i.status !== 'cancelled').reduce((acc, inv) => acc + inv.amount, 0)
-        const paid = invoices.filter(i => i.status === 'paid').reduce((a, i) => a + i.amount, 0)
-        const pending = invoices.filter(i => i.status === 'pending').reduce((a, i) => a + i.amount, 0)
-        const currency = invoices[0]?.currency || 'XOF'
-        return {
-            total,
-            paid,
-            pending,
-            currency,
-            countPaid: invoices.filter(i => i.status === 'paid').length,
-            countPending: invoices.filter(i => i.status === 'pending').length,
-        }
-    }, [invoices])
+    /* Un devis « À signer » s'ouvre directement sur la signature, sans fiche intermédiaire. */
+    const ouvrir = (d: Invoice) => { if (estADevisSigner(d)) setFlux({ doc: d }); else setOuverteId(d.id) }
 
-    /* Les filtres « Payées / En attente » n'ont de sens que pour des factures :
-       un devis n'a pas d'echeance de paiement, il a un cycle de signature. */
-    const filteredInvoices = useMemo(() => {
-        if (estOngletDevis || filter === 'all') return invoices
-        return invoices.filter(inv => inv.status === filter)
-    }, [invoices, filter, estOngletDevis])
+    const ligneDe = (d: Invoice) => {
+        const s = statutDe(d)
+        const montant = montantDe(d)
+        return (
+            <Ligne
+                key={d.id}
+                titre={d.description || (d.type === 'devis' ? t('Devis') : t('Facture'))}
+                /* Réglé : la date du règlement (historique des paiements, ex-écran Payments) ; sinon la date d'émission. */
+                sous={d.paid_at && s.etat === 'fait'
+                    ? `${referenceAffichee(d.invoice_ref)}, ${t('réglé le')} ${dateDe(d.paid_at)}`
+                    : `${referenceAffichee(d.invoice_ref)}, ${dateDe(d.issued_at)}`}
+                droite={(
+                    <View style={styles.droite}>
+                        {montant
+                            ? <Text style={[texte.corpsFort, styles.encre]}>{montant}</Text>
+                            : <Text style={[texte.note, styles.gris]}>{manque(d)}</Text>}
+                        <Statut etat={s.etat} libelle={t(s.label)} />
+                    </View>
+                )}
+                accessibilityLabel={`${d.type === 'devis' ? t('Devis') : t('Facture')} ${d.invoice_ref}, ${d.description ?? ''}, ${montant ?? manque(d)}, ${t(s.label)}`}
+                onPress={() => ouvrir(d)}
+            />
+        )
+    }
+
+    const liste = segment === 'traiter' ? aTraiter : reglees
+    const vide = !chargement && !docs.length && !!profile
+
+    /* Feuille Signer : le total est le montant du devis converti en XOF (parité fixe pour l'euro) ; null = prix indisponible. */
+    const totalXof = flux ? (typeof flux.doc.amount === 'number' && Number.isFinite(flux.doc.amount) ? convertirEnXof(flux.doc.amount, flux.doc.currency) : null) : undefined
 
     return (
-        <View style={styles.container}>
-
-            {/* NAV BAR */}
-            <View style={[styles.topFlag, { marginTop: insets.top + 8 }]}>
-                <FlagBar height={6} radiusTop={false} />
-            </View>
-
-            <View style={styles.navBar}>
-                <Pressable onPress={() => navigation.goBack()} style={styles.navBack}
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    accessibilityLabel={t('Retour')}>
-                    <View style={styles.iconContainer}>
-                        <LucideIcon name="arrow-back" size={22} color={C.primary} />
-                    </View>
-                </Pressable>
-
-                {!loading && invoices.length > 0 && (
-                    <View style={styles.navCounter}>
-                        <LucideIcon name={estOngletDevis ? 'document-text' : 'receipt'} size={12} color={C.primary} />
-                        <Text style={styles.navCounterText}>
-                            {invoices.length}{' '}
-                            {estOngletDevis
-                                ? (invoices.length > 1 ? t('devis') : t('devis'))
-                                : (invoices.length > 1 ? t('factures') : t('facture'))}
-                        </Text>
-                    </View>
-                )}
-            </View>
-
-            <FlatList
-                data={loading || invoices.length === 0 ? [] : filteredInvoices}
-                keyExtractor={(item) => String(item.id)}
-                renderItem={({ item, index }) => (
-                    <View style={styles.listWrap}>
-                        <InvoiceCard
-                            invoice={item}
-                            index={index}
-                            onPress={() => openInvoice(item)}
-                            t={t}
-                            formatPrice={formatPrice}
-                            formatDate={formatDate}
-                        />
-                    </View>
-                )}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={onRefresh}
-                        tintColor={C.primary}
+        <View style={styles.ecran}>
+            <ScrollView
+                contentContainerStyle={{ paddingBottom: espace.e8 }}
+                refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); void charger(true) }} tintColor={couleurs.action} colors={[couleurs.action]} />}
+            >
+                <Entete mode="poussee" titre={t('Factures et devis')} onRetour={() => navigation.goBack()} />
+                <View style={styles.segments}>
+                    <Segmente
+                        libelle={t('Filtrer les documents')}
+                        valeur={segment}
+                        onChange={setSegment}
+                        segments={[
+                            { cle: 'traiter', libelle: `${t('À traiter')}${aTraiter.length ? ` (${aTraiter.length})` : ''}` },
+                            { cle: 'reglees', libelle: t('Réglées') },
+                        ]}
                     />
-                }
-                ListEmptyComponent={
-                    loading ? (
-                        <View style={styles.centerState}>
-                            <ActivityIndicator color={C.primary} size="large" />
-                            <Text style={styles.loadingText}>{t('Chargement de vos factures...')}</Text>
-                        </View>
-                    ) : invoices.length === 0 ? (
-                        <View style={styles.emptyCard}>
-                            <View style={styles.emptyIconWrap}>
-                                <LucideIcon
-                                    name={estOngletDevis ? 'document-text-outline' : 'receipt-outline'}
-                                    size={42}
-                                    color={C.primary}
-                                />
-                            </View>
-                            <Text style={styles.emptyTitle}>
-                                {estOngletDevis ? t('Aucun devis') : t('Aucune facture')}
-                            </Text>
-                            <Text style={styles.emptyText}>
-                                {estOngletDevis
-                                    ? t('Les devis établis par l’agence apparaîtront ici dès leur envoi.')
-                                    : t('Vos factures apparaîtront ici après chaque commande ou prestation payée.')}
-                            </Text>
+                </View>
 
-                            <View style={styles.emptyDecorator}>
-                                <View style={styles.emptyDot} />
-                                <View style={styles.emptyLine} />
-                                <View style={[styles.emptyDot, { backgroundColor: C.accent }]} />
-                                <View style={styles.emptyLine} />
-                                <View style={styles.emptyDot} />
-                            </View>
-
-                            <Text style={styles.emptyHint}>
-                                {t('Tirez pour rafraîchir')}
-                            </Text>
-                        </View>
-                    ) : (
-                        <View style={styles.emptyCatWrap}>
-                            <View style={styles.emptyCatIcon}>
-                                <LucideIcon name="filter-outline" size={28} color={C.textMuted} />
-                            </View>
-                            <Text style={styles.emptyCatTitle}>
-                                {t('Aucune facture')}
-                            </Text>
-                            <Text style={styles.emptyCatText}>
-                                {t('Aucune facture dans cette catégorie.')}
-                            </Text>
-                            <Pressable
-                                onPress={() => setFilter('all')}
-                                style={styles.emptyCatBtn}
-                                accessibilityRole="button"
-                                hitSlop={6}
-                            >
-                                <Text style={styles.emptyCatBtnText}>
-                                    {t('Voir toutes')}
-                                </Text>
-                                <LucideIcon name="arrow-forward" size={13} color={C.primary} />
-                            </Pressable>
-                        </View>
-                    )
-                }
-                ListHeaderComponent={
+                {(chargement || !profile) && !docs.length ? (
+                    <View style={styles.marges}><SqueletteListe n={3} /></View>
+                ) : erreur && !docs.length ? (
+                    <EtatErreur onReessayer={() => { setChargement(true); void charger() }} />
+                ) : vide ? (
+                    <EtatVide
+                        picto="recu"
+                        titre={t('Aucun document pour le moment')}
+                        phrase={t('Vos devis et vos factures apparaissent ici dès que l’agence les envoie.')}
+                    />
+                ) : (
                     <>
-                        {/* HEADER TITRE + ONGLETS */}
-                        <Animated.View style={[styles.headerContainer, styleHeader]}>
-                            <Text style={styles.title}>{t('Mes documents')}</Text>
-                            <Text style={styles.subtitle}>
-                                {estOngletDevis
-                                    ? t('Les devis reçus de l’agence, à consulter et à télécharger.')
-                                    : t('Historique complet de votre facturation Retour Gagnant.')}
-                            </Text>
-
-                            {/* Deux natures de document, deux onglets : un devis
-                                n'est pas une facture, et les mélanger dans une
-                                seule liste rendait le total illisible. */}
-                            <View style={styles.tabsWrap}>
-                                {([['devis', 'Devis', devis.length], ['facture', 'Factures', factures.length]] as const).map(([cle, label, n]) => {
-                                    const actif = onglet === cle
-                                    return (
-                                        <Pressable
-                                            key={cle}
-                                            onPress={() => { setOnglet(cle); setFilter('all') }}
-                                            style={[styles.tabBtn, actif && styles.tabBtnActive]}
-                                            accessibilityRole="button"
-                                            accessibilityState={{ selected: actif }}
-                                        >
-                                            <Text style={[styles.tabText, actif && styles.tabTextActive]}>
-                                                {t(label)}{n > 0 ? ` (${n})` : ''}
-                                            </Text>
-                                        </Pressable>
-                                    )
-                                })}
-                            </View>
-                        </Animated.View>
-
-                        {!loading && invoices.length > 0 && (
-                            <>
-                                {/* ═══ CARD TOTAL HERO (Bleu massif premium) ═══ */}
-                                <AnimatedSection delay={150}>
-                                    <View style={styles.totalCard}>
-                                        {/* Halo doré pulsant */}
-                                        <Animated.View style={[styles.totalGlow, totalGlowStyle]} />
-
-                                        {/* Pattern décoratif */}
-                                        <View style={styles.patternDot1} />
-                                        <View style={styles.patternDot2} />
-
-                                        <View style={styles.totalBadge}>
-                                            <LucideIcon name="wallet-outline" size={11} color={C.primary} />
-                                            <Text style={styles.totalBadgeText}>
-                                                {estOngletDevis ? t('TOTAL PROPOSÉ') : t('TOTAL FACTURÉ')}
-                                            </Text>
-                                        </View>
-
-                                        <Text style={styles.totalAmount}>
-                                            {formatPrice(stats.total, stats.currency)}
-                                        </Text>
-
-                                        <Text style={styles.totalSub}>
-                                            {invoices.length}{' '}
-                                            {estOngletDevis
-                                                ? (invoices.length > 1 ? t('devis reçus') : t('devis reçu'))
-                                                : (invoices.length > 1 ? t('factures émises') : t('facture émise'))}
-                                        </Text>
-
-                                        {/* Le partage payé / en attente ne concerne que des factures :
-                                            un devis n'est pas une créance. */}
-                                        {!estOngletDevis && <View style={styles.totalDivider} />}
-
-                                        {!estOngletDevis && (
-                                        <View style={styles.totalSplit}>
-                                            <View style={styles.totalSplitItem}>
-                                                <View style={styles.totalSplitDot}>
-                                                    <LucideIcon name="checkmark" size={10} color={C.primary} />
-                                                </View>
-                                                <View>
-                                                    <Text style={styles.totalSplitLabel}>{t('Payé')}</Text>
-                                                    <Text style={styles.totalSplitValue}>
-                                                        {formatPrice(stats.paid, stats.currency)}
-                                                    </Text>
-                                                </View>
-                                            </View>
-
-                                            <View style={styles.totalSplitDivider} />
-
-                                            <View style={styles.totalSplitItem}>
-                                                <View style={[styles.totalSplitDot, { backgroundColor: C.accentSoft }]}>
-                                                    <LucideIcon name="time-outline" size={10} color={C.primary} />
-                                                </View>
-                                                <View>
-                                                    <Text style={styles.totalSplitLabel}>{t('En attente')}</Text>
-                                                    <Text style={styles.totalSplitValue}>
-                                                        {formatPrice(stats.pending, stats.currency)}
-                                                    </Text>
-                                                </View>
-                                            </View>
-                                        </View>
-                                        )}
-                                    </View>
-                                </AnimatedSection>
-
-                                {/* ═══ FILTRES STATUT (factures seulement) ═══ */}
-                                {!estOngletDevis && (
-                                <AnimatedSection delay={250}>
-                                    <View style={styles.filterTitleWrap}>
-                                        <Text style={styles.filterTitle}>{t('FILTRER')}</Text>
-                                        <View style={styles.filterUnderline} />
-                                    </View>
-
-                                    <ScrollView
-                                        horizontal
-                                        showsHorizontalScrollIndicator={false}
-                                        contentContainerStyle={styles.filtersContent}
-                                    >
-                                        <FilterPill
-                                            label={t('Toutes')}
-                                            icon="apps-outline"
-                                            count={invoices.length}
-                                            active={filter === 'all'}
-                                            onPress={() => setFilter('all')}
-                                        />
-                                        <FilterPill
-                                            label={t('Payées')}
-                                            icon="checkmark-circle"
-                                            count={stats.countPaid}
-                                            active={filter === 'paid'}
-                                            onPress={() => setFilter('paid')}
-                                        />
-                                        <FilterPill
-                                            label={t('En attente')}
-                                            icon="time-outline"
-                                            count={stats.countPending}
-                                            active={filter === 'pending'}
-                                            onPress={() => setFilter('pending')}
-                                        />
-                                    </ScrollView>
-                                </AnimatedSection>
-                                )}
-                            </>
+                        {liste.length ? (
+                            <Section>
+                                <Groupe>{liste.map(ligneDe)}</Groupe>
+                            </Section>
+                        ) : (
+                            <EtatVide
+                                picto={segment === 'traiter' ? 'coche' : 'recu'}
+                                titre={segment === 'traiter' ? t('Rien à traiter') : t('Aucun règlement pour le moment')}
+                                phrase={segment === 'traiter'
+                                    ? t('Les devis à signer et les factures à régler apparaissent ici.')
+                                    : t('Vos reçus apparaissent ici après chaque règlement.')}
+                            />
                         )}
+                        {segment === 'reglees' && clos.length ? (
+                            <Section titre={t('Annulés ou expirés')}>
+                                <Groupe>{clos.map(ligneDe)}</Groupe>
+                            </Section>
+                        ) : null}
+                        {erreur ? <Text style={[texte.note, styles.horsLigne]}>{t('Actualisation impossible pour le moment. Tirez pour réessayer.')}</Text> : null}
                     </>
-                }
-                ListFooterComponent={
-                    !loading && invoices.length > 0 ? (
-                        <AnimatedSection delay={500}>
-                            <View style={styles.infoBox}>
-                                <View style={styles.infoIconWrap}>
-                                    <LucideIcon name="information-circle" size={18} color={C.info} />
-                                </View>
-                                <View style={{ flex: 1 }}>
-                                    <Text style={styles.infoTitle}>
-                                        {t('Téléchargement & partage')}
-                                    </Text>
-                                    <Text style={styles.infoText}>
-                                        {estOngletDevis
-                                            ? t('Touchez un devis pour le consulter, le télécharger en PDF ou le partager.')
-                                            : t('Touchez une facture pour la consulter, la télécharger en PDF ou la partager par email.')}
-                                    </Text>
-                                </View>
-                            </View>
-                        </AnimatedSection>
-                    ) : null
-                }
-            />
-
-            {/* ── Fiche de facture, en natif ──────────────────────────
-                Le client voit son document dans l'application : émetteur,
-                lignes, total, statut. Le PDF officiel reste à un geste. */}
-            <Modal visible={!!ouverte} animationType="slide" onRequestClose={() => setOuverte(null)}>
-                {!!ouverte && (
-                    <View style={styles.container}>
-                        <View style={{ paddingTop: insets.top }}><FlagBar height={6} radiusTop={false} /></View>
-
-                        <View style={ficheStyles.entete}>
-                            <Pressable onPress={() => setOuverte(null)} style={ficheStyles.rond} hitSlop={10}
-                                accessibilityRole="button" accessibilityLabel={t('Fermer')}>
-                                <LucideIcon name="close-outline" size={20} color={C.text} />
-                            </Pressable>
-                            <Text style={ficheStyles.enteteTitre}>
-                                {ouverte.type === 'devis' ? t('Devis') : t('Facture')}
-                            </Text>
-                            <View style={{ width: 40 }} />
-                        </View>
-
-                        <ScrollView contentContainerStyle={ficheStyles.corps} showsVerticalScrollIndicator={false}>
-                            <Text style={ficheStyles.ref}>{ouverte.invoice_ref || ouverte.id}</Text>
-                            <Text style={ficheStyles.montant}>
-                                {formatPrice(ouverte.amount, ouverte.currency)}
-                            </Text>
-                            {(() => {
-                                const cfg = configStatut(ouverte)
-                                const acquis = ouverte.type === 'devis'
-                                    ? !!ouverte.signed_at || String(ouverte.raw_status) === 'accepte'
-                                    : !!ouverte.paid_at || ouverte.status === 'paid'
-                                return (
-                                    <View style={[ficheStyles.statut, acquis && ficheStyles.statutPaye]}>
-                                        <Text style={[ficheStyles.statutText, acquis && ficheStyles.statutTextPaye]}>
-                                            {ouverte.type === 'devis'
-                                                ? t(cfg.label)
-                                                : (acquis
-                                                    ? t('Payée')
-                                                    : (ouverte.status === 'cancelled' || cfg === STATUS_CONFIG.en_retard)
-                                                        ? t(cfg.label)
-                                                        : t('En attente de règlement'))}
-                                        </Text>
-                                    </View>
-                                )
-                            })()}
-
-                            <View style={ficheStyles.carte}>
-                                {(ouverte.type === 'devis'
-                                    ? [
-                                        [t('Établi le'), formatDate(ouverte.issued_at)],
-                                        [t('Signé le'), ouverte.signed_at ? formatDate(ouverte.signed_at) : '—'],
-                                        [t('Validité'), ouverte.validite || '—'],
-                                        [t('Client'), ouverte.customer_name || '—'],
-                                        [t('Objet'), ouverte.description || '—'],
-                                    ]
-                                    : [
-                                        [t('Émise le'), formatDate(ouverte.issued_at)],
-                                        [t('Réglée le'), ouverte.paid_at ? formatDate(ouverte.paid_at) : '—'],
-                                        [t('Client'), ouverte.customer_name || '—'],
-                                        [t('Objet'), ouverte.description || '—'],
-                                    ]
-                                ).map(([k, v]) => (
-                                    <View key={k} style={ficheStyles.ligne}>
-                                        <Text style={ficheStyles.ligneLabel}>{k}</Text>
-                                        <Text style={ficheStyles.ligneValeur}>{v}</Text>
-                                    </View>
-                                ))}
-                            </View>
-
-                            <Text style={ficheStyles.note}>
-                                {ouverte.type === 'devis'
-                                    ? t('Ce devis engage l’agence sur le prix indiqué pendant sa durée de validité.')
-                                    : t('Le document officiel porte l’en-tête de l’agence et vaut justificatif comptable.')}
-                            </Text>
-                        </ScrollView>
-
-                        <View style={[ficheStyles.bas, { paddingBottom: insets.bottom + 16 }]}>
-                            <Pressable
-                                onPress={() => telecharger(ouverte)}
-                                disabled={telechargement}
-                                style={({ pressed }) => [
-                                    ficheStyles.cta,
-                                    telechargement && { opacity: 0.5 },
-                                    pressed && !telechargement && { transform: [{ scale: 0.98 }] },
-                                ]}
-                                accessibilityRole="button"
-                            >
-                                {telechargement ? (
-                                    <ActivityIndicator color="#FFFFFF" size="small" />
-                                ) : (
-                                    <>
-                                        <LucideIcon name="download-outline" size={17} color="#FFFFFF" />
-                                        <Text style={ficheStyles.ctaText}>{t('Télécharger le PDF')}</Text>
-                                    </>
-                                )}
-                            </Pressable>
-                        </View>
-                    </View>
                 )}
-            </Modal>
+                {/* Réglage de la signature enregistrée (carte-g n° 47) : réutilisée à l'étape Signer. */}
+                <Section>
+                    <Groupe>
+                        <Ligne titre={t('Ma signature')} sous={t('Enregistrée pour vos prochains devis')} picto="stylo" onPress={() => navigation.navigate('Signature')} />
+                    </Groupe>
+                </Section>
+            </ScrollView>
+
+            {/* ── Fiche du document : détail, puis payer / PDF (la signature s'ouvre sans fiche) ── */}
+            <Feuille
+                visible={!!ouverte}
+                onFermer={() => setOuverteId(null)}
+                titre={ouverte ? `${ouverte.type === 'devis' ? t('Devis') : t('Facture')} ${referenceAffichee(ouverte.invoice_ref)}` : undefined}
+                crans={['moyen', 'large']}
+                pied={ouverte ? (
+                    <>
+                        {reglement?.peut_signer ? (
+                            <Bouton
+                                libelle={t('Signer le devis')}
+                                plein
+                                onPress={() => { const d = ouverte; setOuverteId(null); apres(() => setFlux({ doc: d })) }}
+                            />
+                        ) : null}
+                        {reglement?.peut_payer && (paiementEnApplication || paiementLance) ? (
+                            <Bouton
+                                libelle={paiementLance ? t('Suivre mon paiement') : `${t('Payer')} ${formaterFcfa(reglement.reste_xof) ?? ''}`.trim()}
+                                plein
+                                onPress={() => { const d = ouverte; const r = reglement.reste_xof; setOuverteId(null); apres(() => setFlux({ doc: d, reste: r })) }}
+                            />
+                        ) : null}
+                        {reglement?.peut_payer && !!reglement.lien_public && !paiementLance ? (
+                            <Bouton
+                                libelle={paiementEnApplication ? t('Autres moyens de paiement') : t('Payer sur le site')}
+                                variante={paiementEnApplication ? 'neutre' : 'action'}
+                                plein
+                                style={styles.second}
+                                onPress={() => ouvrirLienPublic(reglement.lien_public as string)}
+                            />
+                        ) : null}
+                        <Bouton
+                            libelle={t('Télécharger le PDF')}
+                            variante={reglement?.peut_signer || reglement?.peut_payer ? 'texte' : 'tonal'}
+                            plein
+                            chargement={telechargement}
+                            style={styles.second}
+                            onPress={() => void telecharger(ouverte)}
+                        />
+                        {reglement?.peut_payer && !paiementEnApplication && !reglement.lien_public && !paiementLance ? (
+                            <Text style={[texte.note, styles.notePied]}>
+                                {t('Aucun moyen de paiement configuré')}. {t('Contactez votre agent pour procéder au paiement.')}
+                            </Text>
+                        ) : null}
+                        {reglementErreur ? (
+                            <Text style={[texte.note, styles.notePied]}>
+                                {t('Signature et paiement indisponibles pour le moment. Réessayez dans un instant.')}
+                            </Text>
+                        ) : null}
+                    </>
+                ) : null}
+            >
+                {ouverte ? (
+                    <View style={styles.fiche}>
+                        <Text style={[texte.montant, styles.encre]}>{montantDe(ouverte) ?? manque(ouverte)}</Text>
+                        <View style={styles.statutLigne}>
+                            <Statut etat={statutDe(ouverte).etat} libelle={t(statutDe(ouverte).label)} />
+                        </View>
+                        <Groupe style={styles.detail}>
+                            <Ligne type="valeur" titre={ouverte.type === 'devis' ? t('Établi le') : t('Émise le')} valeur={dateDe(ouverte.issued_at)} />
+                            {ouverte.type === 'devis'
+                                ? <Ligne type="valeur" titre={t('Signé le')} valeur={ouverte.signed_at ? dateDe(ouverte.signed_at) : t('Pas encore signé')} />
+                                : <Ligne type="valeur" titre={t('Réglée le')} valeur={ouverte.paid_at ? dateDe(ouverte.paid_at) : t('Pas encore réglée')} />}
+                            {ouverte.type === 'devis' && ouverte.validite ? <Ligne type="valeur" titre={t('Validité')} valeur={ouverte.validite} /> : null}
+                            <Ligne type="valeur" titre={t('Client')} valeur={ouverte.customer_name || '-'} />
+                            <Ligne type="valeur" titre={t('Objet')} valeur={ouverte.description || '-'} />
+                            {reglement?.peut_payer && reglement.deja_paye_xof > 0
+                                ? <Ligne type="valeur" titre={t('Reste à payer')} valeur={formaterFcfa(reglement.reste_xof) ?? t('Prix indisponible')} />
+                                : null}
+                        </Groupe>
+                    </View>
+                ) : null}
+            </Feuille>
+
+            {/* Signer → Payer → Résultat : une seule feuille, étapes en glissement latéral. */}
+            <FeuilleSignature
+                visible={!!flux}
+                onFermer={() => setFlux(null)}
+                onSignee={surSignee}
+                onPaye={() => void charger(true)}
+                objet={flux ? objetDe(flux.doc) : ''}
+                reference={flux ? referenceAffichee(flux.doc.invoice_ref) : undefined}
+                total={totalXof}
+                documentId={flux?.doc.id}
+                paiement={flux ? { type: flux.doc.type === 'devis' ? 'devis' : 'facture' } : undefined}
+                reste={flux?.reste}
+            />
         </View>
     )
 }
 
-const ficheStyles = StyleSheet.create({
-    entete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.border },
-    enteteTitre: { flex: 1, textAlign: 'center', fontFamily: fonts.bold, fontSize: 15, color: C.text },
-    rond: { width: 40, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-
-    corps: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 24, alignItems: 'center' },
-    ref: { fontFamily: fonts.bold, fontSize: 12, color: C.textMuted, letterSpacing: 0.6 },
-    montant: { fontFamily: fonts.extrabold, fontSize: 30, color: '#00643C', marginTop: 8 },
-    statut: { marginTop: 12, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: C.surfaceAlt },
-    statutPaye: { backgroundColor: C.primarySoft },
-    statutText: { fontFamily: fonts.bold, fontSize: 11, color: C.textSec, letterSpacing: 0.6, textTransform: 'uppercase' },
-    statutTextPaye: { color: C.primary },
-
-    carte: { width: '100%', backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 20, padding: 16, marginTop: 22 },
-    ligne: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border },
-    ligneLabel: { fontFamily: fonts.body, fontSize: 11.5, color: C.textMuted },
-    ligneValeur: { flex: 1, textAlign: 'right', fontFamily: fonts.bodySemibold, fontSize: 12.5, color: C.text },
-    note: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: C.textMuted, textAlign: 'center', marginTop: 18 },
-
-    bas: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.surface },
-    cta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.primary, borderRadius: radius.pill, paddingVertical: 15 },
-    ctaText: { fontFamily: fonts.bold, fontSize: 13.5, color: '#FFFFFF' },
-})
-
-/* ═══════════════════════════════════════════════════════════
-   STYLES
-═══════════════════════════════════════════════════════════ */
-
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: C.bg,
-    },
-
-    /* ── Nav Bar ── */
-    topFlag: { marginHorizontal: spacing.gutter, borderRadius: radius.pill, overflow: 'hidden' },
-    navBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.gutter, paddingTop: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
-    navBack: {
-        width: 44,
-        height: 44,
-        justifyContent: 'center',
-    },
-    iconContainer: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-    navCounter: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: C.accentSoft,
-        borderRadius: radius.pill,
-        paddingHorizontal: 12,
-        paddingVertical: spacing.xs,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    navCounterText: {
-        ...typography.button, fontSize: 12,
-                color: C.primary,
-        letterSpacing: 0.3,
-    },
-
-    scroll: {
-        paddingHorizontal: spacing.gutter,
-        paddingBottom: spacing.xl,
-    },
-
-    /* ── Header ── */
-    headerContainer: {
-        marginTop: spacing.sm,
-        marginBottom: spacing.lg,
-        paddingHorizontal: spacing.sm,
-    },
-    title: { ...typography.h1, color: C.text },
-    subtitle: {
-        ...typography.body,
-        color: C.textSec,
-        marginTop: spacing.md,
-            },
-
-    /* ── Onglets segmentés (Devis / Factures) — même pilule que
-       l'écran des événements, pour un seul geste appris. ── */
-    tabsWrap: {
-        flexDirection: 'row',
-        backgroundColor: C.surfaceSoft,
-        borderRadius: radius.lg,
-        padding: 4,
-        marginTop: spacing.lg,
-        gap: 4,
-    },
-    tabBtn: {
-        flex: 1,
-        paddingVertical: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: radius.md,
-    },
-    tabBtnActive: {
-        backgroundColor: C.surface,
-        ...shadows.card,
-    },
-    tabText: {
-        ...typography.button,
-        fontSize: 13,
-        color: C.textSec,
-    },
-    tabTextActive: { color: C.primary },
-
-    /* ── Loading ── */
-    centerState: {
-        paddingVertical: 60,
-        alignItems: 'center',
-        gap: 12,
-    },
-    loadingText: {
-        ...typography.label,
-        color: C.textSec,
-            },
-
-    /* ── Total Card Hero ── */
-    totalCard: {
-        backgroundColor: C.primary,
-        borderRadius: radius.xl,
-        padding: spacing.lg,
-        marginBottom: spacing.lg,
-        overflow: 'hidden',
-        borderWidth: 1,
-        borderColor: C.border,
-        ...shadows.card,
-    },
-    totalGlow: { display: 'none' },
-    patternDot1: {
-        position: 'absolute',
-        top: 70,
-        right: 40,
-        width: 5,
-        height: 5,
-        borderRadius: 2.5,
-        backgroundColor: C.accent,
-        opacity: 0.3,
-    },
-    patternDot2: {
-        position: 'absolute',
-        bottom: 90,
-        right: 70,
-        width: 4,
-        height: 4,
-        borderRadius: 2,
-        backgroundColor: C.accent,
-        opacity: 0.4,
-    },
-    totalBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: C.accentSoft,
-        borderRadius: radius.pill,
-        paddingHorizontal: 12,
-        paddingVertical: spacing.xs,
-        alignSelf: 'flex-start',
-        borderWidth: 1,
-        borderColor: C.border,
-        marginBottom: spacing.md,
-    },
-    totalBadgeText: {
-        ...typography.button, fontSize: 12,
-                color: C.primary,
-        letterSpacing: 1.2,
-    },
-    totalAmount: {
-        ...typography.h1, fontSize: 36,
-                color: C.primaryText,
-        letterSpacing: -1,
-    },
-    totalSub: {
-        ...typography.caption,
-        color: 'rgba(255, 255, 255, 0.6)',
-                marginTop: spacing.xs,
-    },
-    totalDivider: {
-        height: 1,
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-        marginVertical: spacing.md,
-    },
-    totalSplit: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.md,
-    },
-    totalSplitItem: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-    },
-    totalSplitDot: {
-        width: 26,
-        height: 26,
-        borderRadius: 13,
-        backgroundColor: C.surfaceSoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    totalSplitLabel: {
-        ...typography.overline,
-        color: 'rgba(255, 255, 255, 0.6)',
-        marginBottom: spacing.xxs,
-    },
-    totalSplitValue: {
-        ...typography.button, fontSize: 13,
-                color: C.primaryText,
-        letterSpacing: -0.2,
-    },
-    totalSplitDivider: {
-        width: 1,
-        height: 32,
-        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    },
-
-    /* ── Filter title ── */
-    filterTitleWrap: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        marginBottom: spacing.sm,
-        marginTop: spacing.xs,
-        paddingHorizontal: spacing.xs,
-    },
-    filterTitle: {
-        ...typography.button, fontSize: 12,
-                color: C.primary,
-        letterSpacing: 1.5,
-    },
-    filterUnderline: {
-        flex: 1,
-        height: 1,
-        backgroundColor: C.border,
-    },
-
-    /* ── Filtres ── */
-    filtersContent: {
-        gap: spacing.sm,
-        paddingRight: spacing.gutter,
-        paddingVertical: spacing.xs,
-        marginBottom: spacing.md,
-    },
-    filterPill: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        borderRadius: radius.pill,
-        borderWidth: 1,
-    },
-    filterText: {
-        ...typography.button, fontSize: 12,
-                letterSpacing: 0.2,
-    },
-    filterCount: {
-        minWidth: 18,
-        height: 16,
-        paddingHorizontal: spacing.xs,
-        borderRadius: radius.xs,
-        backgroundColor: C.surfaceSoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    filterCountActive: {
-        backgroundColor: C.accent,
-    },
-    filterCountText: {
-        ...typography.button, fontSize: 12,
-                color: C.textSec,
-    },
-    filterCountTextActive: {
-        color: C.primaryText,
-    },
-
-    /* ── List ── */
-    listWrap: {
-        gap: spacing.sm,
-        marginBottom: spacing.md,
-    },
-
-    /* ── Invoice Card ── */
-    invCard: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: C.surface,
-        borderRadius: radius.lg,
-        padding: spacing.md,
-        paddingLeft: spacing.md,
-        borderWidth: 1,
-        borderColor: C.border,
-        ...shadows.card,
-        overflow: 'hidden',
-        position: 'relative',
-    },
-    statusBar: {
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        bottom: 0,
-        width: 4,
-    },
-    statusIconWrap: {
-        width: 46,
-        height: 46,
-        borderRadius: radius.md,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginRight: spacing.md,
-    },
-    invInfo: {
-        flex: 1,
-        gap: spacing.xxs,
-    },
-    refRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-    },
-    invRef: {
-        ...typography.button, fontSize: 12,
-                color: C.primary,
-        letterSpacing: 0.3,
-    },
-    invDesc: {
-        ...typography.button, fontSize: 14,
-                color: C.primary,
-        letterSpacing: -0.2,
-        marginTop: spacing.xxs,
-    },
-    metaRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        marginTop: spacing.xxs,
-        flexWrap: 'wrap',
-    },
-    invDate: {
-        ...typography.caption,
-        color: C.textMuted,
-            },
-    metaDot: {
-        width: 3,
-        height: 3,
-        borderRadius: 1.5,
-        backgroundColor: C.textMuted,
-        marginHorizontal: spacing.xxs,
-    },
-    emailText: {
-        ...typography.button, fontSize: 12,
-        color: C.success,
-                letterSpacing: 0.2,
-    },
-    invRight: {
-        alignItems: 'flex-end',
-        gap: spacing.xs,
-        marginLeft: spacing.sm,
-    },
-    invAmount: {
-        ...typography.button,
-                color: C.primary,
-        letterSpacing: -0.3,
-    },
-    statusBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-        borderRadius: radius.xs,
-    },
-    statusDot: {
-        width: 5,
-        height: 5,
-        borderRadius: 2.5,
-    },
-    statusText: {
-        ...typography.button, fontSize: 12,
-                letterSpacing: 0.3,
-    },
-    openHint: {
-        width: 24,
-        height: 24,
-        borderRadius: radius.xs,
-        backgroundColor: C.accentSoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-
-    /* ── Empty Card ── */
-    emptyCard: {
-        backgroundColor: C.surface,
-        borderRadius: radius.xl,
-        padding: spacing.xl,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: C.border,
-        ...shadows.card,
-        marginTop: spacing.gutter,
-    },
-    emptyIconWrap: {
-        width: 88,
-        height: 88,
-        borderRadius: radius.xxl,
-        backgroundColor: C.accentSoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: spacing.gutter,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    emptyTitle: {
-        ...typography.h3, fontSize: 18,
-                color: C.primary,
-        textAlign: 'center',
-        marginBottom: spacing.sm,
-        letterSpacing: -0.3,
-    },
-    emptyText: {
-        ...typography.label,
-        color: C.textSec,
-        textAlign: 'center',
-        marginBottom: spacing.gutter,
-                paddingHorizontal: spacing.xs,
-    },
-    emptyDecorator: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.sm,
-        marginBottom: spacing.md,
-    },
-    emptyDot: {
-        width: 5,
-        height: 5,
-        borderRadius: 2.5,
-        backgroundColor: C.border,
-    },
-    emptyLine: {
-        width: 30,
-        height: 1,
-        backgroundColor: C.border,
-    },
-    emptyHint: {
-        fontSize: 12,
-        color: C.textMuted,
-        fontStyle: 'italic',
-        letterSpacing: 0.3,
-    },
-
-    /* ── Empty Catégorie ── */
-    emptyCatWrap: {
-        alignItems: 'center',
-        paddingVertical: 40,
-        paddingHorizontal: spacing.gutter,
-        backgroundColor: C.surface,
-        borderRadius: radius.lg,
-        borderWidth: 1,
-        borderColor: C.border,
-        borderStyle: 'dashed',
-        gap: spacing.sm,
-        marginBottom: spacing.md,
-    },
-    emptyCatIcon: {
-        width: 56,
-        height: 56,
-        borderRadius: radius.lg,
-        backgroundColor: C.surfaceAlt,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: spacing.xs,
-    },
-    emptyCatTitle: {
-        ...typography.button, fontSize: 14,
-                color: C.primary,
-        letterSpacing: -0.2,
-    },
-    emptyCatText: {
-        ...typography.caption,
-        color: C.textSec,
-        textAlign: 'center',
-        marginBottom: spacing.sm,
-            },
-    emptyCatBtn: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing.xs,
-        backgroundColor: C.accentSoft,
-        paddingHorizontal: spacing.md,
-        paddingVertical: spacing.sm,
-        borderRadius: radius.pill,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    emptyCatBtnText: {
-        color: C.primary,
-        ...typography.button, fontSize: 12,
-                letterSpacing: 0.2,
-    },
-
-    /* ── Info Box ── */
-    infoBox: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: C.surfaceSoft,
-        borderRadius: radius.md,
-        padding: spacing.md,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    infoIconWrap: {
-        width: 36,
-        height: 36,
-        borderRadius: radius.sm,
-        backgroundColor: C.surfaceSoft,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    infoTitle: {
-        ...typography.button, fontSize: 13,
-                color: C.info,
-        letterSpacing: -0.1,
-        marginBottom: spacing.xxs,
-    },
-    infoText: {
-        ...typography.caption,
-        color: C.textSec,
-    },
+    ecran: { flex: 1, backgroundColor: couleurs.fond },
+    marges: { marginHorizontal: espace.marge, marginTop: espace.e4 },
+    segments: { marginHorizontal: espace.marge, marginBottom: espace.e1 },
+    droite: { alignItems: 'flex-end', gap: espace.e1, flexShrink: 0 },
+    horsLigne: { color: couleurs.texte2, marginHorizontal: espace.marge + 4, marginTop: espace.e3 },
+    fiche: { paddingTop: espace.e2, gap: espace.e2 },
+    encre: { color: couleurs.texte },
+    gris: { color: couleurs.texte2 },
+    statutLigne: { flexDirection: 'row' },
+    detail: { marginTop: espace.e3, borderWidth: 1, borderColor: couleurs.filet },
+    second: { marginTop: espace.e2 },
+    notePied: { color: couleurs.texte2, textAlign: 'center', marginTop: espace.e2 },
 })

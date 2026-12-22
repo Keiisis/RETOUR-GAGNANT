@@ -1,396 +1,166 @@
-/* ═══════════════════════════════════════════════════════════
-   Nationalité Béninoise - landing du service phare (RDV/formulaire).
-   Fidèle à la maquette Sleek : hero editorial, bande verte, engagement +
-   timeline, contraste, MINI-QUIZ d'éligibilité (indicatif, rien enregistré),
-   pièces à fournir, réassurance, FAQ, DOUBLE CTA. Aucun paiement ici : le
-   client « Commence sa demande » (formulaire) ou « Réserve un créneau » (RDV).
-═══════════════════════════════════════════════════════════ */
+/* Nationalité béninoise : présentation du service phare (g-services\gs-nationalite.html).
+   Couverture photo + trois parties (Aperçu, Pièces, Questions). Aucun paiement :
+   accompagnement gratuit, la demande se dépose dans le formulaire.
+   Texte : page_sections (page='nationalite-vip', section_key='page_content'),
+   comme le site ; le repli ci-dessous ne contient AUCUN montant (les frais de la
+   plateforme officielle viennent du texte saisi en base). */
 
-import React, { useState } from 'react'
-import {
-    View, Text, StyleSheet, ScrollView, Pressable, Share,
-    LayoutAnimation, Platform, UIManager,
-} from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import {
-    ChevronLeft, Share2, Star, CheckCircle2, Eye, Zap, Crown, UserCheck, Globe,
-    Clock, X, Check, XCircle, CheckCircle, FileText, Shield, User, Lock, Plus, Calendar,
-} from 'lucide-react-native'
-import Animated, { FadeInUp } from 'react-native-reanimated'
-import { screenColors as C, spacing, radius, shadows, typography, fonts } from '../../config/theme'
-import { FlagBar } from '../../components/ui'
+import React, { useEffect, useState } from 'react'
+import { View } from 'react-native'
+import { Faits, Etapes, FicheService, ListeSimple, Paragraphe, Questions } from '../../components/g/FicheService'
+import { FeuilleRdvService } from '../../components/g/FeuilleRdvService'
+import { Groupe, Ligne, Section } from '../../components/g/Liste'
+import { Segmente } from '../../components/g/Segmente'
+import { espace } from '../../config/theme'
+import { supabase } from '../../config/supabase'
 import { useLang } from '../../contexts/LangContext'
+import { dateLongue } from '../../lib/dates'
+import { useDossierNationalite } from '../../lib/dossier-nationalite'
+import { avecMemoire, etatMemorise } from '../../lib/memoire'
+import { MOT_ETAPE, statutAffiche } from '../../lib/statuts'
+import { allerOnglet } from '../../navigation/aller'
 
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-    UIManager.setLayoutAnimationEnabledExperimental(true)
+type Partie = 'apercu' | 'pieces' | 'questions'
+
+const DEFAULT_NATIONALITE_VIP = {
+    hero_subtitle: "Procédure personnalisée et accompagnée de A à Z par une agence agréée ; notre accompagnement est gratuit. Votre passeport béninois est inclus : l’État vous le remet lors de la cérémonie officielle.",
+    etapes: [
+        { num: '01', title: 'Constitution du dossier', desc: 'Nous réunissons et fiabilisons chaque pièce : la vôtre et celle de votre lignée.' },
+        { num: '02', title: 'Suivi personnalisé', desc: 'Un conseiller dédié vous accompagne, étape par étape, en toute transparence.' },
+        { num: '03', title: 'Cérémonie officielle de remise', desc: "L’État vous remet vos documents officiels, passeport compris, lors de la cérémonie." },
+    ],
+    documents_intro: 'Nous vous guidons pièce par pièce : y compris pour les actes de vos parents, grands-parents et arrière-grands-parents.',
+    documents: [
+        "Preuve d’afro-descendance", 'Preuve de profession', 'Justificatif de domicile', "Pièce d’identité en cours de validité",
+        'Votre extrait de naissance', 'Casier judiciaire', 'Extrait de naissance de vos deux parents (père et mère)',
+        'Copie du livret de famille de vos parents',
+        'Extrait de naissance de vos arrière-grands-parents (du côté du père et du côté de la mère)',
+        'Copie de votre livret de famille si enfant mineur',
+        'Et tout autre document (acte de mariage ; notariale ; acte militaire ; de décès) de vos grands-parents et arrière-grands-parents.',
+    ],
+    documents_note: 'Cette liste peut varier selon votre situation individuelle. Nos conseillers vous transmettront la liste définitive lors de votre consultation.',
+    elig_intro: "Deux questions pour une première orientation. Aucune donnée n’est enregistrée : c’est indicatif.",
+    elig_q1: 'Êtes-vous afro-descendant(e) de la diaspora ?',
+    elig_q2: 'Pouvez-vous documenter un lien avec le Bénin (ascendance, actes) ?',
+    faq: [
+        { q: 'Qui peut demander la nationalité par afro-descendance ?', r: 'Toute personne de la diaspora afro-descendante en mesure d’établir un lien avec le Bénin. Nos conseillers évaluent précisément votre situation lors du premier échange, sans engagement.' },
+        { q: 'Dois-je résider au Bénin pour lancer la démarche ?', r: 'Non. Nous accompagnons la diaspora à distance : la constitution du dossier et le suivi se font sans que vous ayez à vous déplacer.' },
+        { q: 'Et si des documents de mes parents ou grands-parents manquent ?', r: 'C’est fréquent sur plusieurs générations. Nous vous indiquons les pièces alternatives acceptées et vous aidons à reconstituer ce qui manque.' },
+        { q: 'Combien de temps prend la procédure ?', r: 'La plateforme officielle annonce 3 mois à compter de la réception du dossier complet. Nous vous aidons à le réunir avant le dépôt.' },
+        { q: 'Combien coûte l’accompagnement ?', r: 'Notre accompagnement est gratuit. La plateforme officielle My Afro Origins affiche ses propres frais, payés en ligne.' },
+        { q: 'Et le passeport ?', r: 'Il est inclus dans la demande de nationalité et gratuit : l’État vous le remet lors de la cérémonie officielle de remise. Aucune démarche séparée.' },
+    ],
 }
-
-const PLAYFAIR = fonts.extrabold
-
-const CHIPS = [
-    { icon: CheckCircle2, label: 'De A à Z' },
-    { icon: Eye, label: 'Suivi transparent' },
-    { icon: Zap, label: 'Réponse 48 h' },
-]
-const PILIERS = [
-    { icon: Crown, title: 'Accompagnement complet', desc: 'Prise en charge totale de votre dossier administratif.' },
-    { icon: UserCheck, title: 'Suivi personnalisé', desc: 'Un interlocuteur unique pour toutes vos questions.' },
-    { icon: Globe, title: 'Diaspora focus', desc: "Procédure optimisée pour les résidents à l'étranger." },
-    { icon: Clock, title: 'Réponse 48 h', desc: "Traitement prioritaire de vos demandes d'information." },
-]
-const ETAPES = [
-    { num: '01', title: 'Constitution du dossier', desc: 'Collecte et vérification de toutes les pièces justificatives requises.' },
-    { num: '02', title: 'Suivi personnalisé', desc: "Dépôt officiel et suivi hebdomadaire de l'avancement auprès des autorités." },
-    { num: '03', title: 'Remise des documents', desc: 'Réception de votre certificat de nationalité et envoi sécurisé à votre domicile.' },
-]
-const SOLO = [
-    'Délais incertains et absence de suivi',
-    'Risque élevé de rejet pour pièce manquante',
-    'Voyages coûteux et répétés au Bénin',
-    "Stress lié à l'opacité administrative",
-]
-const AVEC = [
-    'Dossier vérifié et validé avant dépôt',
-    'Interlocuteur unique au quotidien',
-    'Gestion 100% à distance sécurisée',
-    'Accompagnement jusqu\'à la remise des documents',
-]
-const PIECES = [
-    "Certificat d'afro-descendance",
-    "Extrait d'acte de naissance du demandeur",
-    'Copie du passeport actuel',
-    "Extrait d'acte de naissance des parents",
-    'Actes des grands-parents',
-    'Casier judiciaire de résidence',
-]
-const REASSURANCE = [
-    { icon: Shield, label: 'Sans engagement' },
-    { icon: User, label: 'Conseiller dédié' },
-    { icon: Lock, label: 'Confidentialité' },
-]
-const FAQ = [
-    { q: "Quels sont les délais d'obtention ?", r: 'Les délais dépendent de votre dossier et de l\'administration. Nous vous donnons une estimation réaliste dès l\'analyse de votre situation.' },
-    { q: 'Dois-je me déplacer au Bénin ?', r: 'Non. Nous accompagnons la diaspora à distance : la constitution du dossier et le suivi se font sans que vous ayez à vous déplacer.' },
-    { q: "Le certificat d'afro-descendance est-il obligatoire ?", r: "C'est une pièce clé du dossier. Si vous ne l'avez pas encore, nous vous indiquons comment l'obtenir et quelles preuves alternatives sont acceptées." },
-]
+type Contenu = typeof DEFAULT_NATIONALITE_VIP
+const CLE_CONTENU = 'page-sections:nationalite-vip'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function NationaliteVipScreen({ navigation }: { navigation: any }) {
-    const insets = useSafeAreaInsets()
     const { t } = useLang()
+    const [partie, setPartie] = useState<Partie>('apercu')
+    const [rdv, setRdv] = useState(false)
     const [q1, setQ1] = useState<boolean | null>(null)
     const [q2, setQ2] = useState<boolean | null>(null)
-    const [openFaq, setOpenFaq] = useState<number | null>(null)
+    const [c, setC] = useState<Contenu>(() => ({ ...DEFAULT_NATIONALITE_VIP, ...etatMemorise<Partial<Contenu>>(CLE_CONTENU, {}) }))
 
-    const goForm = () => navigation.navigate('NationaliteForm')
-    const goRdv = () => navigation.navigate('Appointments', { openRequest: true, serviceLabel: 'Nationalité béninoise' })
-    const onShare = () => Share.share({ message: t('Nationalité béninoise : accompagnement complet par Retour Gagnant : https://www.retourgagnantbenin.bj/services/nationalite-beninoise') }).catch(() => {})
-    const toggleFaq = (i: number) => {
-        LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'))
-        setOpenFaq(prev => (prev === i ? null : i))
-    }
+    useEffect(() => {
+        void avecMemoire<Partial<Contenu>>(
+            CLE_CONTENU,
+            async () => {
+                const { data, error } = await supabase.from('page_sections').select('content')
+                    .eq('page', 'nationalite-vip').eq('section_key', 'page_content').eq('is_active', true).limit(1)
+                if (error) throw new Error(error.message)
+                return (data?.[0]?.content as Partial<Contenu> | undefined) ?? null
+            },
+            (admin) => setC({ ...DEFAULT_NATIONALITE_VIP, ...admin }),
+        )
+    }, [])
 
-    const orientation = (() => {
-        if (q1 === null || q2 === null) return t('Répondez aux deux questions pour une première orientation.')
-        if (q1 === false) return t('La nationalité par afro-descendance concerne la diaspora afro-descendante. Contactez-nous pour évaluer votre situation précise.')
-        if (q1 && q2) return t("D'après vos premières réponses, vous semblez éligible. Nous vous recommandons de commencer votre demande en ligne pour une étude détaillée.")
-        return t('Un lien avec le Bénin peut se documenter de plusieurs façons. Prenez rendez-vous : nous vous aidons à réunir les preuves.')
-    })()
+    /* La demande du client : /api/mobile/dossiers lu à chaque ouverture (mémoire en repli). */
+    const demande = useDossierNationalite()
+    const etatDemande = demande ? MOT_ETAPE[statutAffiche(demande.status, demande.progress)] : null
 
-    const YesNo = ({ value, onYes, onNo }: { value: boolean | null; onYes: () => void; onNo: () => void }) => (
-        <View style={styles.yesNoRow}>
-            <Pressable onPress={onYes} style={[styles.yesNoBtn, value === true && styles.yesNoActive]} accessibilityRole="button">
-                <Text style={[styles.yesNoText, value === true && styles.yesNoTextActive]}>{t('Oui')}</Text>
-            </Pressable>
-            <Pressable onPress={onNo} style={[styles.yesNoBtn, value === false && styles.yesNoActiveNo]} accessibilityRole="button">
-                <Text style={[styles.yesNoText, value === false && styles.yesNoTextActive]}>{t('Non')}</Text>
-            </Pressable>
-        </View>
+    const verdict = q1 === null || q2 === null ? null : q1 && q2 ? t('Profil a priori éligible') : t('Un conseiller peut étudier votre situation')
+
+    const action = demande
+        ? { libelle: t('Suivre ma demande'), onPress: () => allerOnglet(navigation, 'Dossier') }
+        : { libelle: t('Commencer ma demande'), onPress: () => navigation.navigate('NationaliteForm') }
+
+    const oui = (q: boolean | null, set: (v: boolean) => void, intitule: string) => (
+        <Section titre={t(intitule)}>
+            <Groupe role="radiogroup" libelle={t(intitule)}>
+                <Ligne type="radio" titre={t('Oui')} coche={q === true} onPress={() => set(true)} />
+                <Ligne type="radio" titre={t('Non')} coche={q === false} onPress={() => set(false)} />
+            </Groupe>
+        </Section>
     )
 
     return (
-        <View style={styles.container}>
-            <View style={{ paddingTop: insets.top }}>
-                <FlagBar height={6} radiusTop={false} />
-            </View>
-
-            {/* Header */}
-            <View style={styles.header}>
-                <Pressable onPress={() => navigation.goBack()} style={styles.circleBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Retour')}>
-                    <ChevronLeft size={24} color={C.text} strokeWidth={2.2} />
-                </Pressable>
-                <Text style={styles.headerTitle}>{t('Nationalité béninoise')}</Text>
-                <Pressable onPress={onShare} style={styles.circleBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Partager')}>
-                    <Share2 size={19} color={C.text} strokeWidth={2} />
-                </Pressable>
-            </View>
-
-            <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-                {/* Hero */}
-                <Animated.View entering={FadeInUp.duration(420)} style={styles.hero}>
-                    <View style={styles.badge}>
-                        <Star size={14} color={C.primary} strokeWidth={2.2} fill={C.primary} />
-                        <Text style={styles.badgeText}>{t('Service phare : Nationalité béninoise')}</Text>
-                    </View>
-                    <Text style={styles.heroTitle}>{t('Nationalité Béninoise : Accompagnement complet')}</Text>
-                    <Text style={styles.heroSub}>{t('Un service exclusif dédié à la diaspora afro-descendante pour sécuriser votre lien juridique avec la terre de vos ancêtres.')}</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
-                        {CHIPS.map(({ icon: Ic, label }) => (
-                            <View key={label} style={styles.chip}><Ic size={16} color={C.primary} strokeWidth={2.2} /><Text style={styles.chipText}>{t(label)}</Text></View>
-                        ))}
-                    </ScrollView>
-                </Animated.View>
-
-                {/* Trust strip */}
-                <View style={styles.trustStrip}>
-                    {['Premier échange gratuit', 'Conseiller dédié', 'Confidentialité'].map((tr, i) => (
-                        <React.Fragment key={tr}>
-                            {i > 0 && <Text style={styles.trustDot}>•</Text>}
-                            <Text style={styles.trustText}>{t(tr)}</Text>
-                        </React.Fragment>
-                    ))}
+        <>
+            <FicheService
+                titre={t('Nationalité béninoise')}
+                sousTitre={t('Accompagnement complet, gratuit, agence agréée')}
+                photo={require('../../../assets/services/attestation.jpg')}
+                navigation={navigation}
+                partage="Nationalité béninoise : accompagnement complet par Retour Gagnant : https://www.retourgagnantbenin.bj/services/nationalite-beninoise"
+                action={action}
+            >
+                <View style={{ marginTop: espace.e4, marginHorizontal: espace.marge }}>
+                    <Segmente<Partie>
+                        libelle={t('Parties de la fiche')}
+                        valeur={partie}
+                        onChange={setPartie}
+                        segments={[
+                            { cle: 'apercu', libelle: t('Aperçu') },
+                            { cle: 'pieces', libelle: t('Pièces') },
+                            { cle: 'questions', libelle: t('Questions') },
+                        ]}
+                    />
                 </View>
 
-                {/* Bande verte piliers */}
-                <View style={styles.pilierBand}>
-                    {PILIERS.map(({ icon: Ic, title, desc }) => (
-                        <View key={title} style={styles.pilier}>
-                            <View style={styles.pilierIcon}><Ic size={22} color={"#FFFFFF"} strokeWidth={2} /></View>
-                            <Text style={styles.pilierTitle}>{t(title)}</Text>
-                            <Text style={styles.pilierDesc}>{t(desc)}</Text>
-                        </View>
-                    ))}
-                </View>
+                {partie === 'apercu' ? (
+                    <>
+                        <Paragraphe>{t(c.hero_subtitle)}</Paragraphe>
+                        {demande && etatDemande ? (
+                            <Section titre={t('Votre demande')}>
+                                <Groupe><Ligne titre={t('Nationalité béninoise')} sous={etatDemande} onPress={() => allerOnglet(navigation, 'Dossier')} /></Groupe>
+                            </Section>
+                        ) : null}
+                        <Faits lignes={[{ titre: t('Accompagnement'), valeur: t('Gratuit') }, { titre: t('Passeport'), valeur: t('Inclus') }]} />
+                        <Etapes titre={t('Comment ça se passe')} etapes={c.etapes.map(e => ({ titre: t(e.title), desc: t(e.desc) }))} />
+                        {oui(q1, setQ1, c.elig_q1)}
+                        {oui(q2, setQ2, c.elig_q2)}
+                        <Section titre={t('Suis-je concerné(e) ?')} pied={t(c.elig_intro)}>
+                            <Groupe><Ligne type="valeur" titre={verdict ?? t('Répondez aux deux questions')} /></Groupe>
+                        </Section>
+                        <Section>
+                            <Groupe><Ligne titre={t('Réserver un créneau')} sous={t('Premier appel de 15 min gratuit')} picto="calendrier" onPress={() => setRdv(true)} /></Groupe>
+                        </Section>
+                    </>
+                ) : partie === 'pieces' ? (
+                    <>
+                        {demande?.documents?.length ? (
+                            <Section titre={t('Vos pièces déposées')}>
+                                <Groupe>
+                                    {demande.documents.map(d => (
+                                        <Ligne
+                                            key={d.id}
+                                            type="valeur"
+                                            titre={(d.doc_key && d.libelle) || d.file_name || t('Pièce sans nom')}
+                                            sous={d.created_at ? dateLongue(new Date(d.created_at), { day: 'numeric', month: 'long', year: 'numeric' }) : undefined}
+                                        />
+                                    ))}
+                                </Groupe>
+                            </Section>
+                        ) : null}
+                        <ListeSimple titre={t('Pièces à fournir')} items={c.documents.map(d => t(d))} pied={t(c.documents_note.replace(/^\*\s*/, ''))} />
+                    </>
+                ) : (
+                    <Questions titre={t('Questions fréquentes')} items={c.faq.map(f => ({ q: t(f.q), r: t(f.r) }))} />
+                )}
+            </FicheService>
 
-                <View style={styles.body}>
-                    {/* Engagement + timeline */}
-                    <Text style={styles.eyebrow}>{t('Notre engagement')}</Text>
-                    <Text style={styles.h2}>{t('Sécuriser votre héritage, un dossier à la fois')}</Text>
-                    <Text style={styles.para}>{t("L'obtention de la nationalité béninoise pour la diaspora est une procédure précieuse mais complexe. Nous agissons comme votre mandataire de confiance, assurant la liaison entre vos documents et les institutions compétentes, pour un résultat sans stress.")}</Text>
-
-                    <View style={styles.timeline}>
-                        <View style={styles.timelineLine} />
-                        {ETAPES.map((e, i) => (
-                            <View key={e.num} style={styles.step}>
-                                <View style={[styles.stepDot, i === 0 ? styles.stepDotGold : styles.stepDotGreen]}>
-                                    <Text style={[styles.stepNum, i === 0 ? { color: C.accentInk } : { color: C.primary }]}>{e.num}</Text>
-                                </View>
-                                <View style={{ flex: 1 }}>
-                                    <Text style={styles.stepTitle}>{t(e.title)}</Text>
-                                    <Text style={styles.stepDesc}>{t(e.desc)}</Text>
-                                </View>
-                            </View>
-                        ))}
-                    </View>
-
-                    {/* Contraste */}
-                    <View style={styles.contrastHead}>
-                        <Text style={styles.contrastTitle}>{t('Une procédure exigeante')}</Text>
-                        <Text style={styles.contrastSub}>{t('Un dossier qui ne pardonne pas ')}<Text style={styles.contrastAccent}>{t("l'à-peu-près")}</Text>.</Text>
-                    </View>
-                    <View style={styles.soloCard}>
-                        <View style={styles.contrastRow}>
-                            <View style={styles.soloBadge}><X size={16} color={C.danger} strokeWidth={2.5} /></View>
-                            <Text style={[styles.contrastCardTitle, { color: C.danger }]}>{t('En solo')}</Text>
-                        </View>
-                        {SOLO.map((s, i) => (
-                            <View key={i} style={styles.contrastItem}><XCircle size={14} color={C.danger} style={{ marginTop: 2, opacity: 0.6 }} /><Text style={styles.soloText}>{t(s)}</Text></View>
-                        ))}
-                    </View>
-                    <View style={styles.avecCard}>
-                        <View style={styles.contrastRow}>
-                            <View style={styles.avecBadge}><Check size={16} color="#fff" strokeWidth={3} /></View>
-                            <Text style={[styles.contrastCardTitle, { color: C.primary }]}>{t('Avec Retour Gagnant')}</Text>
-                        </View>
-                        {AVEC.map((s, i) => (
-                            <View key={i} style={styles.contrastItem}><CheckCircle size={14} color={C.primary} style={{ marginTop: 2 }} /><Text style={styles.avecText}>{t(s)}</Text></View>
-                        ))}
-                    </View>
-
-                    {/* Quiz éligibilité */}
-                    <View style={styles.quizCard}>
-                        <Text style={styles.quizEyebrow}>{t('Auto-évaluation')}</Text>
-                        <Text style={styles.quizTitle}>{t('Suis-je concerné(e) ?')}</Text>
-                        <Text style={styles.quizQ}>{t('1. Êtes-vous afro-descendant(e) de la diaspora ?')}</Text>
-                        <YesNo value={q1} onYes={() => setQ1(true)} onNo={() => setQ1(false)} />
-                        <Text style={[styles.quizQ, { marginTop: spacing.lg }]}>{t('2. Pouvez-vous documenter un lien avec le Bénin ?')}</Text>
-                        <YesNo value={q2} onYes={() => setQ2(true)} onNo={() => setQ2(false)} />
-                        <View style={styles.orientationBox}>
-                            <Text style={styles.orientationText}><Text style={styles.orientationLabel}>{t('Orientation : ')}</Text>{orientation}</Text>
-                        </View>
-                    </View>
-
-                    {/* Pièces à fournir */}
-                    <Text style={[styles.eyebrow, { marginTop: spacing.xxl }]}>{t('On sait exactement quoi réunir')}</Text>
-                    <Text style={styles.h2}>{t('Pièces à fournir')}</Text>
-                    <View style={{ gap: spacing.sm }}>
-                        {PIECES.map((p, i) => (
-                            <View key={i} style={styles.pieceRow}>
-                                <View style={styles.pieceIcon}><FileText size={14} color={C.primary} /></View>
-                                <Text style={styles.pieceText}>{t(p)}</Text>
-                            </View>
-                        ))}
-                    </View>
-                    <Text style={styles.pieceNote}>{t('Cette liste est indicative et peut varier selon votre situation personnelle.')}</Text>
-
-                    {/* Réassurance */}
-                    <View style={styles.reassureRow}>
-                        {REASSURANCE.map(({ icon: Ic, label }) => (
-                            <View key={label} style={styles.reassure}>
-                                <View style={styles.reassureIcon}><Ic size={20} color={C.primary} strokeWidth={2} /></View>
-                                <Text style={styles.reassureLabel}>{t(label)}</Text>
-                            </View>
-                        ))}
-                    </View>
-
-                    {/* FAQ */}
-                    <Text style={styles.eyebrow}>{t('Questions fréquentes')}</Text>
-                    {FAQ.map((f, i) => {
-                        const open = openFaq === i
-                        return (
-                            <Pressable key={i} onPress={() => toggleFaq(i)} style={styles.faqCard} accessibilityRole="button">
-                                <View style={styles.faqHead}>
-                                    <Text style={styles.faqQ}>{t(f.q)}</Text>
-                                    <Plus size={18} color={C.primary} style={{ transform: [{ rotate: open ? '45deg' : '0deg' }] }} />
-                                </View>
-                                {open && <Text style={styles.faqA}>{t(f.r)}</Text>}
-                            </Pressable>
-                        )
-                    })}
-
-                    {/* CTA final */}
-                    <View style={styles.finalSection}>
-                        <Text style={styles.finalTitle}>{t('Renouez officiellement avec votre terre.')}</Text>
-                        <Text style={styles.finalText}>{t("Commencez votre dossier aujourd'hui pour obtenir une réponse sous 48 h.")}</Text>
-                        <Pressable onPress={goForm} style={({ pressed }) => [styles.finalBtn, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
-                            <Text style={styles.finalBtnText}>{t('Commencer ma demande')}</Text>
-                        </Pressable>
-                        <Pressable onPress={goRdv} style={({ pressed }) => [styles.finalBtnGhost, pressed && { transform: [{ scale: 0.98 }] }]} accessibilityRole="button">
-                            <Text style={styles.finalBtnGhostText}>{t('Réserver un créneau')}</Text>
-                        </Pressable>
-                        <Text style={styles.finalNote}>{t('Premier appel 15 min gratuit')}</Text>
-                    </View>
-                </View>
-            </ScrollView>
-
-            {/* Barre collante */}
-            <View style={[styles.stickyBar, { paddingBottom: insets.bottom + 12 }]}>
-                <View>
-                    <Text style={styles.stickyLabel}>{t('Réponse sous 48 h')}</Text>
-                    <Text style={styles.stickySub}>{t('Sans engagement')}</Text>
-                </View>
-                <Pressable onPress={goForm} style={({ pressed }) => [styles.stickyBtn, pressed && { transform: [{ scale: 0.96 }] }]} accessibilityRole="button">
-                    <Calendar size={16} color={C.primaryText} />
-                    <Text style={styles.stickyBtnText}>{t('Commencer')}</Text>
-                </Pressable>
-            </View>
-        </View>
+            <FeuilleRdvService visible={rdv} onFermer={() => setRdv(false)} service="Nationalité béninoise" />
+        </>
     )
 }
-
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: C.bg },
-    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.gutter, paddingTop: spacing.md, paddingBottom: spacing.sm },
-    circleBtn: { width: 40, height: 40, borderRadius: radius.pill, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface },
-    headerTitle: { fontSize: 12, fontFamily: fonts.bold, color: C.textMuted, letterSpacing: 2, textTransform: 'uppercase' },
-
-    scroll: { paddingBottom: 120 },
-
-    hero: { paddingHorizontal: spacing.gutter, paddingTop: spacing.md, marginBottom: spacing.lg },
-    badge: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: C.primarySoft, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 6, marginBottom: spacing.md },
-    badgeText: { fontSize: 11, fontFamily: fonts.extrabold, color: C.primary, letterSpacing: 1.2, textTransform: 'uppercase' },
-    heroTitle: { fontFamily: PLAYFAIR, fontSize: 32, lineHeight: 38, color: C.text, marginBottom: spacing.sm },
-    heroSub: { ...typography.body, color: C.textMuted, marginBottom: spacing.md, lineHeight: 24 },
-    chipsRow: { gap: spacing.sm, paddingVertical: 2 },
-    chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9, ...shadows.card },
-    chipText: { fontSize: 11, fontFamily: fonts.bold, color: C.text },
-
-    trustStrip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginHorizontal: spacing.gutter, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: C.border, marginBottom: spacing.xl, flexWrap: 'wrap' },
-    trustText: { fontSize: 11, fontFamily: fonts.bold, color: C.textMuted, letterSpacing: 0.5, textTransform: 'uppercase' },
-    trustDot: { color: C.accent, fontSize: 12 },
-
-    pilierBand: { backgroundColor: C.primary, borderRadius: radius.xxl, marginHorizontal: spacing.md, paddingVertical: 28, paddingHorizontal: spacing.gutter, marginBottom: spacing.xl, flexDirection: 'row', flexWrap: 'wrap', ...shadows.cardRaised },
-    pilier: { width: '50%', paddingRight: spacing.md, marginBottom: spacing.lg },
-    pilierIcon: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-    pilierTitle: { color: '#FFFFFF', fontFamily: fonts.bold, fontSize: 14 },
-    pilierDesc: { color: 'rgba(255,255,255,0.75)', fontSize: 11, lineHeight: 16, marginTop: 4 },
-
-    body: { paddingHorizontal: spacing.gutter },
-    eyebrow: { fontSize: 11, fontFamily: fonts.extrabold, color: C.primary, letterSpacing: 2, textTransform: 'uppercase', marginBottom: spacing.sm },
-    h2: { fontFamily: PLAYFAIR, fontSize: 22, lineHeight: 28, color: C.text, marginBottom: spacing.md },
-    para: { ...typography.body, color: C.textMuted, lineHeight: 23 },
-
-    timeline: { position: 'relative', marginTop: spacing.xl, marginBottom: spacing.xxl },
-    timelineLine: { position: 'absolute', left: 19, top: 6, bottom: 6, width: 2, backgroundColor: C.border },
-    step: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.xl },
-    stepDot: { width: 40, height: 40, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: C.surface, borderWidth: 2, ...shadows.card },
-    stepDotGold: { borderColor: C.accent },
-    stepDotGreen: { borderColor: C.primary },
-    stepNum: { fontSize: 14, fontFamily: fonts.extrabold },
-    stepTitle: { fontSize: 15, fontFamily: fonts.bold, color: C.text, marginBottom: 3, marginTop: 4 },
-    stepDesc: { fontSize: 12.5, lineHeight: 19, color: C.textMuted },
-
-    contrastHead: { alignItems: 'center', marginBottom: spacing.lg },
-    contrastTitle: { fontFamily: PLAYFAIR, fontSize: 22, color: C.text, textAlign: 'center', marginBottom: spacing.sm },
-    contrastSub: { ...typography.bodySmall, color: C.textMuted, textAlign: 'center' },
-    contrastAccent: { fontFamily: fonts.bold, color: C.text },
-    soloCard: { backgroundColor: C.surface, borderRadius: radius.xxl, borderWidth: 1, borderColor: C.dangerSoft, padding: spacing.lg, marginBottom: spacing.md, ...shadows.card },
-    avecCard: { backgroundColor: C.primarySoft, borderRadius: radius.xxl, borderWidth: 1, borderColor: C.primary, padding: spacing.lg, marginBottom: spacing.xxl, ...shadows.card },
-    contrastRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: spacing.md },
-    soloBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: C.dangerSoft, alignItems: 'center', justifyContent: 'center' },
-    avecBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
-    contrastCardTitle: { fontSize: 14, fontFamily: fonts.bold },
-    contrastItem: { flexDirection: 'row', gap: 10, marginBottom: 12 },
-    soloText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: C.textMuted },
-    avecText: { flex: 1, fontSize: 12.5, lineHeight: 18, color: C.text, fontFamily: fonts.semibold },
-
-    /* Quiz */
-    quizCard: { backgroundColor: C.surface, borderRadius: radius.xxl, borderWidth: 1, borderColor: C.accentSoft, padding: spacing.lg, ...shadows.card },
-    quizEyebrow: { fontSize: 11, fontFamily: fonts.extrabold, color: C.accentInk, letterSpacing: 2, textTransform: 'uppercase', marginBottom: spacing.sm },
-    quizTitle: { fontFamily: fonts.extrabold, fontSize: 19, color: C.text, marginBottom: spacing.lg },
-    quizQ: { fontSize: 14, fontFamily: fonts.semibold, color: C.text, marginBottom: spacing.md, lineHeight: 20 },
-    yesNoRow: { flexDirection: 'row', gap: spacing.sm },
-    yesNoBtn: { flex: 1, paddingVertical: 13, borderRadius: radius.lg, borderWidth: 2, borderColor: C.border, alignItems: 'center' },
-    yesNoActive: { borderColor: C.primary, backgroundColor: C.primary },
-    yesNoActiveNo: { borderColor: C.danger, backgroundColor: C.danger },
-    yesNoText: { fontSize: 14, fontFamily: fonts.bold, color: C.textMuted },
-    yesNoTextActive: { color: '#fff' },
-    orientationBox: { marginTop: spacing.lg, backgroundColor: C.surfaceAlt, borderRadius: radius.lg, borderWidth: 1, borderColor: C.border, padding: spacing.md },
-    orientationText: { fontSize: 12.5, lineHeight: 19, color: C.textMuted },
-    orientationLabel: { fontFamily: fonts.bold, color: C.text },
-
-    /* Pièces */
-    pieceRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: radius.lg, padding: spacing.md, ...shadows.card },
-    pieceIcon: { width: 26, height: 26, borderRadius: radius.sm, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
-    pieceText: { flex: 1, fontSize: 12.5, fontFamily: fonts.semibold, color: C.text },
-    pieceNote: { fontSize: 11, fontStyle: 'italic', color: C.textMuted, textAlign: 'center', marginTop: spacing.md, marginBottom: spacing.xxl },
-
-    /* Réassurance */
-    reassureRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xxl, paddingTop: spacing.lg, borderTopWidth: 1, borderTopColor: C.border },
-    reassure: { flex: 1, alignItems: 'center', gap: spacing.sm },
-    reassureIcon: { width: 48, height: 48, borderRadius: radius.lg, backgroundColor: C.surfaceAlt, alignItems: 'center', justifyContent: 'center' },
-    reassureLabel: { fontSize: 11, fontFamily: fonts.bold, color: C.text, letterSpacing: 0.3, textTransform: 'uppercase', textAlign: 'center' },
-
-    /* FAQ */
-    faqCard: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.sm },
-    faqHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-    faqQ: { flex: 1, fontSize: 13.5, fontFamily: fonts.bold, color: C.text, lineHeight: 19 },
-    faqA: { fontSize: 13, lineHeight: 20, color: C.textMuted, marginTop: spacing.sm },
-
-    /* CTA final */
-    finalSection: { alignItems: 'center', marginTop: spacing.xxl, marginBottom: spacing.lg },
-    finalTitle: { fontFamily: PLAYFAIR, fontSize: 26, lineHeight: 32, color: C.text, textAlign: 'center', marginBottom: spacing.sm },
-    finalText: { ...typography.body, color: C.textMuted, textAlign: 'center', marginBottom: spacing.lg, paddingHorizontal: spacing.md },
-    finalBtn: { width: '100%', backgroundColor: C.primary, borderRadius: radius.xl, paddingVertical: 18, alignItems: 'center', ...shadows.cardRaised },
-    finalBtnText: { fontSize: 16, fontFamily: fonts.bold, color: C.primaryText },
-    finalBtnGhost: { width: '100%', backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: radius.xl, paddingVertical: 18, alignItems: 'center', marginTop: spacing.sm },
-    finalBtnGhostText: { fontSize: 16, fontFamily: fonts.bold, color: C.text },
-    finalNote: { fontSize: 11, fontFamily: fonts.bold, color: C.textMuted, letterSpacing: 1, textTransform: 'uppercase', marginTop: spacing.lg },
-
-    /* Sticky */
-    stickyBar: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border, paddingHorizontal: spacing.gutter, paddingTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', shadowColor: '#3C3C3C', shadowOffset: { width: 0, height: -8 }, shadowOpacity: 0.06, shadowRadius: 32, elevation: 14 },
-    stickyLabel: { fontSize: 11, fontFamily: fonts.extrabold, color: C.primary, letterSpacing: 0.5, textTransform: 'uppercase' },
-    stickySub: { fontSize: 11, fontFamily: fonts.bold, color: C.textMuted, letterSpacing: 0.5, textTransform: 'uppercase', marginTop: 1 },
-    stickyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.primary, borderRadius: radius.lg, paddingHorizontal: 24, paddingVertical: 13, ...shadows.card },
-    stickyBtnText: { fontSize: 14, fontFamily: fonts.bold, color: C.primaryText },
-})

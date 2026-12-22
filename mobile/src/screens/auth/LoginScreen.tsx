@@ -1,216 +1,129 @@
-import React, { useState } from 'react'
-import {
-    View, Text, TextInput, Pressable, ScrollView, StyleSheet,
-    KeyboardAvoidingView, Platform, ActivityIndicator,
-} from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, Mail, Lock, Eye, EyeOff } from 'lucide-react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
+/* Connexion (carte-g n° 3, g-ouverture-connexion.html) : panneau posé sur l'ouverture (photo, emblème),
+   champs M3 du canon, œil en fin du champ mot de passe, une seule action verte.
+   Logique inchangée : signIn, compte non confirmé, renvoi du lien de confirmation. Hors ligne, 429 et
+   panne du service ont leur phrase : jamais « mot de passe incorrect » pour une coupure réseau. */
+import React, { useEffect, useState } from 'react'
+import { KeyboardAvoidingView, StyleSheet, Text, View } from 'react-native'
+import { Bouton, BoutonRond } from '../../components/g/Bouton'
+import { Champ } from '../../components/g/Champ'
+import { FondOuverture } from '../../components/g/Ouverture'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
+import { couleurs, espace, texte } from '../../config/theme'
 import { toast, confirm } from '../../lib/feedback'
-import { fetchWithTimeout } from '../../lib/fetch'
-import { FlagBar } from '../../components/ui'
-import { screenColors, spacing, radius } from '../../config/theme'
+import NetInfo from '@react-native-community/netinfo'
+import { fetchWithTimeout, phraseRefus } from '../../lib/fetch'
+import { lire, supprimer } from '../../lib/stockage'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
-const C = screenColors
 
-/**
- * Écran Connexion : rendu fidèle à la maquette Sleek (exportée) - liseré
- * tricolore, titre « Bon retour. », champs à icône, bouton vert plein. La
- * LOGIQUE est préservée à l'identique : signIn, gestion du compte non confirmé
- * et renvoi du lien de confirmation.
- */
-export default function LoginScreen({ navigation }: any) {
-    const insets = useSafeAreaInsets()
+interface Props { navigation: { goBack: () => void; navigate: (r: string) => void } }
+
+export default function LoginScreen({ navigation }: Props) {
     const { signIn } = useAuth()
     const { t } = useLang()
 
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [loading, setLoading] = useState(false)
-    const [showPassword, setShowPassword] = useState(false)
-    const [focused, setFocused] = useState<string | null>(null)
+    /* Écrit au-dessus de « Se connecter » : la barre d'information couvrait ce bouton. */
+    const [echec, setEchec] = useState<string | null>(null)
+    const [voir, setVoir] = useState(false)
+    const [tentative, setTentative] = useState(false)
+
+    /* Venue de l'ouverture par « Créer un compte » : on passe une fois à l'inscription. */
+    useEffect(() => {
+        if (lire('acces_suite') !== 'Register') return
+        supprimer('acces_suite')
+        navigation.navigate('Register')
+    }, [navigation])
 
     const renvoyerConfirmation = async () => {
-        if (!email.trim()) {
-            toast(t('Email requis'), t('Saisissez votre adresse pour recevoir le lien.'))
-            return
-        }
+        if (!email.trim()) { toast(t('E-mail requis'), t('Saisissez votre adresse pour recevoir le lien.')); return }
         setLoading(true)
         try {
             const res = await fetchWithTimeout(`${API_BASE}/api/client/resend-confirmation`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                timeoutMs: 15000,
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, timeoutMs: 15000,
                 body: JSON.stringify({ email: email.trim().toLowerCase() }),
             })
             const json = await res.json().catch(() => ({}))
-            if (res.ok) {
-                toast(t('Lien envoyé'), t('Un nouveau lien de confirmation vient de partir vers votre adresse.'), 'success')
-            } else {
-                toast(t('Envoi impossible'), json.error || t('Réessayez dans quelques minutes.'))
+            if (res.ok) toast(t('Lien envoyé'), t('Un nouveau lien de confirmation vient de partir vers votre adresse.'), 'success')
+            else {
+                if (__DEV__) console.warn('[Login] renvoi', res.status, json.error)
+                toast(t('Envoi impossible'), t(phraseRefus(res.status === 429 ? 429 : 0) ?? 'Réessayez dans quelques minutes.'))
             }
         } catch {
             toast(t('Erreur réseau'), t('Vérifiez votre connexion et réessayez.'))
-        } finally {
-            setLoading(false)
-        }
+        } finally { setLoading(false) }
     }
 
     const handleLogin = async () => {
-        if (!email.trim() || !password.trim()) {
-            toast(t('Champs requis'), t('Veuillez remplir tous les champs.'))
-            return
-        }
+        setTentative(true)
+        if (!email.trim() || !password.trim()) return
+        setEchec(null)
         setLoading(true)
         const { error } = await signIn(email.trim(), password)
         setLoading(false)
         if (!error) return
-
-        const msg = (error.message || '').toLowerCase()
-        const nonConfirme = msg.includes('confirm') || msg.includes('not confirmed') || msg.includes('email')
-        if (nonConfirme) {
+        /* Erreur Supabase : `status` 0 / AuthRetryableFetchError = réseau ; 429 = trop d'essais ; 5xx = service.
+           Seul un 400 « identifiants » dit « mot de passe incorrect ». */
+        const e = error as Error & { status?: number; code?: string }
+        const msg = (e.message || '').toLowerCase()
+        if (__DEV__) console.warn('[Login]', e.name, e.status, e.code, e.message)
+        const horsLigne = e.name === 'AuthRetryableFetchError' || e.status === 0 || /network|fetch|timeout|abort/.test(msg)
+            || (await NetInfo.fetch().catch(() => null))?.isConnected === false
+        if (horsLigne) { setEchec(t('Pas de connexion. Vérifiez votre réseau, puis réessayez.')); return }
+        if (e.status === 429) { setEchec(t('Trop d’essais. Réessayez dans quelques minutes.')); return }
+        if (e.status && e.status >= 500) { setEchec(t('Le service ne répond pas pour le moment. Réessayez dans quelques minutes.')); return }
+        if (e.code === 'email_not_confirmed' || msg.includes('not confirmed')) {
             confirm({
                 title: t('Compte à activer'),
-                message: t("Votre compte existe mais n'est pas encore activé. Vérifiez votre boîte mail (et vos spams) pour le lien de confirmation. Vous renvoyer ce lien ?"),
+                message: t("Votre compte existe mais n’est pas encore activé. Vérifiez votre boîte mail (et vos spams) pour le lien de confirmation. Vous renvoyer ce lien ?"),
                 confirmLabel: t('Renvoyer le lien'),
                 cancelLabel: t('Plus tard'),
                 onConfirm: () => { void renvoyerConfirmation() },
             })
             return
         }
-        toast(t('Connexion impossible'), t('Email ou mot de passe incorrect.'))
+        setEchec(t('E-mail ou mot de passe incorrect.'))
     }
 
-    const fieldStyle = (name: string) => [styles.field, focused === name && styles.fieldFocused]
-
     return (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
-            <View style={{ paddingTop: insets.top }}>
-                <FlagBar height={6} radiusTop={false} />
-            </View>
-            <ScrollView
-                contentContainerStyle={styles.scroll}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-            >
-                {/* En-tête */}
-                <Animated.View entering={FadeInDown.duration(500)} style={styles.header}>
-                    <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Retour')}>
-                        <ChevronLeft size={24} color={C.text} strokeWidth={2.2} />
-                    </Pressable>
-                    <Text style={styles.title}>{t('Bon retour.')}</Text>
-                    <Text style={styles.subtitle}>{t('Connectez-vous pour suivre votre dossier.')}</Text>
-                </Animated.View>
-
-                {/* Formulaire */}
-                <Animated.View entering={FadeInDown.duration(500).delay(120)} style={styles.form}>
-                    <View>
-                        <Text style={styles.label}>{t('Adresse email')}</Text>
-                        <View style={fieldStyle('email')}>
-                            <Mail size={20} color={C.textMuted} strokeWidth={2} />
-                            <TextInput
-                                value={email}
-                                onChangeText={setEmail}
-                                onFocus={() => setFocused('email')}
-                                onBlur={() => setFocused(null)}
-                                placeholder="nom@exemple.com"
-                                placeholderTextColor={C.placeholder}
-                                keyboardType="email-address"
-                                autoComplete="email"
-                                textContentType="emailAddress"
-                                autoCapitalize="none"
-                                autoCorrect={false}
-                                style={styles.input}
-                            />
-                        </View>
-                    </View>
-
-                    <View>
-                        <Text style={styles.label}>{t('Mot de passe')}</Text>
-                        <View style={fieldStyle('password')}>
-                            <Lock size={20} color={C.textMuted} strokeWidth={2} />
-                            <TextInput
-                                value={password}
-                                onChangeText={setPassword}
-                                onFocus={() => setFocused('password')}
-                                onBlur={() => setFocused(null)}
-                                placeholder="••••••••"
-                                placeholderTextColor={C.placeholder}
-                                secureTextEntry={!showPassword}
-                                autoCapitalize="none"
-                                autoComplete="current-password"
-                                textContentType="password"
-                                style={styles.input}
-                            />
-                            <Pressable onPress={() => setShowPassword(s => !s)} hitSlop={8} accessibilityLabel={t('Afficher le mot de passe')}>
-                                {showPassword ? <EyeOff size={20} color={C.textMuted} /> : <Eye size={20} color={C.textMuted} />}
-                            </Pressable>
-                        </View>
-                        <Pressable onPress={() => navigation.navigate('ForgotPassword')} style={styles.forgotLink} hitSlop={6}
-                            accessibilityRole="link" accessibilityLabel={t('Mot de passe oublié ?')}>
-                            <Text style={styles.forgotText}>{t('Mot de passe oublié ?')}</Text>
-                        </Pressable>
-                    </View>
-                </Animated.View>
-
-                {/* Bouton */}
-                <Animated.View entering={FadeInDown.duration(500).delay(240)}>
-                    <Pressable
-                        onPress={handleLogin}
-                        disabled={loading}
-                        style={({ pressed }) => [styles.submitBtn, pressed && { transform: [{ scale: 0.98 }] }, loading && { opacity: 0.7 }]}
-                        accessibilityRole="button"
-                    >
-                        {loading ? <ActivityIndicator color={C.primaryText} /> : <Text style={styles.submitText}>{t('Se connecter')}</Text>}
-                    </Pressable>
-
-                    <View style={styles.registerRow}>
-                        <Text style={styles.registerMuted}>{t('Pas encore de compte ?')}</Text>
-                        <Pressable onPress={() => navigation.navigate('Register')} hitSlop={6}
-                            accessibilityRole="link" accessibilityLabel={t('Créer un compte')}>
-                            <Text style={styles.registerLink}>{t("S'inscrire")}</Text>
-                        </Pressable>
-                    </View>
-                </Animated.View>
-            </ScrollView>
+        <KeyboardAvoidingView behavior="padding" style={styles.ecran}>
+            <FondOuverture>
+                <Text style={[texte.titreFort, styles.encre]} accessibilityRole="header">{t('Connexion')}</Text>
+                <Text style={[texte.corps, styles.gris]}>{t('Connectez-vous pour suivre votre dossier.')}</Text>
+                <View style={styles.champs}>
+                    <Champ
+                        libelle={t('Adresse e-mail')} value={email} onChangeText={setEmail}
+                        keyboardType="email-address" autoComplete="email" textContentType="username" autoCapitalize="none" autoCorrect={false}
+                        erreur={tentative && !email.trim() ? t('Saisissez votre adresse e-mail.') : undefined}
+                    />
+                    <Champ
+                        libelle={t('Mot de passe')} value={password} onChangeText={setPassword}
+                        secureTextEntry={!voir} autoCapitalize="none" autoComplete="current-password" textContentType="password"
+                        erreur={tentative && !password.trim() ? t('Saisissez votre mot de passe.') : undefined}
+                        fin={<BoutonRond picto={voir ? 'oeil-barre' : 'oeil'} libelle={voir ? t('Masquer le mot de passe') : t('Afficher le mot de passe')} onPress={() => setVoir(v => !v)} couleur={couleurs.texte2} />}
+                    />
+                    <Bouton libelle={t('Mot de passe oublié ?')} variante="texte" onPress={() => navigation.navigate('ForgotPassword')} style={styles.droite} />
+                </View>
+                {echec ? <Text style={[texte.sous, styles.echec]} accessibilityRole="alert" accessibilityLiveRegion="assertive">{echec}</Text> : null}
+                <Bouton libelle={t('Se connecter')} plein chargement={loading} onPress={() => void handleLogin()} />
+                <View style={styles.liens}>
+                    <Text style={[texte.sous, styles.gris]}>{t('Pas encore de compte ?')}</Text>
+                    <Bouton libelle={t('Créer un compte')} variante="texte" onPress={() => navigation.navigate('Register')} />
+                </View>
+            </FondOuverture>
         </KeyboardAvoidingView>
     )
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: C.bg },
-    scroll: { paddingBottom: 40 },
-    header: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.lg },
-    backBtn: {
-        width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.border,
-        alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xl,
-    },
-    title: { fontSize: 30, lineHeight: 36, fontFamily: 'Inter_800ExtraBold', color: C.text, letterSpacing: -0.5, marginBottom: 6 },
-    subtitle: { fontSize: 15, lineHeight: 22, fontFamily: 'Inter_500Medium', color: C.textSec },
-
-    form: { paddingHorizontal: spacing.lg, gap: spacing.md },
-    label: { fontSize: 11, fontFamily: 'Inter_700Bold', letterSpacing: 1, textTransform: 'uppercase', color: C.textMuted, marginBottom: 8, marginLeft: 4 },
-    field: {
-        flexDirection: 'row', alignItems: 'center', gap: 12,
-        backgroundColor: C.surfaceAlt, borderWidth: 1, borderColor: C.border,
-        borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: 14,
-    },
-    fieldFocused: { borderColor: C.primary, backgroundColor: C.surface },
-    input: { flex: 1, fontSize: 15, fontFamily: 'Inter_500Medium', color: C.text, padding: 0 },
-    forgotLink: { alignSelf: 'flex-end', marginTop: 10 },
-    forgotText: { fontSize: 12, fontFamily: 'Inter_700Bold', color: C.primary },
-
-    submitBtn: {
-        marginHorizontal: spacing.lg, marginTop: spacing.xl,
-        backgroundColor: C.primary, borderRadius: radius.lg, paddingVertical: 18,
-        alignItems: 'center', justifyContent: 'center',
-        shadowColor: '#008751', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 6,
-    },
-    submitText: { color: C.primaryText, fontSize: 16, fontFamily: 'Inter_700Bold', letterSpacing: 0.2 },
-    registerRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: spacing.lg },
-    registerMuted: { fontSize: 14, fontFamily: 'Inter_500Medium', color: C.textSec },
-    registerLink: { fontSize: 14, fontFamily: 'Inter_700Bold', color: C.primary },
+    ecran: { flex: 1, backgroundColor: couleurs.encre },
+    champs: { gap: espace.e4, marginTop: espace.e3 },
+    droite: { alignSelf: 'flex-end' },
+    echec: { color: couleurs.erreurTexte },
+    liens: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: espace.e1 },
+    encre: { color: couleurs.texte },
+    gris: { color: couleurs.texte2 },
 })

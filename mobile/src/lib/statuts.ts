@@ -20,8 +20,18 @@ export const DOSSIER_ALIAS: Record<string, DossierStatut> = {
     completed: 'termine',
 }
 
-/** Statuts d'affichage mobile (dossiers.status). */
-export type DossierMobileStatut = 'soumis' | 'verifie' | 'traitement' | 'validation' | 'termine' | 'annule'
+/** Statuts d'affichage mobile (dossiers.status) : les 6 étapes du site + annulé. */
+export type DossierMobileStatut = 'soumis' | 'verifie' | 'traitement' | 'validation' | 'finalisation' | 'termine' | 'annule'
+
+/** Parcours affiché au client : DOSSIER_PARCOURS du site (6 étapes, Finalisation incluse). */
+export const ETAPES_MOBILE: Exclude<DossierMobileStatut, 'annule'>[] = ['soumis', 'verifie', 'traitement', 'validation', 'finalisation', 'termine']
+export const MOT_ETAPE: Record<DossierMobileStatut, string> = {
+    soumis: 'Réception', verifie: 'Vérification', traitement: 'Traitement', validation: 'Validation',
+    finalisation: 'Finalisation', termine: 'Terminé', annule: 'Annulé',
+}
+
+/** Progression (%) écrite par le site pour « finalisation » (DOSSIER_PROGRESSION du site). */
+const PROGRESSION_FINALISATION = 95
 
 /** dossier_tracking.statut → statut d'affichage mobile (DOSSIER_VERS_MOBILE du web). */
 export const DOSSIER_VERS_MOBILE: Record<DossierStatut, DossierMobileStatut> = {
@@ -29,7 +39,7 @@ export const DOSSIER_VERS_MOBILE: Record<DossierStatut, DossierMobileStatut> = {
     verification: 'verifie',
     traitement: 'traitement',
     validation: 'validation',
-    finalisation: 'validation',
+    finalisation: 'finalisation',
     termine: 'termine',
     annule: 'annule',
 }
@@ -39,6 +49,14 @@ export function statutDossierMobile(v: string | null | undefined): DossierMobile
     const s = String(v || '')
     const canon = (DOSSIER_STATUTS as readonly string[]).includes(s) ? (s as DossierStatut) : DOSSIER_ALIAS[s]
     return canon ? DOSSIER_VERS_MOBILE[canon] : 'soumis'
+}
+
+/* /api/mobile/dossiers renvoie « validation » pour finalisation (DOSSIER_VERS_MOBILE
+   du site) mais garde la progression écrite par le site : 95 % = finalisation, aucun
+   autre statut n'écrit cette valeur. Sans cette lecture, la 5e étape ne s'afficherait jamais. */
+export function statutAffiche(v: string | null | undefined, progression?: number | null): DossierMobileStatut {
+    const s = statutDossierMobile(v)
+    return s === 'validation' && typeof progression === 'number' && progression >= PROGRESSION_FINALISATION ? 'finalisation' : s
 }
 
 /** rdv_requests.statut (validé serveur par /api/rdv/[id]). */

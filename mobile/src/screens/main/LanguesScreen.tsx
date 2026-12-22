@@ -1,65 +1,64 @@
 /* Langues & Racines - contenu (RDV, sans paiement) + bloc « Choisir mon format ».
-   Gabarit partagé ServiceRdvLanding. Fidèle à la maquette Sleek exportée. */
+   Gabarit partagé ServiceRdvLanding. Texte lu sur /api/service-landing/langues-racines ;
+   repli = texte de la page web (frontend/lib/content/langues.ts, DEFAULT_LANGUES). */
 import React from 'react'
-import {
-    Languages, Mic, Video, UserCheck, Dna, Clock, MapPin, Award, Monitor, Gift,
-} from 'lucide-react-native'
 import ServiceRdvLanding, { type RdvLandingContent } from '../../components/ServiceRdvLanding'
 
 const CONTENT: RdvLandingContent = {
     serviceLabel: 'Langues & Racines',
     shareMessage: 'Apprenez la langue de vos ancêtres (fon, yoruba, goun, mina) avec Retour Gagnant : https://www.retourgagnantbenin.bj/services/langues-racines',
-    heroIcon: Languages,
     badge: 'Langues & Racines',
-    title: 'La langue de vos ancêtres est la première porte du retour',
-    subtitle: 'Le fon, le yoruba, le goun ou le mina portent la mémoire de votre lignée. Apprenez-les en immersion au Bénin ou en visioconférence.',
+    title: 'Apprendre la langue de vos ancêtres',
+    /* Langues et formats sont écrits dans « faits » juste au-dessus : le paragraphe ne les répète pas. */
+    subtitle: 'Avec un locuteur natif, du niveau débutant à avancé, selon votre lignée.',
     chips: [
-        { icon: Mic, label: 'Locuteurs natifs' },
-        { icon: Languages, label: 'Fon · Yoruba · Goun · Mina' },
-        { icon: Video, label: 'Présentiel ou visio' },
-        { icon: UserCheck, label: 'Parcours personnalisé' },
+        { label: 'Locuteurs natifs' },
+        { label: 'Fon · Yoruba · Goun · Mina' },
+        { label: 'Présentiel ou visio' },
+        { label: 'Parcours personnalisé' },
     ],
     trust: ['Premier RDV gratuit', 'Locuteurs natifs', 'Sur mesure'],
     piliers: [
-        { icon: Mic, title: 'Locuteurs natifs', desc: 'Apprentissage authentique avec des experts locaux passionnés.' },
-        { icon: Dna, title: 'Votre langue', desc: 'Le dialecte précis de votre lignée familiale respecté.' },
-        { icon: Clock, title: 'À votre rythme', desc: 'Progression adaptée, de débutant complet à avancé.' },
-        { icon: MapPin, title: 'Deux formats', desc: 'En présentiel au Bénin ou en visioconférence partout.' },
+        { title: 'Locuteurs natifs', desc: 'Enseignants qualifiés' },
+        { title: 'Votre langue', desc: "Selon votre lignée d’origine" },
+        { title: 'À votre rythme', desc: 'Débutant à avancé' },
+        { title: 'Présentiel ou visio', desc: "Au Bénin ou depuis l’étranger" },
     ],
     missionEyebrow: 'Notre métier',
-    missionTitle: "On ne revient jamais tout à fait chez soi tant qu'on n'en parle pas la langue.",
-    missionText: "Notre programme de transmission linguistique ne se limite pas à la grammaire. C'est une immersion dans la culture, les proverbes et la vision du monde portée par nos langues nationales.",
+    missionTitle: 'Notre accompagnement',
+    missionText: "On ne revient jamais tout à fait chez soi tant qu’on n’en parle pas la langue. Nos parcours sont animés par des locuteurs natifs et pensés pour la diaspora : vocabulaire du quotidien, usages culturels, salutations et codes sociaux.",
     etapesEyebrow: 'Comment ça se passe',
     etapes: [
-        { num: '01', title: 'Premier rendez-vous', desc: 'Échange gratuit pour identifier vos racines et vos objectifs personnels.' },
-        { num: '02', title: 'Parcours personnalisé', desc: 'Définition de votre programme, de la fréquence et du choix du format idéal.' },
-        { num: '03', title: 'Immersion culturelle', desc: "Début de l'apprentissage avec un locuteur natif et connexion au patrimoine." },
+        { num: '01', title: 'Premier rendez-vous', desc: 'Nous définissons ensemble votre langue, votre niveau et vos objectifs.' },
+        { num: '02', title: 'Parcours personnalisé', desc: 'Un programme adapté à votre rythme, animé par un locuteur natif.' },
+        { num: '03', title: 'Immersion culturelle', desc: 'Proverbes, salutations et codes sociaux.' },
     ],
     contrastEyebrow: 'La différence',
-    contrastPre: "Apprendre sa langue d'origine,",
-    contrastAccent: "ça ne s'apprend pas dans une appli.",
-    contrastSub: 'Le fon, le yoruba ou le goun ne se résument pas à du vocabulaire : ils portent une culture. Sans locuteur natif ni immersion, on passe à côté de l\'essentiel.',
+    contrastPre: "Apprendre sa langue d’origine,",
+    contrastAccent: "ça ne s’apprend pas dans une appli.",
+    contrastSub: 'Le fon, le yoruba ou le goun ne se résument pas à du vocabulaire : ils portent une culture. Sans locuteur natif ni immersion, on passe à côté de l’essentiel.',
     soloTitle: 'En solo',
     solo: [
-        'Ressources rares, souvent inexactes ou incomplètes',
-        'Aucune immersion, progression purement théorique',
-        'Prononciation et codes culturels mal transmis',
-        'Motivation difficile à maintenir seul sur le long terme',
+        'Ressources rares et souvent inexactes',
+        'Aucune immersion culturelle réelle',
+        'Prononciation et codes sociaux mal transmis',
+        'Motivation difficile à tenir seul',
     ],
     avecTitle: 'Avec Retour Gagnant',
+    // Texte de frontend/lib/content/langues.ts ; « locuteurs natifs certifiés » n'existait pas sur le site.
     avec: [
-        'Locuteurs natifs certifiés pour chaque langue',
-        'Apprentissage ciblé selon votre lignée familiale',
-        'Immersion culturelle et contexte historique',
-        'Programme personnalisé en présentiel ou visio',
+        'Cours animés par des locuteurs natifs qualifiés',
+        "Langue choisie selon votre lignée et région d’origine",
+        'Immersion culturelle : proverbes, salutations, codes',
+        'Programme personnalisé, en présentiel ou en visio',
     ],
     formatSelector: {
         eyebrow: 'Composez votre parcours',
         title: 'Choisir mon format',
-        formatLabel: "Format d'apprentissage",
+        formatLabel: 'Format d’apprentissage',
         formats: [
-            { icon: MapPin, label: 'En présentiel' },
-            { icon: Video, label: 'Visioconférence' },
+            { label: 'En présentiel' },
+            { label: 'Visioconférence' },
         ],
         languesLabel: 'Langue souhaitée',
         langues: ['Fon', 'Yoruba', 'Goun', 'Mina'],
@@ -68,31 +67,35 @@ const CONTENT: RdvLandingContent = {
         note: 'Premier rendez-vous gratuit pour définir votre programme sur mesure.',
     },
     stickyScrollToSelector: true,
-    prestaEyebrow: 'Nos parcours',
-    prestaTitle: 'Un parcours pensé pour la diaspora.',
+    prestaEyebrow: 'Ce que nous proposons',
+    prestaTitle: 'Nos parcours',
+    /* Langues et formats sont déjà dans « faits » : « Nos parcours » ne les répète pas (critique finale, I17). */
     presta: [
-        'Cours assurés par des locuteurs natifs',
-        'Choix entre 4 langues nationales',
-        'Tous niveaux, de débutant à avancé',
-        'Immersion culturelle et linguistique',
-        'Format flexible : présentiel ou visio',
-        'Programme 100% personnalisé',
+        'Cours animés par des locuteurs natifs qualifiés',
+        'Parcours débutant à avancé, adapté à votre rythme',
+        'Immersion culturelle : proverbes, salutations, codes sociaux',
+        "Programme personnalisé défini ensemble lors d’un premier rendez-vous",
     ],
-    prestaNote: 'Supports de cours numériques et audios inclus dans tous nos parcours.',
+    prestaNote: '* Premier rendez-vous gratuit pour définir votre programme.',
     reassurance: [
-        { icon: Gift, title: 'Premier RDV gratuit', desc: 'Pour définir votre parcours.' },
-        { icon: Award, title: 'Locuteurs natifs', desc: 'Une transmission authentique.' },
-        { icon: Monitor, title: 'Deux formats', desc: 'Présentiel au Bénin ou visio.' },
+        { title: 'Premier RDV gratuit', desc: 'Pour définir votre parcours.' },
+        { title: 'Locuteurs natifs', desc: 'Une transmission authentique.' },
+        { title: 'Deux formats', desc: 'Présentiel au Bénin ou visio.' },
+    ],
+    faits: [
+        { titre: 'Premier rendez-vous', valeur: 'Gratuit' },
+        { titre: 'Langues', valeur: 'Fon, yoruba, goun, mina' },
+        { titre: 'Formats', valeur: 'Présentiel au Bénin ou visioconférence' },
     ],
     faqEyebrow: 'Foire aux questions',
     faq: [
-        { q: 'Quelles langues sont proposées ?', r: 'Fon, Yoruba, Goun ou Mina, selon votre lignée et votre région d\'origine. Nous vous orientons lors du premier rendez-vous.' },
-        { q: 'Faut-il avoir des bases ?', r: 'Non. Nos parcours vont du niveau débutant à avancé et s\'adaptent à votre rythme.' },
-        { q: 'Peut-on changer de format en cours ?', r: "Oui. Vous pouvez passer du présentiel à la visioconférence (ou l'inverse) selon vos disponibilités ; nous adaptons votre parcours." },
+        { q: 'Quelles langues puis-je apprendre ?', r: "Le fon, le yoruba, le goun ou le mina, selon votre lignée et votre région d’origine. Nous vous orientons lors du premier rendez-vous." },
+        { q: 'Faut-il déjà connaître des bases ?', r: "Non. Nos parcours vont du niveau débutant à avancé et s’adaptent à votre rythme." },
+        { q: 'Les cours sont-ils en présentiel ou à distance ?', r: "Les deux : en présentiel au Bénin ou en visioconférence depuis l’étranger." },
     ],
     finalTitle: 'Renouez le fil, un mot à la fois.',
-    finalText: 'Identifiez la langue de vos ancêtres et commencez votre voyage linguistique dès aujourd\'hui.',
-    finalNote: 'Premier rendez-vous gratuit • Présentiel ou visio',
+    finalText: 'Choisissez votre format et commencez avec un locuteur natif, au rythme qui vous convient.',
+    finalNote: 'Premier rendez-vous gratuit · présentiel ou visio.',
     primaryCtaLabel: 'Prendre rendez-vous',
     stickyLabel: 'Premier RDV',
     stickyValue: 'Gratuit',
@@ -101,5 +104,5 @@ const CONTENT: RdvLandingContent = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function LanguesScreen({ navigation }: { navigation: any }) {
-    return <ServiceRdvLanding navigation={navigation} content={CONTENT} />
+    return <ServiceRdvLanding navigation={navigation} content={CONTENT} slug="langues-racines" couverture={{ motif: 'paroles' }} />
 }

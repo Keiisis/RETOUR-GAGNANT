@@ -1,300 +1,133 @@
+/* Créer un compte (carte-g n° 4, ge-inscription.html) : panneau au cran grand posé sur l'ouverture.
+   Champs outlined à libellé visible, sans indice fictif, reconnus par le trousseau (givenName,
+   familyName, username, telephoneNumber, newPassword). Critères du mot de passe cochés en direct
+   (coche + texte, anneau sinon). Consentement : ligne-interrupteur éteinte d'office + ligne séparée
+   « Lire les conditions ». « Créer mon compte » inactif tant que l'étape n'est pas complète, raison
+   écrite dessous. Logique inchangée : POST /api/client/register (revalidé serveur), puis code. */
 import React, { useState } from 'react'
-import {
-    View, Text, TextInput, Pressable, ScrollView, StyleSheet,
-    KeyboardAvoidingView, Platform, ActivityIndicator,
-} from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, Mail, Lock, Eye, EyeOff, User, Phone, Check, Circle, CheckCircle2 } from 'lucide-react-native'
-import Animated, { FadeInDown } from 'react-native-reanimated'
+import { KeyboardAvoidingView, Linking, StyleSheet, Text, View } from 'react-native'
+import { Bouton, BoutonRond } from '../../components/g/Bouton'
+import { Champ } from '../../components/g/Champ'
+import { Groupe, Ligne } from '../../components/g/Liste'
+import { FondOuverture } from '../../components/g/Ouverture'
+import { Picto } from '../../components/g/Picto'
 import { useLang } from '../../contexts/LangContext'
+import { couleurs, espace, texte } from '../../config/theme'
 import { toast } from '../../lib/feedback'
 import { fetchWithTimeout } from '../../lib/fetch'
-import { FlagBar } from '../../components/ui'
-import { screenColors, spacing, radius } from '../../config/theme'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
-const C = screenColors
+// Pages légales publiques : toujours le site en ligne, quel que soit l'API visée.
+const SITE = 'https://www.retourgagnantbenin.bj'
 
 // Règles de mot de passe fort : IDENTIQUES au web (frontend/app/api/client/register).
-// L'inscription passe par l'API serveur qui revalide (obligation systeme).
-const PWD_CRITERIA: { id: string; label: string; test: (p: string) => boolean }[] = [
-    { id: 'length', label: '12 caractères minimum', test: (p) => p.length >= 12 },
-    { id: 'upper', label: '1 lettre majuscule', test: (p) => /[A-Z]/.test(p) },
-    { id: 'digits', label: '2 chiffres minimum', test: (p) => (p.match(/\d/g) || []).length >= 2 },
-    { id: 'special', label: '1 caractère spécial', test: (p) => !/^[A-Za-z0-9]*$/.test(p) },
+const CRITERES: { libelle: string; test: (p: string) => boolean }[] = [
+    { libelle: '12 caractères minimum', test: p => p.length >= 12 },
+    { libelle: '1 lettre majuscule', test: p => /[A-Z]/.test(p) },
+    { libelle: '2 chiffres minimum', test: p => (p.match(/\d/g) || []).length >= 2 },
+    { libelle: '1 caractère spécial', test: p => !/^[A-Za-z0-9]*$/.test(p) },
 ]
 
-/**
- * Écran Inscription : rendu fidèle à la maquette Sleek exportée (« Rejoignez-nous. »
- * + grille prénom/nom, email, téléphone, mot de passe, CGU, bouton vert). LOGIQUE
- * préservée : mot de passe fort revérifié serveur, POST /api/client/register,
- * puis navigation vers ConfirmEmail.
- */
-export default function RegisterScreen({ navigation }: any) {
-    const insets = useSafeAreaInsets()
-    const { t } = useLang()
+interface Props { navigation: { goBack: () => void; navigate: (r: 'ConfirmEmail' | 'Login', p?: { email: string }) => void } }
 
+export default function RegisterScreen({ navigation }: Props) {
+    const { t } = useLang()
     const [prenom, setPrenom] = useState('')
     const [nom, setNom] = useState('')
     const [email, setEmail] = useState('')
     const [phone, setPhone] = useState('')
     const [password, setPassword] = useState('')
-    const [accepted, setAccepted] = useState(false)
+    const [voir, setVoir] = useState(false)
+    const [accepte, setAccepte] = useState(false)
+    const [envoi, setEnvoi] = useState(false)
 
-    const [loading, setLoading] = useState(false)
-    const [showPassword, setShowPassword] = useState(false)
-    const [focused, setFocused] = useState<string | null>(null)
+    const fort = CRITERES.every(c => c.test(password))
+    const identite = !!(prenom.trim() && nom.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+    const complet = identite && fort && accepte
+    const raison = !identite ? t('Renseignez votre prénom, votre nom et votre adresse e-mail.')
+        : !fort && !accepte ? t('Complétez le mot de passe et acceptez les conditions.')
+            : !fort ? t('Complétez le mot de passe.') : t('Acceptez les conditions.')
 
-    const pwdChecks = PWD_CRITERIA.map(c => ({ ...c, ok: c.test(password) }))
-    const passwordStrong = pwdChecks.every(c => c.ok)
-    const isValid = !!(prenom.trim() && nom.trim() && email.trim() && passwordStrong && accepted)
-
-    const handleRegister = async () => {
-        if (!email.trim() || !password.trim() || !prenom.trim() || !nom.trim()) {
-            toast(t('Champs requis'), t('Veuillez remplir tous les champs obligatoires.'))
-            return
-        }
-        if (!accepted) {
-            toast(t('Conditions requises'), t("Veuillez accepter les conditions d'utilisation."))
-            return
-        }
-        // Mot de passe fort obligatoire (revérifié côté serveur par l'API)
-        if (!passwordStrong) {
-            const missing = pwdChecks.filter(c => !c.ok).map(c => t(c.label)).join(', ')
-            toast(t('Mot de passe trop faible'), `${t('Il manque')} : ${missing}.`)
-            return
-        }
-        setLoading(true)
+    const creer = async () => {
+        setEnvoi(true)
         try {
             const res = await fetchWithTimeout(`${API_BASE}/api/client/register`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                timeoutMs: 20000,
-                body: JSON.stringify({
-                    email: email.trim().toLowerCase(),
-                    password,
-                    nom: nom.trim(),
-                    prenom: prenom.trim(),
-                    phone: phone.trim(),
-                }),
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, timeoutMs: 20000,
+                body: JSON.stringify({ email: email.trim().toLowerCase(), password, nom: nom.trim(), prenom: prenom.trim(), phone: phone.trim() }),
             })
             const json = await res.json().catch(() => ({}))
-            setLoading(false)
             if (!res.ok) {
-                toast(t('Erreur'), json.error || t('Inscription impossible. Réessayez.'))
+                /* Message serveur jamais affiché tel quel (texte Supabase en anglais en 500) : phrase fixe par statut. */
+                if (__DEV__) console.warn('[Register]', res.status, json.error)
+                toast(t('Inscription impossible'), t(
+                    res.status === 409 ? 'Un compte existe déjà avec cette adresse. Connectez-vous.'
+                        : res.status === 400 ? 'Vérifiez votre adresse e-mail et votre mot de passe.'
+                            : res.status === 429 ? 'Trop d’essais. Réessayez dans quelques minutes.'
+                                : 'Réessayez dans un instant.'))
                 return
             }
-            /* Le serveur DIT si l'email est reellement parti (`emailSent`), et
-               l'application l'ignorait : elle annoncait « votre code vient de
-               partir » meme quand l'envoi avait echoue. Le client attendait
-               alors un code qui n'arriverait jamais, sans rien comprendre.
-               Le compte existe dans les deux cas — on continue donc vers la
-               saisie du code, mais on dit la verite, et on oriente vers le
-               bouton « Renvoyer le code » de l'ecran suivant. */
+            /* Le serveur dit si l'e-mail est réellement parti : on ne promet pas un code qui n'arrivera pas. */
             if (json.emailSent === false) {
-                toast(
-                    t('Compte cree, e-mail non parti'),
-                    t('Votre compte existe, mais l’envoi du code a echoue. Touchez « Renvoyer le code » sur l’ecran suivant.'),
-                    'warning',
-                )
-            } else {
-                toast(t('Bienvenue'), t('Un code de confirmation vient de partir vers votre e-mail.'), 'success')
+                toast(t('Compte créé, e-mail non parti'), t('Votre compte existe, mais l’envoi du code a échoué. Touchez « Renvoyer le code » sur l’écran suivant.'), 'warning')
             }
             navigation.navigate('ConfirmEmail', { email: email.trim().toLowerCase() })
         } catch {
-            setLoading(false)
-            toast(t('Erreur'), t('Erreur de connexion. Réessayez.'))
-        }
+            toast(t('Erreur réseau'), t('Vérifiez votre connexion et réessayez.'))
+        } finally { setEnvoi(false) }
     }
 
-    const fieldStyle = (name: string) => [styles.field, focused === name && styles.fieldFocused]
-
     return (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
-            <View style={{ paddingTop: insets.top }}>
-                <FlagBar height={6} radiusTop={false} />
-            </View>
-            <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-                <Animated.View entering={FadeInDown.duration(500)} style={styles.header}>
-                    <Pressable onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Retour')}>
-                        <ChevronLeft size={24} color={C.text} strokeWidth={2.2} />
-                    </Pressable>
-                    <Text style={styles.title}>{t('Rejoignez-nous.')}</Text>
-                    <Text style={styles.subtitle}>{t('Commencez votre projet de retour dès aujourd\'hui.')}</Text>
-                </Animated.View>
-
-                <Animated.View entering={FadeInDown.duration(500).delay(120)} style={styles.form}>
-                    {/* Prénom / Nom */}
-                    <View style={styles.row}>
-                        <View style={styles.rowItem}>
-                            <Text style={styles.label}>{t('Prénom')}</Text>
-                            <View style={fieldStyle('prenom')}>
-                                <User size={18} color={C.textMuted} strokeWidth={2} />
-                                <TextInput
-                                    value={prenom} onChangeText={setPrenom}
-                                    onFocus={() => setFocused('prenom')} onBlur={() => setFocused(null)}
-                                    placeholder="Jean" placeholderTextColor={C.placeholder} style={styles.input}
-                                    autoComplete="given-name" textContentType="givenName" autoCapitalize="words"
-                                />
-                            </View>
-                        </View>
-                        <View style={styles.rowItem}>
-                            <Text style={styles.label}>{t('Nom')}</Text>
-                            <View style={fieldStyle('nom')}>
-                                <User size={18} color={C.textMuted} strokeWidth={2} />
-                                <TextInput
-                                    value={nom} onChangeText={setNom}
-                                    onFocus={() => setFocused('nom')} onBlur={() => setFocused(null)}
-                                    placeholder="Baptiste" placeholderTextColor={C.placeholder} style={styles.input}
-                                    autoComplete="family-name" textContentType="familyName" autoCapitalize="words"
-                                />
-                            </View>
-                        </View>
+        <KeyboardAvoidingView behavior="padding" style={styles.ecran}>
+            <FondOuverture haut={0.18}>
+                <View style={styles.tete}>
+                    <Text style={[texte.titreFort, styles.encre, styles.flex]} accessibilityRole="header">{t('Créer un compte')}</Text>
+                    <BoutonRond picto="croix" libelle={t('Annuler')} onPress={navigation.goBack} />
+                </View>
+                <View style={styles.champs}>
+                    <Champ libelle={t('Prénom')} value={prenom} onChangeText={setPrenom} autoComplete="given-name" textContentType="givenName" />
+                    <Champ libelle={t('Nom')} value={nom} onChangeText={setNom} autoComplete="family-name" textContentType="familyName" />
+                    <Champ libelle={t('Adresse e-mail')} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="username" autoCapitalize="none" autoCorrect={false} />
+                    <Champ libelle={t('Téléphone (WhatsApp), facultatif')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+                    <Champ
+                        libelle={t('Mot de passe')} value={password} onChangeText={setPassword}
+                        secureTextEntry={!voir} autoCapitalize="none" autoComplete="new-password" textContentType="newPassword"
+                        fin={<BoutonRond picto={voir ? 'oeil-barre' : 'oeil'} libelle={voir ? t('Masquer le mot de passe') : t('Afficher le mot de passe')} onPress={() => setVoir(v => !v)} couleur={couleurs.texte2} />}
+                    />
+                    <View style={styles.criteres}>
+                        {CRITERES.map(c => {
+                            const ok = c.test(password)
+                            return (
+                                <View key={c.libelle} style={styles.critere} accessible accessibilityLabel={`${t(c.libelle)}, ${ok ? t('respecté') : t('à remplir')}`}>
+                                    <Picto name={ok ? 'coche' : 'cercle'} size={18} color={ok ? couleurs.actionTexte : couleurs.texte2} strokeWidth={ok ? 2.2 : 1.75} />
+                                    <Text style={[texte.sous, { color: ok ? couleurs.actionTexte : couleurs.texte2 }]}>{t(c.libelle)}</Text>
+                                </View>
+                            )
+                        })}
                     </View>
-
-                    {/* Email */}
-                    <View>
-                        <Text style={styles.label}>{t('Adresse email')}</Text>
-                        <View style={fieldStyle('email')}>
-                            <Mail size={20} color={C.textMuted} strokeWidth={2} />
-                            <TextInput
-                                value={email} onChangeText={setEmail}
-                                onFocus={() => setFocused('email')} onBlur={() => setFocused(null)}
-                                placeholder="jean.b@exemple.com" placeholderTextColor={C.placeholder}
-                                autoComplete="email" textContentType="emailAddress"
-                                keyboardType="email-address" autoCapitalize="none" autoCorrect={false} style={styles.input}
-                            />
-                        </View>
-                    </View>
-
-                    {/* Téléphone */}
-                    <View>
-                        <Text style={styles.label}>{t('Téléphone (WhatsApp)')}</Text>
-                        <View style={fieldStyle('phone')}>
-                            <Phone size={20} color={C.textMuted} strokeWidth={2} />
-                            <TextInput
-                                value={phone} onChangeText={setPhone}
-                                onFocus={() => setFocused('phone')} onBlur={() => setFocused(null)}
-                                placeholder="+229 01 60 32 21 21" placeholderTextColor={C.placeholder}
-                                autoComplete="tel" textContentType="telephoneNumber"
-                                keyboardType="phone-pad" style={styles.input}
-                            />
-                        </View>
-                    </View>
-
-                    {/* Mot de passe */}
-                    <View>
-                        <Text style={styles.label}>{t('Mot de passe')}</Text>
-                        <View style={fieldStyle('password')}>
-                            <Lock size={20} color={C.textMuted} strokeWidth={2} />
-                            <TextInput
-                                value={password} onChangeText={setPassword}
-                                onFocus={() => setFocused('password')} onBlur={() => setFocused(null)}
-                                placeholder="••••••••" placeholderTextColor={C.placeholder}
-                                secureTextEntry={!showPassword} autoCapitalize="none" style={styles.input}
-                                autoComplete="new-password" textContentType="newPassword"
-                            />
-                            <Pressable onPress={() => setShowPassword(s => !s)} hitSlop={8} accessibilityLabel={t('Afficher le mot de passe')}>
-                                {showPassword ? <EyeOff size={20} color={C.textMuted} /> : <Eye size={20} color={C.textMuted} />}
-                            </Pressable>
-                        </View>
-                        {/* Critères de mot de passe fort */}
-                        {password.length > 0 && (
-                            <View style={styles.criteria}>
-                                {pwdChecks.map(c => (
-                                    <View key={c.id} style={styles.criterion}>
-                                        {c.ok
-                                            ? <CheckCircle2 size={15} color={C.success} />
-                                            : <Circle size={15} color={C.placeholder} />}
-                                        <Text style={[styles.criterionText, c.ok && { color: C.primary }]}>{t(c.label)}</Text>
-                                    </View>
-                                ))}
-                            </View>
-                        )}
-                    </View>
-
-                    {/* CGU */}
-                    <Pressable onPress={() => setAccepted(a => !a)} style={styles.cguRow} hitSlop={6}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: accepted }}
-                        accessibilityLabel={t("J'accepte les Conditions Générales d'Utilisation")}>
-                        <View style={[styles.checkbox, accepted && styles.checkboxOn]}>
-                            {accepted && <Check size={14} color={C.primaryText} strokeWidth={3} />}
-                        </View>
-                        <Text style={styles.cguText}>
-                            {t("J'accepte les")} <Text style={styles.cguLink}>{t("Conditions Générales d'Utilisation")}</Text> {t('et la politique de confidentialité.')}
-                        </Text>
-                    </Pressable>
-                </Animated.View>
-
-                {/* Bouton */}
-                <Animated.View entering={FadeInDown.duration(500).delay(240)}>
-                    <Pressable
-                        onPress={handleRegister}
-                        disabled={loading || !isValid}
-                        style={({ pressed }) => [styles.submitBtn, pressed && { transform: [{ scale: 0.98 }] }, (loading || !isValid) && { opacity: 0.5 }]}
-                        accessibilityRole="button"
-                    >
-                        {loading ? <ActivityIndicator color={C.primaryText} /> : <Text style={styles.submitText}>{t('Créer mon compte')}</Text>}
-                    </Pressable>
-
-                    <View style={styles.loginRow}>
-                        <Text style={styles.loginMuted}>{t('Déjà membre ?')}</Text>
-                        <Pressable onPress={() => navigation.navigate('Login')} hitSlop={6}
-                            accessibilityRole="link" accessibilityLabel={t('Se connecter')}>
-                            <Text style={styles.loginLink}>{t('Se connecter')}</Text>
-                        </Pressable>
-                    </View>
-                </Animated.View>
-            </ScrollView>
+                </View>
+                <Groupe style={styles.groupe}>
+                    <Ligne type="interrupteur" titre={t('J’accepte les conditions')} sous={t('Conditions générales d’utilisation et politique de confidentialité')} coche={accepte} onPress={() => setAccepte(a => !a)} />
+                    <Ligne titre={t('Lire les conditions')} picto="sortie" onPress={() => { Linking.openURL(`${SITE}/conditions-generales`).catch(() => {}) }} />
+                </Groupe>
+                <Bouton libelle={t('Créer mon compte')} plein chargement={envoi} desactive={!complet} raison={raison} onPress={() => void creer()} />
+                <View style={styles.liens}>
+                    <Text style={[texte.sous, styles.gris]}>{t('Déjà membre ?')}</Text>
+                    <Bouton libelle={t('Se connecter')} variante="texte" onPress={() => navigation.navigate('Login')} />
+                </View>
+            </FondOuverture>
         </KeyboardAvoidingView>
     )
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: C.bg },
-    scroll: { paddingBottom: 48 },
-    header: { paddingHorizontal: spacing.lg, paddingTop: spacing.xl, paddingBottom: spacing.lg },
-    backBtn: {
-        width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.border,
-        alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xl,
-    },
-    title: { fontSize: 30, lineHeight: 36, fontFamily: 'Inter_800ExtraBold', color: C.text, letterSpacing: -0.5, marginBottom: 6 },
-    subtitle: { fontSize: 15, lineHeight: 22, fontFamily: 'Inter_500Medium', color: C.textSec },
-
-    form: { paddingHorizontal: spacing.lg, gap: spacing.md },
-    row: { flexDirection: 'row', gap: spacing.md },
-    rowItem: { flex: 1 },
-    label: { fontSize: 11, fontFamily: 'Inter_700Bold', letterSpacing: 1, textTransform: 'uppercase', color: C.textMuted, marginBottom: 8, marginLeft: 4 },
-    field: {
-        flexDirection: 'row', alignItems: 'center', gap: 12,
-        backgroundColor: C.surfaceAlt, borderWidth: 1, borderColor: C.border,
-        borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: 14,
-    },
-    fieldFocused: { borderColor: C.primary, backgroundColor: C.surface },
-    input: { flex: 1, fontSize: 15, fontFamily: 'Inter_500Medium', color: C.text, padding: 0 },
-
-    criteria: { marginTop: 10, paddingHorizontal: 4, gap: 5 },
-    criterion: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-    criterionText: { fontSize: 12, fontFamily: 'Inter_500Medium', color: C.textSec },
-
-    cguRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginTop: 4 },
-    checkbox: {
-        width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: C.primary,
-        alignItems: 'center', justifyContent: 'center', marginTop: 1,
-    },
-    checkboxOn: { backgroundColor: C.primary },
-    cguText: { flex: 1, fontSize: 12, lineHeight: 18, fontFamily: 'Inter_500Medium', color: C.textSec },
-    cguLink: { color: C.primary, fontFamily: 'Inter_700Bold' },
-
-    submitBtn: {
-        marginHorizontal: spacing.lg, marginTop: spacing.xl,
-        backgroundColor: C.primary, borderRadius: radius.lg, paddingVertical: 18,
-        alignItems: 'center', justifyContent: 'center',
-        shadowColor: '#008751', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 16, elevation: 6,
-    },
-    submitText: { color: C.primaryText, fontSize: 16, fontFamily: 'Inter_700Bold', letterSpacing: 0.2 },
-    loginRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: spacing.lg },
-    loginMuted: { fontSize: 14, fontFamily: 'Inter_500Medium', color: C.textSec },
-    loginLink: { fontSize: 14, fontFamily: 'Inter_700Bold', color: C.primary },
+    ecran: { flex: 1, backgroundColor: couleurs.encre },
+    flex: { flex: 1 },
+    encre: { color: couleurs.texte },
+    gris: { color: couleurs.texte2 },
+    tete: { flexDirection: 'row', alignItems: 'center', marginRight: -espace.e3 },
+    champs: { gap: espace.e4, marginTop: espace.e2 },
+    criteres: { gap: espace.e2, paddingHorizontal: espace.e1 },
+    critere: { flexDirection: 'row', alignItems: 'center', gap: espace.e2 },
+    groupe: { backgroundColor: couleurs.surfaceVariante, marginTop: espace.e2 },
+    liens: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: espace.e1 },
 })

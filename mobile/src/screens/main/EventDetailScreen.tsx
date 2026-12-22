@@ -1,359 +1,66 @@
-'use strict'
-import React, { useState, useEffect } from 'react'
-import { toast } from '../../lib/feedback'
-import {
-    View, Text, ScrollView, StyleSheet, TouchableOpacity,
-    Platform, ActivityIndicator, Modal,
-    Pressable, Dimensions,
-} from 'react-native'
+/* Fiche d'un événement (ge-evenement.html) : titre, informations en liste, description, choix du billet
+   (rien de choisi d'office quand deux formules existent), action collée en bas. Le paiement passe par la
+   feuille de paiement du canon (KkiapayModal). Inscription, paiement, confirmation et file de reprise
+   hors ligne : logique inchangée. */
+import React, { useEffect, useState } from 'react'
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { LucideIcon } from '../../components/Icon'
-import Animated, {
-    useSharedValue,
-    useAnimatedStyle,
-    withTiming,
-    withDelay,
-    withRepeat,
-    withSequence,
-    withSpring,
-    Easing,
-    interpolate,
-    interpolateColor,
-} from 'react-native-reanimated'
+import { toast } from '../../lib/feedback'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { fetchWithTimeout } from '../../lib/fetch'
 import KkiapayModal from '../../components/KkiapayModal'
+import { Bouton } from '../../components/g/Bouton'
+import { Entete } from '../../components/g/Entete'
+import { Groupe, Ligne, Section } from '../../components/g/Liste'
 import { ttcFromHt } from '../../lib/tax'
 import type { AppEvent } from './EventsScreen'
-import { screenColors, typography } from '../../config/theme'
-import { localeActuelle } from '../../lib/dates'
-import { envoyerOuMettreEnFile } from '../../lib/file-envois'
+import { couleurs, espace, rayons, texte } from '../../config/theme'
+import { dateBenin, heureBenin, horsFuseauBenin, localeActuelle } from '../../lib/dates'
+import { issueAffichee, usePaiementSuivi } from '../../lib/paiement-suivi'
+import { BlocPaiementSuivi } from '../../components/g/BlocPaiementSuivi'
+import { LIBELLE_BILLET } from '../../lib/billets'
 import { authHeaders } from '../../config/api'
-
-/* ═══════════════════════════════════════════════════════════
-   EventDetailScreen : THEME "CORPORATE PREMIUM 2026"
-   (Aligné avec tous les autres écrans premium)
-═══════════════════════════════════════════════════════════ */
-
-const { width } = Dimensions.get('window')
-
-// Palette de l'agence (identique aux autres écrans)
-// Palette de l'ecran : plus de copie locale. Toutes les couleurs
-// viennent du design system v2 (blanc + tricolore Benin).
-const C = screenColors
+import { formaterFcfa } from '../../lib/montant'
+import type { NativeStackScreenProps } from '@react-navigation/native-stack'
+import type { RootStackParamList } from '../../navigation/AppNavigator'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
 function formatDateLong(iso: string) {
-    return new Date(iso).toLocaleDateString(localeActuelle(), {
-        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric',
-    })
+    return dateBenin(iso, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 }
 function formatTime(iso: string) {
-    return new Date(iso).toLocaleTimeString(localeActuelle(), { hour: '2-digit', minute: '2-digit' })
-}
-function formatPrice(price: number, currency: string, t: any) {
-    if (price === 0) return t('Gratuit')
-    return `${price.toLocaleString(localeActuelle())} ${currency}`
+    return heureBenin(iso)
 }
 
-/* ═══════════════════════════════════════════════════════════
-   COMPOSANT : ANIMATED SECTION
-═══════════════════════════════════════════════════════════ */
+type Props = NativeStackScreenProps<RootStackParamList, 'EventDetail'>
 
-function AnimatedSection({
-    children, delay = 0, style,
-}: {
-    children: React.ReactNode
-    delay?: number
-    style?: any
-}) {
-    const anim = useSharedValue(0)
-
-    useEffect(() => {
-        anim.value = withDelay(delay, withTiming(1, {
-            duration: 800,
-            easing: Easing.out(Easing.quad),
-        }))
-    }, [delay])
-
-    const animStyle = useAnimatedStyle(() => ({
-        opacity: anim.value,
-        transform: [{ translateY: 30 * (1 - anim.value) }],
-    }))
-
-    return <Animated.View style={[animStyle, style]}>{children}</Animated.View>
-}
-
-/* ═══════════════════════════════════════════════════════════
-   COMPOSANT : TICKET CARD (Animée, radio premium)
-═══════════════════════════════════════════════════════════ */
-
-interface TicketCardProps {
-    type: 'standard' | 'vip'
-    selected: boolean
-    onSelect: () => void
-    label: string
-    description: string
-    price: string
-    isFree?: boolean
-    isVip?: boolean
-    perks?: string[]
-}
-
-function TicketCard({
-    type, selected, onSelect, label, description, price, isFree, isVip, perks,
-}: TicketCardProps) {
-    /* Ce composant recevait ses libelles deja traduits par son parent, MAIS
-       ecrivait « RECOMMANDÉ » en dur : un mot francais restait donc affiche au
-       milieu d'une interface anglaise. Il lui faut sa propre traduction. */
-    const { t } = useLang()
-    const anim = useSharedValue(selected ? 1 : 0)
-
-    useEffect(() => {
-        anim.value = withSpring(selected ? 1 : 0, { damping: 15, stiffness: 150 })
-    }, [selected])
-
-    const wrapStyle = useAnimatedStyle(() => ({
-        borderColor: interpolateColor(anim.value, [0, 1], [C.border, C.primary]),
-        backgroundColor: interpolateColor(
-            anim.value,
-            [0, 1],
-            ['rgba(255,255,255,0.85)', 'rgba(0, 135, 81, 0.06)']
-        ),
-        transform: [{ scale: interpolate(anim.value, [0, 1], [1, 1.01]) }],
-    }))
-
-    const radioStyle = useAnimatedStyle(() => ({
-        borderColor: interpolateColor(anim.value, [0, 1], [C.border, C.primary]),
-        backgroundColor: interpolateColor(anim.value, [0, 1], [C.surfaceSolid, C.accent]),
-    }))
-
-    const innerStyle = useAnimatedStyle(() => ({
-        opacity: anim.value,
-        transform: [{ scale: anim.value }],
-    }))
-
-    return (
-        <Pressable onPress={onSelect}
-            accessibilityRole="button"
-            hitSlop={6}>
-            <Animated.View style={[ticketStyles.card, wrapStyle]}>
-                {/* Bandeau VIP doré */}
-                {isVip && (
-                    <View style={ticketStyles.vipBanner}>
-                        <LucideIcon name="star" size={9} color={C.primaryText} />
-                        <Text style={ticketStyles.vipBannerText}>{t('RECOMMANDÉ')}</Text>
-                    </View>
-                )}
-
-                <View style={ticketStyles.cardInner}>
-                    {/* Radio personnalisé */}
-                    <Animated.View style={[ticketStyles.radio, radioStyle]}>
-                        <Animated.View style={[ticketStyles.radioInner, innerStyle]}>
-                            <LucideIcon name="checkmark" size={10} color={C.primary} />
-                        </Animated.View>
-                    </Animated.View>
-
-                    <View style={ticketStyles.info}>
-                        <View style={ticketStyles.titleRow}>
-                            <Text style={ticketStyles.name}>{label}</Text>
-                            {isVip && (
-                                <View style={ticketStyles.vipMiniBadge}>
-                                    <LucideIcon name="star" size={8} color={C.primary} />
-                                    <Text style={ticketStyles.vipMiniText}>VIP</Text>
-                                </View>
-                            )}
-                        </View>
-                        <Text style={ticketStyles.desc} numberOfLines={2}>{description}</Text>
-
-                        {/* Perks list */}
-                        {perks && perks.length > 0 && (
-                            <View style={ticketStyles.perks}>
-                                {perks.map((perk, i) => (
-                                    <View key={i} style={ticketStyles.perkRow}>
-                                        <LucideIcon name="checkmark-circle" size={11} color={C.success} />
-                                        <Text style={ticketStyles.perkText}>{perk}</Text>
-                                    </View>
-                                ))}
-                            </View>
-                        )}
-                    </View>
-
-                    <View style={ticketStyles.priceWrap}>
-                        <Text style={[
-                            ticketStyles.price,
-                            isFree && { color: C.success },
-                            selected && !isFree && { color: C.primary },
-                        ]}>
-                            {price}
-                        </Text>
-                    </View>
-                </View>
-            </Animated.View>
-        </Pressable>
-    )
-}
-
-const ticketStyles = StyleSheet.create({
-    card: {
-        borderRadius: 16,
-        borderWidth: 1,
-        marginBottom: 12,
-        overflow: 'hidden',
-        position: 'relative',
-    },
-    vipBanner: {
-        position: 'absolute',
-        top: 10,
-        right: -28,
-        transform: [{ rotate: '32deg' }],
-        backgroundColor: C.accent,
-        paddingHorizontal: 30,
-        paddingVertical: 3,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 3,
-        zIndex: 2,
-    },
-    vipBannerText: {
-        color: C.primaryText,
-        ...typography.button, fontSize: 12,
-        letterSpacing: 0.6,
-    },
-    cardInner: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-        padding: 16,
-    },
-    radio: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        borderWidth: 2,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    radioInner: {
-        width: '100%',
-        height: '100%',
-        borderRadius: 11,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    info: {
-        flex: 1,
-    },
-    titleRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginBottom: 4,
-    },
-    name: {
-        ...typography.button, fontSize: 14,
-        color: C.primary,
-        letterSpacing: -0.2,
-    },
-    vipMiniBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 3,
-        backgroundColor: 'rgba(0, 135, 81, 0.08)',
-        paddingHorizontal: 7,
-        paddingVertical: 3,
-        borderRadius: 6,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    vipMiniText: {
-        ...typography.button, fontSize: 12,
-        color: C.primary,
-    },
-    desc: {
-        ...typography.caption,
-        color: C.textSec,
-    },
-    perks: {
-        marginTop: 8,
-        gap: 4,
-    },
-    perkRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-    },
-    perkText: {
-        ...typography.caption,
-        color: C.textSec,
-    },
-    priceWrap: {
-        alignItems: 'flex-end',
-    },
-    price: {
-        ...typography.h3, fontSize: 16,
-        color: C.primary,
-        letterSpacing: -0.3,
-    },
-})
-
-/* ═══════════════════════════════════════════════════════════
-   ÉCRAN PRINCIPAL : EVENT DETAIL
-═══════════════════════════════════════════════════════════ */
-
-export default function EventDetailScreen({ route, navigation }: any) {
+export default function EventDetailScreen({ route, navigation }: Props) {
     const insets = useSafeAreaInsets()
-    const { event } = route.params as { event: AppEvent }
+    const event = route.params.event as unknown as AppEvent
     const { profile } = useAuth()
     const { t } = useLang()
 
     const [loading, setLoading] = useState(false)
-    const [selectedTicket, setSelectedTicket] = useState<'standard' | 'vip'>('standard')
-    const [showModal, setShowModal] = useState(false)
+    const [choix, setChoix] = useState<'standard' | 'vip' | null>(null)
     const [registration, setRegistration] = useState(event.my_registration || null)
     const [showKkiapay, setShowKkiapay] = useState(false)
-    const [pendingRegistration, setPendingRegistration] = useState<{ id: string; amount: number } | null>(null)
-
-    /* ── Animations Corporate ── */
-    const headerAnim = useSharedValue(0)
-    const datePulse = useSharedValue(0)
-    const sheetAnim = useSharedValue(0)
-
+    /* Montant à encaisser = TOUJOURS celui du serveur (XOF TTC, converti depuis la devise de l'événement).
+       Aucun calcul local : 50 € calculés sur le téléphone devenaient 50 FCFA. */
+    const [pendingRegistration, setPendingRegistration] = useState<{ id: string; amount: number; ticket: 'standard' | 'vip' } | null>(null)
+    /* Billet payé en attente de confirmation : aucune reprise de paiement (B2). */
+    const cible = `billet:${event.id}`
+    const { suivi, relire, rafraichir, confirme, conclure, enCours } = usePaiementSuivi(profile?.id, cible)
+    /* Encaissé d'après le serveur à la relecture : la place est acquise. */
     useEffect(() => {
-        headerAnim.value = withTiming(1, { duration: 800, easing: Easing.out(Easing.quad) })
+        if (confirme) setRegistration(r => ({ id: confirme.order_id, status: 'confirmed', ticket_type: r?.ticket_type ?? 'standard' }))
+    }, [confirme])
+    /* La barre du bas grandit avec le bloc « en vérification » : le contenu garde sa hauteur mesurée. */
+    const [hauteurBarre, setHauteurBarre] = useState(140)
 
-
-        datePulse.value = withTiming(1, { duration: 600 })
-    }, [])
-
-    useEffect(() => {
-        sheetAnim.value = withSpring(showModal ? 1 : 0, { damping: 20, stiffness: 180 })
-    }, [showModal])
-
-    const styleHeader = useAnimatedStyle(() => ({
-        opacity: headerAnim.value,
-        transform: [{ translateY: 30 * (1 - headerAnim.value) }],
-    }))
-
-    const dateGlowStyle = useAnimatedStyle(() => ({
-        opacity: interpolate(datePulse.value, [0, 1], [0.15, 0.45]),
-        transform: [{ scale: interpolate(datePulse.value, [0, 1], [1, 1.15]) }],
-    }))
-
-    const sheetStyle = useAnimatedStyle(() => ({
-        opacity: sheetAnim.value,
-        transform: [{ translateY: interpolate(sheetAnim.value, [0, 1], [400, 0]) }],
-    }))
-
-    const overlayStyle = useAnimatedStyle(() => ({
-        opacity: sheetAnim.value,
-    }))
-
-    const isFree = event.price_standard === 0
+    /* Une seule formule : il n'y a rien à choisir. Deux formules : rien de coché d'office. */
+    const ticket: 'standard' | 'vip' = choix ?? 'standard'
     const hasVip = (event.price_vip ?? 0) > 0
     /* Une inscription EXISTE des qu'on a ouvert le paiement — meme si on l'a
        ensuite ferme sans payer : elle reste alors `pending_payment`. L'ecran ne
@@ -377,13 +84,13 @@ export default function EventDetailScreen({ route, navigation }: any) {
            dit « aujourd'hui ». */
         const auJour = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
         const jours = Math.round((auJour(debut) - auJour(new Date())) / 86400000)
-        const heure = debut.toLocaleTimeString(localeActuelle(), { hour: '2-digit', minute: '2-digit' })
+        const heure = heureBenin(debut)
         const lieu = String(event.location || '')
-        const jour = debut.toLocaleDateString(localeActuelle(), { weekday: 'long', day: 'numeric', month: 'long' })
+        const jour = dateBenin(debut, { weekday: 'long', day: 'numeric', month: 'long' })
 
         if (jours < 0) {
             return {
-                titre: t('Merci d’être venu'),
+                titre: t('Merci de votre venue'),
                 texte: t('Nous espérons que ce moment vous a plu. À très bientôt pour le prochain rendez-vous.'),
             }
         }
@@ -407,15 +114,14 @@ export default function EventDetailScreen({ route, navigation }: any) {
         }
         return {
             titre: t('Nous avons hâte de vous accueillir'),
-            texte: `${t('Notez la date')} : ${jour} ${t('à')} ${heure}${lieu ? `, ${lieu}` : ''}. ${t('Votre billet vous attend dans l’application, et vous l’avez aussi reçu par email.')}`,
+            texte: `${t('Notez la date')} : ${jour} ${t('à')} ${heure}${lieu ? `, ${lieu}` : ''}. ${t('Votre billet vous attend dans l’application, et vous l’avez aussi reçu par e-mail.')}`,
         }
     })()
     const paiementAFinaliser = !!registration && !registrationConfirmee
     const isRegistered = registrationConfirmee
 
-    const selectedPrice = selectedTicket === 'vip' ? (event.price_vip || 0) : event.price_standard
-    // TVA « en sus » : prix billet HORS TAXE ; le client paie le TTC (HT × 1,18).
-    const selectedPriceTtc = ttcFromHt(selectedPrice)
+    // Prix billet HORS TAXE, en devise de l'événement : sert à l'AFFICHAGE seulement (TTC par lib/tax).
+    const selectedPrice = ticket === 'vip' ? (event.price_vip || 0) : event.price_standard
     const isFreeTicket = selectedPrice === 0
 
     const handleRegister = async () => {
@@ -423,6 +129,7 @@ export default function EventDetailScreen({ route, navigation }: any) {
             toast(t('Non connecté'), t('Veuillez vous connecter pour vous inscrire.'))
             return
         }
+        if (suivi) return
         setLoading(true)
         try {
             /* Jeton OBLIGATOIRE : la route POST répond 401 sans lui
@@ -435,16 +142,36 @@ export default function EventDetailScreen({ route, navigation }: any) {
                 body: JSON.stringify({
                     event_id: event.id,
                     client_id: profile.id,
-                    ticket_type: selectedTicket,
+                    ticket_type: ticket,
                     quantity: 1,
                 }),
             })
             const text = await res.text()
             let json: Record<string, unknown> = {}
-            try { json = JSON.parse(text) } catch { throw new Error(`Erreur serveur (${res.status})`) }
+            try { json = JSON.parse(text) } catch {
+                if (__DEV__) console.warn('[EventDetail] réponse illisible', res.status)
+                throw new Error(t('Le service ne répond pas pour le moment. Réessayez dans quelques minutes.'))
+            }
 
-            if (!res.ok && res.status !== 200) {
-                throw new Error((json.error as string) || `Erreur ${res.status}`)
+            if (!res.ok) {
+                if (__DEV__) console.warn('[EventDetail] inscription refusée', res.status, json.error)
+                /* 409 : plus de place dans cette catégorie (une place par inscription : le serveur dit toujours « 0 »). */
+                if (res.status === 409) throw new Error(t('Il ne reste plus de place pour ce billet.'))
+                throw new Error(res.status >= 500
+                    ? t('Le service ne répond pas pour le moment. Réessayez dans quelques minutes.')
+                    : t('L’inscription n’a pas pu être enregistrée. Réessayez dans quelques minutes.'))
+            }
+
+            /* Montant à payer : celui du serveur, sinon on n'ouvre pas le paiement. */
+            const montantServeur = Number(json.amount)
+            const montantConnu = Number.isFinite(montantServeur) && montantServeur > 0
+            const ouvrirPaiement = (id: string, billet: 'standard' | 'vip') => {
+                if (!montantConnu) {
+                    toast(t('Montant indisponible'), t('Le montant de votre billet n’a pas pu être confirmé. Réessayez dans quelques minutes.'), 'warning')
+                    return
+                }
+                setPendingRegistration({ id, amount: Math.round(montantServeur), ticket: billet })
+                setShowKkiapay(true)
             }
 
             /* L'etat vient du PAIEMENT, jamais d'une supposition.
@@ -462,12 +189,11 @@ export default function EventDetailScreen({ route, navigation }: any) {
                 ? {
                     id: brut.id,
                     status: regle ? 'confirmed' : 'pending_payment',
-                    ticket_type: brut.ticket_type || selectedTicket,
+                    ticket_type: brut.ticket_type || ticket,
                 }
                 : null
 
             setRegistration(reg)
-            setShowModal(false)
 
             if (json.exists) {
                 /* Deja inscrit ET deja paye : rien a faire, on le dit.
@@ -481,21 +207,9 @@ export default function EventDetailScreen({ route, navigation }: any) {
                     return
                 }
                 if (reg?.id && !isFreeTicket) {
-                    /* Le montant suit la formule DEJA inscrite, pas celle
-                       selectionnee a l'ecran : sinon on ferait payer un VIP
-                       pour une place standard reservee la veille. */
-                    const prixHt = reg.ticket_type === 'vip'
-                        ? (event.price_vip || event.price_standard || 0)
-                        : event.price_standard
-                    /* Montant SERVEUR (XOF TTC, converti depuis la devise de
-                       l'événement). Le calcul local donnait le prix dans la
-                       devise de l'événement : 50 (EUR) devenait 50 FCFA. */
-                    const montantServeur = Number(json.amount)
-                    setPendingRegistration({
-                        id: reg.id,
-                        amount: Number.isFinite(montantServeur) && montantServeur > 0 ? montantServeur : ttcFromHt(prixHt),
-                    })
-                    setShowKkiapay(true)
+                    /* Le serveur renvoie le montant de la formule DEJA inscrite,
+                       pas celle sélectionnée à l'écran. Montant absent : pas de paiement. */
+                    ouvrirPaiement(reg.id, reg.ticket_type === 'vip' ? 'vip' : 'standard')
                     return
                 }
                 toast(t('Paiement à finaliser'), t('Votre place vous attend : reprenez le règlement.'), 'warning')
@@ -505,1110 +219,154 @@ export default function EventDetailScreen({ route, navigation }: any) {
             if (isFreeTicket) {
                 toast(
                     t('Inscription confirmée'),
-                    t('Votre place est réservée pour "{eventTitle}".\n\nUn email de confirmation vous sera envoyé.').replace('{eventTitle}', event.title),
+                    t('Votre place est réservée pour « {eventTitle} ».\n\nUn e-mail de confirmation vous sera envoyé.').replace('{eventTitle}', event.title),
                     'success',
                 )
                 return
             }
 
-            if (reg?.id) {
-                setPendingRegistration({ id: reg.id, amount: (json.amount as number) ?? selectedPriceTtc })
-                setShowKkiapay(true)
-            }
+            if (reg?.id) ouvrirPaiement(reg.id, ticket)
         } catch (e: unknown) {
-            toast(t('Erreur'), e instanceof Error ? e.message : t('Impossible de s\'inscrire'))
+            /* Jamais de message réseau brut (anglais) à l'écran. */
+            const msg = e instanceof Error && !/network|fetch|abort|timeout|failed/i.test(e.message) ? e.message : t('Vérifiez votre connexion puis réessayez.')
+            toast(t('Inscription impossible'), msg)
         } finally {
             setLoading(false)
         }
     }
 
-    const handlePaymentSuccess = async (txId: string) => {
+    /* Le widget a rendu une transaction : verrou sur CE billet, puis le serveur la vérifie et émet le billet. */
+    const surTransaction = async (txId: string) => {
         setShowKkiapay(false)
-        if (!pendingRegistration) return
-        setLoading(true)
-        try {
-            const res = await fetchWithTimeout(`${API_BASE}/api/mobile/events`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
-                timeoutMs: 15000,
-                body: JSON.stringify({
-                    registration_id: pendingRegistration.id,
-                    transaction_id: txId,
-                }),
-            })
-            const data = await res.json().catch(() => ({}))
-
-            // Panne serveur : même chemin qu'une coupure réseau (file de reprise).
-            if (res.status >= 500 || res.status === 408 || res.status === 429) {
-                throw new Error(`HTTP ${res.status}`)
-            }
-            if (!res.ok || !data.ok) {
-                toast(t('Paiement reçu : confirmation manuelle requise'), t('Votre paiement a été reçu (réf : {tx}) mais la confirmation automatique a échoué. Notre équipe vérifiera votre billet sous 24h.').replace('{tx}', txId))
-                return
-            }
-
-            setRegistration({ id: pendingRegistration.id, status: 'confirmed', ticket_type: selectedTicket })
-            setPendingRegistration(null)
-
+        const reg = pendingRegistration
+        if (!reg) return
+        setPendingRegistration(null)
+        const issue = await conclure({ order_id: reg.id, transaction_id: txId, service: `${t('Billet')} : ${event.title}` })
+        if (issue.etat === 'paye') {
+            setRegistration({ id: reg.id, status: 'confirmed', ticket_type: reg.ticket })
             toast(
                 t('Paiement confirmé'),
-                t('Votre place pour "{eventTitle}" est réservée. Un email de confirmation vous sera envoyé.').replace('{eventTitle}', event.title),
+                t('Votre place pour « {eventTitle} » est réservée. Un e-mail de confirmation vous sera envoyé.').replace('{eventTitle}', event.title),
                 'success',
             )
-        } catch (e: unknown) {
-            /* Réseau coupé après encaissement : la confirmation du billet est
-               conservée et rejouée. L'inscription, elle, existe déjà en base —
-               c'est le rattachement du paiement qui manquait. */
-            await envoyerOuMettreEnFile({
-                chemin: '/api/mobile/events',
-                methode: 'PATCH',
-                besoinJeton: false,
-                service: 'Billet — ' + event.title,
-                reference: txId,
-                corps: {
-                    registration_id: pendingRegistration.id,
-                    transaction_id: txId,
-                },
-            })
-            toast(
-                t('Billet en cours de confirmation'),
-                t('Votre paiement est enregistré (réf : {tx}). La confirmation partira dès le retour du réseau.').replace('{tx}', txId),
-            )
-        } finally {
-            setLoading(false)
+            return
+        }
+        /* En attente ou à régulariser : le bloc de la barre le dit déjà. */
+        if (issue.etat === 'nouvel_essai' || issue.phrase) {
+            const vu = issueAffichee(issue, txId)
+            toast(t(vu.titre ?? 'Paiement non confirmé'), `${vu.phrases.map(x => t(x)).join(' ')} ${t('Référence')} : ${txId || reg.id}`, 'warning')
         }
     }
 
-    const metaInfos = [
-        {
-            icon: 'calendar-outline' as const,
-            label: t('Date'),
-            value: formatDateLong(event.start_date),
-        },
-        {
-            icon: 'time-outline' as const,
-            label: t('Heure'),
-            value: `${formatTime(event.start_date)}${event.end_date ? ` → ${formatTime(event.end_date)}` : ''}`,
-        },
-        {
-            icon: 'location-outline' as const,
-            label: t('Lieu'),
-            value: event.address || event.location || '-',
-        },
-        {
-            icon: 'people-outline' as const,
-            label: t('Capacité'),
-            value: event.max_capacity ? `${event.max_capacity} ${t('places')}` : t('Non limité'),
-        },
-    ]
+    const formuleChoisie = !hasVip || choix !== null
+    const passe = new Date(event.start_date).getTime() < Date.now()
+    /* Prix AFFICHÉ dans une seule devise, celle de l'événement (TTC), partout sur la fiche. Le montant
+       encaissé est celui du serveur, en FCFA, montré dans la feuille de paiement. */
+    const devise = String(event.currency || 'XOF').toUpperCase()
+    const prixFormule = (p: number) => (p === 0 ? t('Gratuit')
+        : devise === 'XOF' ? (formaterFcfa(ttcFromHt(p)) ?? '')
+        : `${ttcFromHt(p).toLocaleString(localeActuelle())} ${devise === 'EUR' ? '€' : devise}`)
+    const libelleAction = isRegistered ? t('Voir mon billet')
+        : paiementAFinaliser ? t('Reprendre le paiement')
+        : isFreeTicket ? t('Réserver ma place, gratuit')
+        : `${t('Réserver ma place')}, ${prixFormule(selectedPrice)}`
+    const surAction = () => {
+        if (isRegistered) { navigation.navigate('Tickets'); return }
+        /* Reprise comprise : le serveur renvoie l'inscription existante ET son montant (POST, `exists`). */
+        void handleRegister()
+    }
+    const bas = { paddingBottom: Math.max(insets.bottom, espace.e3) + espace.e2 }
 
     return (
-        <View style={styles.container}>
+        <View style={styles.ecran}>
+            <Entete mode="poussee" titre={t('Événement')} onRetour={navigation.goBack} />
+            <ScrollView contentContainerStyle={{ paddingBottom: hauteurBarre + espace.e4 }} showsVerticalScrollIndicator={false}>
+                {event.cover_image ? <Image source={{ uri: event.cover_image }} style={styles.couverture} accessibilityIgnoresInvertColors /> : null}
+                <View style={styles.tete}>
+                    <Text style={[texte.titre, styles.encre]} accessibilityRole="header">{event.title}</Text>
+                    {event.short_description ? <Text style={[texte.corps, styles.gris]}>{event.short_description}</Text> : null}
+                </View>
 
-            {/* NAV BAR */}
-            <View style={[styles.navBar, { paddingTop: insets.top + 8 }]}>
-                <Pressable onPress={() => navigation.goBack()} style={styles.navBack}
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    accessibilityLabel={t('Retour')}>
-                    <View style={styles.iconContainer}>
-                        <LucideIcon name="arrow-back" size={22} color={C.primary} />
-                    </View>
-                </Pressable>
+                {registration && !suivi ? (
+                    <Section titre={isRegistered ? accueil.titre : t('Paiement à finaliser')}>
+                        <Text style={[texte.corps, styles.gris]}>{isRegistered ? accueil.texte : t('Votre place vous attend : reprenez le règlement pour recevoir votre billet.')}</Text>
+                    </Section>
+                ) : null}
 
-                <View style={{ flex: 1 }} />
-
-                {event.is_featured && (
-                    <View style={styles.featuredNavBadge}>
-                        <LucideIcon name="star" size={11} color={C.primary} />
-                        <Text style={styles.featuredNavText}>{t('À la une')}</Text>
-                    </View>
-                )}
-            </View>
-
-            <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scroll}
-            >
-                {/* ═══ HERO : DATE + CATÉGORIE ═══ */}
-                <Animated.View style={[styles.heroContainer, styleHeader]}>
-                    {/* Halo doré derrière la date */}
-                    <Animated.View style={[styles.dateGlow, dateGlowStyle]} />
-
-                    {/* Carte date massive */}
-                    <View style={styles.dateCard}>
-                        <Text style={styles.dateDay}>
-                            {new Date(event.start_date).getDate()}
-                        </Text>
-                        <View style={styles.dateDivider} />
-                        <Text style={styles.dateMonth}>
-                            {new Date(event.start_date).toLocaleDateString(localeActuelle(), { month: 'short' }).toUpperCase().replace('.', '')}
-                        </Text>
-                        <Text style={styles.dateYear}>
-                            {new Date(event.start_date).getFullYear()}
-                        </Text>
-                    </View>
-
-                    {/* Catégorie + inscrit */}
-                    <View style={styles.heroBadges}>
-                        {event.category && (
-                            <View style={styles.catBadge}>
-                                <View style={styles.catDot} />
-                                <Text style={styles.catText}>{event.category.toUpperCase()}</Text>
-                            </View>
-                        )}
-                        {isRegistered && (
-                            <View style={styles.registeredBadge}>
-                                <LucideIcon name="checkmark-circle" size={12} color={C.success} />
-                                <Text style={styles.registeredText}>{t('Inscrit')}</Text>
-                            </View>
-                        )}
-                    </View>
-
-                    {/* Titre */}
-                    <Text style={styles.title}>{event.title}</Text>
-
-                    {event.short_description && (
-                        <Text style={styles.subtitle}>{event.short_description}</Text>
-                    )}
-                </Animated.View>
-
-                {/* ═══ MÉTA INFOS (4 cards en grille) ═══ */}
-                <AnimatedSection delay={150}>
-                    <View style={styles.metaGrid}>
-                        {metaInfos.map((item, i) => (
-                            <View key={i} style={styles.metaCard}>
-                                <View style={styles.metaIconWrap}>
-                                    <LucideIcon name={item.icon} size={16} color={C.primary} />
-                                </View>
-                                <Text style={styles.metaLabel}>{item.label}</Text>
-                                <Text style={styles.metaValue} numberOfLines={2}>
-                                    {item.value}
-                                </Text>
-                            </View>
-                        ))}
-                    </View>
-                </AnimatedSection>
-
-                {/* ═══ DESCRIPTION ═══ */}
-                <AnimatedSection delay={250}>
-                    <View style={styles.card}>
-                        <View style={styles.cardHeader}>
-                            <View style={styles.cardHeaderBadge}>
-                                <LucideIcon name="information-circle-outline" size={15} color={C.primary} />
-                            </View>
-                            <Text style={styles.cardTitle}>{t("À propos de l'événement")}</Text>
-                        </View>
-
-                        <Text style={styles.description}>
-                            {event.description || event.short_description || t('Rejoignez-nous pour cet événement exceptionnel organisé par Retour Gagnant Bénin.')}
-                        </Text>
-                    </View>
-                </AnimatedSection>
-
-                {/* ═══ PLACE ACQUISE : on n'essaie plus de vendre ═══
-                    Une personne qui a payé revenait sur la grille tarifaire, le
-                    comparatif Standard / VIP et la mention « paiement sécurisé
-                    via Kkiapay ». Elle ne vient pas acheter : elle vient
-                    vérifier où et quand. Le ton change avec l'échéance — c'est
-                    la seule chose qui compte à ce moment-là. */}
-                {isRegistered ? (
-                    <AnimatedSection delay={350}>
-                        <View style={styles.venueCard}>
-                            <View style={styles.venueIcon}>
-                                <LucideIcon name="checkmark-circle" size={22} color={C.primary} />
-                            </View>
-                            <Text style={styles.venueTitre}>{accueil.titre}</Text>
-                            <Text style={styles.venueTexte}>{accueil.texte}</Text>
-
-                            <Pressable
-                                /* Sans code de billet ici : `my_registration` ne le
-                                   porte pas, et aller le chercher imposerait une
-                                   jointure sur CHAQUE chargement de l'agenda pour
-                                   économiser un seul appui. */
-                                onPress={() => navigation.navigate('Tickets')}
-                                style={styles.venueBtn}
-                                accessibilityRole="button"
-                            >
-                                <LucideIcon name="qr-code" size={16} color={C.primaryText} />
-                                <Text style={styles.venueBtnText}>{t('Afficher mon billet')}</Text>
-                            </Pressable>
-                        </View>
-                    </AnimatedSection>
-                ) : (
-                <AnimatedSection delay={350}>
-                    <View style={styles.card}>
-                        <View style={styles.cardHeader}>
-                            <View style={styles.cardHeaderBadge}>
-                                <LucideIcon name="ticket-outline" size={15} color={C.primary} />
-                            </View>
-                            <Text style={styles.cardTitle}>{t('Tarifs & Billets')}</Text>
-                            {isFree && (
-                                <View style={styles.freeBadge}>
-                                    <Text style={styles.freeBadgeText}>{t('GRATUIT')}</Text>
-                                </View>
-                            )}
-                        </View>
-
-                        <TicketCard
-                            type="standard"
-                            selected={selectedTicket === 'standard'}
-                            onSelect={() => setSelectedTicket('standard')}
-                            label={t('Billet Standard')}
-                            description={t("Accès à l'événement, networking")}
-                            price={formatPrice(ttcFromHt(event.price_standard), event.currency, t)}
-                            isFree={isFree}
-                            perks={[
-                                t('Accès à toutes les conférences'),
-                                t('Pause-café et networking'),
-                            ]}
+                <Section titre={t('Informations')}>
+                    <Groupe>
+                        <Ligne type="valeur" titre={t('Date')} valeur={formatDateLong(event.start_date)} />
+                        <Ligne
+                            type="valeur"
+                            titre={t('Heure')}
+                            valeur={`${formatTime(event.start_date)}${event.end_date ? ` → ${formatTime(event.end_date)}` : ''}${horsFuseauBenin() ? `, ${t('heure de Cotonou')}` : ''}`}
+                            /* La flèche n'est pas lue : « de 18:00 à 22:00 ». */
+                            accessibilityLabel={`${t('Heure')} : ${event.end_date ? `${t('de')} ${formatTime(event.start_date)} ${t('à')} ${formatTime(event.end_date)}` : formatTime(event.start_date)}${horsFuseauBenin() ? `, ${t('heure de Cotonou')}` : ''}`}
                         />
+                        <Ligne type="valeur" titre={t('Lieu')} valeur={event.address || event.location || '-'} />
+                        {event.max_capacity ? <Ligne type="valeur" titre={t('Capacité')} valeur={`${event.max_capacity} ${t('places')}`} /> : null}
+                    </Groupe>
+                </Section>
 
-                        {hasVip && (
-                            <TicketCard
-                                type="vip"
-                                selected={selectedTicket === 'vip'}
-                                onSelect={() => setSelectedTicket('vip')}
-                                label={t('Billet VIP')}
-                                description={t('Accès prioritaire, places réservées, cocktail')}
-                                price={formatPrice(ttcFromHt(event.price_vip || 0), event.currency, t)}
-                                isVip
-                                perks={[
-                                    t('Accès prioritaire à toutes les sessions'),
-                                    t('Places réservées au premier rang'),
-                                    t('Cocktail VIP & networking exclusif'),
-                                    t('Goodies premium offerts'),
-                                ]}
-                            />
-                        )}
-                    </View>
-                </AnimatedSection>
-                )}
+                {event.description ? (
+                    <Section titre={t('À propos')}>
+                        <Text style={[texte.corps, styles.encre]}>{event.description}</Text>
+                    </Section>
+                ) : null}
 
-                {/* ═══ NOTE INFO ═══ — rassure AVANT de payer ; sans objet après. */}
-                {!isRegistered && (
-                <AnimatedSection delay={450}>
-                    <View style={styles.infoBox}>
-                        <View style={styles.infoIconWrap}>
-                            <LucideIcon name="shield-checkmark" size={16} color={C.success} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.infoTitle}>{t('Inscription sécurisée')}</Text>
-                            <Text style={styles.infoText}>
-                                {t('Vos données sont protégées · Paiement sécurisé via Kkiapay')}
-                            </Text>
-                        </View>
-                    </View>
-                </AnimatedSection>
-                )}
-
-                {/* Reserve sous le contenu : elle doit grandir avec la barre
-                   basse, sinon le dernier bloc passe dessous. */}
-                <View style={{ height: 130 + insets.bottom }} />
+                {!registration && !passe && hasVip ? (
+                    <Section titre={t('Votre billet')}>
+                        <Groupe role="radiogroup" libelle={t('Votre billet')}>
+                            <Ligne type="radio" titre={t(LIBELLE_BILLET.standard.long)} valeur={prixFormule(event.price_standard)} coche={choix === 'standard'} onPress={() => setChoix('standard')} />
+                            <Ligne type="radio" titre={t(LIBELLE_BILLET.vip.long)} valeur={prixFormule(event.price_vip ?? 0)} coche={choix === 'vip'} onPress={() => setChoix('vip')} />
+                        </Groupe>
+                    </Section>
+                ) : null}
             </ScrollView>
 
-            {/* ═══ CTA FIXE ═══ */}
-            {/* La marge basse vient de l'INSET REEL, jamais d'un nombre ecrit a
-               la main : 18 px suffisaient sur un telephone a gestes, mais une
-               barre a trois touches mesure ~48 dp — « Vous etes inscrit » se
-               retrouvait alors colle aux touches du systeme, illisible. */}
-            <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>
-                {isRegistered ? (
-                    <View style={styles.registeredBtn}>
-                        <View style={styles.registeredIconWrap}>
-                            <LucideIcon name="checkmark-circle" size={22} color={C.success} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={styles.registeredBtnLabel}>{t('Vous êtes inscrit')}</Text>
-                            <Text style={styles.registeredBtnSub}>{t('Billet envoyé par email')}</Text>
-                        </View>
-                    </View>
-                ) : paiementAFinaliser ? (
-                    /* Place reservee mais NON reglee : on le dit, et le bouton
-                       reste actif pour reprendre le paiement. */
-                    <>
-                        <View style={styles.bottomBarPrice}>
-                            <Text style={styles.bottomBarLabel}>{t('Paiement à finaliser')}</Text>
-                            <Text style={styles.bottomBarValue}>
-                                {formatPrice(selectedPriceTtc, event.currency, t)}
-                            </Text>
-                        </View>
-                        <TouchableOpacity
-                            style={[styles.btn, loading && styles.btnDisabled]}
-                            activeOpacity={0.85}
-                            onPress={() => setShowModal(true)}
-                            disabled={loading}
-                            accessibilityRole="button"
-                            hitSlop={6}
-                        >
-                            {loading ? (
-                                <ActivityIndicator color={C.primaryText} size="small" />
-                            ) : (
-                                <>
-                                    <LucideIcon name="ticket" size={18} color={C.primaryText} style={{ marginRight: 8 }} />
-                                    <Text style={styles.btnText}>{t('Reprendre')}</Text>
-                                </>
-                            )}
-                        </TouchableOpacity>
-                    </>
+            {/* `key` : sans elle, React recycle une vue de l'écran de chargement et `onLayout` n'est pas rappelé. */}
+            <View key="barre" onLayout={e => setHauteurBarre(e.nativeEvent.layout.height)} style={[styles.barre, bas]}>
+                {suivi && !isRegistered ? (
+                    <BlocPaiementSuivi suivi={suivi} onActualiser={relire} enCours={enCours} />
+                ) : passe && !registration ? (
+                    <Text style={[texte.sous, styles.gris, styles.centre]}>{t('Cet événement est passé.')}</Text>
                 ) : (
-                    <>
-                        <View style={styles.bottomBarPrice}>
-                            <Text style={styles.bottomBarLabel}>
-                                {selectedTicket === 'vip' ? t('Billet VIP') : t('Billet Standard')}
-                            </Text>
-                            <Text style={styles.bottomBarValue}>
-                                {formatPrice(selectedPriceTtc, event.currency, t)}
-                            </Text>
-                        </View>
-
-                        <TouchableOpacity
-                            style={[styles.btn, loading && styles.btnDisabled]}
-                            activeOpacity={0.85}
-                            onPress={() => setShowModal(true)}
-                            disabled={loading}
-                            accessibilityRole="button"
-                            hitSlop={6}
-                        >
-                            {loading ? (
-                                <ActivityIndicator color={C.primaryText} size="small" />
-                            ) : (
-                                <>
-                                    <LucideIcon name="ticket" size={18} color={C.primaryText} style={{ marginRight: 8 }} />
-                                    <Text style={styles.btnText}>{t("S'inscrire")}</Text>
-                                    <LucideIcon name="arrow-forward" size={18} color={C.primaryText} style={{ marginLeft: 8 }} />
-                                </>
-                            )}
-                        </TouchableOpacity>
-                    </>
+                    <Bouton
+                        libelle={libelleAction}
+                        plein
+                        chargement={loading}
+                        desactive={!registration && !formuleChoisie}
+                        raison={!registration && !formuleChoisie ? t('Choisissez un billet pour continuer.') : undefined}
+                        onPress={surAction}
+                    />
                 )}
             </View>
 
-            {/* ═══ MODAL CONFIRMATION ═══ */}
-            {showModal && (
-                <Modal
-                    visible={showModal}
-                    transparent
-                    animationType="none"
-                    onRequestClose={() => setShowModal(false)}
-                >
-                    <View style={styles.modalOverlayContainer}>
-                        <Animated.View style={[styles.modalBg, overlayStyle]}>
-                            <Pressable
-                                style={StyleSheet.absoluteFill}
-                                onPress={() => setShowModal(false)}
-                                accessibilityRole="button"
-                                hitSlop={6}
-                            />
-                        </Animated.View>
-
-                        <Animated.View style={[styles.sheet, sheetStyle, { paddingBottom: insets.bottom + 20 }]}>
-                            <View style={styles.sheetHandle} />
-
-                            <View style={styles.sheetHeader}>
-                                <View>
-                                    <Text style={styles.sheetSubtitle}>{t('Confirmation')}</Text>
-                                    <Text style={styles.sheetTitle}>{t('Confirmer votre inscription')}</Text>
-                                </View>
-                                <Pressable
-                                    onPress={() => setShowModal(false)}
-                                    style={styles.sheetCloseBtn}
-                                    accessibilityRole="button"
-                                    hitSlop={6}
-                                    accessibilityLabel={t('Fermer')}
-                                >
-                                    <LucideIcon name="close" size={20} color={C.primary} />
-                                </Pressable>
-                            </View>
-
-                            <Text style={styles.sheetEvent} numberOfLines={2}>
-                                {event.title}
-                            </Text>
-
-                            {/* Récap inscription */}
-                            <View style={styles.recap}>
-                                <View style={styles.recapRow}>
-                                    <View style={styles.recapIconWrap}>
-                                        <LucideIcon name="ticket-outline" size={14} color={C.primary} />
-                                    </View>
-                                    <Text style={styles.recapLabel}>{t('Type de billet')}</Text>
-                                    <View style={styles.recapBadge}>
-                                        <Text style={styles.recapBadgeText}>
-                                            {selectedTicket.toUpperCase()}
-                                        </Text>
-                                    </View>
-                                </View>
-
-                                <View style={styles.recapDivider} />
-
-                                <View style={styles.recapRow}>
-                                    <View style={styles.recapIconWrap}>
-                                        <LucideIcon name="calendar-outline" size={14} color={C.primary} />
-                                    </View>
-                                    <Text style={styles.recapLabel}>{t('Date')}</Text>
-                                    <Text style={styles.recapValue} numberOfLines={1}>
-                                        {new Date(event.start_date).toLocaleDateString(localeActuelle(), { day: '2-digit', month: 'short', year: 'numeric' })}
-                                    </Text>
-                                </View>
-
-                                <View style={styles.recapDivider} />
-
-                                <View style={styles.recapRow}>
-                                    <View style={styles.recapIconWrap}>
-                                        <LucideIcon name="cash-outline" size={14} color={C.primary} />
-                                    </View>
-                                    <Text style={styles.recapLabel}>{t('Montant')}</Text>
-                                    <Text style={[
-                                        styles.recapPrice,
-                                        isFreeTicket && { color: C.success },
-                                    ]}>
-                                        {formatPrice(selectedPriceTtc, event.currency, t)}
-                                    </Text>
-                                </View>
-                            </View>
-
-                            {!isFreeTicket && (
-                                <View style={styles.payNotice}>
-                                    <LucideIcon name="information-circle" size={16} color={C.info} />
-                                    <Text style={styles.payNoticeText}>
-                                        {t('Le paiement sécurisé sera lancé immédiatement après confirmation.')}
-                                    </Text>
-                                </View>
-                            )}
-
-                            <TouchableOpacity
-                                style={[styles.confirmBtn, loading && styles.btnDisabled]}
-                                onPress={handleRegister}
-                                disabled={loading}
-                                activeOpacity={0.85}
-                                accessibilityRole="button"
-                                hitSlop={6}
-                            >
-                                {loading ? (
-                                    <ActivityIndicator color={C.primaryText} size="small" />
-                                ) : (
-                                    <>
-                                        <LucideIcon
-                                            name={isFreeTicket ? 'checkmark-circle' : 'card-outline'}
-                                            size={18}
-                                            color={C.primaryText}
-                                            style={{ marginRight: 8 }}
-                                        />
-                                        <Text style={styles.confirmBtnText}>
-                                            {isFreeTicket ? t("Confirmer l'inscription") : t('Confirmer et payer')}
-                                        </Text>
-                                        <LucideIcon name="arrow-forward" size={18} color={C.primaryText} style={{ marginLeft: 8 }} />
-                                    </>
-                                )}
-                            </TouchableOpacity>
-
-                            <Pressable
-                                style={styles.cancelBtn}
-                                onPress={() => setShowModal(false)}
-                                accessibilityRole="button"
-                                hitSlop={6}
-                            >
-                                <Text style={styles.cancelText}>{t('Annuler')}</Text>
-                            </Pressable>
-                        </Animated.View>
-                    </View>
-                </Modal>
-            )}
-
-            {/* Paiement Kkiapay */}
             <KkiapayModal
-                visible={showKkiapay}
-                amount={String(pendingRegistration?.amount || selectedPrice)}
-                serviceName={`${event.title} : ${selectedTicket === 'vip' ? 'VIP' : 'Standard'}`}
+                visible={showKkiapay && !!pendingRegistration}
+                amount={String(pendingRegistration?.amount ?? 0)}
+                serviceName={`${event.title} : ${t(LIBELLE_BILLET[pendingRegistration?.ticket ?? ticket].court)}`}
                 onClose={() => setShowKkiapay(false)}
-                onSuccess={handlePaymentSuccess}
+                onTransaction={surTransaction}
+                data={JSON.stringify({ registration_id: pendingRegistration?.id, type: 'billet' })}
+                cible={cible}
+                referenceSuivi={pendingRegistration?.id}
+                onCancel={(initie) => {
+                    if (!initie) return
+                    setPendingRegistration(null)
+                    rafraichir()
+                }}
             />
         </View>
     )
 }
 
-/* ═══════════════════════════════════════════════════════════
-   STYLES
-═══════════════════════════════════════════════════════════ */
-
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: C.bg,
-    },
-
-    /* ── Nav Bar ── */
-    navBar: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingBottom: 10,
-        zIndex: 10,
-    },
-    navBack: {
-        width: 44,
-        height: 44,
-        justifyContent: 'center',
-    },
-    iconContainer: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: C.surface,
-        borderWidth: 1,
-        borderColor: C.border,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-    featuredNavBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        backgroundColor: 'rgba(0, 135, 81, 0.12)',
-        borderRadius: 999,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    featuredNavText: {
-        ...typography.button, fontSize: 12,
-        color: C.primary,
-        letterSpacing: 0.3,
-    },
-
-    scroll: {
-        paddingHorizontal: 20,
-        paddingBottom: 40,
-    },
-
-    /* ── Hero ── */
-    heroContainer: {
-        alignItems: 'center',
-        marginTop: 12,
-        marginBottom: 28,
-        position: 'relative',
-    },
-    dateGlow: { display: 'none' },
-    dateCard: {
-        backgroundColor: C.primary,
-        borderRadius: 22,
-        padding: 20,
-        alignItems: 'center',
-        minWidth: 110,
-        borderWidth: 1,
-        borderColor: C.border,
-        shadowColor: C.primary,
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.3,
-        shadowRadius: 18,
-        elevation: 10,
-        marginBottom: 20,
-    },
-    dateDay: {
-        ...typography.h1, fontSize: 56,
-        color: C.primaryText,
-        letterSpacing: -2,
-    },
-    dateDivider: {
-        width: 50,
-        height: 1.5,
-        backgroundColor: C.accent,
-        marginVertical: 6,
-        opacity: 0.6,
-    },
-    dateMonth: {
-        ...typography.button, fontSize: 13,
-        color: C.primaryText,
-        letterSpacing: 3,
-    },
-    dateYear: {
-        ...typography.caption,
-        color: 'rgba(255,255,255,0.6)',
-        marginTop: 2,
-        letterSpacing: 1,
-    },
-    heroBadges: {
-        flexDirection: 'row',
-        gap: 8,
-        marginBottom: 16,
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-    },
-    catBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        backgroundColor: C.surface,
-        borderRadius: 999,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    catDot: {
-        width: 6,
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: C.accent,
-    },
-    catText: {
-        ...typography.button, fontSize: 12,
-        color: C.primary,
-        letterSpacing: 1,
-    },
-    registeredBadge: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-        backgroundColor: 'rgba(0, 135, 81, 0.12)',
-        borderRadius: 999,
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    registeredText: {
-        ...typography.button, fontSize: 12,
-        color: C.success,
-        letterSpacing: 0.5,
-    },
-    title: {
-        ...typography.h1, fontSize: 26,
-        color: C.primary,
-        letterSpacing: -0.5,
-        textAlign: 'center',
-        paddingHorizontal: 8,
-    },
-    subtitle: {
-        ...typography.bodySmall, fontSize: 13.5,
-        color: C.textSec,
-        marginTop: 10,
-        textAlign: 'center',
-        paddingHorizontal: 16,
-    },
-
-    /* ── Meta Grid (2x2) ── */
-    metaGrid: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 10,
-        marginBottom: 18,
-    },
-    metaCard: {
-        flex: 1,
-        minWidth: '47%',
-        backgroundColor: C.surface,
-        borderRadius: 14,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: C.border,
-        shadowColor: C.primary,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 8,
-        elevation: 1,
-    },
-    metaIconWrap: {
-        width: 36,
-        height: 36,
-        borderRadius: 10,
-        backgroundColor: 'rgba(0, 135, 81, 0.10)',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 10,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    metaLabel: {
-        ...typography.overline,
-        color: C.textMuted,
-        marginBottom: 3,
-    },
-    metaValue: {
-        ...typography.label, fontSize: 12.5,
-        color: C.primary,
-        letterSpacing: -0.1,
-    },
-
-    /* ── Accueil d'une place déjà acquise ── */
-    venueCard: {
-        backgroundColor: C.primarySoft,
-        borderRadius: 16,
-        padding: 22,
-        borderWidth: 1,
-        borderColor: C.primary,
-        marginBottom: 18,
-        alignItems: 'flex-start',
-    },
-    venueIcon: {
-        width: 44, height: 44, borderRadius: 22,
-        backgroundColor: C.surface,
-        alignItems: 'center', justifyContent: 'center',
-        marginBottom: 14,
-    },
-    venueTitre: {
-        ...typography.h2, fontSize: 19, color: C.primaryDark,
-        marginBottom: 8, letterSpacing: -0.2,
-    },
-    venueTexte: {
-        ...typography.body, fontSize: 14, lineHeight: 21, color: C.textSec,
-        marginBottom: 18,
-    },
-    venueBtn: {
-        flexDirection: 'row', alignItems: 'center', gap: 8,
-        backgroundColor: C.primary,
-        borderRadius: 999, paddingVertical: 12, paddingHorizontal: 20,
-    },
-    venueBtnText: { ...typography.button, fontSize: 13.5, color: C.primaryText },
-
-    /* ── Card générique ── */
-    card: {
-        backgroundColor: C.surface,
-        borderRadius: 16,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: C.border,
-        marginBottom: 18,
-        shadowColor: C.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 12,
-        elevation: 2,
-    },
-    cardHeader: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        marginBottom: 16,
-    },
-    cardHeaderBadge: {
-        width: 30,
-        height: 30,
-        borderRadius: 15,
-        backgroundColor: 'rgba(0, 135, 81, 0.06)',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    cardTitle: {
-        ...typography.button, fontSize: 14,
-        color: C.primary,
-        letterSpacing: -0.1,
-        flex: 1,
-    },
-    freeBadge: {
-        backgroundColor: 'rgba(0, 135, 81, 0.12)',
-        borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    freeBadgeText: {
-        ...typography.button, fontSize: 12,
-        color: C.success,
-        letterSpacing: 0.5,
-    },
-    description: {
-        ...typography.bodySmall, fontSize: 13.5,
-        color: C.textSec,
-    },
-
-    /* ── Info Box ── */
-    infoBox: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        backgroundColor: 'rgba(0, 135, 81, 0.07)',
-        borderRadius: 14,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: 'rgba(0, 135, 81, 0.18)',
-    },
-    infoIconWrap: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
-        backgroundColor: 'rgba(0, 135, 81, 0.15)',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    infoTitle: {
-        ...typography.button, fontSize: 13,
-        color: C.success,
-        letterSpacing: -0.1,
-        marginBottom: 2,
-    },
-    infoText: {
-        ...typography.caption,
-        color: C.textSec,
-    },
-
-    /* ── Bottom Bar ── */
-    bottomBar: {
-        position: 'absolute',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-        paddingHorizontal: 20,
-        paddingTop: 14,
-        // paddingBottom fourni au rendu depuis insets.bottom (voir le JSX).
-        backgroundColor: 'rgba(255, 255, 255, 0.96)',
-        borderTopWidth: 1,
-        borderTopColor: C.border,
-        shadowColor: C.primary,
-        shadowOffset: { width: 0, height: -8 },
-        shadowOpacity: 0.06,
-        shadowRadius: 12,
-        elevation: 10,
-    },
-    bottomBarPrice: {
-        flex: 0.85,
-    },
-    bottomBarLabel: {
-        ...typography.overline,
-        color: C.textSec,
-        marginBottom: 2,
-    },
-    bottomBarValue: {
-        ...typography.h3, fontSize: 18,
-        color: C.primary,
-        letterSpacing: -0.4,
-    },
-    btn: {
-        flex: 1.15,
-        flexDirection: 'row',
-        minHeight: 56,
-        paddingVertical: 10,
-        backgroundColor: C.primary,
-        borderRadius: 14,
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: C.primary,
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.25,
-        shadowRadius: 16,
-        elevation: 8,
-    },
-    btnDisabled: {
-        backgroundColor: C.borderStrong,
-        shadowOpacity: 0,
-        elevation: 0,
-    },
-    btnText: {
-        color: C.primaryText,
-        ...typography.button,
-        letterSpacing: 0.2,
-    },
-
-    /* ── Inscrit (état) ── */
-    registeredBtn: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        minHeight: 60,
-        paddingVertical: 10,
-        backgroundColor: 'rgba(0, 135, 81, 0.10)',
-        borderRadius: 14,
-        paddingHorizontal: 18,
-        borderWidth: 1,
-        borderColor: C.border,
-    },
-    registeredIconWrap: {
-        width: 38,
-        height: 38,
-        borderRadius: 19,
-        backgroundColor: 'rgba(0, 135, 81, 0.18)',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    registeredBtnLabel: {
-        ...typography.button, fontSize: 14,
-        color: C.success,
-        letterSpacing: -0.1,
-    },
-    registeredBtnSub: {
-        ...typography.caption,
-        color: C.textSec,
-        marginTop: 2,
-    },
-
-    /* ═══ MODAL ═══ */
-    modalOverlayContainer: {
-        flex: 1,
-        justifyContent: 'flex-end',
-    },
-    modalBg: {
-        ...StyleSheet.absoluteFill,
-        backgroundColor: 'rgba(0, 135, 81, 0.55)',
-    },
-    sheet: {
-        backgroundColor: C.bg,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        paddingHorizontal: 24,
-        paddingTop: 12,
-        // paddingBottom fourni au montage depuis insets.bottom
-        shadowColor: C.primary,
-        shadowOpacity: 0.3,
-        shadowRadius: 30,
-        shadowOffset: { width: 0, height: -15 },
-        elevation: 20,
-        borderTopWidth: 1,
-        borderColor: C.border,
-    },
-    sheetHandle: {
-        width: 44,
-        height: 4,
-        backgroundColor: C.border,
-        borderRadius: 2,
-        alignSelf: 'center',
-        marginBottom: 18,
-    },
-    sheetHeader: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        marginBottom: 12,
-    },
-    sheetSubtitle: {
-        ...typography.overline,
-        color: C.primary,
-        marginBottom: 4,
-    },
-    sheetTitle: {
-        ...typography.h2,
-        color: C.primary,
-        letterSpacing: -0.4,
-    },
-    sheetCloseBtn: {
-        width: 36,
-        height: 36,
-        borderRadius: 18,
-        backgroundColor: C.surface,
-        borderWidth: 1,
-        borderColor: C.border,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    sheetEvent: {
-        ...typography.label,
-        color: C.textSec,
-        marginBottom: 18,
-    },
-
-    /* ── Recap ── */
-    recap: {
-        backgroundColor: C.surface,
-        borderRadius: 14,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: C.border,
-        marginBottom: 14,
-    },
-    recapRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-    },
-    recapIconWrap: {
-        width: 30,
-        height: 30,
-        borderRadius: 10,
-        backgroundColor: 'rgba(0, 135, 81, 0.06)',
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: 'rgba(0, 135, 81, 0.08)',
-    },
-    recapLabel: {
-        flex: 1,
-        ...typography.label, fontSize: 12.5,
-        color: C.textSec,
-        letterSpacing: 0.2,
-    },
-    recapValue: {
-        ...typography.button, fontSize: 13,
-        color: C.primary,
-        letterSpacing: -0.1,
-    },
-    recapBadge: {
-        backgroundColor: C.primary,
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 8,
-    },
-    recapBadgeText: {
-        ...typography.button, fontSize: 12,
-        color: C.primaryText,
-        letterSpacing: 1,
-    },
-    recapPrice: {
-        ...typography.h3, fontSize: 16,
-        color: C.primary,
-        letterSpacing: -0.3,
-    },
-    recapDivider: {
-        height: 1,
-        backgroundColor: C.border,
-        marginVertical: 10,
-    },
-
-    /* ── Pay Notice ── */
-    payNotice: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        backgroundColor: 'rgba(0, 100, 60, 0.08)',
-        borderRadius: 12,
-        padding: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(0, 100, 60, 0.2)',
-        marginBottom: 16,
-    },
-    payNoticeText: {
-        flex: 1,
-        ...typography.caption,
-        color: C.info,
-    },
-
-    /* ── Confirm button ── */
-    confirmBtn: {
-        minHeight: 60,
-        paddingVertical: 10,
-        backgroundColor: C.primary,
-        borderRadius: 16,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        shadowColor: C.primary,
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.25,
-        shadowRadius: 16,
-        elevation: 8,
-        marginBottom: 10,
-    },
-    confirmBtnText: {
-        color: C.primaryText,
-        ...typography.button,
-        letterSpacing: 0.2,
-    },
-    cancelBtn: {
-        minHeight: 50,
-        paddingVertical: 10,
-        backgroundColor: C.surface,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: C.border,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    cancelText: {
-        color: C.textSec,
-        ...typography.button, fontSize: 14
-    },
+    ecran: { flex: 1, backgroundColor: couleurs.fond },
+    couverture: { height: 200, marginHorizontal: espace.marge, borderRadius: rayons.tuile, backgroundColor: couleurs.surfaceVariante },
+    tete: { paddingHorizontal: espace.marge, paddingTop: espace.e4, gap: espace.e2 },
+    encre: { color: couleurs.texte },
+    gris: { color: couleurs.texte2 },
+    centre: { textAlign: 'center' },
+    barre: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: espace.marge, paddingTop: espace.e3, backgroundColor: couleurs.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: couleurs.filet },
 })

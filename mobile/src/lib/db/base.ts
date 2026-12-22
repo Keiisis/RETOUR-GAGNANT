@@ -26,7 +26,7 @@ import * as SQLite from 'expo-sqlite'
 const NOM_BASE = 'rgb.db'
 
 /** Version du schéma. À incrémenter en AJOUTANT une migration ci-dessous. */
-const VERSION_SCHEMA = 3
+const VERSION_SCHEMA = 4
 
 let instance: SQLite.SQLiteDatabase | null = null
 let ouverture: Promise<SQLite.SQLiteDatabase> | null = null
@@ -194,6 +194,15 @@ async function migrer(db: SQLite.SQLiteDatabase): Promise<void> {
             );
             CREATE INDEX IF NOT EXISTS idx_envois_prochaine ON envois_en_attente (prochaine_le);
         `)
+    }
+
+    if (version < 4) {
+        /* ── ENVOIS RATTACHÉS À UN COMPTE ──────────────────────────
+           Un envoi rejoué part avec le jeton de la session EN COURS : sans compte
+           noté, le dossier payé d'un client pouvait partir au nom du compte suivant
+           sur un téléphone partagé. Les lignes antérieures (client_id NULL) ne sont
+           plus rejouées automatiquement ; elles restent consultables. */
+        await db.execAsync('ALTER TABLE envois_en_attente ADD COLUMN client_id TEXT')
     }
 
     await db.execAsync(`PRAGMA user_version = ${VERSION_SCHEMA}`)

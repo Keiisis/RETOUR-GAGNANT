@@ -6,6 +6,8 @@ import {
 } from '@react-navigation/native-stack'
 import { lire, ecrire } from '../lib/stockage'
 import { useAuth } from '../contexts/AuthContext'
+import { useDeverrouillage } from '../lib/biometrie'
+import { EcranVerrou } from '../components/g/Verrou'
 
 import LoginScreen from '../screens/auth/LoginScreen'
 import RegisterScreen from '../screens/auth/RegisterScreen'
@@ -21,7 +23,6 @@ import EventDetailScreen from '../screens/main/EventDetailScreen'
 import EditProfilScreen from '../screens/main/EditProfilScreen'
 import SecurityScreen from '../screens/main/SecurityScreen'
 import NotificationsScreen from '../screens/main/NotificationsScreen'
-import PaymentsScreen from '../screens/main/PaymentsScreen'
 import AppointmentsScreen from '../screens/main/AppointmentsScreen'
 import FAQScreen from '../screens/main/FAQScreen'
 import AboutScreen from '../screens/main/AboutScreen'
@@ -61,6 +62,11 @@ import DevisPaiementScreen from '../screens/main/DevisPaiementScreen'
 import AutresScreen from '../screens/main/AutresScreen'
 import NationaliteVipScreen from '../screens/main/NationaliteVipScreen'
 import GenealogieScreen from '../screens/main/GenealogieScreen'
+import SejoursScreen from '../screens/main/SejoursScreen'
+import CompteScreen from '../screens/main/CompteScreen'
+import DossierScreen from '../screens/main/DossierScreen'
+import type { NavigatorScreenParams } from '@react-navigation/native'
+import type { MainTabParamList } from './MainTabNavigator'
 
 /* ── Types de navigation ── */
 export interface BoutiqueProduct {
@@ -90,7 +96,13 @@ export type RootStackParamList = {
     ConfirmEmail: { email: string }
     ForgotPassword: undefined
     TwoFactor: undefined
-    Main: undefined
+    Main: NavigatorScreenParams<MainTabParamList> | undefined
+    /** Compte : plein écran ouvert par l'avatar (ancien onglet Profil). */
+    Profil: undefined
+    /** Suivi d'une démarche, poussé depuis la liste Démarches. */
+    DossierDetail: { dossierId?: string; ajouter?: boolean } | undefined
+    /** Galerie des composants G, développement seulement. */
+    Galerie: undefined
     ServiceDetails: {
         serviceId: string
         title: string
@@ -102,16 +114,12 @@ export type RootStackParamList = {
     EditProfil: undefined
     Security: undefined
     Notifications: undefined
-    Payments: undefined
     Appointments: { openRequest?: boolean; serviceLabel?: string } | undefined
     Call: { sujet?: string } | undefined
     FAQ: undefined
     About: undefined
     Boutique: undefined
-    ProductDetail: {
-        product: BoutiqueProduct
-        onAddToCart: (qty: number) => void
-    }
+    ProductDetail: { product: BoutiqueProduct }
     Checkout: {
         cart: CartItemNav[]
         total: number
@@ -121,17 +129,23 @@ export type RootStackParamList = {
         orderId: string
         trackingCode?: string
     }
+    /** Résultat de la commande boutique (fusion : état final du paiement du panier). */
     OrderConfirmation: {
         orderId: string
         transactionId: string
+        /** Total payé (devis serveur) et nombre de pièces, pour le récapitulatif. */
+        montant?: number
+        pieces?: number
     }
     Signature: undefined
     Documents: undefined
     Ablawa: undefined
-    Invoices: undefined
+    // `ouvrir` : fiche à rouvrir au retour (devis signé → règlement).
+    // `segment` : « Réglées » ouvert d'office (notification de règlement ; ancienne route Payments, carte-g n° 44).
+    Invoices: { ouvrir?: string; segment?: 'traiter' | 'reglees' } | undefined
     NationaliteForm: undefined
-    AncestralProposal: { ref?: string; missing?: string[]; amount?: number; currency?: string } | undefined
-    Legal: undefined
+    AncestralProposal: { ref?: string; missing?: string[] } | undefined
+    Legal: { doc?: 'cgu' | 'privacy' } | undefined
     Fa: undefined
     Permis: undefined
     Logement: undefined
@@ -142,7 +156,7 @@ export type RootStackParamList = {
     Construction: undefined
     Langues: undefined
     RechercheAncestrale: undefined
-    Tickets: undefined
+    Tickets: { ouvrir?: string; segment?: 'billets' | 'sejours' } | undefined
     SejourRequest: undefined
     MesPropositions: undefined
     RecapMyafro: undefined
@@ -150,11 +164,14 @@ export type RootStackParamList = {
     // Résultat de paiement, commun à tous les services (succès/échec/annulé).
     ResultatPaiement: ParamsResultatPaiement
     PropositionDetail: { proposalId: string }
-    SignatureDevis: { proposalId: string; secretKey?: string; selection?: string[] }
+    // Proposition de séjour, ou devis du site (documents_financiers) ouvert depuis « Mes documents ».
+    SignatureDevis: { proposalId: string; secretKey?: string; selection?: string[] } | { documentId: string }
     DevisPaiement: { secretKey?: string; proposalId?: string; selection?: string[] }
     Autres: undefined
     NationaliteVip: undefined
     Genealogie: undefined
+    // Séjours & navettes (≠ SejourRequest, « Préparer mon séjour »).
+    Sejours: { occasion?: string } | undefined
 }
 
 const Stack = createNativeStackNavigator<RootStackParamList>()
@@ -170,7 +187,8 @@ const isIOS = Platform.OS === 'ios'
 // Push iOS premium : slide horizontal + parallax de la vue précédente
 // + swipe-back depuis n'importe où sur l'écran.
 const pushIOS: NativeStackNavigationOptions = {
-    animation: isIOS ? 'default' : 'slide_from_right',
+    /* Transition SYSTÈME sur les deux plateformes (Android : celle du système, pas un glissement façon iOS). */
+    animation: 'default',
     animationDuration: 380,
     gestureEnabled: true,
     fullScreenGestureEnabled: true,
@@ -206,23 +224,18 @@ const formSheetIOS: NativeStackNavigationOptions = {
     contentStyle: { backgroundColor: '#FFFFFF' },
 }
 
-// Sheet à détents multiples (mi-hauteur puis plein écran) : type Apple Maps.
-const detentSheetIOS: NativeStackNavigationOptions = {
-    presentation: isIOS ? 'formSheet' : 'modal',
-    animation: 'slide_from_bottom',
-    animationDuration: 420,
-    gestureEnabled: true,
-    sheetGrabberVisible: true,
-    sheetCornerRadius: 28,
-    sheetAllowedDetents: [0.5, 1.0],
-    sheetLargestUndimmedDetentIndex: 0,
-    contentStyle: { backgroundColor: '#FFFFFF' },
-}
+// Présentation des routes « pile » et « plein écran » de la carte G. Pile = écran POUSSÉ sur les deux
+// plateformes (transition système d'Android, plus de fiche qui « monte du bas » comme un dialogue, 21/12) ;
+// plein écran = modal plein écran sur iOS, modal sur Android.
+const pileRoute: NativeStackNavigationOptions = pushIOS
+const pleinEcranRoute: NativeStackNavigationOptions = isIOS
+    ? { presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false, contentStyle: { backgroundColor: '#FFFFFF' } }
+    : formSheetIOS
 
 // Transparent modal : la page précédente reste pleinement visible derrière
 // (parfait pour ProductDetail avec image héro qui "monte" du fond).
 const transparentPushIOS: NativeStackNavigationOptions = {
-    animation: isIOS ? 'default' : 'slide_from_right',
+    animation: 'default',
     animationDuration: 400,
     gestureEnabled: true,
     fullScreenGestureEnabled: true,
@@ -246,7 +259,9 @@ const rootSwitch: NativeStackNavigationOptions = {
 }
 
 export default function AppNavigator() {
-    const { session, loading, twoFactorRequired } = useAuth()
+    const { session, loading, twoFactorRequired, twoFactorUnreachable, signOut } = useAuth()
+    /* Verrou biométrique (Connexion et sécurité) : voile l'app connectée tant que le téléphone n'a pas reconnu son propriétaire. */
+    const verrou = useDeverrouillage(!!session)
     /* Lecture immediate : ces deux drapeaux decidaient quel ecran montrer, et
        leur lecture asynchrone imposait un passage par l'ecran d'attente A CHAQUE
        lancement, meme pour un habitue. MMKV les rend sur-le-champ. */
@@ -275,6 +290,10 @@ export default function AppNavigator() {
         return <SplashScreen isLoading />
     }
 
+    if (session && !verrou.ouvert) {
+        return <EcranVerrou onOuvert={verrou.ouvrir} onDeconnexion={() => { verrou.ouvrir(); void signOut() }} />
+    }
+
     if (!langChosen) {
         return (
             <SplashScreen
@@ -294,7 +313,9 @@ export default function AppNavigator() {
                     options={{ gestureEnabled: false, animation: 'fade' }}
                     children={() => (
                         <OnboardingScreen
-                            onComplete={() => {
+                            onComplete={(suite) => {
+                                /* « Créer un compte » : la connexion s'ouvre directement sur l'inscription (lu une fois par LoginScreen). */
+                                if (suite) ecrire('acces_suite', suite)
                                 ecrire('onboarding_complete_v2', 'true')
                                 setOnboardingDone(true)
                             }}
@@ -320,8 +341,8 @@ export default function AppNavigator() {
                         options={pushIOS}
                     />
                 </Stack.Group>
-            ) : twoFactorRequired ? (
-                // Connecté mais 2FA non validée pour cette session → défi obligatoire
+            ) : twoFactorRequired || twoFactorUnreachable ? (
+                // Connecté mais 2FA non validée (ou invérifiable hors réseau) → défi obligatoire
                 <Stack.Screen name="TwoFactor" component={TwoFactorScreen} options={{ gestureEnabled: false, animation: 'fade' }} />
             ) : (
                 <>
@@ -332,18 +353,27 @@ export default function AppNavigator() {
                         options={rootSwitch}
                     />
 
+                    {/* Compte : plein écran à pile propre, ouvert par l'avatar.
+                        Ses écrans (EditProfil, Invoices, Security…) se poussent au-dessus. */}
+                    <Stack.Screen
+                        name="Profil"
+                        component={CompteScreen}
+                        options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: true }}
+                    />
+
                     {/* Push iOS standard */}
                     <Stack.Group screenOptions={pushIOS}>
+                        <Stack.Screen name="DossierDetail" component={DossierScreen} />
                         <Stack.Screen name="ServiceDetails" component={ServiceDetailsScreen} />
                         <Stack.Screen name="EventDetail" component={EventDetailScreen} />
                         <Stack.Screen name="Security" component={SecurityScreen} />
                         <Stack.Screen name="Notifications" component={NotificationsScreen} />
-                        <Stack.Screen name="Payments" component={PaymentsScreen} />
                         <Stack.Screen name="Appointments" component={AppointmentsScreen} />
                         <Stack.Screen name="FAQ" component={FAQScreen} />
                         <Stack.Screen name="About" component={AboutScreen} />
                         <Stack.Screen name="Boutique" component={BoutiqueScreen} />
-                        <Stack.Screen name="Checkout" component={CheckoutScreen} />
+                        {/* Commande : feuille au cran grand posée sur la Boutique (carte-g n° 39, ge-commande.html). */}
+                        <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ presentation: 'formSheet', sheetAllowedDetents: [0.95], sheetCornerRadius: 28, sheetGrabberVisible: true }} />
                         <Stack.Screen name="Orders" component={OrdersScreen} />
                         <Stack.Screen name="OrderDetail" component={OrderDetailScreen} />
                         <Stack.Screen name="Invoices" component={InvoicesScreen} />
@@ -357,13 +387,29 @@ export default function AppNavigator() {
                         options={transparentPushIOS}
                     />
 
-                    {/* Form sheets : édition rapide, parent visible derrière */}
-                    <Stack.Group screenOptions={formSheetIOS}>
+                    {/* iOS, d'après la carte G (carte-g.md) : formulaires en étapes (G5), appel (G8),
+                        paiement et résultat en PLEIN ÉCRAN ; les feuilles du canon vivent DANS ces écrans
+                        (composant Feuille), jamais une feuille de route qui en contiendrait une autre.
+                        Android : présentation inchangée. */}
+                    <Stack.Group screenOptions={pleinEcranRoute}>
+                        <Stack.Screen name="Call" component={CallScreen} />
+                        <Stack.Screen name="SejourRequest" component={SejourRequestScreen} />
+                        <Stack.Screen name="RecapMyafroDemande" component={RecapMyafroDemandeScreen} />
+                        <Stack.Screen
+                            name="ResultatPaiement"
+                            component={ResultatPaiementScreen}
+                            options={{ gestureEnabled: false }}
+                        />
+                        <Stack.Screen name="SignatureDevis" component={SignatureDevisScreen} />
+                        <Stack.Screen name="DevisPaiement" component={DevisPaiementScreen} />
+                    </Stack.Group>
+
+                    {/* Fiches et listes : pile (poussées) sur les deux plateformes, comme la carte G. */}
+                    <Stack.Group screenOptions={pileRoute}>
                         <Stack.Screen name="EditProfil" component={EditProfilScreen} />
                         <Stack.Screen name="Signature" component={SignatureScreen} />
                         <Stack.Screen name="Documents" component={DocumentsScreen} />
                         <Stack.Screen name="Ablawa" component={AblawaScreen} />
-                        <Stack.Screen name="Call" component={CallScreen} />
                         <Stack.Screen name="Fa" component={FaScreen} />
                         <Stack.Screen name="Permis" component={PermisScreen} />
                         <Stack.Screen name="Logement" component={LogementScreen} />
@@ -375,28 +421,21 @@ export default function AppNavigator() {
                         <Stack.Screen name="Langues" component={LanguesScreen} />
                         <Stack.Screen name="RechercheAncestrale" component={RechercheAncestraleScreen} />
                         <Stack.Screen name="Tickets" component={TicketsScreen} />
-                        <Stack.Screen name="SejourRequest" component={SejourRequestScreen} />
                         <Stack.Screen name="MesPropositions" component={MesPropositionsScreen} />
                         <Stack.Screen name="RecapMyafro" component={RecapMyafroScreen} />
-                        <Stack.Screen name="RecapMyafroDemande" component={RecapMyafroDemandeScreen} />
-                        <Stack.Screen
-                            name="ResultatPaiement"
-                            component={ResultatPaiementScreen}
-                            options={{ gestureEnabled: false }}
-                        />
                         <Stack.Screen name="PropositionDetail" component={PropositionDetailScreen} />
-                        <Stack.Screen name="SignatureDevis" component={SignatureDevisScreen} />
-                        <Stack.Screen name="DevisPaiement" component={DevisPaiementScreen} />
                         <Stack.Screen name="Autres" component={AutresScreen} />
                         <Stack.Screen name="NationaliteVip" component={NationaliteVipScreen} />
                         <Stack.Screen name="Genealogie" component={GenealogieScreen} />
+                        <Stack.Screen name="Sejours" component={SejoursScreen} />
                     </Stack.Group>
 
-                    {/* Sheet à détents (mi-hauteur → plein écran) */}
+                    {/* Formulaire G5 : plein écran sur les deux plateformes, sans geste de fermeture
+                        (le retour revient à la partie précédente, usePreventRemove). */}
                     <Stack.Screen
                         name="NationaliteForm"
                         component={NationaliteFormScreen}
-                        options={detentSheetIOS}
+                        options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }}
                     />
                     <Stack.Screen
                         name="AncestralProposal"
@@ -410,6 +449,11 @@ export default function AppNavigator() {
                         component={OrderConfirmationScreen}
                         options={fadeReveal}
                     />
+
+                    {/* Galerie des composants G : route cachée, développement seulement
+                        (appui long sur la loupe d'une racine, ou retourgagnant://galerie). */}
+                    {/* require() sous __DEV__ : l'écran (et ses données de démonstration) reste hors du paquet de production. */}
+                    {__DEV__ ? <Stack.Screen name="Galerie" getComponent={() => (require('../screens/dev/GalerieScreen') as typeof import('../screens/dev/GalerieScreen')).default} options={pushIOS} /> : null}
                 </>
             )}
         </Stack.Navigator>

@@ -13,6 +13,7 @@
 ═══════════════════════════════════════════════════════════ */
 import * as FileSystem from 'expo-file-system/legacy'
 import { authHeaders } from '../config/api'
+import { phraseRefus } from './fetch'
 
 /* expo-sharing est un module NATIF : un `import` direct fait planter l'écran
    entier sur un build compilé avant son ajout (« Cannot find native module
@@ -67,11 +68,12 @@ export async function telechargerDocument(url: string, nomFichier: string): Prom
 
         if (res.status !== 200) {
             await FileSystem.deleteAsync(destination, { idempotent: true }).catch(() => undefined)
+            if (__DEV__) console.warn('[Document] téléchargement', res.status)
+            /* 403 de phraseRefus = phrase de paiement : sans objet pour un document. */
             return {
                 ok: false,
-                erreur: res.status === 401
-                    ? 'Session expirée. Reconnectez-vous et réessayez.'
-                    : `Document indisponible (erreur ${res.status}).`,
+                erreur: phraseRefus(res.status === 403 ? 0 : res.status)
+                    ?? 'Document indisponible pour le moment. Réessayez dans un instant.',
             }
         }
 
@@ -101,6 +103,7 @@ export async function telechargerDocument(url: string, nomFichier: string): Prom
         // Sans feuille de partage, le fichier existe quand même : on le dit.
         return { ok: true, chemin: res.uri, partage: false }
     } catch (e) {
-        return { ok: false, erreur: e instanceof Error ? e.message : 'Téléchargement impossible.' }
+        if (__DEV__) console.warn('[Document] téléchargement', e)
+        return { ok: false, erreur: 'Le document n’a pas pu être téléchargé. Vérifiez votre connexion, puis réessayez.' }
     }
 }

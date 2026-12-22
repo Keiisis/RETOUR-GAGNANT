@@ -2,7 +2,9 @@ import NetInfo from '@react-native-community/netinfo'
 import { AppState, type AppStateStatus } from 'react-native'
 import { ouvrirBase } from './db/base'
 import { authHeaders } from '../config/api'
-import { fetchWithTimeout } from './fetch'
+import { supabase } from '../config/supabase'
+import { fetchWithTimeout, phraseRefus } from './fetch'
+import { renvoyerTransactions } from './paiement-suivi'
 
 /* Même déclaration que dans les écrans : le domaine n'est pas exporté d'un
    module commun dans ce projet. */
@@ -30,9 +32,9 @@ const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbe
    POURQUOI REJOUER NE CRÉE PAS DE DOUBLON — condition à ne jamais lever :
    les routes admises dédoublonnent côté serveur. /api/mobile/dossiers
    reconnaît un `transaction_id` déjà traité et renvoie le dossier existant ;
-   /api/nationality reconnaît un `payment_ref` et complète la fiche au lieu
-   d'en créer une seconde. N'inscrire dans cette file QUE des routes qui
-   offrent cette garantie.
+   /api/nationality (demande gratuite) renvoie la référence du dossier du
+   même e-mail reçu dans les 15 minutes précédentes, sans en créer un second.
+   N'inscrire dans cette file QUE des routes qui offrent cette garantie.
 
    La file est volontairement bornée : après TENTATIVES_MAX, l'envoi cesse
    d'être rejoué mais reste en base avec son motif d'échec, consultable par
@@ -57,6 +59,8 @@ export interface EnvoiEnAttente {
     tentatives: number
     prochaine_le: number
     derniere_err: string | null
+    /** Compte qui a payé : l'envoi n'est rejoué que sous ce compte. */
+    client_id: string | null
 }
 
 export interface DemandeEnvoi {
@@ -73,17 +77,27 @@ export interface DemandeEnvoi {
     reference?: string
 }
 
+/** Compte de la session en cours (null : déconnecté). */
+async function compteCourant(): Promise<string | null> {
+    try {
+        const { data: { session } } = await supabase.auth.getSession()
+        return session?.user?.id ?? null
+    } catch {
+        return null
+    }
+}
+
 const identifiant = () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 const attente = (tentatives: number) => ATTENTES[Math.min(tentatives, ATTENTES.length - 1)]
 
 /* ── Écriture ─────────────────────────────────────────────── */
 
-async function inscrire(d: DemandeEnvoi, erreur: string): Promise<void> {
+async function inscrire(d: DemandeEnvoi, erreur: string, compte: string | null): Promise<void> {
     const db = await ouvrirBase()
     await db.runAsync(
         `INSERT INTO envois_en_attente
-            (id, chemin, methode, corps, besoin_jeton, service, reference, cree_le, tentatives, prochaine_le, derniere_err)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+            (id, chemin, methode, corps, besoin_jeton, service, reference, cree_le, tentatives, prochaine_le, derniere_err, client_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
         identifiant(),
         d.chemin,
         d.methode ?? 'POST',
@@ -94,6 +108,7 @@ async function inscrire(d: DemandeEnvoi, erreur: string): Promise<void> {
         Date.now(),
         Date.now() + attente(1),
         erreur.slice(0, 300),
+        compte,
     )
 }
 
@@ -110,7 +125,21 @@ async function tenter(chemin: string, corps: string, besoinJeton: boolean, metho
             timeoutMs: DELAI_REQUETE_MS,
         })
 
-        if (res.ok) return null
+        /* 202 ou { pending: true } : paiement pas encore confirmé côté serveur (Mobile Money en cours) ;
+           ce n'est pas une prise en compte, l'envoi reste en file et sera rejoué. */
+        if (res.status === 202) return 'attente 202'
+        if (res.ok) {
+            const j = (await res.clone().json().catch(() => null)) as { pending?: unknown } | null
+            return j?.pending === true ? `attente ${res.status}` : null
+        }
+
+        /* 401 : session expirée (ou code de sécurité demandé). Le dossier payé n'est PAS abandonné :
+           il attend la reconnexion du même compte. 402 (ancien serveur) : comme 202. */
+        if (res.status === 401) {
+            const detail = await res.text().catch(() => '')
+            return `session 401 ${detail.slice(0, 200)}`
+        }
+        if (res.status === 402) return 'attente 402'
 
         /* Une requête refusée sur le fond ne deviendra jamais valide en la
            répétant. On la retient tout de même en base — la trace du paiement
@@ -132,19 +161,26 @@ async function tenter(chemin: string, corps: string, besoinJeton: boolean, metho
  * à cet endroit ferait plus de dégâts que l'échec lui-même. La valeur de
  * retour dit si le serveur a pris la main immédiatement.
  */
-export async function envoyerOuMettreEnFile(d: DemandeEnvoi): Promise<{ transmis: boolean }> {
+export async function envoyerOuMettreEnFile(d: DemandeEnvoi): Promise<{ transmis: boolean; refus: string | null; session: boolean }> {
     const corps = JSON.stringify(d.corps)
+    const compte = await compteCourant()
     const erreur = await tenter(d.chemin, corps, d.besoinJeton !== false, d.methode ?? 'POST')
-    if (!erreur) return { transmis: true }
+    if (!erreur) return { transmis: true, refus: null, session: false }
 
     try {
-        await inscrire(d, erreur)
+        await inscrire(d, erreur, compte)
     } catch {
         /* La base locale est indisponible : il ne reste rien à tenter ici.
            L'écran appelant affiche déjà la référence de transaction au
            client, qui reste la preuve du paiement. */
     }
-    return { transmis: false }
+    /* Session expirée : l'envoi reste en file pour ce compte ; le client doit se reconnecter. */
+    const s = /^session 401 ([\s\S]*)$/.exec(erreur)
+    if (s) return { transmis: false, refus: phraseRefus(401, /"code"\s*:\s*"(\w+)"/.exec(s[1])?.[1]), session: true }
+    /* Refus définitif (ex. 409 TRANSACTION_AUTRE_SERVICE) : phrase à montrer au client (`t()`). */
+    const m = /^definitif (\d+) ([\s\S]*)$/.exec(erreur)
+    const code = m ? /"code"\s*:\s*"(\w+)"/.exec(m[2])?.[1] : undefined
+    return { transmis: false, refus: m ? (phraseRefus(Number(m[1]), code) ?? 'Votre demande a été refusée.') : null, session: false }
 }
 
 /* ── Rejeu ────────────────────────────────────────────────── */
@@ -161,12 +197,17 @@ export async function rejouerFile(): Promise<{ transmis: number; restants: numbe
         const etat = await NetInfo.fetch().catch(() => null)
         if (etat && etat.isConnected === false) return { transmis: 0, restants: await compter() }
 
+        /* Seuls les envois du compte connecté partent : jamais sous le jeton d'un autre client. */
+        const compte = await compteCourant()
+        if (!compte) return { transmis: 0, restants: await compter() }
+        renvoyerTransactions(compte)
+
         const db = await ouvrirBase()
         const lots = await db.getAllAsync<EnvoiEnAttente>(
             `SELECT * FROM envois_en_attente
-              WHERE prochaine_le <= ? AND tentatives < ?
+              WHERE prochaine_le <= ? AND tentatives < ? AND client_id = ?
               ORDER BY cree_le ASC LIMIT 20`,
-            Date.now(), TENTATIVES_MAX,
+            Date.now(), TENTATIVES_MAX, compte,
         )
 
         for (const envoi of lots) {
@@ -178,8 +219,11 @@ export async function rejouerFile(): Promise<{ transmis: number; restants: numbe
                 continue
             }
 
-            /* Refus définitif : on arrête d'insister sans effacer la trace. */
-            const tentatives = erreur.startsWith('definitif ') ? TENTATIVES_MAX : envoi.tentatives + 1
+            /* Refus définitif : on arrête d'insister sans effacer la trace. Session expirée : on attend
+               la reconnexion sans user le compteur (le rejeu repart au retour au premier plan). */
+            const tentatives = erreur.startsWith('definitif ') ? TENTATIVES_MAX
+                : erreur.startsWith('session ') ? envoi.tentatives
+                : envoi.tentatives + 1
             await db.runAsync(
                 'UPDATE envois_en_attente SET tentatives = ?, prochaine_le = ?, derniere_err = ? WHERE id = ?',
                 tentatives, Date.now() + attente(tentatives), erreur.slice(0, 300), envoi.id,
