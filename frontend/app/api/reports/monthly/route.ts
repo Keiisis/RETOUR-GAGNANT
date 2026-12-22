@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
+import { verifyApiAuth } from '@/lib/api-auth'
 import { createClient } from '@supabase/supabase-js'
 import { jsPDF } from 'jspdf'
 import { LOGO_BASE64 } from '@/lib/logoBase64'
@@ -19,7 +20,10 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
  * - Top 5 clients par montant
  * - Liste détaillée de toutes les opérations
  */
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
+    const auth = await verifyApiAuth(request, 'admin')
+    if (!auth.authenticated) return auth.error!
+
     try {
         const url = new URL(request.url)
         const monthParam = url.searchParams.get('month') || ''

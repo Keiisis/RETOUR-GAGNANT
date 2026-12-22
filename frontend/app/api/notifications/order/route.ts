@@ -37,6 +37,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
     }
 
+    // Route publique : un billet et un reçu ne partent que pour une commande réglée en base.
+    if (type === 'payment_success' && order.payment_status !== 'completed') {
+      return NextResponse.json({ error: 'Commande non réglée' }, { status: 409 })
+    }
+
     // ════ [INTEGRATION ÉVÉNEMENTS RGB] ════
     let eventTicket = null
     if (type === 'payment_success') {

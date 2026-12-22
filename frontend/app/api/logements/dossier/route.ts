@@ -121,8 +121,8 @@ export async function POST(request: NextRequest) {
         }
         encaisseXof = typeof v.amount === 'number' && v.amount > 0 ? v.amount : expectedXof
     } else {
-        // Passerelle confirmée par son webhook dédié : le tarif serveur fait foi.
-        encaisseXof = expectedXof
+        // Aucune vérification serveur pour les autres passerelles ici : on n'ouvre rien.
+        return NextResponse.json({ error: 'Moyen de paiement non pris en charge.' }, { status: 400 })
     }
 
     const nowIso = new Date().toISOString()
