@@ -79,7 +79,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         // la TVA 18 % s'ajoute (le client paie le TTC), comme boutique/prestations.
         // Un billet gratuit (0) reste gratuit.
         const priceHt = ticket_type === 'vip'
-            ? (event.price_vip || 0)
+            ? (event.price_vip || event.price_standard || 0) // sans offre VIP : prix standard
             : (event.price_standard || 0)
         const amount = priceHt > 0 ? ttcFromHt(priceHt, event.currency || 'XOF') : 0
 
