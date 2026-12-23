@@ -29,7 +29,8 @@
       "versionCode": 5,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#0B2B50"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
@@ -86,7 +87,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
+          "icon": "./assets/notification-icon.png",
           "color": "#008751",
           "defaultChannel": "default",
           "sounds": []

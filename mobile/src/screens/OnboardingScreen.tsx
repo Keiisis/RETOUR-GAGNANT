@@ -28,7 +28,7 @@ import { useLang } from '../contexts/LangContext'
 import { couleurs, espace, palette, polices, texte } from '../config/theme'
 
 const ETAPES = [
-    { titre: 'Vos racines sont ici', phrase: 'Vos ancêtres sont partis sans pouvoir revenir. Vous, vous pouvez rentrer.' },
+    { titre: 'Vos racines sont ici', phrase: 'Vos ancêtres n’ont pas choisi de partir. Vous\u00A0pouvez choisir de revenir.' },
     { titre: 'Oui, c’est possible', phrase: 'Retour Gagnant Bénin est agréée par l’État. Un conseiller vous suit à chaque étape.' },
     { titre: 'Vous êtes chez vous', phrase: 'Ils viennent de recevoir leur nationalité béninoise. À votre tour.' },
 ] as const
