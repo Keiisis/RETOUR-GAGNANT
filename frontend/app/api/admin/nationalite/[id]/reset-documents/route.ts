@@ -26,7 +26,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const { data: app, error: fetchErr } = await supabase
         .from('nationality_applications')
-        .select('documents_uploaded, agent_notes')
+        .select('email, documents_uploaded, agent_notes')
         .eq('id', id)
         .maybeSingle()
     if (fetchErr || !app) return NextResponse.json({ error: 'Dossier introuvable' }, { status: 404 })
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 })
 
     // Jamais de suppression définitive : les fichiers restent récupérables.
-    const deplaces = paths.length ? await mettreALaCorbeille(supabase, paths) : 0
+    const deplaces = paths.length ? await mettreALaCorbeille(supabase, paths, app.email, id) : 0
 
     return NextResponse.json({ success: true, filesRemoved: deplaces })
 }

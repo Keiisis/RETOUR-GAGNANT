@@ -68,7 +68,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     // Récupère les chemins storage pour nettoyer le bucket
     const { data: app } = await supabase
         .from('nationality_applications')
-        .select('documents_uploaded')
+        .select('email, documents_uploaded')
         .eq('id', id)
         .maybeSingle()
 
@@ -84,6 +84,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
     // Pièces en corbeille (récupérables) plutôt qu'effacées : cf. incident 30/09.
-    const deplaces = paths.length ? await mettreALaCorbeille(supabase, paths) : 0
+    const deplaces = paths.length ? await mettreALaCorbeille(supabase, paths, app?.email, id) : 0
     return NextResponse.json({ success: true, filesRemoved: deplaces })
 }

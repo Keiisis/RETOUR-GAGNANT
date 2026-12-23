@@ -116,7 +116,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const { data: app } = await supabase
         .from('nationality_applications')
-        .select('documents_uploaded')
+        .select('email, documents_uploaded')
         .eq('id', id).maybeSingle()
     if (!app) return NextResponse.json({ error: 'Dossier introuvable' }, { status: 404 })
 
@@ -133,7 +133,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // effacé et la réponse annonçait un succès.
     const { error: majErr } = await supabase.from('nationality_applications').update({ documents_uploaded: updated }).eq('id', id)
     if (majErr) return NextResponse.json({ error: majErr.message }, { status: 500 })
-    await mettreALaCorbeille(supabase, [oldPath])   // ancien fichier récupérable
+    await mettreALaCorbeille(supabase, [oldPath], app.email, id)   // ancien fichier récupérable
     return NextResponse.json({ success: true })
 }
 
@@ -147,7 +147,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     const { data: app } = await supabase
         .from('nationality_applications')
-        .select('documents_uploaded')
+        .select('email, documents_uploaded')
         .eq('id', id).maybeSingle()
     if (!app) return NextResponse.json({ error: 'Dossier introuvable' }, { status: 404 })
 
@@ -156,7 +156,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     // Base d'abord : un échec ne doit pas laisser une ligne vers un fichier effacé.
     const { error: majErr } = await supabase.from('nationality_applications').update({ documents_uploaded: kept }).eq('id', id)
     if (majErr) return NextResponse.json({ error: majErr.message }, { status: 500 })
-    await mettreALaCorbeille(supabase, [path])
+    await mettreALaCorbeille(supabase, [path], app.email, id)
 
     return NextResponse.json({ success: true, removed: lines.length - kept.length })
 }

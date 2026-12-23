@@ -61,7 +61,7 @@ export default function AdminRgpdPage() {
     }
 
     const erase = async () => {
-        if (!await confirmer(`Effacer/anonymiser définitivement les données de ${email} et supprimer son compte de connexion ? Un compte de l’équipe est conservé.`)) return
+        if (!await confirmer(`Effacer/anonymiser définitivement les données de ${email}, supprimer les fichiers envoyés (passeport, actes, pièces) et son compte de connexion ? Un compte de l’équipe est conservé.`)) return
         setDeleting(true); setError('')
         try {
             const res = await fetch('/api/admin/rgpd', {

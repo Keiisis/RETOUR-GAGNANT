@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { eraseByEmail, fermerCompte } from '@/lib/rgpd/erase'
+import { effacerDonnees, estEquipe, fermerCompte, type EraseReport } from '@/lib/rgpd/erase'
 import { getMobileUserId, refusMobile } from '@/lib/mobile-auth'
 import { empreinteCodeSuppression } from '@/lib/suppression-compte'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+const serviceKey  = process.env.SUPABASE_SERVICE_ROLE_KEY!
+
+export const maxDuration = 300 // lecture de tous les dossiers et brouillons avant de supprimer
 
 // ══════════════════════════════════════════════════════════════
 // POST /api/mobile/account/delete
@@ -47,6 +49,16 @@ export async function POST(request: NextRequest) {
     const code = String(corps?.code || '').trim()
     if (!/^\d{6}$/.test(code)) {
         return NextResponse.json({ error: 'Code à six chiffres requis.' }, { status: 400 })
+    }
+
+    // Compte de l'équipe : même règle que sur le site, un administrateur s'en charge.
+    try {
+        if (await estEquipe(admin, userId)) {
+            return NextResponse.json({ error: 'Compte de l’équipe : sa suppression passe par un administrateur.' }, { status: 403 })
+        }
+    } catch (err) {
+        console.error('[RGPD mobile] rôle illisible :', err)
+        return NextResponse.json({ error: 'La suppression du compte n’a pas pu aboutir. Réessayez dans quelques minutes.' }, { status: 500 })
     }
 
     const { data: ligne } = await admin
@@ -93,7 +105,13 @@ export async function POST(request: NextRequest) {
 
     // 1. Données métier : suppression ou anonymisation selon la table
     //    (mêmes règles que le parcours RGPD web, une seule source).
-    const report = await eraseByEmail(admin, email)
+    let report: EraseReport
+    try {
+        report = await effacerDonnees(admin, email, userId)
+    } catch (err) {
+        console.error('[RGPD mobile] effacement interrompu :', err)
+        return NextResponse.json({ error: 'La suppression du compte n’a pas pu aboutir. Réessayez dans quelques minutes.' }, { status: 500 })
+    }
 
     // 2. Compte d'authentification. Sans cette étape, la personne
     //    resterait capable de se connecter à un compte « supprimé ».

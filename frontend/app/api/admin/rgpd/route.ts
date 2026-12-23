@@ -7,6 +7,8 @@ import { isEmail } from '@/lib/rgpd/tables'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
+export const maxDuration = 300 // lecture de tous les dossiers et brouillons avant de supprimer
+
 // ══════════════════════════════════════════════════════════════
 // RGPD (admin) : Droit d'accès (GET) & droit à l'effacement (POST).
 // Outil interne réservé à l'administration pour honorer une demande,
@@ -40,11 +42,11 @@ export async function POST(request: NextRequest) {
 
     const supabase: SupabaseClient = createClient(supabaseUrl, serviceKey)
     const resultat = await effacerPersonne(supabase, email).catch(err => {
-        console.error('[RGPD] effacement non commencé :', err)
+        console.error('[RGPD] effacement interrompu :', err)
         return null
     })
     if (!resultat) {
-        return NextResponse.json({ error: 'Le compte de connexion n’a pas pu être vérifié. Rien n’a été effacé. Réessayez.' }, { status: 500 })
+        return NextResponse.json({ error: 'L’effacement n’a pas pu aboutir (compte ou fichiers inaccessibles). Relancez-le dans quelques minutes.' }, { status: 500 })
     }
     const { report, compteFerme } = resultat
 

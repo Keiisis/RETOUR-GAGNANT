@@ -7,6 +7,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { motifEmailExact } from '@/lib/email-motif'
 import { trouverUtilisateurParEmail } from '@/lib/auth-lookup'
+import { effacerFichiers } from './fichiers'
 import { RGPD_TABLES, PII_COLUMNS, ANON, safePreviewRow, type RgpdKind } from './tables'
 
 
@@ -151,13 +152,19 @@ export async function fermerCompte(supabase: SupabaseClient, id: string): Promis
     for (const table of ['documents_financiers', 'dossier_tracking', 'messages', 'rdv_requests']) {
         await supabase.from(table).update({ client_id: null }).eq('client_id', id)
     }
+    // Ce que ce compte a saisi dans l'arbre d'un AUTRE lui appartient à cet autre :
+    // sans ce détachement, la cascade l'emportait avec le compte.
+    for (const table of ['persons', 'genealogy_documents']) {
+        const { error } = await supabase.from(table).update({ user_id: null }).eq('user_id', id)
+        if (error && !/^(42P01|PGRST205)$/.test(error.code || '')) throw new Error(`Saisies non détachées : ${error.message}`)
+    }
     await supabase.from('user_profiles').delete().eq('id', id).eq('role', 'client')
 
     const { error } = await supabase.auth.admin.deleteUser(id)
     if (!error) return 'supprimé (1)'
 
     // Ce que la suppression du compte aurait emporté en cascade.
-    for (const table of ['trees', 'persons', 'genealogy_documents', 'dossiers']) {
+    for (const table of ['trees', 'dossiers']) {
         await supabase.from(table).delete().eq('user_id', id)
     }
     const { error: refus } = await supabase.auth.admin.deleteUser(id, true)
@@ -165,10 +172,36 @@ export async function fermerCompte(supabase: SupabaseClient, id: string): Promis
     return 'désactivé définitivement (1)'
 }
 
+/** Vrai pour un compte de l'équipe. Lève une erreur si le rôle est illisible. */
+export async function estEquipe(supabase: SupabaseClient, id: string): Promise<boolean> {
+    const { data, error } = await supabase.from('user_profiles').select('role').eq('id', id).maybeSingle()
+    if (error) throw new Error(`Rôle du compte illisible : ${error.message}`)
+    return !!data && data.role !== 'client'
+}
+
+/** Fichiers envoyés, puis lignes : dans cet ordre, une panne laisse tout ce qu'il faut pour recommencer. */
+export async function effacerDonnees(supabase: SupabaseClient, email: string, idClient: string | null): Promise<EraseReport> {
+    const { supprimes, gardes, arbres, echecArbre } = await effacerFichiers(supabase, email, idClient)
+    if (gardes.length) {
+        // Les fiches qui y mènent vont disparaître : l'équipe retrouve les chemins ici.
+        const { error } = await supabase.from('security_logs').insert({
+            action: 'rgpd_fichiers_gardes',
+            details: { email, fichiers: gardes.slice(0, 500), at: new Date().toISOString() },
+        })
+        if (error) console.error('[RGPD] chemins des fichiers gardés non journalisés :', error.message)
+    }
+    const report = await eraseByEmail(supabase, email)
+    if (supprimes) report['Fichiers envoyés'] = `supprimé (${supprimes})`
+    if (arbres) report['Arbre généalogique'] = echecArbre ? `échec, contenu vidé mais fiche encore là : ${echecArbre}` : `supprimé (${arbres})`
+    if (gardes.length) report['Fichiers laissés en place, à vérifier'] = String(gardes.length)
+    return report
+}
+
 /**
- * Efface une personne : ses données ET son compte de connexion.
+ * Efface une personne : ses fichiers, ses données ET son compte de connexion.
  * Un compte de l'équipe n'est jamais supprimé ici (Admin → Utilisateurs).
- * Lève une erreur AVANT tout effacement si le compte ou son rôle est illisible.
+ * Lève une erreur, lignes et compte intacts, si le compte, son rôle ou ses
+ * fichiers sont illisibles : on peut recommencer.
  */
 export async function effacerPersonne(
     supabase: SupabaseClient,
@@ -176,14 +209,13 @@ export async function effacerPersonne(
 ): Promise<{ report: EraseReport; compteFerme: boolean }> {
     // Cherché avant l'effacement, qui anonymise le profil servant à le trouver.
     const compte = await trouverUtilisateurParEmail(supabase, email, { strict: true })
-    let equipe = false
-    if (compte) {
-        const { data, error } = await supabase.from('user_profiles').select('role').eq('id', compte.id).maybeSingle()
-        if (error) throw new Error(`Rôle du compte illisible : ${error.message}`)
-        equipe = !!data && data.role !== 'client'
-    }
+    const equipe = !!compte && await estEquipe(supabase, compte.id)
 
-    const report = await eraseByEmail(supabase, email)
+    // Un agent peut avoir mis sa propre adresse sur le dossier d'un client qui n'en
+    // a pas : aucun fichier n'est supprimé au nom d'un compte de l'équipe.
+    const report: EraseReport = equipe
+        ? { ...await eraseByEmail(supabase, email), 'Fichiers envoyés': 'conservés (compte de l’équipe)' }
+        : await effacerDonnees(supabase, email, compte?.id ?? null)
     if (!compte) return { report, compteFerme: true }
     if (equipe) {
         report[COMPTE] = 'conservé (compte de l’équipe)'

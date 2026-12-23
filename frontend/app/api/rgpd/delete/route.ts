@@ -6,6 +6,8 @@ import { verifyRgpdToken } from '@/lib/rgpd/token'
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
+export const maxDuration = 300 // lecture de tous les dossiers et brouillons avant de supprimer
+
 // ══════════════════════════════════════════════════════════════
 // POST /api/rgpd/delete  { token }
 // Efface/anonymise les données de l'email VÉRIFIÉ par le jeton,
@@ -23,11 +25,11 @@ export async function POST(request: NextRequest) {
 
     const supabase = createClient(supabaseUrl, serviceKey)
     const resultat = await effacerPersonne(supabase, verified.email).catch(err => {
-        console.error('[RGPD] effacement non commencé :', err)
+        console.error('[RGPD] effacement interrompu :', err)
         return null
     })
     if (!resultat) {
-        return NextResponse.json({ error: 'La suppression n’a pas pu commencer. Rien n’a été effacé. Réessayez dans quelques minutes.' }, { status: 500 })
+        return NextResponse.json({ error: 'La suppression n’a pas pu aboutir. Rouvrez le lien reçu par e-mail dans quelques minutes et recommencez.' }, { status: 500 })
     }
     const { report, compteFerme } = resultat
 
