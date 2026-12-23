@@ -1,34 +1,75 @@
-# ── Projets séparés (ne pas tracker dans ce repo) ──
-Aura-Link/
-KeysOsi-Link/
-
-# ── Assets bruts de design (lourds, hors scope code) ──
-mobile/assets/Ajouts/
-mobile/stitch/
-
-# ── Notes / plans de travail locaux ──
-plan.md
-supabase_sync_dossiers_tracking.sql
-
-# ── Système ──
-.DS_Store
-Thumbs.db
-*.log
-
-# ── Editor/IDE ──
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Reglages Claude Code locaux (contiennent des cles API) — jamais versionnes
-.claude/settings.local.json
-
-# Sorties d'outils d'analyse (Strix) — pas du code source
-strix_runs/
-
-# Modele 3D source (40MB) garde local, non deploye
-frontend/public/models/51782cae-*.glb
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# ── Projets séparés (ne pas tracker dans ce repo) ──
+Aura-Link/
+KeysOsi-Link/
+
+# ── Assets bruts de design (lourds, hors scope code) ──
+mobile/assets/Ajouts/
+mobile/stitch/
+
+# ── Notes / plans de travail locaux ──
+plan.md
+supabase_sync_dossiers_tracking.sql
+
+# ── Système ──
+Thumbs.db
+*.log
+
+# ── Editor/IDE ──
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Reglages Claude Code locaux (contiennent des cles API) — jamais versionnes
+.claude/settings.local.json
+
+# Sorties d'outils d'analyse (Strix) — pas du code source
+strix_runs/
+
+# Modele 3D source (40MB) garde local, non deploye
+frontend/public/models/51782cae-*.glb
 
 # ── Graphe de connaissances (graphify) ───────────────────────
 #  20 Mo entierement REGENERABLES par `graphify update .`. Les versionner,
@@ -36,7 +77,6 @@ frontend/public/models/51782cae-*.glb
 #  provoquer un conflit a chaque fusion, pour un fichier que personne ne relit.
 #  Le SKILL, lui, est versionne (.claude/) : c'est lui qui compte pour l'equipe.
 graphify-out/
-
 # Jonctions locales vers .claude/skills (skills du projet exposés à Codex, non dupliqués)
 /.agents/skills/caveman
 /.agents/skills/frontend-design
