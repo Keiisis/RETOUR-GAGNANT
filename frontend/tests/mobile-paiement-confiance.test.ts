@@ -3,7 +3,8 @@
 //
 //    · /api/mobile/dossiers : un service payant ne s'ouvre plus sans
 //      transaction vérifiée (402 PAIEMENT_REQUIS) ; nationalité, passeport
-//      et récap MyAfroOrigins restent gratuits.
+//      et récap MyAfroOrigins restent gratuits. Exception : un rendez-vous en
+//      cours du client pour ce service ouvre un dossier marqué sans paiement.
 //    · /api/mobile/orders : frais de port par zone (barème du web), montant
 //      TTC exigé (le repli « au HT » est retiré), devis avant paiement.
 //
@@ -71,6 +72,7 @@ function fauxClient() {
                     const re = new RegExp(`^${motif.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*')}$`, 'i')
                     e.filtres.push(l => re.test(String(l[c] ?? ''))); return q
                 },
+                is(c: string, v: unknown) { e.filtres.push(l => (l[c] ?? null) === v); return q },
                 not() { return q },
                 order() { return q },
                 limit(n: number) { e.limite = n; return q },
@@ -186,6 +188,75 @@ describe('POST /api/mobile/dossiers sans paiement', () => {
         const res = await postDossier(requete('/api/mobile/dossiers', { service_type: 'Logement', payment_tx_id: 'tx-logement-ko' }))
         expect(res.status).toBe(402)
         expect(base.tables.dossier_tracking ?? []).toHaveLength(0)
+    })
+})
+
+describe('POST /api/mobile/dossiers avec un rendez-vous', () => {
+    const rdv = (p: Ligne = {}) => { (base.tables.rdv_requests ??= []).push({ id: crypto.randomUUID(), client_id: 'client-1', motif: 'Investissement', statut: 'en_attente', ...p }) }
+    const ouvrir = (service_type: string, extra: Ligne = {}) => postDossier(requete('/api/mobile/dossiers', { service_type, ...extra }))
+    const dossiers = () => base.tables.dossier_tracking ?? []
+
+    it.each(['en_attente', 'confirme'])('rendez-vous « %s » : dossier ouvert, marqué sans paiement', async (statut) => {
+        rdv({ statut })
+        const res = await ouvrir('Investissement', { notes: 'Motif : Investissement.' })
+        expect(res.status).toBe(201)
+        expect(dossiers()).toHaveLength(1)
+        expect(dossiers()[0]).toMatchObject({
+            client_id: 'client-1', service_type: 'Investissement', statut: 'reception', transaction_id: null, payment_method: null,
+            notes: 'Ouvert sur rendez-vous, avant tout paiement.\nMotif : Investissement.',
+            notes_internes: 'Ouvert sur rendez-vous, avant tout paiement.',
+        })
+    })
+
+    it('second rendez-vous pour le même service : toujours un seul dossier', async () => {
+        rdv()
+        await ouvrir('Investissement')
+        rdv()
+        const res = await ouvrir('Investissement')
+        expect(res.status).toBe(200)
+        expect(dossiers()).toHaveLength(1)
+    })
+
+    it.each([
+        ['d’un autre client', { client_id: 'client-2' }],
+        ['pour un autre service', { motif: 'Consultation' }],
+        ['annulé', { statut: 'annule' }],
+        ['terminé', { statut: 'termine' }],
+    ])('rendez-vous %s : 402, aucun dossier', async (_cas, p) => {
+        rdv(p)
+        const res = await ouvrir('Investissement')
+        expect(res.status).toBe(402)
+        expect(dossiers()).toHaveLength(0)
+    })
+
+    it('payé ensuite : le même dossier porte la transaction, aucun second', async () => {
+        rdv({ motif: 'Logement' })
+        await ouvrir('Logement')
+        kkiapay.montant = 11800
+        const res = await ouvrir('Logement', { payment_tx_id: 'tx-apres-rdv', notes: 'Bien visé : Villa.' })
+        expect(res.status).toBe(200)
+        expect(dossiers()).toHaveLength(1)
+        expect(dossiers()[0]).toMatchObject({
+            transaction_id: 'tx-apres-rdv', payment_method: 'kkiapay',
+            notes: 'Ouvert sur rendez-vous, avant tout paiement.\nPaiement reçu.\nBien visé : Villa.',
+        })
+        expect(String(dossiers()[0].notes_internes)).toContain('tx-apres-rdv')
+    })
+
+    it('un rendez-vous ne remplace pas un paiement insuffisant : 402, dossier toujours sans paiement', async () => {
+        rdv({ motif: 'Logement' })
+        await ouvrir('Logement')
+        kkiapay.montant = 100
+        const res = await ouvrir('Logement', { payment_tx_id: 'tx-trop-bas' })
+        expect(res.status).toBe(402)
+        expect(dossiers()[0].transaction_id).toBeNull()
+    })
+
+    it('un second paiement ne remplace pas le premier', async () => {
+        kkiapay.montant = 11800
+        await ouvrir('Logement', { payment_tx_id: 'tx-premier' })
+        await ouvrir('Logement', { payment_tx_id: 'tx-second' })
+        expect(dossiers()[0].transaction_id).toBe('tx-premier')
     })
 })
 

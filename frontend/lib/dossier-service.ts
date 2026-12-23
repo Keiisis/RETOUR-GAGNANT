@@ -110,6 +110,35 @@ export async function ouvrirDossier(o: OuvertureDossier): Promise<string | null>
     return data.id
 }
 
+/** Dossier ouvert avec un rendez-vous : lu par l'équipe, et encore vrai après règlement. */
+export const MENTION_SANS_PAIEMENT = 'Ouvert sur rendez-vous, avant tout paiement.'
+
+/**
+ * Le paiement d'un service règle le dossier déjà ouvert sans paiement, au lieu
+ * d'en ouvrir un second. `false` : rien d'écrit (dossier réglé entre-temps ou
+ * base en erreur), l'appelant garde son parcours habituel.
+ */
+export async function reglerDossierOuvert(
+    db: SupabaseClient,
+    dossier: { id: string; notes?: string | null; notes_internes?: string | null },
+    p: { tx: string; moyen: string | null; notes?: string | null; interne?: string | null },
+): Promise<boolean> {
+    const joindre = (...t: (string | null | undefined)[]) => t.filter(Boolean).join('\n')
+    const { data, error } = await db.from('dossier_tracking')
+        .update({
+            transaction_id: p.tx,
+            payment_method: p.moyen,
+            notes: joindre(dossier.notes, 'Paiement reçu.', p.notes),
+            notes_internes: joindre(dossier.notes_internes, `Paiement reçu : transaction ${p.tx}.`, p.interne),
+            updated_at: new Date().toISOString(),
+        })
+        .eq('id', dossier.id)
+        .is('transaction_id', null)
+        .select('id')
+    if (error) console.error('[reglerDossierOuvert]', dossier.id, error.message)
+    return !error && !!data?.length
+}
+
 /**
  * Le dossier ouvert le plus récent d'un client, par email.
  *

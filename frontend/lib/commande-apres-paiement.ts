@@ -35,6 +35,7 @@ import { ZONE_COMMANDE_SEJOUR } from '@/lib/sejours-paiement'
 import { marquerPropositionPayee } from '@/lib/proposal-classify'
 import { estPasse } from '@/components/evenements/evenement'
 import { retirerStock } from '@/lib/stock-restore'
+import { STATUTS_ACTIFS, reglerDossierOuvert } from '@/lib/dossier-service'
 
 /** `cart_items[0].service` (fa-checkout, permis-checkout, logements/dossier-fee/checkout) → `service_type` du dossier, celui que l'app envoyait. */
 export const DOSSIER_PAR_SERVICE: Readonly<Record<string, string>> = {
@@ -298,7 +299,16 @@ async function ouvrirDossier(db: SupabaseClient, o: Commande, ligne: LigneComman
         ? await db.from('client_profiles').select('nom, prenom, phone').eq('id', clientId).maybeSingle()
         : { data: null }
     const nowIso = new Date().toISOString()
-    const { error } = await db.from('dossier_tracking').insert({
+    // Dossier ouvert plus tôt avec un rendez-vous : ce paiement le règle, pas de second dossier.
+    const { data: ouvert } = clientId
+        ? await db.from('dossier_tracking').select('id, notes, notes_internes')
+            .eq('client_id', clientId).eq('service_type', serviceType).in('statut', STATUTS_ACTIFS)
+            .is('transaction_id', null).limit(1).maybeSingle()
+        : { data: null }
+    const regle = !!ouvert && await reglerDossierOuvert(db, ouvert, {
+        tx, moyen: o.payment_method || null, notes: notesDossier(texte(ligne.service), ligne),
+    })
+    const { error } = regle ? { error: null } : await db.from('dossier_tracking').insert({
         client_id: clientId,
         num_dossier: `DOS-${Date.now().toString(36).toUpperCase()}`,
         client_nom: cp?.nom || texte(o.customer_name),

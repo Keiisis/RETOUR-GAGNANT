@@ -841,6 +841,43 @@ describe('Fa / Permis : dossier ouvert par le serveur au paiement, un seul par c
         expect(dossiers()).toHaveLength(1)
     })
 
+    /* Dossier ouvert avec un rendez-vous, avant tout paiement. */
+    const surRdv = (p: Ligne = {}) => { dossiers().push({ id: 'dos-rdv', client_id: 'client-1', service_type: 'Consultation Fa', statut: 'reception', transaction_id: null, notes: 'Ouvert sur rendez-vous.', ...p }) }
+
+    it('dossier déjà ouvert avec un rendez-vous : le paiement le règle, aucun second', async () => {
+        comptes.parEmail = 'client-1'
+        fa()
+        surRdv()
+        await verify('tx-fa')
+        expect(dossiers()).toHaveLength(1)
+        expect(dossiers()[0]).toMatchObject({ id: 'dos-rdv', transaction_id: 'tx-fa' })
+        expect(String(dossiers()[0].notes)).toMatch(/^Ouvert sur rendez-vous\.\nPaiement reçu\.\n[\s\S]*Bokonon Test/)
+    })
+
+    it.each([
+        ['d’un autre client', { client_id: 'client-2' }],
+        ['d’un autre service', { service_type: 'Logement' }],
+        ['terminé', { statut: 'termine' }],
+        ['déjà réglé', { transaction_id: 'tx-ancien' }],
+    ])('dossier %s : le paiement ouvre le sien', async (_cas, p) => {
+        comptes.parEmail = 'client-1'
+        fa()
+        surRdv(p)
+        await verify('tx-fa')
+        expect(dossiers()).toHaveLength(2)
+        expect(dossiers()[0].transaction_id ?? null).toBe((p as Ligne).transaction_id ?? null)
+        expect(dossiers()[1]).toMatchObject({ service_type: 'Consultation Fa', transaction_id: 'tx-fa' })
+    })
+
+    it('mise à jour du dossier refusée par la base : un dossier payé s’ouvre quand même', async () => {
+        comptes.parEmail = 'client-1'
+        fa()
+        surRdv()
+        base.refusMaj = { dossier_tracking: { code: '57014', message: 'délai dépassé' } }
+        await verify('tx-fa')
+        expect(dossiers().some(d => d.transaction_id === 'tx-fa')).toBe(true)
+    })
+
     it('app sans confirmation : le webhook solde le Permis et ouvre le dossier ; verify ensuite n’en ouvre pas un second', async () => {
         permis()
         await appelWebhook(JSON.stringify({ order_id: ORDER }), 'tx-permis')

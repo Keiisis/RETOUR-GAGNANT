@@ -10,6 +10,7 @@ import {
 } from '@/lib/mobile-paiement'
 import { DOSSIER_VERS_MOBILE, DOSSIER_STATUTS_ACTIFS, normaliserStatutDossier } from '@/lib/constants/statuts'
 import { chargerDocSlots, lireLigneDocument } from '@/lib/nationality-docs'
+import { MENTION_SANS_PAIEMENT, reglerDossierOuvert } from '@/lib/dossier-service'
 
 // Service role : bypasse RLS pour créer/lire les dossiers depuis l'app mobile
 const supabase = createClient(
@@ -271,7 +272,8 @@ const SERVICES_PAR_COMMANDE = new Map<string, Set<string>>([
 //   Body : { client_id, service_type, service_id?, notes?, payment_tx_id?, transaction_id? }
 //   Si payment_tx_id (ou transaction_id) est fourni : vérification Kkiapay côté serveur
 //   pour éviter qu'un client malveillant crée un dossier sans payer.
-//   Sans transaction : seuls les services de SERVICES_SANS_PAIEMENT, sinon 402.
+//   Sans transaction : les services de SERVICES_SANS_PAIEMENT, ou un service pour
+//   lequel le client a un rendez-vous en cours (dossier marqué sans paiement) ; sinon 402.
 export async function POST(req: NextRequest) {
     try {
         // ── WAF #2 : analyse structurelle du body (proto pollution / RCE / SSRF / DoS) ──
@@ -314,11 +316,21 @@ export async function POST(req: NextRequest) {
             )
         }
 
-        if (!transactionId && !SERVICES_SANS_PAIEMENT.has(canonique(service_type))) {
-            return NextResponse.json({
-                error: `« ${service_type} » est un service payant : le dossier s'ouvre une fois le paiement effectué.`,
-                code: 'PAIEMENT_REQUIS',
-            }, { status: 402 })
+        const payant = !SERVICES_SANS_PAIEMENT.has(canonique(service_type))
+        const surRendezVous = payant && !transactionId
+        if (surRendezVous) {
+            /* L'application envoie d'abord /api/rendez-vous : `motif` y est ce même libellé. */
+            const { data: rdv, error: errRdv } = await supabase
+                .from('rdv_requests').select('id')
+                .eq('client_id', client_id).eq('motif', service_type).in('statut', ['en_attente', 'confirme'])
+                .limit(1).maybeSingle()
+            if (errRdv) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+            if (!rdv) {
+                return NextResponse.json({
+                    error: `« ${service_type} » est un service payant : le dossier s'ouvre avec un rendez-vous ou une fois le paiement effectué.`,
+                    code: 'PAIEMENT_REQUIS',
+                }, { status: 402 })
+            }
         }
 
         // ── Idempotence paiement + anti-fraude Kkiapay ──
@@ -493,13 +505,17 @@ export async function POST(req: NextRequest) {
         // ── Anti-doublon : un dossier ACTIF pour ce service ne se recrée pas ──
         const { data: existing } = await supabase
             .from('dossier_tracking')
-            .select('id')
+            .select('id, transaction_id, notes, notes_internes')
             .eq('client_id', client_id)
             .eq('service_type', service_type)
             .in('statut', ACTIVE_TRACKING_STATUTS)
             .limit(1)
             .maybeSingle()
         if (existing) {
+            // Dossier ouvert avec le rendez-vous, payé ensuite : l'équipe doit le voir réglé.
+            if (payant && transactionId && !existing.transaction_id) {
+                await reglerDossierOuvert(supabase, existing, { tx: transactionId, moyen: 'kkiapay', notes, interne: noteMontant })
+            }
             return NextResponse.json({ exists: true, id: existing.id, facture_id: facture.id || null, facture_numero: facture.numero || null }, { status: 200 })
         }
 
@@ -521,8 +537,8 @@ export async function POST(req: NextRequest) {
                 statut: 'reception',
                 progression: 10,
                 etapes: [],
-                notes: notes || null,
-                notes_internes: noteMontant,
+                notes: (surRendezVous ? [MENTION_SANS_PAIEMENT, notes].filter(Boolean).join('\n') : notes) || null,
+                notes_internes: surRendezVous ? MENTION_SANS_PAIEMENT : noteMontant,
                 source: 'mobile',
                 transaction_id: transactionId || null,
                 payment_method: transactionId ? 'kkiapay' : null,
