@@ -223,7 +223,7 @@ export default function SejourRequestScreen({ navigation }: { navigation: any })
                 <ScrollView contentContainerStyle={{ paddingBottom: 160 + insets.bottom }} keyboardShouldPersistTaps="handled">
                     {partie === 0 ? (
                         <View style={styles.champs}>
-                            <Text style={[texte.sous, styles.gris]}>{t('Ces repères nous servent à bâtir un programme réaliste. Rien n’est figé : tout se précise à l’entretien.')}</Text>
+                            <Text style={[texte.sous, styles.gris, { paddingHorizontal: espace.e1 }]}>{t('Ces repères nous servent à bâtir un programme réaliste. Rien n’est figé : tout se précise à l’entretien.')}</Text>
                             <ChampDate libelle={t('Arrivée')} valeur={arrivee} onChange={setArrivee} />
                             <ChampDate libelle={t('Départ')} valeur={depart} minimum={arrivee || undefined} onChange={setDepart} />
                             {duree ? <Text style={[texte.note, styles.gris]}>{`${t('Soit')} ${duree} ${t('jours sur place')}`}</Text> : null}
@@ -273,7 +273,7 @@ export default function SejourRequestScreen({ navigation }: { navigation: any })
                         </>
                     ) : (
                         <View style={styles.champs}>
-                            <Text style={[texte.sous, styles.gris]}>{t('Un conseiller étudie votre parcours lors d’un rendez-vous. Choisissez un jour, une heure et la façon d’échanger.')}</Text>
+                            <Text style={[texte.sous, styles.gris, { paddingHorizontal: espace.e1 }]}>{t('Un conseiller étudie votre parcours lors d’un rendez-vous. Choisissez un jour, une heure et la façon d’échanger.')}</Text>
                         </View>
                     )}
                 </ScrollView>

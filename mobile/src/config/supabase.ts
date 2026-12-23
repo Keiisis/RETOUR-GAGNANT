@@ -52,9 +52,17 @@ const SecureStorageAdapter = {
     },
 }
 
+/** Clé par défaut de supabase-js, écrite ici pour que « Se déconnecter » puisse l'effacer lui-même. */
+const CLE_SESSION = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`
+
+/** Efface la session de ce téléphone. Sans réseau, `auth.signOut()` rend une erreur et la garde : le compte
+    se rouvrait au lancement suivant. */
+export const effacerSession = () => SecureStorageAdapter.removeItem(CLE_SESSION)
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
         storage: SecureStorageAdapter,
+        storageKey: CLE_SESSION,
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,

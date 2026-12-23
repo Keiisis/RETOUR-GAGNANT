@@ -2,7 +2,7 @@
    liste groupée. Chaque notification mène à l'écran qu'elle annonce. Lecture, temps réel et jeton push :
    logique inchangée. Composants canon : Entete, Liste, Segmente, Etats. */
 import React, { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import * as Notifications from 'expo-notifications'
@@ -16,7 +16,7 @@ import { Segmente } from '../../components/g/Segmente'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { supabase } from '../../config/supabase'
-import { couleurs, espace } from '../../config/theme'
+import { couleurs, espace, texte } from '../../config/theme'
 import { dateLongue } from '../../lib/dates'
 import { lireNotifications, enregistrerNotifications } from '../../lib/db/depots'
 import { confirm, toast } from '../../lib/feedback'
@@ -39,7 +39,10 @@ interface AppNotification {
    `onglet: true` : destination de la barre d'onglets, rejointe par allerOnglet. */
 const DESTINATIONS: Record<string, { ecran: string; onglet?: boolean; params?: Record<string, string> }> = {
     proposition: { ecran: 'MesPropositions' },
-    devis: { ecran: 'Invoices' },
+    /* Seul émetteur de « devis » : la signature d'une proposition de séjour. */
+    devis: { ecran: 'MesPropositions' },
+    /* L'équipe vient d'affecter un arbre au client (/api/genealogie/affecter). */
+    genealogie: { ecran: 'Genealogie' },
     dossier: { ecran: 'Dossier', onglet: true },
     service: { ecran: 'Dossier', onglet: true },
     event: { ecran: 'Tickets' },
@@ -214,8 +217,8 @@ export default function NotificationsScreen({ navigation }: { navigation: Nav })
                     <Groupe>
                         <Ligne
                             type="interrupteur"
-                            titre={t('Notifications push')}
-                            sous={t('Alertes pour vos dossiers et vos messages')}
+                            titre={t('Recevoir les alertes')}
+                            sous={t('Pour vos dossiers et vos messages')}
                             coche={pushEnabled}
                             desactive={registeringPush}
                             onPress={() => void handleTogglePush()}
@@ -247,10 +250,15 @@ export default function NotificationsScreen({ navigation }: { navigation: Nav })
                                 <Ligne
                                     key={n.id}
                                     titre={n.title}
-                                    sous={[n.body, quand(n.created_at)].filter(Boolean).join(', ')}
-                                    droite={!n.is_read ? <View style={styles.pastille} accessibilityLabel={t('Non lue')} /> : undefined}
+                                    sous={n.body || undefined}
+                                    droite={(
+                                        <View style={styles.recue}>
+                                            <Text style={[texte.note, styles.gris]}>{quand(n.created_at)}</Text>
+                                            {!n.is_read ? <View style={styles.pastille} /> : null}
+                                        </View>
+                                    )}
                                     onPress={() => ouvrir(n)}
-                                    accessibilityLabel={`${!n.is_read ? `${t('Non lue')}. ` : ''}${n.title}. ${n.body}`}
+                                    accessibilityLabel={`${!n.is_read ? `${t('Non lue')}. ` : ''}${n.title}. ${n.body}. ${quand(n.created_at)}`}
                                 />
                             ))}
                         </Groupe>
@@ -265,5 +273,7 @@ const styles = StyleSheet.create({
     ecran: { flex: 1, backgroundColor: couleurs.fond },
     marges: { marginHorizontal: espace.marge, marginTop: espace.e4 },
     filtre: { marginHorizontal: espace.marge, marginTop: espace.e4 },
+    recue: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: espace.e2, paddingTop: espace.e1 },
+    gris: { color: couleurs.texte2 },
     pastille: { width: 10, height: 10, borderRadius: 5, backgroundColor: couleurs.erreur },
 })

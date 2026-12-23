@@ -115,7 +115,7 @@ export default function RechercheAncestraleScreen({ navigation }: { navigation: 
                                     />
                                 ) : <Ligne type="valeur" titre={t('Votre devis')} sous={t('Pas encore demandé')} />}
                                 <Ligne
-                                    titre={t('Plan familial')}
+                                    titre={t('Arbre généalogique')}
                                     sous={regle ? t('Votre lignée, génération après génération') : t('Commence après la signature du devis')}
                                     picto="arbre"
                                     onPress={() => navigation.navigate('Genealogie')}

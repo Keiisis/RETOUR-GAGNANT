@@ -1,7 +1,7 @@
 /* Une pile par onglet (notes-g § 4, règle des barres d'onglets) :
    la barre reste VISIBLE sur la racine d'un onglet et sur tout écran poussé
    depuis cet onglet. Elle disparaît seulement sous une feuille, dans un plein
-   écran (Compte, formulaire, paiement, pass, résultat) ou sous une barre
+   écran (formulaire, paiement, pass, résultat) ou sous une barre
    d'action collée : ces écrans restent sur la pile racine (AppNavigator).
    Un écran absent d'une pile d'onglet se pousse sur la pile racine (barre masquée). */
 

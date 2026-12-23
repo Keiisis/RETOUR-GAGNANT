@@ -42,9 +42,9 @@ export function EtatErreur({ titre, phrase, onReessayer, horsLigne = false }: {
             {horsLigne ? (
                 <View style={styles.rond}><Picto name="hors-ligne" size={28} color={couleurs.texte2} /></View>
             ) : (
-                <View style={[styles.rond, styles.rondErreur]}>
+                <View style={styles.rond}>
                     <Svg width={28} height={28} viewBox="0 0 20 20">
-                        <Path d={POINT_EXCLAMATION} fill="none" stroke={couleurs.surEncre} strokeWidth={2} strokeLinecap="round" />
+                        <Path d={POINT_EXCLAMATION} fill="none" stroke={couleurs.texte2} strokeWidth={2} strokeLinecap="round" />
                     </Svg>
                 </View>
             )}
@@ -78,33 +78,32 @@ export function SqueletteListe({ n = 3 }: { n?: number }) {
     )
 }
 
-/** Squelette de la carte Maintenant : mêmes mesures (emblème, nom, mot d'étape, ligne, prochaine étape). */
+/** Squelette de la carte Maintenant : mêmes mesures (ciel, démarche, mot d'étape, ligne, prochaine étape). */
 export function SqueletteMaintenant() {
     const { t } = useLang()
     return (
         <View style={styles.carte} accessible accessibilityLabel={t('Chargement')} accessibilityState={{ busy: true }}>
-            <View style={styles.carteHaut}>
-                <Squelette largeur={32} hauteur={32} rond />
-                <View style={styles.textes}><Squelette largeur="55%" hauteur={16} /></View>
-                <Squelette largeur={64} hauteur={12} />
-            </View>
-            <Squelette largeur="62%" hauteur={40} />
-            <Squelette hauteur={4} rond />
-            <View style={styles.carteBas}>
-                <Squelette largeur={96} hauteur={14} />
-                <Squelette largeur={72} hauteur={14} />
+            <View style={styles.carteCiel} />
+            <View style={styles.carteTerre}>
+                <Squelette largeur="55%" hauteur={20} />
+                <Squelette largeur="62%" hauteur={40} />
+                <Squelette hauteur={4} rond />
+                <View style={styles.carteBas}>
+                    <Squelette largeur={96} hauteur={14} />
+                    <Squelette largeur={72} hauteur={14} />
+                </View>
             </View>
         </View>
     )
 }
 
 const styles = StyleSheet.create({
-    carte: { backgroundColor: couleurs.surface, borderRadius: rayons.carte, padding: espace.e5, gap: espace.e3 },
-    carteHaut: { flexDirection: 'row', alignItems: 'center', gap: espace.e3 },
+    carte: { backgroundColor: couleurs.surface, borderRadius: rayons.carte, overflow: 'hidden' },
+    carteCiel: { height: 188, backgroundColor: couleurs.squelette },
+    carteTerre: { padding: espace.e5, gap: espace.e3 },
     carteBas: { flexDirection: 'row', justifyContent: 'space-between', gap: espace.e3 },
     bloc: { alignItems: 'center', gap: espace.e3, paddingHorizontal: espace.e6, paddingVertical: espace.e8 },
-    rond: { width: 64, height: 64, borderRadius: 32, backgroundColor: couleurs.surfaceVariante, alignItems: 'center', justifyContent: 'center', marginBottom: espace.e1 },
-    rondErreur: { backgroundColor: couleurs.erreur },
+    rond: { width: 64, height: 64, borderRadius: 32, backgroundColor: couleurs.squelette, alignItems: 'center', justifyContent: 'center', marginBottom: espace.e1 },
     encre: { color: couleurs.texte },
     gris: { color: couleurs.texte2 },
     centre: { textAlign: 'center' },

@@ -1,14 +1,15 @@
-/* Écran de verrouillage biométrique : encre de l'îlot, emblème réel, une action
+/* Écran de verrouillage biométrique : bleu nuit de l'emblème, emblème réel, une action
    (« Déverrouiller »), la reconnaissance se propose seule à l'ouverture. Sortie de repli :
    « Se déconnecter » (empreinte refusée, capteur indisponible). */
 import React, { useEffect } from 'react'
-import { Image, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { couleurs, espace, texte } from '../../config/theme'
 import { useLang } from '../../contexts/LangContext'
 import { reconnaitre } from '../../lib/biometrie'
 import { Bouton } from './Bouton'
+import { Embleme } from './Embleme'
 
 export function EcranVerrou({ onOuvert, onDeconnexion }: { onOuvert: () => void; onDeconnexion: () => void }) {
     const { t } = useLang()
@@ -22,9 +23,7 @@ export function EcranVerrou({ onOuvert, onDeconnexion }: { onOuvert: () => void;
         <View style={[styles.ecran, { paddingTop: insets.top + espace.e10, paddingBottom: insets.bottom + espace.e6 }]}>
             <StatusBar style="light" />
             <View style={styles.haut}>
-                <View style={styles.embleme}>
-                    <Image source={require('../../../assets/images/logo-transparent.png')} style={styles.emblemeImg} accessibilityIgnoresInvertColors />
-                </View>
+                <Embleme taille={112} style={styles.embleme} />
                 <Text style={[texte.titreFort, styles.surEncre]} accessibilityRole="header">{t('Application verrouillée')}</Text>
                 <Text style={[texte.sous, styles.surEncre2, styles.centre]}>{t('Utilisez votre empreinte, votre visage ou le code du téléphone.')}</Text>
             </View>
@@ -37,10 +36,9 @@ export function EcranVerrou({ onOuvert, onDeconnexion }: { onOuvert: () => void;
 }
 
 const styles = StyleSheet.create({
-    ecran: { flex: 1, backgroundColor: couleurs.encre, paddingHorizontal: espace.marge, justifyContent: 'space-between' },
+    ecran: { flex: 1, backgroundColor: couleurs.emblemeFond, paddingHorizontal: espace.marge, justifyContent: 'space-between' },
     haut: { alignItems: 'center', gap: espace.e3 },
-    embleme: { width: 96, height: 96, borderRadius: 48, backgroundColor: couleurs.emblemeFond, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: espace.e3 },
-    emblemeImg: { width: 76, height: 76 },
+    embleme: { marginBottom: espace.e3 },
     surEncre: { color: couleurs.surEncre },
     surEncre2: { color: couleurs.surEncre2 },
     centre: { textAlign: 'center' },

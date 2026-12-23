@@ -36,6 +36,8 @@ export interface ResultatProps {
     /** Succès / attente : action qui suit (« Suivre ma commande »), posée avant la sortie « OK ».
         Échec : action qui lève le blocage (« Mon profil »), posée en premier. */
     action?: { libelle: string; onPress: () => void }
+    /** Échec : recours humain (« Appeler l'agence »), après « Réessayer ». */
+    recours?: { libelle: string; onPress: () => void }
 }
 
 const DEFAUTS: Record<EtatResultat, { titre: string; phrase: string }> = {
@@ -45,7 +47,7 @@ const DEFAUTS: Record<EtatResultat, { titre: string; phrase: string }> = {
     annule: { titre: 'Paiement interrompu', phrase: 'Si vous avez validé sur votre téléphone, il apparaîtra sous quelques minutes.' },
 }
 
-export function ResultatContenu({ etat, titre, phrase, resume, onFermer, onReessayer, onAutreMoyen, note, action }: ResultatProps) {
+export function ResultatContenu({ etat, titre, phrase, resume, onFermer, onReessayer, onAutreMoyen, note, action, recours }: ResultatProps) {
     const { t } = useLang()
     const echelle = useSharedValue(0.6)
     useEffect(() => {
@@ -97,6 +99,7 @@ export function ResultatContenu({ etat, titre, phrase, resume, onFermer, onReess
                         {action ? <Bouton libelle={action.libelle} onPress={action.onPress} plein /> : null}
                         {onReessayer ? <Bouton libelle={t('Réessayer le paiement')} onPress={onReessayer} plein /> : null}
                         {onAutreMoyen ? <Bouton libelle={t('Choisir un autre moyen')} variante="neutre" onPress={onAutreMoyen} plein /> : null}
+                        {recours ? <Bouton libelle={recours.libelle} variante="neutre" onPress={recours.onPress} plein /> : null}
                         <Bouton libelle={t('Fermer')} variante="texte" onPress={onFermer} />
                     </>
                 ) : (

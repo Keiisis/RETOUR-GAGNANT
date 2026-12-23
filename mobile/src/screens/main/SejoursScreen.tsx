@@ -14,14 +14,15 @@
    À ne pas confondre avec SejourRequestScreen (« Séjour sur mesure »).
 ═══════════════════════════════════════════════════════════ */
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Image, Linking, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Image, Linking, Share, StyleSheet, Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { usePreventRemove } from '@react-navigation/native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import { confirm } from '../../lib/feedback'
 import { cleDuClient, ecrireMemoire, lireMemoire, oublierMemoire } from '../../lib/memoire'
 import { PHRASE_INTERROMPU_SUITE, PHRASE_REFUS_OPERATEUR, conclurePaiement, issueAffichee } from '../../lib/paiement-suivi'
-import { BarreClaire } from '../../components/g/BarreClaire'
+import { BarreCouverture, FondCouverture, TexteCouverture, useCouverture } from '../../components/g/Couverture'
 import { Statut } from '../../components/g/Badge'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { Champ } from '../../components/g/Champ'
@@ -107,7 +108,8 @@ export default function SejoursScreen({ navigation, route }: Props) {
     /* `recu` : paiement fait, pas encore confirmé ; `regul` : encaissé mais place non confirmée, l'équipe contacte
        le client. Titre et phrase de lib/paiement-suivi, référence de transaction. */
     const [fin, setFin] = useState<{ code: string; issue: 'paye' | 'pre' | 'recu' | 'regul'; titre?: string; phrase?: string; tx?: string } | null>(null)
-    const defilement = useRef<ScrollView>(null)
+    const defilement = useRef<Animated.ScrollView>(null)
+    const couv = useCouverture(HAUTEUR_COUVERTURE + insets.top)
     const numeroDevis = useRef(0)
 
     /* Brouillon local (MMKV, propre au compte) : le choix en cours survit au retour système. */
@@ -280,7 +282,7 @@ export default function SejoursScreen({ navigation, route }: Props) {
     }
 
     /* Après le succès du widget : jamais d'annulation. Verify (verrou « en vérification » sur ce code de
-       réservation, lu aussi par Mes passes) ; refus de l'opérateur = nouvel essai possible sur la même commande. */
+       réservation, lu aussi par Mes billets) ; refus de l'opérateur = nouvel essai possible sur la même commande. */
     const confirmer = async (transactionId: string) => {
         if (!commande) return
         setVerification(true)
@@ -335,10 +337,12 @@ export default function SejoursScreen({ navigation, route }: Props) {
             : `${dateLongue(deb, { month: 'short' })} – ${dateLongue(fin, { month: 'short' })}`
         return (
             <View style={[styles.couverture, { height: HAUTEUR_COUVERTURE + insets.top }]}>
-                <Image source={PHOTO} style={styles.photo} resizeMode="cover" accessible={false} />
-                <View style={styles.voile} />
+                <FondCouverture couv={couv}>
+                    <Image source={PHOTO} style={styles.photo} resizeMode="cover" accessible={false} />
+                    <View style={styles.voile} />
+                </FondCouverture>
                 {occasion && deb && fin ? (
-                    <View style={styles.couvTexte}>
+                    <TexteCouverture couv={couv}><View style={styles.couvTexte}>
                         <View
                             style={styles.periode}
                             accessible
@@ -352,20 +356,21 @@ export default function SejoursScreen({ navigation, route }: Props) {
                                 <Text style={[texte.sous, styles.blanc2]}>{fin.getFullYear()}</Text>
                             </View>
                         </View>
-                        <Text style={[texte.grandTitre, styles.blanc]} accessibilityRole="header">{occasion.titre}</Text>
+                        <Text textBreakStrategy="balanced" style={[texte.grandTitre, styles.blanc]} accessibilityRole="header">{occasion.titre}</Text>
                         <Text style={[texte.sous, styles.blanc2]}>{occasion.lieu}</Text>
-                    </View>
+                    </View></TexteCouverture>
                 ) : null}
             </View>
         )
     })()
 
     const ronds = (
-        <View style={[styles.ronds, { top: insets.top + espace.e2 }]} pointerEvents="box-none">
-            <BarreClaire />
-            <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={() => navigation.goBack()} surPhoto />
-            {occasion ? <BoutonRond picto="partager" libelle={t('Partager l’occasion')} onPress={partager} surPhoto /> : null}
-        </View>
+        <BarreCouverture
+            couv={couv}
+            titre={occasion?.titre ?? t('Séjours')}
+            onRetour={() => navigation.goBack()}
+            droite={surPhoto => (occasion ? <BoutonRond picto="partager" libelle={t('Partager l’occasion')} onPress={partager} surPhoto={surPhoto} /> : null)}
+        />
     )
 
     if (occasions && !occasions.length && etat !== 'erreur') {
@@ -386,8 +391,10 @@ export default function SejoursScreen({ navigation, route }: Props) {
 
     return (
         <View style={styles.ecran}>
-            <ScrollView
+            <Animated.ScrollView
                 ref={defilement}
+                onScroll={couv.onScroll}
+                scrollEventThrottle={16}
                 contentContainerStyle={{ paddingBottom: (barre ? 168 : espace.e8) + insets.bottom }}
                 keyboardShouldPersistTaps="handled"
                 automaticallyAdjustKeyboardInsets
@@ -429,7 +436,7 @@ export default function SejoursScreen({ navigation, route }: Props) {
                         {etape === 'choix' ? vueChoix() : vueCoordonnees()}
                     </>
                 )}
-            </ScrollView>
+            </Animated.ScrollView>
 
             {ronds}
 
@@ -466,7 +473,7 @@ export default function SejoursScreen({ navigation, route }: Props) {
                     onClose={() => setPayer(false)}
                     onTransaction={confirmer}
                     onCancel={(initie) => {
-                        /* Paiement lancé puis fenêtre fermée : il peut encore aboutir ; la réservation se suit dans Mes passes. */
+                        /* Paiement lancé puis fenêtre fermée : il peut encore aboutir ; la réservation se suit dans Mes billets. */
                         if (initie) { setFin({ code: commande.code, issue: 'recu', titre: 'Paiement interrompu', phrase: t(PHRASE_INTERROMPU_SUITE) }); setEtape('fin') }
                     }}
                 />
@@ -915,9 +922,9 @@ export default function SejoursScreen({ navigation, route }: Props) {
             ? [t('L’équipe reçoit votre demande et vous contacte pour la confirmer.'), t('Rien n’est à payer pour le moment.'), t('Gardez votre code : il permet de retrouver votre réservation sur cette page.')]
             /* Paiement non confirmé (interrompu, en vérification) : aucun justificatif annoncé tant que le serveur n'a pas encaissé. */
             : fin.issue === 'regul'
-                ? [t('L’équipe vérifie les places de votre réservation et vous contacte.'), t('Suivez votre réservation dans Mes passes.'), t('Une question ? Écrivez à l’équipe en donnant votre code.')]
+                ? [t('L’équipe vérifie les places de votre réservation et vous contacte.'), t('Suivez votre réservation dans Mes billets.'), t('Une question ? Écrivez à l’équipe en donnant votre code.')]
             : fin.issue === 'recu'
-                ? [t('Le justificatif part par e-mail seulement quand le paiement est confirmé.'), t('Suivez votre réservation dans Mes passes.'), t('Une question ? Écrivez à l’équipe en donnant votre code.')]
+                ? [t('Le justificatif part par e-mail seulement quand le paiement est confirmé.'), t('Suivez votre réservation dans Mes billets.'), t('Une question ? Écrivez à l’équipe en donnant votre code.')]
                 : [t('Votre justificatif arrive par e-mail. Il sert aussi de pass navette : un code par voyageur.'), t('Présentez-le à la montée dans la navette.'), t('Une question ? Écrivez à l’équipe en donnant votre code.')]
         const tel = ev.telephone_permanence.replace(/\D/g, '').replace(/^00/, '')
         return (
@@ -950,7 +957,7 @@ export default function SejoursScreen({ navigation, route }: Props) {
                     </Groupe>
                 </Section>
                 <View style={[styles.marges, styles.finActions]}>
-                    <Bouton libelle={t('Mes passes')} plein onPress={() => navigation.navigate('Tickets', { segment: 'sejours' })} />
+                    <Bouton libelle={t('Mes billets')} plein onPress={() => navigation.navigate('Tickets', { segment: 'sejours' })} />
                     {tel ? (
                         <Bouton variante="tonal" plein libelle={t('Écrire à l’équipe')}
                             onPress={() => Linking.openURL(`https://wa.me/${tel}?text=${encodeURIComponent(t('Bonjour, je vous écris au sujet de ma réservation {code} ({titre}).', { code: fin.code, titre: ev.titre }))}`)} />
@@ -972,7 +979,6 @@ const styles = StyleSheet.create({
     periode: { flexDirection: 'row', alignItems: 'flex-end', gap: espace.e2 },
     chiffre: { fontFamily: polices.fort, fontSize: 104, lineHeight: 104, letterSpacing: -4, color: couleurs.surEncre, fontVariant: ['tabular-nums'] },
     moisCol: { paddingBottom: espace.e3, marginLeft: espace.e1 },
-    ronds: { position: 'absolute', left: espace.e2, right: espace.e2, flexDirection: 'row', justifyContent: 'space-between' },
     blanc: { color: couleurs.surEncre },
     blanc2: { color: couleurs.surEncre2 },
     encre: { color: couleurs.texte },

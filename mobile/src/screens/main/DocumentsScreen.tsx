@@ -1,6 +1,5 @@
-/* Documents : ce que l'agence vous envoie (scenario-claire.md). Attestations, récapitulatifs et contrats
-   signés SEULEMENT. Les factures, devis à signer et reçus vivent dans Compte, Factures et devis ; les
-   pièces vivent dans la démarche. Une seule route serveur (/api/mobile/documents) décide de ce qui
+/* Documents : ce que l'agence vous envoie (attestations, récapitulatifs, contrats signés) et les pièces
+   que vous lui avez envoyées. Les factures, devis à signer et reçus vivent dans Compte, Factures et devis. Une seule route serveur (/api/mobile/documents) décide de ce qui
    appartient au client ; l'écran l'affiche, ouvre le fichier ou l'écran qui sait le traiter. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -26,7 +25,7 @@ const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbe
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Documents'>
 type Categorie = 'livrable' | 'facture' | 'devis' | 'proposition' | 'recap' | 'piece'
-type Filtre = 'tout' | 'attestations' | 'recaps' | 'contrats'
+type Filtre = 'tout' | 'attestations' | 'recaps' | 'contrats' | 'pieces'
 
 interface Doc {
     id: string; categorie: Categorie; titre: string; detail: string; date: string
@@ -41,7 +40,7 @@ interface Doc {
 /* Un devis ne devient un « contrat signé » qu'une fois signé (le détail serveur dit « signée » / « accepted »). */
 const estSigne = (d: Doc) => d.categorie === 'devis' && /sign|accept/i.test(d.detail)
 const genre = (d: Doc): Exclude<Filtre, 'tout'> | null =>
-    d.categorie === 'livrable' ? 'attestations' : d.categorie === 'recap' ? 'recaps' : estSigne(d) ? 'contrats' : null
+    d.categorie === 'livrable' ? 'attestations' : d.categorie === 'recap' ? 'recaps' : d.categorie === 'piece' ? 'pieces' : estSigne(d) ? 'contrats' : null
 
 const LIBELLE_STATUT: Record<string, string> = {
     envoye: 'En attente', accepte: 'Signé', paye: 'Payé', accepted: 'Acceptée', paid: 'Réglée',
@@ -98,7 +97,7 @@ export default function DocumentsScreen({ navigation }: { navigation: Nav }) {
     }
 
     const detail = (d: Doc) => String(d.detail || '').split(' · ').map(x => (LIBELLE_STATUT[x] ? t(LIBELLE_STATUT[x]) : x.replace(/ XOF$/, ' FCFA'))).filter(Boolean).join(', ')
-    const titreGenre = (d: Doc) => t(d.categorie === 'recap' ? 'Récapitulatif' : genre(d) === 'attestations' ? 'Attestation' : 'Contrat signé')
+    const titreGenre = (d: Doc) => t(d.categorie === 'recap' ? 'Récapitulatif' : genre(d) === 'attestations' ? 'Attestation' : genre(d) === 'pieces' ? 'Pièce envoyée' : 'Contrat signé')
 
     return (
         <View style={styles.ecran}>
@@ -114,7 +113,7 @@ export default function DocumentsScreen({ navigation }: { navigation: Nav }) {
                 >
                     {/* Puces de filtre M3 (état d'affichage) : une seule active, défilement horizontal. */}
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.puces} accessibilityRole="tablist">
-                        {([['tout', 'Tout'], ['attestations', 'Attestations'], ['recaps', 'Récapitulatifs'], ['contrats', 'Contrats signés']] as const).map(([cle, lib]) => {
+                        {([['tout', 'Tout'], ['attestations', 'Attestations'], ['recaps', 'Récapitulatifs'], ['contrats', 'Contrats signés'], ['pieces', 'Pièces envoyées']] as const).map(([cle, lib]) => {
                             const actif = filtre === cle
                             return (
                                 <Pressable
@@ -135,7 +134,9 @@ export default function DocumentsScreen({ navigation }: { navigation: Nav }) {
                         <EtatVide
                             picto="document"
                             titre={t('Aucun document pour le moment')}
-                            phrase={t('Vos attestations, récapitulatifs et contrats signés apparaîtront ici dès que l’agence les aura envoyés.')}
+                            phrase={filtre === 'pieces'
+                                ? t('Les pièces que vous joignez à un dossier apparaîtront ici.')
+                                : t('Vos attestations, récapitulatifs et contrats signés apparaîtront ici dès que l’agence les aura envoyés.')}
                         />
                     ) : (
                         <Section>

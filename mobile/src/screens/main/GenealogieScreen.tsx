@@ -1,28 +1,32 @@
-/* Plan familial (g-services\gs-genealogie.html).
-   Vue de l'arbre du client, en LECTURE (trees.user_id = utilisateur connecté, RLS).
-   Tant que la recherche ancestrale n'est ni signée ni payée : rien d'identifié, état
-   « Commence après la signature du devis », cases « À identifier », seul « Vous »
-   figure. Arbre / Liste en contrôle segmenté (navigation interne). */
+/* Arbre généalogique (plan de composition de famille) : l'arbre que l'équipe construit et affecte au
+   client, en LECTURE (trees.user_id = utilisateur connecté, RLS). Vue Arbre (components/g/ArbreFamille)
+   ou Liste. Sans arbre affecté : vous au pied, les places à retrouver, et où en est la demande. */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import React, { useCallback, useMemo, useState } from 'react'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useFocusEffect } from '@react-navigation/native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as FileSystem from 'expo-file-system/legacy'
-import { Bouton } from '../../components/g/Bouton'
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { ArbreFamille, Portrait } from '../../components/g/ArbreFamille'
+import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { Entete } from '../../components/g/Entete'
+import { EtatErreur, SqueletteListe } from '../../components/g/Etats'
 import { Feuille } from '../../components/g/Feuille'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
 import { Segmente } from '../../components/g/Segmente'
-import { Statut } from '../../components/g/Badge'
-import { couleurs, espace, rayons, texte } from '../../config/theme'
-import { toast } from '../../lib/feedback'
 import { authHeaders } from '../../config/api'
-import { supabase } from '../../config/supabase'
+import { couleurs, espace, rayons, texte } from '../../config/theme'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
-import { aEnMemoire, avecMemoire, cleDuClient, etatMemorise } from '../../lib/memoire'
-import { EtatErreur, SqueletteListe } from '../../components/g/Etats'
-import { cleDocuments, estADevisSigner, lireDocumentsServeur, type Invoice } from '../../lib/documents-liste'
+import { TITRES_NIVEAU, compterRetrouvees, lienDe, nomDe, placer, useArbreFamille, type Personne } from '../../lib/arbre-famille'
+import { useCompteurs } from '../../lib/compteurs'
 import { dateLongue } from '../../lib/dates'
+import { cleDocuments, estADevisSigner, lireDocumentsServeur, type Invoice } from '../../lib/documents-liste'
+import { toast } from '../../lib/feedback'
+import { avecMemoire, etatMemorise } from '../../lib/memoire'
+import { allerOnglet } from '../../navigation/aller'
+import type { RootStackParamList } from '../../navigation/AppNavigator'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
 
@@ -36,113 +40,44 @@ function chargerPartage(): { isAvailableAsync: () => Promise<boolean>; shareAsyn
     }
 }
 
-// Libellés de rôle (non genrés) : miroir de lib/genealogy/requirements (web).
-const ROLES: Record<string, string> = {
-    father: 'Père', mother: 'Mère',
-    paternal_grandfather: 'Grand-père paternel', paternal_grandmother: 'Grand-mère paternelle',
-    maternal_grandfather: 'Grand-père maternel', maternal_grandmother: 'Grand-mère maternelle',
-}
-function roleLabel(role?: string | null): string {
-    if (!role) return 'Membre'
-    if (ROLES[role]) return ROLES[role]
-    if (role.startsWith('trisaieul')) return role.includes('_f') ? 'Arrière-arrière-grand-père' : 'Arrière-arrière-grand-mère'
-    if (role.includes('ggf') || (role.includes('gg') && role.includes('f'))) return 'Arrière-grand-père'
-    if (role.includes('ggm') || (role.includes('gg') && role.includes('m'))) return 'Arrière-grand-mère'
-    if (role.includes('grandfather')) return 'Grand-père'
-    if (role.includes('grandmother')) return 'Grand-mère'
-    return 'Membre'
-}
-function niveauDe(role?: string | null): number {
-    if (!role) return 5
-    if (role === 'self') return 0
-    if (role === 'father' || role === 'mother') return 1
-    if (role.startsWith('trisaieul')) return 4
-    if (role.includes('gg')) return 3
-    if (role.includes('grand')) return 2
-    return 5
-}
-const NIVEAUX = ['Vous', 'Vos parents', 'Vos grands-parents', 'Vos arrière-grands-parents', 'Générations ancestrales', 'Autres membres']
-/* Cases attendues tant que l'arbre est vide. */
-const ATTENDUS: { niveau: number; role: string }[] = [
-    { niveau: 1, role: 'father' }, { niveau: 1, role: 'mother' },
-    { niveau: 2, role: 'paternal_grandfather' }, { niveau: 2, role: 'paternal_grandmother' },
-    { niveau: 2, role: 'maternal_grandfather' }, { niveau: 2, role: 'maternal_grandmother' },
-]
+const jourDe = (d: string) => dateLongue(`${d.slice(0, 10)}T12:00:00`, { day: 'numeric', month: 'long', year: 'numeric' }) || d
 
-interface Personne {
-    id: string
-    first_name?: string | null
-    last_name?: string | null
-    relation_role?: string | null
-    is_self?: boolean | null
-    birth_date?: string | null
-    death_date?: string | null
-    birth_place?: string | null
-    place?: string | null
-    notes?: string | null
-}
-interface Arbre { id: string; name?: string | null }
-interface Case { cle: string; titre: string; nom: string | null; personne?: Personne }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export default function GenealogieScreen({ navigation }: { navigation: any }) {
+export default function GenealogieScreen({ navigation }: { navigation: NativeStackNavigationProp<RootStackParamList> }) {
     const { t } = useLang()
+    const insets = useSafeAreaInsets()
     const { profile } = useAuth()
-    const cleArbre = cleDuClient(profile?.id, 'genealogie')
-    const memorise = etatMemorise<{ tree: Arbre | null; persons: Personne[] } | null>(cleArbre, null)
-    const [arbre, setArbre] = useState<Arbre | null>(memorise?.tree ?? null)
-    const [personnes, setPersonnes] = useState<Personne[]>(memorise?.persons ?? [])
+    const { arbre, personnes, chargement, erreur, charger } = useArbreFamille(0)
+    const { dossier } = useCompteurs()
     const [docs, setDocs] = useState<Invoice[]>(() => etatMemorise<Invoice[]>(cleDocuments(profile?.id), []))
     const [vue, setVue] = useState<'arbre' | 'liste'>('arbre')
     const [choisie, setChoisie] = useState<Personne | null>(null)
-    const [rafraichit, setRafraichit] = useState(false)
     const [telechargement, setTelechargement] = useState(false)
-    /* Hors ligne sans rien en mémoire : ni « Pas encore demandé » ni arbre vide inventés, un état d’erreur. */
-    const [chargement, setChargement] = useState(() => !aEnMemoire(cleArbre))
-    const [erreur, setErreur] = useState(false)
 
-    const charger = useCallback(async () => {
-        const { data: { session } } = await supabase.auth.getSession()
-        const user = session?.user
-        if (!user) { setArbre(null); setPersonnes([]); setChargement(false); return }
-        const rArbre = await avecMemoire<{ tree: Arbre | null; persons: Personne[] }>(
-            cleArbre,
-            async () => {
-                const { data: arbres, error: e1 } = await supabase.from('trees').select('id, name').eq('user_id', user.id)
-                    .order('updated_at', { ascending: false }).limit(1)
-                if (e1) throw new Error(e1.message)
-                const a = arbres?.[0]
-                if (!a) return { tree: null, persons: [] }
-                const { data: ppl, error: e2 } = await supabase.from('persons').select('*').eq('tree_id', a.id)
-                if (e2) throw new Error(e2.message)
-                return { tree: a as Arbre, persons: Array.isArray(ppl) ? ppl : [] }
-            },
-            (v) => { setArbre(v.tree); setPersonnes(v.persons) },
-        )
-        const rDocs = await avecMemoire<Invoice[]>(cleDocuments(profile?.id), lireDocumentsServeur, (l) => setDocs(l), { fraicheurMs: 60_000 })
-        setErreur(!rArbre.ok || !rDocs.ok)
-        setChargement(false)
-    }, [cleArbre, profile?.id])
+    useFocusEffect(useCallback(() => {
+        void charger()
+        void avecMemoire<Invoice[]>(cleDocuments(profile?.id), lireDocumentsServeur, l => setDocs(l), { fraicheurMs: 60_000 })
+    }, [charger, profile?.id]))
 
-    useEffect(() => { void charger() }, [charger])
+    /* Vous figurez toujours au pied de l'arbre, même avant que l'équipe l'ouvre. */
+    const gens = useMemo<Personne[]>(() => (personnes.some(p => p.is_self || p.relation_role === 'self') ? personnes
+        : [...personnes, { id: 'vous', is_self: true, relation_role: 'self', first_name: profile?.prenom, last_name: profile?.nom }]), [personnes, profile?.prenom, profile?.nom])
+    const plan = useMemo(() => placer(gens, 1), [gens])
+    const retrouvees = compterRetrouvees(gens)
 
+    /* Où en est la demande, tant qu'aucun arbre n'est affecté. */
     const devis = docs.find(d => d.type === 'devis' && /ancestr/i.test(`${d.description ?? ''} ${d.invoice_ref}`)) ?? null
-    const moi = `${profile?.prenom || ''} ${profile?.nom || ''}`.trim()
-    const nomDe = (p: Personne) => `${p.first_name || ''} ${p.last_name || ''}`.trim() || t('Sans nom')
-
-    /* Cases par niveau : les personnes connues, sinon les cases attendues « À identifier ». */
-    const niveaux = useMemo(() => {
-        const cases: Record<number, Case[]> = {}
-        const ajouter = (n: number, c: Case) => { (cases[n] ||= []).push(c) }
-        if (personnes.length) {
-            for (const p of personnes) ajouter(p.is_self ? 0 : niveauDe(p.relation_role), { cle: p.id, titre: p.is_self ? t('Vous') : t(roleLabel(p.relation_role)), nom: nomDe(p), personne: p })
-        } else {
-            ajouter(0, { cle: 'moi', titre: t('Vous'), nom: moi || null })
-            for (const a of ATTENDUS) ajouter(a.niveau, { cle: a.role, titre: t(roleLabel(a.role)), nom: null })
-        }
-        return Object.entries(cases).map(([n, c]) => [Number(n), c] as const).sort((a, b) => b[0] - a[0])
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [personnes, moi, t])
+    const enCours = devis?.status === 'paid' || /ancestr|g[ée]n[ée]alog/i.test(dossier?.service_type ?? '')
+    const suite = arbre ? null
+        : enCours ? { titre: t('Votre arbre est en préparation'), phrase: t('Notre équipe retrouve votre lignée. Chaque personne identifiée apparaîtra ici.') }
+            : devis ? {
+                titre: estADevisSigner(devis) ? t('Votre devis vous attend') : t('Votre devis est à régler'),
+                phrase: t('La recherche commence dès que le devis est réglé.'),
+                bouton: t('Voir mon devis'), aller: () => navigation.navigate('Invoices', { ouvrir: devis.id }),
+            } : {
+                titre: t('Votre lignée commence par vous'),
+                phrase: t('Nos chercheurs remontent les archives pour retrouver ceux qui vous précèdent.'),
+                bouton: t('Découvrir la recherche ancestrale'), aller: () => navigation.navigate('RechercheAncestrale'),
+            }
 
     const telecharger = useCallback(async () => {
         if (!arbre || telechargement) return
@@ -180,111 +115,85 @@ export default function GenealogieScreen({ navigation }: { navigation: any }) {
         }
     }, [arbre, telechargement, t])
 
-    const vide = personnes.length === 0
-    /* Devis signé mais non payé : « À payer » ; « À signer » seulement tant qu'il n'est pas signé. */
-    const aSigner = !!devis && estADevisSigner(devis)
-    const regle = !!devis && devis.status === 'paid'
-    const etatDevis = !devis ? t('Pas encore demandé') : regle ? t('Réglé') : aSigner ? t('À signer') : t('À payer')
-    const ouvrirDevis = devis ? () => navigation.navigate('Invoices', { ouvrir: devis.id }) : undefined
-
-    if (chargement || erreur) {
-        return (
-            <View style={styles.ecran}>
-                <Entete titre={t('Plan familial')} mode="poussee" onRetour={() => navigation.goBack()} />
-                {chargement ? <View style={styles.segments}><SqueletteListe n={4} /></View> : (
-                    <EtatErreur
-                        phrase={t('Le plan familial ne se charge pas pour le moment. Vérifiez votre connexion, puis réessayez.')}
-                        onReessayer={() => { setChargement(true); setErreur(false); void charger() }}
-                    />
-                )}
-            </View>
-        )
-    }
+    const personne = (p: Personne) => (
+        <Ligne key={p.id} titre={nomDe(p) || t('Sans nom')} sous={p.is_self ? t('Vous') : t(lienDe(p.relation_role))} droite={<Portrait personne={p} photo={p.is_self ? profile?.avatar_url : null} taille={40} />} onPress={() => setChoisie(p)} />
+    )
+    const section = (titre: string, contenu: React.ReactNode[]) => (contenu.length ? <Section key={titre} titre={titre}><Groupe>{contenu}</Groupe></Section> : null)
+    const ordre = plan.noeuds.slice().sort((a, b) => a.x - b.x)
 
     return (
         <View style={styles.ecran}>
-            <Entete titre={t('Plan familial')} mode="poussee" onRetour={() => navigation.goBack()} />
-            <ScrollView
-                contentContainerStyle={{ paddingBottom: espace.e8 }}
-                refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); void charger().finally(() => setRafraichit(false)) }} tintColor={couleurs.action} colors={[couleurs.action]} />}
-            >
-                <View style={styles.tete}>
-                    <Text style={[texte.sous, styles.gris]}>{t('Votre lignée, génération après génération')}</Text>
-                    {vide ? <Statut etat="attente" libelle={devis && !aSigner ? t('Commence après le paiement du devis') : t('Commence après la signature du devis')} /> : null}
-                </View>
-
-                {vide ? (
-                    <Section>
-                        <Groupe>
-                            <Ligne
-                                titre={t('Votre devis')}
-                                sous={devis ? `${devis.invoice_ref}, ${t('reçu le')} ${dateLongue(new Date(devis.issued_at), { day: 'numeric', month: 'long' })}` : undefined}
-                                valeur={etatDevis}
-                                onPress={ouvrirDevis ?? (() => navigation.navigate('RechercheAncestrale'))}
+            <Entete
+                titre={t('Arbre généalogique')}
+                mode="poussee"
+                onRetour={() => navigation.goBack()}
+                actions={arbre && retrouvees ? <BoutonRond picto="telecharger" libelle={t('Télécharger le plan en PDF')} onPress={() => void telecharger()} /> : null}
+            />
+            {chargement ? <View style={styles.segments}><SqueletteListe n={4} /></View> : erreur && !personnes.length ? (
+                <EtatErreur phrase={t('L’arbre ne se charge pas pour le moment. Vérifiez votre connexion, puis réessayez.')} onReessayer={() => void charger()} />
+            ) : (
+                <>
+                    {retrouvees ? (
+                        <View style={styles.segments}>
+                            <Segmente<'arbre' | 'liste'>
+                                libelle={t('Affichage')}
+                                valeur={vue}
+                                onChange={setVue}
+                                segments={[{ cle: 'arbre', libelle: t('Arbre') }, { cle: 'liste', libelle: t('Liste') }]}
                             />
-                        </Groupe>
-                        {devis && !regle ? (
-                            <View style={styles.actionDevis}>
-                                <Bouton libelle={t('Voir mon devis')} onPress={ouvrirDevis ?? (() => {})} plein />
-                            </View>
-                        ) : null}
-                    </Section>
-                ) : null}
-
-                <View style={styles.segments}>
-                    <Segmente<'arbre' | 'liste'>
-                        libelle={t('Affichage')}
-                        valeur={vue}
-                        onChange={setVue}
-                        segments={[{ cle: 'arbre', libelle: t('Arbre') }, { cle: 'liste', libelle: t('Liste') }]}
-                    />
-                </View>
-
-                {vue === 'arbre' ? (
-                    niveaux.map(([n, cases]) => (
-                        <View key={n} style={styles.generation}>
-                            {/* « Vous » : la case le dit déjà, pas de titre de génération en double. */}
-                            {n !== 0 ? <Text style={[texte.sous, styles.gris, styles.generationTitre]} accessibilityRole="header">{t(NIVEAUX[n] ?? NIVEAUX[5])}</Text> : null}
-                            <View style={styles.rangee}>
-                                {cases.map(c => (
-                                    <View key={c.cle} style={[styles.case, !c.nom && styles.caseVide]} accessible accessibilityLabel={`${c.titre}, ${c.nom ?? t('à identifier')}`}>
-                                        <Text style={[texte.note, styles.gris]}>{c.titre}</Text>
-                                        <Text style={[texte.corpsFort, { color: c.nom ? couleurs.texte : couleurs.texte2 }]} numberOfLines={2}>{c.nom ?? t('À identifier')}</Text>
-                                    </View>
-                                ))}
-                            </View>
+                            <Text style={[texte.sous, styles.gris]}>
+                                {retrouvees > 1 ? t('{n} personnes retrouvées', { n: retrouvees }) : t('1 personne retrouvée')}
+                                {plan.autres.length && vue === 'arbre' ? `, ${t('{n} en liste seulement', { n: plan.autres.length })}` : ''}
+                            </Text>
                         </View>
-                    ))
-                ) : (
-                    niveaux.slice().reverse().map(([n, cases]) => (
-                        <Section key={n} titre={n !== 0 ? t(NIVEAUX[n] ?? NIVEAUX[5]) : undefined}>
+                    ) : null}
+
+                    {vue === 'arbre' ? <ArbreFamille personnes={gens} photoVous={profile?.avatar_url} bas={suite ? rayons.feuille : insets.bottom} onPersonne={setChoisie} /> : (
+                        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + espace.e8 }}>
+                            {TITRES_NIVEAU.map((titre, n) => section(t(titre), ordre.filter(x => (n === 4 ? x.niveau >= 4 : x.niveau === n) && (n > 0 || x === plan.vous)).map(x => (
+                                x.personne ? personne(x.personne) : <Ligne key={x.cle} type="valeur" titre={t(x.lien)} valeur={t('À retrouver')} />
+                            ))))}
+                            {section(t('Autour de vous'), ordre.filter(x => x.niveau < 1 && x !== plan.vous && x.personne).map(x => personne(x.personne as Personne)))}
+                            {section(t('Autres membres de la famille'), plan.autres.map(personne))}
+                            <Section>
+                                <Groupe>
+                                    <Ligne titre={t('Compléter avec mon conseiller')} sous={t('Un nom, une date, une photo à ajouter')} picto="bulle" onPress={() => allerOnglet(navigation, 'Messages')} />
+                                </Groupe>
+                            </Section>
+                        </ScrollView>
+                    )}
+
+                    {suite ? (
+                        <View style={[styles.suite, { paddingBottom: insets.bottom + espace.e5 }]}>
+                            <Text style={[texte.titreSection, styles.encre]}>{suite.titre}</Text>
+                            <Text style={[texte.sous, styles.gris]}>{suite.phrase}</Text>
+                            {suite.bouton ? <Bouton libelle={suite.bouton} onPress={suite.aller} plein style={styles.suiteBouton} /> : null}
+                        </View>
+                    ) : null}
+                </>
+            )}
+
+            <Feuille visible={!!choisie} onFermer={() => setChoisie(null)} crans={['moyen']}>
+                {choisie ? (
+                    <>
+                        <View style={styles.fiche}>
+                            <Portrait personne={choisie} photo={choisie.is_self ? profile?.avatar_url : null} taille={88} />
+                            <Text style={[texte.titreFort, styles.encre, styles.centre]} accessibilityRole="header">{nomDe(choisie)}</Text>
+                            <Text style={[texte.sous, styles.gris]}>{choisie.is_self ? t('Vous') : t(lienDe(choisie.relation_role))}</Text>
+                        </View>
+                        <Section>
                             <Groupe>
-                                {cases.map(c => (
-                                    <Ligne key={c.cle} type={c.personne ? 'lien' : 'valeur'} titre={c.nom ?? c.titre} sous={c.nom ? c.titre : t('À identifier')} onPress={c.personne ? () => setChoisie(c.personne ?? null) : undefined} />
-                                ))}
+                                <Ligne type="valeur" titre={t('Naissance')} sous={choisie.birth_place || undefined} valeur={choisie.birth_date ? jourDe(choisie.birth_date) : t('Date à retrouver')} />
+                                {choisie.death_date || choisie.death_place ? <Ligne type="valeur" titre={t('Décès')} sous={choisie.death_place || undefined} valeur={choisie.death_date ? jourDe(choisie.death_date) : t('Date à retrouver')} /> : null}
                             </Groupe>
                         </Section>
-                    ))
-                )}
-
-                {arbre && !vide ? (
-                    <Section>
-                        <Groupe><Ligne titre={t('Télécharger le plan')} sous={t('Document PDF')} picto="telecharger" onPress={() => void telecharger()} desactive={telechargement} /></Groupe>
-                    </Section>
-                ) : null}
-            </ScrollView>
-
-            <Feuille visible={!!choisie} onFermer={() => setChoisie(null)} titre={choisie ? nomDe(choisie) : undefined} crans={['moyen']}>
-                {choisie ? (
-                    <Section>
-                        <Groupe>
-                            <Ligne type="valeur" titre={t('Lien')} valeur={choisie.is_self ? t('Vous') : t(roleLabel(choisie.relation_role))} />
-                            {choisie.birth_date ? <Ligne type="valeur" titre={t('Naissance')} valeur={choisie.birth_date} /> : null}
-                            {choisie.birth_place || choisie.place ? <Ligne type="valeur" titre={t('Lieu')} valeur={String(choisie.birth_place || choisie.place)} /> : null}
-                            {choisie.death_date ? <Ligne type="valeur" titre={t('Décès')} valeur={choisie.death_date} /> : null}
-                        </Groupe>
-                        {choisie.notes ? <Text style={[texte.sous, styles.gris, { marginTop: espace.e3 }]}>{choisie.notes}</Text> : null}
-                    </Section>
+                        {choisie.notes ? <Text style={[texte.corps, styles.encre, styles.notes]}>{choisie.notes}</Text> : null}
+                        <Section>
+                            <Groupe>
+                                <Ligne titre={t('Compléter avec mon conseiller')} sous={t('Un nom, une date, une photo à ajouter')} picto="bulle" onPress={() => { setChoisie(null); allerOnglet(navigation, 'Messages') }} />
+                            </Groupe>
+                        </Section>
+                    </>
                 ) : null}
             </Feuille>
         </View>
@@ -292,14 +201,14 @@ export default function GenealogieScreen({ navigation }: { navigation: any }) {
 }
 
 const styles = StyleSheet.create({
-    actionDevis: { marginHorizontal: espace.marge, marginTop: espace.e3 },
     ecran: { flex: 1, backgroundColor: couleurs.fond },
+    encre: { color: couleurs.texte },
     gris: { color: couleurs.texte2 },
-    tete: { paddingHorizontal: espace.gouttiere, gap: espace.e2, alignItems: 'flex-start' },
-    segments: { marginHorizontal: espace.marge, marginTop: espace.e4 },
-    generation: { marginTop: espace.e5, paddingHorizontal: espace.marge },
-    generationTitre: { marginBottom: espace.e2, paddingHorizontal: espace.e1 },
-    rangee: { flexDirection: 'row', flexWrap: 'wrap', gap: espace.e2 },
-    case: { flexGrow: 1, flexBasis: '45%', minHeight: 72, padding: espace.e3, borderRadius: rayons.tuile, backgroundColor: couleurs.surface, gap: espace.e1, justifyContent: 'center' },
-    caseVide: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: couleurs.contour },
+    centre: { textAlign: 'center' },
+    segments: { marginHorizontal: espace.marge, marginTop: espace.e2, marginBottom: espace.e3, gap: espace.e2 },
+    /* Posée sur la terre de l'arbre, comme une feuille du bas. */
+    suite: { marginTop: -rayons.feuille, padding: espace.e5, borderTopLeftRadius: rayons.feuille, borderTopRightRadius: rayons.feuille, backgroundColor: couleurs.surface, gap: espace.e1 },
+    suiteBouton: { marginTop: espace.e3 },
+    fiche: { alignItems: 'center', gap: espace.e2, paddingHorizontal: espace.gouttiere },
+    notes: { marginTop: espace.e4 },
 })

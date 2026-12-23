@@ -145,7 +145,24 @@ const COMMANDE = {
     shipping_status: 'delivered', shipped_at: jour('2026-11-06'), delivered_at: jour('2026-11-12'), created_at: jour('2026-11-03'),
 }
 
+/* Arbre affecté par l'équipe : personnes ILLUSTRATIVES de l'aperçu. ?arbre=grand (4 générations, fratrie), ?arbre=non (aucun). */
+const pers = (id: string, relation_role: string, first_name: string, last_name: string, plus: object = {}) => ({ id, tree_id: 'arb', relation_role, first_name, last_name, is_self: relation_role === 'self', father_id: null, mother_id: null, birth_date: null, avatar_url: null, notes: null, ...plus })
+const LIGNEE = [
+    pers('p0', 'self', 'Claire', 'Eyo', { birth_date: '1988-04-12', birth_place: 'Paris' }),
+    pers('p1', 'father', 'Martin', 'Eyo', { birth_date: '1958-09-03', birth_place: 'Fort-de-France' }),
+    pers('p2', 'mother', 'Solange', 'Rosier', { birth_date: '1961-01-21' }),
+    pers('p3', 'paternal_grandfather', 'Anselme', 'Eyo', { birth_date: '1931-06-01', death_date: '2004-11-18', notes: 'Acte de naissance retrouvé aux archives.' }),
+    pers('p5', 'maternal_grandmother', 'Hortense', 'Bélizaire'),
+]
+const LIGNEE_GRANDE = [...LIGNEE,
+    pers('p6', 'paternal_grandmother', 'Eulalie', 'Dossou'), pers('p7', 'paternal_ggf_1', 'Joseph', 'Eyo'), pers('p8', 'paternal_ggm_1', 'Marie-Noëlle', 'Saint-Prix'),
+    pers('p9', 'trisaieul_paternal_ggf1_f', 'Kossi', 'Eyo'), pers('p10', 'brother', 'Thomas', 'Eyo'), pers('p11', 'child', 'Inès', 'Eyo'), pers('p12', 'child', 'Noé', 'Eyo'),
+    pers('p13', 'husband', 'Paul', 'Martin'), pers('p14', 'paternal_uncle', 'Gérard', 'Eyo'), pers('p15', 'maternal_aunt', 'Lucette', 'Rosier'),
+]
+
 const TABLES: Record<string, unknown[]> = {
+    trees: new URLSearchParams(window.location.search).get('arbre') === 'non' ? [] : [{ id: 'arb', name: 'Famille Eyo' }],
+    persons: new URLSearchParams(window.location.search).get('arbre') === 'grand' ? LIGNEE_GRANDE : LIGNEE,
     services: SERVICES,
     client_profiles: [{ id: ID, prenom: 'Claire', nom: 'Eyo', email: 'claire.eyo@icloud.com', phone: '+33 6 39 98 12 34', ville: null, pays: 'France', avatar_url: null, avatar_type: null, avatar_preset: null, push_token: null }],
     dossier_tracking: [{ statut: 'traitement', progression: 60, service_type: 'Nationalité béninoise' }],
@@ -200,7 +217,12 @@ async function repondre(url: URL, methode: string, entetes: Headers, corps: stri
         const s = SERVICES.find(x => x.slug === chemin.slice('/api/services/'.length))
         return s ? json({ service: s }) : json({ service: null }, 404)
     }
-    if (chemin === '/api/fa-priests') return json({ priests: [] })
+    /* ?gabarit=1 : contenu d'ILLUSTRATION des écrans rétablis (conseiller, prêtres, historique du colis, pièce envoyée). */
+    if (chemin === '/api/fa-priests') return json({ priests: !VARIANTE.has('gabarit') ? [] : [
+        { id: 'pf-1', nom: 'Exemple', prenom: 'Prêtre', titre: 'Bokonon', localisation: 'Ouidah', bio: 'Texte d’illustration : la présentation saisie par l’équipe dans l’espace Admin.', photo_url: null,
+            prestations: [{ label: 'Consultation', description: 'Description saisie dans l’espace Admin' }], certifications: [{ label: 'Reconnaissance', issuer: 'Organisme', year: '2020' }], langues: ['Français', 'Fon'], experience_ans: 20, rating_avg: 0, rating_count: 0, reviews: [] },
+        { id: 'pf-2', nom: 'Second', prenom: 'Prêtre', titre: 'Bokonon', localisation: 'Abomey', bio: null, photo_url: null, prestations: [], certifications: [], langues: [], experience_ans: null, rating_avg: 0, rating_count: 0, reviews: [] },
+    ] })
     if (chemin === '/api/permis-types') return json({ types: CATEGORIES_PERMIS.map(([label, age], i) => ({ id: `pt-${i}`, category: label.slice(-3, -1), label, description: null, age_min: age, price_eur: null, duration: null })) })
     if (chemin === '/api/driving-schools') return json({ schools: [] })
     if (chemin === '/api/logements/dossier-fee' && VARIANTE.get('logement') === 'panne') return json({ error: 'panne simulée' }, 500)
@@ -218,7 +240,12 @@ async function repondre(url: URL, methode: string, entetes: Headers, corps: stri
         return json({ tickets: vide ? [] : [{
             registration_id: 'reg-1', event_id: 'ev-gala', event_title: 'Gala de la Diaspora 2026', event_date: '2026-06-15T19:00:00.000Z',
             event_location: 'Cotonou', ticket_type: 'vip', payment_status: 'completed', ticket_code: 'RGB-GALA-1A2B3C4D', is_used: true, used_at: '2026-06-15T19:40:00.000Z',
-        }] })
+        }, ...(VARIANTE.has('billet') ? [{
+            /* ?billet=1 : billet à venir, QR signé FACTICE au format réel. */
+            registration_id: 'reg-2', event_id: 'ev-concert', event_title: 'Concert (GABARIT)', event_date: '2027-06-15T19:00:00.000Z',
+            event_location: 'Cotonou', ticket_type: 'standard', payment_status: 'completed', ticket_code: 'RGB-CONC-5E6F7A8B', is_used: false, used_at: null,
+            qr_data: JSON.stringify({ ticket_code: 'RGB-CONC-5E6F7A8B', event_id: '0'.repeat(36), registration_id: '1'.repeat(36), hash: 'a'.repeat(64) }),
+        }] : [])] })
     }
     /* Événements : le seul connu du scénario est le Gala 2026, passé ; rien à venir. */
     if (chemin === '/api/mobile/events' && methode === 'GET') {
@@ -283,10 +310,13 @@ async function repondre(url: URL, methode: string, entetes: Headers, corps: stri
     if (chemin === '/api/mobile/sejours') return json({ reservations: [] })
     if (chemin.startsWith('/api/tickets/')) return new Response(null, { status: 404 })
     /* Devis boutique : frais de livraison du barème du site (frontend/lib/boutique-tarifs.ts). */
-    if (chemin === '/api/products') return json({ products: vide ? [] : PRODUITS })
+    if (chemin === '/api/products') return json({ products: vide ? [] : VARIANTE.has('gabarit') ? PRODUITS.map(p => ({ ...p, stock: 3 })) : PRODUITS })
     if (chemin === '/api/mobile/orders' && methode === 'GET') {
         const oid = url.searchParams.get('order_id')
-        if (oid) return json({ order: COMMANDE, events: [] })
+        const suivi = url.searchParams.get('tracking')
+        const passages = VARIANTE.has('gabarit') ? [{ id: 2, status: 'in_transit', label: 'En transit', description: 'Remis au transporteur', location: 'Cotonou', created_at: jour('2026-12-16') }] : []
+        if (suivi) return json(suivi === 'RGB123' ? { found: true, order: COMMANDE, events: passages } : { found: false })
+        if (oid) return json({ order: VARIANTE.has('gabarit') ? { ...COMMANDE, customer_name: 'Claire Eyo', customer_phone: '+33 6 00 00 00 00', shipping_notes: 'Laisser à l’accueil.' } : COMMANDE, events: passages })
         /* Une commande antérieure livrée le 12 novembre 2026 ; code de suivi absent (scenario-claire.md). */
         return json({ orders: vide ? [] : [COMMANDE] })
     }
@@ -294,6 +324,7 @@ async function repondre(url: URL, methode: string, entetes: Headers, corps: stri
     if (chemin === '/api/mobile/documents' && VARIANTE.has('docs')) {
         return json({ documents: [
             { id: 'doc-1', categorie: 'livrable', titre: 'Attestation de dépôt du dossier', detail: 'Nationalité béninoise', date: jour('2026-12-05'), lien: null, texte: 'Gabarit d’illustration : texte de l’attestation rédigée par l’agence.' },
+            { id: 'doc-3', categorie: 'piece', titre: 'Acte de naissance', detail: 'Nationalité béninoise', date: jour('2026-12-03'), lien: 'about:blank', texte: null },
             { id: 'doc-2', categorie: 'recap', titre: 'Récapitulatif de la demande', detail: 'Nationalité béninoise', date: jour('2026-12-02'), lien: null, texte: 'Gabarit d’illustration : récapitulatif.' },
         ] })
     }
@@ -372,7 +403,7 @@ async function repondre(url: URL, methode: string, entetes: Headers, corps: stri
         { id: 'prop-2', secret_key: 'apercu-2', destination: null, start_date: null, end_date: null, total_amount: null, currency: 'XOF', status: 'draft', etat: 'nouvelle', sent_at: null, signed_at: null, created_at: jour('2026-12-14') }] })
     if (chemin === '/api/settings/currency') return json([{ code: 'XOF', is_base: true, exchange_rate_to_base: 1 }])
     if (chemin === '/api/mobile/recaps') return json({ recaps: [] })
-    if (chemin === '/api/mobile/dossiers') return json({ dossiers: vide ? [] : [dossier()], advisor: null })
+    if (chemin === '/api/mobile/dossiers') return json({ dossiers: vide ? [] : [dossier()], advisor: VARIANTE.has('gabarit') ? { name: 'Prénom Nom' } : null })
     if (chemin === '/api/mobile/invoices') return json(vide ? { invoices: [], devis: [] } : { invoices: recus(), devis: [devis()] })
     if (chemin === '/api/mobile/signature') return json({ signature: { signature_data: SIGNATURE, auto_sign: 'ask' } })
     const m = chemin.match(/^\/api\/mobile\/invoices\/([^/]+)\/(payer|signer)$/)
@@ -405,7 +436,8 @@ export function installerApercu() {
     }
     /* 2FA activée chez Claire (scénario) : preuve factice valide, aucun défi. ?defi=1 : pas de preuve, l'écran de code s'affiche. */
     if (!VARIANTE.has('defi')) void garderPreuve2FA(ID, `${Math.floor(Date.now() / 1000) + 86400}.apercu`)
-    ecrire('onboarding_complete_v2', 'true')
+    /* ?accueil=1 : premier lancement (scène d'ouverture). */
+    ecrire('onboarding_complete_v2', VARIANTE.has('accueil') ? 'false' : 'true')
     ecrire('lang_chosen', 'true')
     ecrire('lang', 'fr')
     /* ?deconnecte=1 : aucune session (écrans de connexion, d'inscription, d'ouverture). */

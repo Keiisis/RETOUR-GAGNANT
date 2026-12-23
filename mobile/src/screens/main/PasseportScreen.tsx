@@ -58,6 +58,7 @@ const CONTENT: RdvLandingContent = {
         'Fournir les pièces demandées dans le formulaire',
         'Suivre l’avancement de votre dossier dans votre espace',
     ],
+    prestaEtapes: true,
     prestaNote: 'Aucune démarche passeport séparée n’est à engager. Nos conseillers restent disponibles pour toute question.',
     reassurance: [
         { title: 'Gratuit', desc: 'Demande de nationalité et passeport sans frais.' },

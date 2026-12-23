@@ -1,33 +1,34 @@
-/* Racine de l'onglet Démarches (notes-g § 13.1, g-android-demarches-liste.html) :
-   TOUJOURS la liste des démarches, qu'il y en ait une ou plusieurs.
-   En tête, la démarche en cours en tuile photo (grand chiffre d'étape, ligne
-   d'avancement) ; puis « Autres démarches » (état écrit) ; puis « Demandes
-   envoyées ». Le suivi d'une démarche (DossierScreen) est POUSSÉ.
+/* Racine de l'onglet Démarches : TOUS les dossiers du client, puis de quoi en lancer un.
+   En tête, la démarche en cours en tuile photo (grand chiffre d'étape, ligne d'avancement) ;
+   « Autres démarches » (état écrit) ; « Demandes envoyées » ; enfin le catalogue des services
+   (Catalogue.tsx), donc jamais d'écran vide. Le suivi d'une démarche (DossierScreen) est POUSSÉ.
    Données : base locale d'abord, puis /api/mobile/dossiers (même source et même
    mémoire que DossierScreen) ; une réponse en erreur ne remplace jamais la liste. */
 
 import React, { useCallback, useState } from 'react'
-import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { useFocusEffect, type NavigationProp, useNavigation } from '@react-navigation/native'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { authHeaders } from '../../config/api'
-import { couleurs, espace, polices, rayons, texte } from '../../config/theme'
+import { couleurs, espace, palette, polices, rayons, texte } from '../../config/theme'
 import { fetchWithTimeout } from '../../lib/fetch'
 import { lireDossiers, enregistrerDossiers } from '../../lib/db/depots'
 import { aEnMemoire, avecMemoire, cleDuClient, ecrireMemoire, etatMemorise } from '../../lib/memoire'
 import { dateLongue } from '../../lib/dates'
+import { enPreparation, estEnvoyee, statutProposition, usePropositions } from '../../lib/propositions'
 import { referenceAffichee } from '../../lib/reference'
 import { cleDocuments, estADevisSigner, estDevisRA, lireDocumentsServeur, type Invoice } from '../../lib/documents-liste'
 import { ETAPES_MOBILE, MOT_ETAPE, statutAffiche, type DossierMobileStatut } from '../../lib/statuts'
 import type { RootStackParamList } from '../../navigation/AppNavigator'
 import { ActionsRacine } from '../../components/g/ActionsRacine'
-import { Entete } from '../../components/g/Entete'
+import { Appui } from '../../components/g/Appui'
+import { Familles, useCatalogue } from '../../components/g/Catalogue'
+import { EcranRacine } from '../../components/g/EcranRacine'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
 import { Statut, type EtatStatut } from '../../components/g/Badge'
 import { EtatErreur, EtatVide, SqueletteListe } from '../../components/g/Etats'
 import { Avance } from '../../components/g/CarteMaintenant'
-import { allerOnglet } from '../../navigation/aller'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
 
@@ -42,10 +43,6 @@ const ETAT: Record<DossierMobileStatut, EtatStatut> = {
 
 /** /api/mobile/recaps : seules les demandes que l'API renvoie s'affichent. */
 interface Recap { id: string; reference: string; created_at: string }
-/** /api/mobile/proposals (même mémoire que Mes propositions) : seuls les champs lus ici. */
-interface Proposition { id: string; destination: string | null; status: string | null; sent_at: string | null; signed_at: string | null; created_at: string }
-/** Séjour sur mesure « en préparation » : proposition encore en brouillon chez l'agence (ni envoyée ni signée). */
-const enPreparation = (p: Proposition) => !p.signed_at && p.status === 'draft'
 
 export default function DemarchesScreen() {
     const navigation = useNavigation<NavigationProp<RootStackParamList>>()
@@ -56,6 +53,7 @@ export default function DemarchesScreen() {
     const [chargement, setChargement] = useState(() => !aEnMemoire(cle))
     const [erreur, setErreur] = useState<'reseau' | 'serveur' | null>(null)
     const [rafraichit, setRafraichit] = useState(false)
+    const catalogue = useCatalogue()
 
     const charger = useCallback(async () => {
         /* Le profil arrive APRÈS la fin du chargement de la session : tant qu'il manque,
@@ -99,23 +97,10 @@ export default function DemarchesScreen() {
         )
     }, [profile, cleRecaps])
 
-    /* Séjours sur mesure en préparation (g-android-demarches-liste : « Demandes envoyées »). */
-    const clePropositions = cleDuClient(profile?.id, 'propositions')
-    const [propositions, setPropositions] = useState<Proposition[]>(() => etatMemorise<Proposition[]>(clePropositions, []))
-    const chargerPropositions = useCallback(async () => {
-        if (!profile) return
-        await avecMemoire<Proposition[]>(
-            clePropositions,
-            async () => {
-                const res = await fetchWithTimeout(`${API_BASE}/api/mobile/proposals`, { headers: { ...(await authHeaders()) }, timeoutMs: 15000 })
-                if (!res.ok) throw new Error(`proposals HTTP ${res.status}`)
-                const json = await res.json().catch(() => ({}))
-                return Array.isArray(json.proposals) ? json.proposals : []
-            },
-            liste => setPropositions(liste),
-        )
-    }, [profile, clePropositions])
+    /* Séjours sur mesure : en préparation chez l'agence, puis proposition reçue (lisible, à signer, réglée). */
+    const { propositions, charger: chargerPropositions } = usePropositions()
     const preparations = propositions.filter(enPreparation)
+    const recues = propositions.filter(estEnvoyee)
 
     /* Devis de recherche ancestrale à signer (même route et même mémoire que Factures et devis) :
        il s'affiche parmi les démarches, comme la maquette. */
@@ -145,28 +130,18 @@ export default function DemarchesScreen() {
     const ouvrir = (d: Dossier) => navigation.navigate('DossierDetail', { dossierId: d.id })
 
     return (
-        <View style={styles.ecran}>
-            <ScrollView
-                contentContainerStyle={{ paddingBottom: espace.e8 }}
-                refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); toutRelire() }} tintColor={couleurs.action} colors={[couleurs.action]} />}
+            <EcranRacine
+                titre={t('Démarches')}
+                actions={<ActionsRacine />}
+                refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); toutRelire(); void catalogue.relire() }} tintColor={couleurs.action} colors={[couleurs.action]} />}
             >
-                <Entete titre={t('Démarches')} actions={<ActionsRacine />} />
-
                 {(chargement || !profile) && !dossiers.length ? (
                     <View style={styles.marges}><SqueletteListe n={3} /></View>
                 ) : erreur && !dossiers.length ? (
                     <EtatErreur horsLigne={erreur === 'reseau'} onReessayer={() => { setChargement(true); void charger() }} />
                 ) : !dossiers.length && ligneDevisRA ? (
                     <Section titre={t('Vos démarches')}><Groupe>{ligneDevisRA}</Groupe></Section>
-                ) : !dossiers.length ? (
-                    <EtatVide
-                        picto="dossier"
-                        titre={t('Aucune démarche pour le moment')}
-                        phrase={t('Une démarche apparaît ici dès que vous avez choisi un service et envoyé votre demande.')}
-                        action={t('Voir les services')}
-                        onAction={() => allerOnglet(navigation, 'Services')}
-                    />
-                ) : (
+                ) : !dossiers.length ? null : (
                     <>
                         {enCours ? <TuileEnCours dossier={enCours} onPress={() => ouvrir(enCours)} /> : null}
                         {autres.length || ligneDevisRA ? (
@@ -196,9 +171,22 @@ export default function DemarchesScreen() {
                     </>
                 )}
 
-                {recaps.length || preparations.length ? (
+                {recaps.length || preparations.length || recues.length ? (
                     <Section titre={t('Demandes envoyées')}>
                         <Groupe>
+                            {recues.map(p => {
+                                const e = statutProposition(p)
+                                return (
+                                    <Ligne
+                                        key={p.id}
+                                        titre={p.destination ? `${t('Séjour sur mesure')}, ${p.destination}` : t('Séjour sur mesure')}
+                                        sous={t('Votre proposition est arrivée')}
+                                        picto="valise"
+                                        droite={<Statut etat={e.etat} libelle={t(e.libelle)} />}
+                                        onPress={() => navigation.navigate('PropositionDetail', { proposalId: p.id })}
+                                    />
+                                )
+                            })}
                             {preparations.map(p => (
                                 <Ligne
                                     key={p.id}
@@ -220,8 +208,25 @@ export default function DemarchesScreen() {
                         </Groupe>
                     </Section>
                 ) : null}
-            </ScrollView>
-        </View>
+
+                {catalogue.services.length ? (
+                    <>
+                        <View style={styles.lancer}>
+                            <Text style={[texte.titreFort, styles.encre]} accessibilityRole="header">
+                                {dossiers.length ? t('Lancer une autre démarche') : t('Lancer une démarche')}
+                            </Text>
+                            <Text style={[texte.sous, styles.gris]}>{t('Choisissez ce que vous voulez obtenir. Son suivi s’affichera en haut de cet écran.')}</Text>
+                        </View>
+                        <Familles services={catalogue.services} />
+                    </>
+                ) : catalogue.chargement ? (
+                    <View style={[styles.marges, styles.attend]}><SqueletteListe n={4} /></View>
+                ) : catalogue.erreur && !erreur ? (
+                    <EtatErreur onReessayer={() => void catalogue.relire()} />
+                ) : !dossiers.length && !erreur ? (
+                    <EtatVide picto="dossier" titre={t('Aucune démarche pour le moment')} phrase={t('Écrivez à votre conseiller : il ouvre votre dossier avec vous.')} />
+                ) : null}
+            </EcranRacine>
     )
 }
 
@@ -229,41 +234,40 @@ function TuileEnCours({ dossier, onPress }: { dossier: Dossier; onPress: () => v
     const { t } = useLang()
     const s = statutAffiche(dossier.status, dossier.progress)
     const etape = Math.max(1, ETAPES.indexOf(s as typeof ETAPES[number]) + 1)
-    const part = typeof dossier.progress === 'number' ? dossier.progress / 100 : etape / ETAPES.length
     const nom = dossier.service_type || t('Démarche')
     return (
-        <Pressable
+        <Appui
             onPress={onPress}
             accessibilityRole="link"
             accessibilityLabel={`${t('Démarche en cours')} : ${nom}, ${t('étape')} ${etape} ${t('sur')} ${ETAPES.length}, ${t(MOT[s])}`}
-            style={({ pressed }) => [styles.tuile, pressed && { opacity: 0.92 }]}
+            style={styles.tuile}
         >
-            <Image source={require('../../../assets/images/dossier-hero.webp')} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors />
-            <View style={[StyleSheet.absoluteFill, styles.voile]} />
             <View style={styles.tuileBas}>
                 <View style={styles.tuileLigne}>
                     <Text style={styles.chiffre} allowFontScaling={false}>{etape}</Text>
                     <View style={styles.tuileTextes}>
-                        <Text style={[texte.corpsFort, styles.blanc]} numberOfLines={2}>{nom}</Text>
-                        <Text style={[texte.sous, styles.blanc]}>{t('Étape')} {etape} {t('sur')} {ETAPES.length}</Text>
-                        <Text style={[texte.titreFort, styles.blanc]}>{t(MOT[s])}</Text>
+                        <Text style={[texte.titreFort, styles.blanc]} numberOfLines={2}>{nom}</Text>
+                        <Text style={[texte.sous, styles.pale]}>{t('Étape')} {etape} {t('sur')} {ETAPES.length}, {t(MOT[s])}</Text>
                     </View>
                 </View>
-                <Avance part={part} surEncre />
+                <Avance part={etape / ETAPES.length} surEncre />
             </View>
-        </Pressable>
+        </Appui>
     )
 }
 
 const styles = StyleSheet.create({
-    ecran: { flex: 1, backgroundColor: couleurs.fond },
     marges: { marginHorizontal: espace.marge },
-    tuile: { marginHorizontal: espace.marge, height: 232, borderRadius: rayons.carte, overflow: 'hidden', backgroundColor: couleurs.encre2, justifyContent: 'flex-end' },
-    voile: { backgroundColor: 'rgba(0,0,0,0.56)' },
-    tuileBas: { padding: espace.e4, gap: espace.e3 },
-    tuileLigne: { flexDirection: 'row', alignItems: 'flex-end', gap: espace.e3 },
-    chiffre: { fontFamily: polices.fort, fontSize: 112, lineHeight: 112, letterSpacing: -4, color: couleurs.surEncre, fontVariant: ['tabular-nums'] },
-    tuileTextes: { flex: 1, paddingBottom: espace.e2 },
+    lancer: { marginHorizontal: espace.gouttiere, marginTop: espace.e6, gap: espace.e1 },
+    attend: { marginTop: espace.e5 },
+    encre: { color: couleurs.texte },
+    gris: { color: couleurs.texte2 },
+    tuile: { marginHorizontal: espace.marge, borderRadius: rayons.carte, overflow: 'hidden', backgroundColor: couleurs.emblemeFond },
+    tuileBas: { padding: espace.e5, gap: espace.e4 },
+    tuileLigne: { flexDirection: 'row', alignItems: 'center', gap: espace.e4 },
+    chiffre: { fontFamily: polices.fort, fontSize: 88, lineHeight: 88, letterSpacing: -3, color: palette.jaune, fontVariant: ['tabular-nums'] },
+    tuileTextes: { flex: 1, gap: espace.e1 },
     blanc: { color: couleurs.surEncre },
+    pale: { color: couleurs.surEncre2 },
     horsLigne: { color: couleurs.texte2, marginHorizontal: espace.marge + 4, marginTop: espace.e3 },
 })

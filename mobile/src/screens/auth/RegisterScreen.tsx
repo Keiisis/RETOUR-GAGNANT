@@ -78,7 +78,7 @@ export default function RegisterScreen({ navigation }: Props) {
 
     return (
         <KeyboardAvoidingView behavior="padding" style={styles.ecran}>
-            <FondOuverture haut={0.18}>
+            <FondOuverture court>
                 <View style={styles.tete}>
                     <Text style={[texte.titreFort, styles.encre, styles.flex]} accessibilityRole="header">{t('Créer un compte')}</Text>
                     <BoutonRond picto="croix" libelle={t('Annuler')} onPress={navigation.goBack} />

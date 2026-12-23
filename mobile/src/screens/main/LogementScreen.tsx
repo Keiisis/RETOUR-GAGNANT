@@ -345,7 +345,7 @@ export default function LogementScreen({ navigation }: { navigation: any }) {
                                 {fmt(detail.mensualite, detail.devise) ? <Ligne type="valeur" titre={t('Mensualité')} valeur={fmt(detail.mensualite, detail.devise) ?? ''} /> : null}
                             </Groupe>
                         </Section>
-                        {detail.description ? <Text style={[texte.sous, { color: couleurs.texte2, marginTop: espace.e4, paddingHorizontal: espace.e1 }]}>{detail.description}</Text> : null}
+                        {detail.description ? <Text style={[texte.sous, { color: couleurs.texte2, marginTop: espace.e4 }]}>{detail.description}</Text> : null}
                         {detail.plan_url || detail.visite_url ? (
                             <Section>
                                 <Groupe>

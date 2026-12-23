@@ -196,6 +196,7 @@ export default function AppointmentsScreen({ navigation, route }: { navigation: 
                         />
                     ) : affiches.map(a => {
                         const s = STATUTS[a.status]
+                        const modifiable = tab === 'upcoming' && (a.status === 'pending' || a.status === 'confirmed')
                         return (
                             <Section key={a.id}>
                                 <Groupe>
@@ -207,13 +208,13 @@ export default function AppointmentsScreen({ navigation, route }: { navigation: 
                                             sous={[t(TYPES[a.type]), a.notes].filter(Boolean).join(', ')}
                                         />,
                                         <Ligne key="statut" type="valeur" titre={t('Statut')} droite={<Statut etat={s.etat} libelle={t(s.libelle)} />} />,
-                                        ...(a.status === 'pending' ? [
+                                        ...(modifiable ? [
                                             <Ligne key="cal" titre={t('Ajouter au calendrier')} picto="calendrier" onPress={() => void ajouterAuCalendrier(a)} />,
                                             <Ligne key="mod" titre={t('Modifier')} picto="stylo" onPress={() => modifier(a.id)} />,
                                         ] : []),
                                     ]}
                                 </Groupe>
-                                {a.status === 'pending' ? (
+                                {modifiable ? (
                                     <Pressable onPress={() => demanderAnnulation(a)} accessibilityRole="button" style={styles.annuler}>
                                         <Text style={[texte.bouton, styles.rouge]}>{t('Annuler ce rendez-vous')}</Text>
                                     </Pressable>

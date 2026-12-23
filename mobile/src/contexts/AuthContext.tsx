@@ -3,7 +3,7 @@ import { Session, User } from '@supabase/supabase-js'
 import { lire, ecrire, supprimer } from '../lib/stockage'
 import { oublierClient } from '../lib/db/base'
 import { oublierMemoireDuClient } from '../lib/memoire'
-import { supabase } from '../config/supabase'
+import { effacerSession, supabase } from '../config/supabase'
 import { registerPushToken, clearPushToken } from '../utils/pushToken'
 import { fetchWithTimeout } from '../lib/fetch'
 import {
@@ -238,6 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch (e) {
             if (__DEV__) console.error('Sign out error:', e)
         }
+        await effacerSession()
         setState({ session: null, user: null, loading: false, profile: null, twoFactorRequired: false, twoFactorUnreachable: false })
     }
 

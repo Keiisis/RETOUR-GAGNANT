@@ -16,7 +16,7 @@ import ConfirmEmailScreen from '../screens/auth/ConfirmEmailScreen'
 import AblawaScreen from '../screens/main/AblawaScreen'
 import TwoFactorScreen from '../screens/auth/TwoFactorScreen'
 import MainTabNavigator from './MainTabNavigator'
-import SplashScreen from '../screens/SplashScreen'
+import ChoixLangue from '../screens/SplashScreen'
 import OnboardingScreen from '../screens/OnboardingScreen'
 import ServiceDetailsScreen from '../screens/main/ServiceDetailsScreen'
 import EventDetailScreen from '../screens/main/EventDetailScreen'
@@ -63,7 +63,6 @@ import AutresScreen from '../screens/main/AutresScreen'
 import NationaliteVipScreen from '../screens/main/NationaliteVipScreen'
 import GenealogieScreen from '../screens/main/GenealogieScreen'
 import SejoursScreen from '../screens/main/SejoursScreen'
-import CompteScreen from '../screens/main/CompteScreen'
 import DossierScreen from '../screens/main/DossierScreen'
 import type { NavigatorScreenParams } from '@react-navigation/native'
 import type { MainTabParamList } from './MainTabNavigator'
@@ -97,19 +96,11 @@ export type RootStackParamList = {
     ForgotPassword: undefined
     TwoFactor: undefined
     Main: NavigatorScreenParams<MainTabParamList> | undefined
-    /** Compte : plein écran ouvert par l'avatar (ancien onglet Profil). */
-    Profil: undefined
     /** Suivi d'une démarche, poussé depuis la liste Démarches. */
     DossierDetail: { dossierId?: string; ajouter?: boolean } | undefined
     /** Galerie des composants G, développement seulement. */
     Galerie: undefined
-    ServiceDetails: {
-        serviceId: string
-        title: string
-        desc: string
-        color: string
-        icon: string
-    }
+    ServiceDetails: { serviceId: string; title: string }
     EventDetail: { event: Record<string, unknown> }
     EditProfil: undefined
     Security: undefined
@@ -256,7 +247,7 @@ const rootSwitch: NativeStackNavigationOptions = {
     contentStyle: { backgroundColor: '#FFFFFF' },
 }
 
-export default function AppNavigator() {
+export default function AppNavigator({ onPret }: { /** Session connue : l'ouverture peut découvrir l'app. */ onPret: () => void }) {
     const { session, loading, twoFactorRequired, twoFactorUnreachable, signOut } = useAuth()
     /* Verrou biométrique (Connexion et sécurité) : voile l'app connectée tant que le téléphone n'a pas reconnu son propriétaire. */
     const verrou = useDeverrouillage(!!session)
@@ -282,9 +273,10 @@ export default function AppNavigator() {
         []
     )
 
-    if (loading) {
-        return <SplashScreen isLoading />
-    }
+    useEffect(() => { if (!loading) onPret() }, [loading, onPret])
+
+    /* Le logo de l'ouverture (App.tsx) couvre cette attente. */
+    if (loading) return null
 
     if (session && !verrou.ouvert) {
         return <EcranVerrou onOuvert={verrou.ouvrir} onDeconnexion={() => { verrou.ouvrir(); void signOut() }} />
@@ -292,7 +284,7 @@ export default function AppNavigator() {
 
     if (!langChosen) {
         return (
-            <SplashScreen
+            <ChoixLangue
                 onContinue={() => {
                     ecrire('lang_chosen', 'true')
                     setLangChosen(true)
@@ -347,14 +339,6 @@ export default function AppNavigator() {
                         name="Main"
                         component={MainTabNavigator}
                         options={rootSwitch}
-                    />
-
-                    {/* Compte : plein écran à pile propre, ouvert par l'avatar.
-                        Ses écrans (EditProfil, Invoices, Security…) se poussent au-dessus. */}
-                    <Stack.Screen
-                        name="Profil"
-                        component={CompteScreen}
-                        options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: true }}
                     />
 
                     {/* Push iOS standard */}

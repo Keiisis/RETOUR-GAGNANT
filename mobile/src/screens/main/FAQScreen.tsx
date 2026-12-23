@@ -4,17 +4,16 @@
    rendez-vous, puis les canaux de l'agence. Questions et réponses : textes du site (FAQ), tels
    quels ; toute modification se fait d'abord sur le site, puis ici. */
 import React, { useMemo, useState } from 'react'
-import { Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native'
+import { Linking, ScrollView, StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { BoutonRond } from '../../components/g/Bouton'
+import { BarreRecherche, sansAccent } from '../../components/g/BarreRecherche'
 import { Entete } from '../../components/g/Entete'
 import { ListeDepliable } from '../../components/g/Depli'
 import { EtatVide } from '../../components/g/Etats'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
-import { Picto } from '../../components/g/Picto'
 import { useLang } from '../../contexts/LangContext'
-import { couleurs, espace, rayons, texte } from '../../config/theme'
+import { couleurs, espace } from '../../config/theme'
 import { allerOnglet } from '../../navigation/aller'
 import type { RootStackParamList } from '../../navigation/AppNavigator'
 
@@ -47,15 +46,13 @@ const FAQ = [
     },
 ]
 
-const sansAccent = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-
 export default function FAQScreen() {
     const navigation = useNavigation<Nav>()
     const { t } = useLang()
     const [recherche, setRecherche] = useState('')
 
     const themes = useMemo(() => {
-        const q = sansAccent(recherche.trim())
+        const q = sansAccent(recherche)
         return FAQ.map(th => ({
             theme: th.theme,
             items: th.items.filter(i => !q || sansAccent(t(i.q)).includes(q) || sansAccent(t(i.a)).includes(q)),
@@ -66,19 +63,7 @@ export default function FAQScreen() {
         <View style={styles.ecran}>
             <Entete mode="poussee" titre={t('Aide')} onRetour={navigation.goBack} />
             <ScrollView contentContainerStyle={{ paddingBottom: espace.e10 }} keyboardShouldPersistTaps="handled">
-                <View style={styles.recherche}>
-                    <Picto name="loupe" size={20} color={couleurs.texte2} />
-                    <TextInput
-                        value={recherche}
-                        onChangeText={setRecherche}
-                        placeholder={t('Rechercher une question')}
-                        placeholderTextColor={couleurs.texte2}
-                        accessibilityLabel={t('Rechercher une question')}
-                        returnKeyType="search"
-                        style={[texte.corps, styles.saisie]}
-                    />
-                    {recherche ? <BoutonRond picto="croix" libelle={t('Effacer la recherche')} onPress={() => setRecherche('')} /> : null}
-                </View>
+                <BarreRecherche libelle={t('Rechercher une question')} valeur={recherche} onChange={setRecherche} />
 
                 {themes.length === 0 ? (
                     <EtatVide picto="loupe" titre={t('Aucun résultat')} phrase={t('Essayez avec d’autres mots-clés ou explorez les catégories.')} />
@@ -96,7 +81,7 @@ export default function FAQScreen() {
                 </Section>
                 <Section titre={t('Autres canaux')}>
                     <Groupe>
-                        <Ligne titre={t('E-mail')} sous="contact@retourgagnantbenin.bj" picto="document" onPress={() => { Linking.openURL('mailto:contact@retourgagnantbenin.bj').catch(() => {}) }} />
+                        <Ligne titre={t('E-mail')} sous="contact@retourgagnantbenin.bj" picto="courriel" onPress={() => { Linking.openURL('mailto:contact@retourgagnantbenin.bj').catch(() => {}) }} />
                         <Ligne titre="WhatsApp" sous="+229 01 94 35 50 50" picto="bulle" onPress={() => { Linking.openURL('https://wa.me/2290194355050').catch(() => {}) }} />
                         <Ligne titre={t('Téléphone')} sous="+229 01 94 35 50 50" picto="telephone" onPress={() => { Linking.openURL('tel:+2290194355050').catch(() => {}) }} />
                     </Groupe>
@@ -108,9 +93,4 @@ export default function FAQScreen() {
 
 const styles = StyleSheet.create({
     ecran: { flex: 1, backgroundColor: couleurs.fond },
-    recherche: {
-        flexDirection: 'row', alignItems: 'center', gap: espace.e2, minHeight: 56, marginHorizontal: espace.marge, marginTop: espace.e2,
-        backgroundColor: couleurs.surface, borderRadius: rayons.pilule, paddingLeft: espace.e4, paddingRight: espace.e1,
-    },
-    saisie: { flex: 1, color: couleurs.texte, paddingVertical: espace.e2 },
 })

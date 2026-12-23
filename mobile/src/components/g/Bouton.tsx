@@ -7,10 +7,11 @@
    · BoutonRond : icône seule 48 dp (44 pt iOS), toujours un libellé lu.
    · Avatar : initiales du client, ouvre le Compte. */
 
-import React, { useRef } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
+import React, { useRef, useState } from 'react'
+import { ActivityIndicator, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { cibles, couleurs, espace, polices, rayons, texte } from '../../config/theme'
-import { Picto, type NomPicto } from './Picto'
+import { Appui } from './Appui'
+import { PictoVif, type NomPicto } from './Picto'
 import { Pastille } from './Badge'
 
 type Variante = 'action' | 'tonal' | 'texte' | 'texte-encre' | 'neutre'
@@ -52,6 +53,7 @@ export function Bouton({
     /* Verrou SYNCHRONE : deux appuis avant le rendu suivant (où `chargement` passe à vrai) lançaient deux
        fois l'action (deux commandes Fa ou Permis, deux réservations). Un second appui dans la demi-seconde est ignoré. */
     const dernierAppui = useRef(0)
+    const [joue, setJoue] = useState(0)
     const appuyer = () => {
         const maintenant = Date.now()
         if (maintenant - dernierAppui.current < 600) return
@@ -60,30 +62,29 @@ export function Bouton({
     }
     return (
         <View style={[plein && styles.plein, style]}>
-            <Pressable
+            <Appui
+                onPressIn={picto && !inactif ? () => setJoue(n => n + 1) : undefined}
                 onPress={inactif || !onPress ? undefined : appuyer}
                 disabled={inactif}
                 accessibilityRole="button"
                 accessibilityLabel={accessibilityLabel ?? libelle}
                 accessibilityHint={desactive && raison ? raison : undefined}
                 accessibilityState={{ disabled: inactif, busy: chargement }}
-                android_ripple={inactif ? undefined : { color: couleurs.presse }}
-                style={({ pressed }) => [
+                style={[
                     styles.base,
                     texteSeul && styles.texteSeul,
                     { backgroundColor: fond, borderColor: inactif ? 'transparent' : t.bord ?? 'transparent' },
-                    pressed && !inactif && styles.presse,
                 ]}
             >
                 {chargement ? (
                     <ActivityIndicator color={encre} />
                 ) : (
                     <>
-                        {picto ? <Picto name={picto} size={18} color={encre} /> : null}
+                        {picto ? <PictoVif name={picto} size={20} color={encre} joue={joue} /> : null}
                         <Text style={[texte.bouton, { color: encre }]} numberOfLines={2}>{libelle}</Text>
                     </>
                 )}
-            </Pressable>
+            </Appui>
             {dessous ? <Text style={[texte.note, styles.dessous]}>{dessous}</Text> : null}
         </View>
     )
@@ -102,32 +103,29 @@ export function BoutonRond({
     pastille?: number
     surPhoto?: boolean
 }) {
+    const [joue, setJoue] = useState(0)
     const lu = pastille && pastille > 0 ? `${libelle}, ${pastille} non lu${pastille > 1 ? 's' : ''}` : libelle
     return (
-        <Pressable
+        <Appui
+            enfonce={0.86}
+            onPressIn={() => setJoue(n => n + 1)}
             onPress={onPress}
             onLongPress={onLongPress}
             accessibilityRole="button"
             accessibilityLabel={lu}
-            android_ripple={{ color: couleurs.presse, borderless: true, radius: cibles.min / 2 }}
-            style={({ pressed }) => [styles.rond, surPhoto && styles.rondPhoto, pressed && styles.presse]}
+            style={[styles.rond, surPhoto && styles.rondPhoto]}
         >
-            <Picto name={picto} size={24} color={surPhoto ? couleurs.surEncre : couleur} strokeWidth={1.6} />
+            <PictoVif name={picto} size={24} color={surPhoto ? couleurs.surEncre : couleur} detail={surPhoto ? couleurs.attente : undefined} joue={joue} />
             {pastille && pastille > 0 ? <View style={styles.pastille}><Pastille valeur={pastille} /></View> : null}
-        </Pressable>
+        </Appui>
     )
 }
 
 export function Avatar({ initiales, onPress, libelle = 'Compte' }: { initiales: string; onPress?: () => void; libelle?: string }) {
     return (
-        <Pressable
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={libelle}
-            style={({ pressed }) => [styles.avatar, pressed && styles.presse]}
-        >
+        <Appui enfonce={0.9} onPress={onPress} accessibilityRole="button" accessibilityLabel={libelle} style={styles.avatar}>
             <Text style={styles.avatarTexte} allowFontScaling={false}>{initiales.slice(0, 2).toUpperCase()}</Text>
-        </Pressable>
+        </Appui>
     )
 }
 
@@ -146,13 +144,13 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
     },
     texteSeul: { paddingHorizontal: espace.e3, alignSelf: 'center' },
-    presse: { opacity: 0.86 },
     dessous: { color: couleurs.texte2, textAlign: 'center', marginTop: espace.e2 },
     rond: {
         width: cibles.min, height: cibles.min, borderRadius: cibles.min / 2,
         alignItems: 'center', justifyContent: 'center',
     },
-    rondPhoto: { backgroundColor: 'rgba(255,255,255,0.20)' },
+    /* Rond sombre : le picto blanc se lit sur n'importe quelle photo, même claire. */
+    rondPhoto: { backgroundColor: 'rgba(11,12,12,0.46)' },
     pastille: { position: 'absolute', top: 6, right: 4 },
     avatar: {
         width: cibles.min, height: cibles.min, borderRadius: cibles.min / 2,

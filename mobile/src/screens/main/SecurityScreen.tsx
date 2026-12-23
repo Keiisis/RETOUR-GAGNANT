@@ -227,6 +227,7 @@ export default function SecurityScreen({ navigation }: { navigation: Nav }) {
                         <Ligne titre={t('Changer le mot de passe')} picto="cle" onPress={() => { setMdp(''); setMdp2(''); setFeuille('motdepasse') }} />
                         <Ligne
                             type="interrupteur"
+                            picto="portable"
                             titre={t('Déverrouiller avec l’empreinte ou le visage')}
                             coche={verrou}
                             desactive={biometrie === false && !verrou}

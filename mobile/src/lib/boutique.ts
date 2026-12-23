@@ -2,7 +2,31 @@
    Les titres sont parfois saisis en capitales (« MASQUE COIFFURE AKUETE  Sculpture… ») :
    l'app n'affiche jamais de capitales, elle remet le nom en casse de titre et coupe
    le complément après le double espace. Aucun fait n'est changé. */
+import { useCallback, useState } from 'react'
 import type { BoutiqueProduct } from '../navigation/AppNavigator'
+import { fetchWithTimeout } from './fetch'
+import { aEnMemoire, avecMemoire, etatMemorise } from './memoire'
+
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
+const CLE = 'boutique-produits'
+
+/** Pièces de la boutique (GET /api/products), même mémoire pour la boutique et sa vitrine d'accueil. */
+export function useProduits(fraicheurMs?: number) {
+    const [produits, setProduits] = useState<BoutiqueProduct[]>(() => etatMemorise<BoutiqueProduct[]>(CLE, []))
+    const [chargement, setChargement] = useState(() => !aEnMemoire(CLE))
+    const [erreur, setErreur] = useState(false)
+    const charger = useCallback(async () => {
+        const r = await avecMemoire<BoutiqueProduct[]>(CLE, async () => {
+            const res = await fetchWithTimeout(`${API_BASE}/api/products`, { timeoutMs: 10000 })
+            if (!res.ok) throw new Error(`products HTTP ${res.status}`)
+            const data = await res.json()
+            return Array.isArray(data?.products) ? data.products as BoutiqueProduct[] : []
+        }, liste => setProduits(liste), { fraicheurMs })
+        setErreur(!r.ok)
+        setChargement(false)
+    }, [fraicheurMs])
+    return { produits, chargement, erreur, charger }
+}
 
 const PETITS = new Set(['le', 'la', 'les', 'de', 'du', 'des', 'à', 'au', 'aux', 'et', 'sur', 'en', 'd', 'l'])
 

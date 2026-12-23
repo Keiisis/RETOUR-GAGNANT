@@ -30,6 +30,16 @@ export const MOT_ETAPE: Record<DossierMobileStatut, string> = {
     finalisation: 'Finalisation', termine: 'Terminé', annule: 'Annulé',
 }
 
+/** Ce que l'étape veut dire pour le client, en une phrase vraie quel que soit le service. */
+const PHRASE_ETAPE: Record<DossierMobileStatut, string> = {
+    soumis: 'Votre dossier est bien arrivé', verifie: 'Nous vérifions vos pièces', traitement: 'Votre dossier avance',
+    validation: 'La dernière validation est en cours', finalisation: 'Votre dossier est presque prêt',
+    termine: 'Votre dossier est finalisé', annule: 'Ce dossier a été annulé',
+}
+/** Seule la nationalité (passeport inclus) passe par l'administration pendant le traitement. */
+export const phraseEtape = (s: DossierMobileStatut, service?: string | null) =>
+    s === 'traitement' && /nationalit|passeport/i.test(service || '') ? 'L’administration étudie votre dossier' : PHRASE_ETAPE[s]
+
 /** Progression (%) écrite par le site pour « finalisation » (DOSSIER_PROGRESSION du site). */
 const PROGRESSION_FINALISATION = 95
 

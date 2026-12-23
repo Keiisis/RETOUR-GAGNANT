@@ -1,5 +1,5 @@
 /* Fiche de service du canon G (g-services\gs-*.html, g-android-service.html).
-   · Couverture : dessin sur fond encre (motif) OU vraie photo sous voile uni ;
+   · Couverture : dessin sur bleu nuit (motif) OU vraie photo sous voile uni ;
      titre posé dessus ; retour et menu « Plus » en ronds sur la couverture.
    · Corps : sections empilées (lignes groupées, étapes numérotées, questions en
      divulgation), parties en contrôle segmenté quand la fiche en a.
@@ -9,14 +9,15 @@
 
 import React, { useCallback, useState } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
-import { Image, type ImageSourcePropType, Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Image, type ImageSourcePropType, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { cibles, couleurs, espace, rayons, texte } from '../../config/theme'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { allerOnglet } from '../../navigation/aller'
-import { BarreClaire } from './BarreClaire'
 import { Bouton, BoutonRond } from './Bouton'
+import { BarreCouverture, FondCouverture, TexteCouverture, useCouverture } from './Couverture'
 import { Dessin, type MotifService } from './Dessin'
 import { Groupe, Ligne, Section } from './Liste'
 import { Picto } from './Picto'
@@ -36,6 +37,8 @@ export interface FicheServiceProps {
     sousTitre?: string
     motif?: MotifService
     photo?: ImageSourcePropType
+    /** Largeur / hauteur d'une photo en hauteur : calée en haut, elle ne perd pas la tête du sujet. */
+    photoRatio?: number
     /** Objet détouré (passeport) : montré entier sur fond clair, jamais recadré. */
     objet?: ImageSourcePropType
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,7 +51,7 @@ export interface FicheServiceProps {
     children: React.ReactNode
 }
 
-export function FicheService({ titre, sousTitre, motif, photo, objet, navigation, partage, action, resume, children }: FicheServiceProps) {
+export function FicheService({ titre, sousTitre, motif, photo, photoRatio, objet, navigation, partage, action, resume, children }: FicheServiceProps) {
     const insets = useSafeAreaInsets()
     const { t } = useLang()
     const [menu, setMenu] = useState(false)
@@ -57,6 +60,7 @@ export function FicheService({ titre, sousTitre, motif, photo, objet, navigation
     const sansVisuel = !motif && !photo && !objet
     const clair = !!objet || sansVisuel
     const avecAction = !!action
+    const couv = useCouverture(sansVisuel ? insets.top + 160 : HAUTEUR_COUVERTURE + insets.top)
 
     /* Barre d'action collée en bas : la barre d'onglets se masque (notes-g § 4, cas c). */
     useFocusEffect(useCallback(() => {
@@ -69,35 +73,39 @@ export function FicheService({ titre, sousTitre, motif, photo, objet, navigation
 
     return (
         <View style={styles.page}>
-            <ScrollView contentContainerStyle={{ paddingBottom: (action ? 148 : 32) + insets.bottom }} showsVerticalScrollIndicator={false}>
+            <Animated.ScrollView onScroll={couv.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: (action ? 148 : 32) + insets.bottom }} showsVerticalScrollIndicator={false}>
                 {!sansVisuel ? (
                     <View style={[styles.couverture, clair && styles.couvertureClaire, { height: HAUTEUR_COUVERTURE + insets.top }]}>
+                        <FondCouverture couv={couv}>
                         {motif ? <Dessin motif={motif} /> : null}
-                        {photo ? <Image source={photo} style={styles.photo} resizeMode="cover" accessible={false} /> : null}
+                        {photo ? <Image source={photo} style={photoRatio ? [styles.photoHaute, { aspectRatio: photoRatio }] : styles.photo} resizeMode="cover" accessible={false} /> : null}
                         {photo ? <View style={styles.voile} /> : null}
                         {objet ? <Image source={objet} style={styles.objet} resizeMode="contain" accessible={false} /> : null}
+                        </FondCouverture>
                         {!clair ? (
-                            <View style={styles.texte}>
-                                <Text style={[texte.grandTitre, { color: couleurs.surEncre }]} accessibilityRole="header">{titre}</Text>
+                            <View style={styles.texte}><TexteCouverture couv={couv}>
+                                <Text textBreakStrategy="balanced" style={[texte.grandTitre, { color: couleurs.surEncre }]} accessibilityRole="header">{titre}</Text>
                                 {sousTitre ? <Text style={[texte.sous, { color: couleurs.surEncre }]}>{sousTitre}</Text> : null}
-                            </View>
+                            </TexteCouverture></View>
                         ) : null}
                     </View>
                 ) : null}
                 {clair ? (
                     <View style={[styles.titreSous, sansVisuel && { paddingTop: insets.top + cibles.min + espace.e6 }]}>
-                        <Text style={[texte.grandTitre, { color: couleurs.texte }]} accessibilityRole="header">{titre}</Text>
+                        <Text textBreakStrategy="balanced" style={[texte.grandTitre, { color: couleurs.texte }]} accessibilityRole="header">{titre}</Text>
                         {sousTitre ? <Text style={[texte.sous, { color: couleurs.texte2 }]}>{sousTitre}</Text> : null}
                     </View>
                 ) : null}
                 <View style={styles.corps}>{children}</View>
-            </ScrollView>
+            </Animated.ScrollView>
 
-            <View style={[styles.barre, { top: insets.top + espace.e2 }]} pointerEvents="box-none">
-                {clair ? null : <BarreClaire />}
-                <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={() => navigation.goBack()} surPhoto={!clair} />
-                <BoutonRond picto="points-v" libelle={t('Plus d’actions : écrire à l’équipe RGB, partager la fiche')} onPress={() => setMenu(true)} surPhoto={!clair} />
-            </View>
+            <BarreCouverture
+                couv={couv}
+                titre={titre}
+                claire={clair}
+                onRetour={() => navigation.goBack()}
+                droite={surPhoto => <BoutonRond picto="points-v" libelle={t('Plus d’actions : écrire à l’équipe RGB, partager la fiche')} onPress={() => setMenu(true)} surPhoto={surPhoto} />}
+            />
 
             {action ? (
                 <View style={[styles.pied, { paddingBottom: insets.bottom + espace.e3 }]}>
@@ -182,16 +190,16 @@ export function ListeSimple({ titre, items, pied }: { titre: string; items: stri
     )
 }
 
-export function Etapes({ titre, etapes }: { titre: string; etapes: { titre: string; desc: string }[] }) {
+export function Etapes({ titre, etapes }: { titre: string; etapes: { titre: string; desc?: string }[] }) {
     return (
         <Section titre={titre}>
             <Groupe>
                 {etapes.map((e, i) => (
-                    <View key={e.titre} style={styles.etape} accessible accessibilityLabel={`${i + 1}. ${e.titre}. ${e.desc}`}>
+                    <View key={e.titre} style={styles.etape} accessible accessibilityLabel={`${i + 1}. ${e.titre}. ${e.desc ?? ''}`}>
                         <View style={styles.numero}><Text style={[texte.corpsFort, { color: couleurs.indicateurEncre }]}>{i + 1}</Text></View>
                         <View style={styles.etapeTexte}>
                             <Text style={[texte.corpsFort, { color: couleurs.texte }]}>{e.titre}</Text>
-                            <Text style={[texte.sous, { color: couleurs.texte2 }]}>{e.desc}</Text>
+                            {e.desc ? <Text style={[texte.sous, { color: couleurs.texte2 }]}>{e.desc}</Text> : null}
                         </View>
                     </View>
                 ))}
@@ -231,16 +239,16 @@ export function Questions({ titre, items }: { titre: string; items: { q: string;
 
 const styles = StyleSheet.create({
     page: { flex: 1, backgroundColor: couleurs.fond },
-    couverture: { backgroundColor: couleurs.encre, justifyContent: 'flex-end', overflow: 'hidden' },
+    couverture: { backgroundColor: couleurs.emblemeFond, justifyContent: 'flex-end', overflow: 'hidden' },
     couvertureClaire: { backgroundColor: couleurs.surface },
     photo: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+    photoHaute: { position: 'absolute', top: 0, left: 0, width: '100%' },
     /* Voile UNI (aucun dégradé) : texte blanc lisible quelle que soit la photo. */
     voile: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(11,12,12,0.65)' },
     objet: { ...StyleSheet.absoluteFill, width: '100%', height: '100%', transform: [{ scale: 0.8 }] },
-    texte: { paddingHorizontal: espace.gouttiere, paddingBottom: espace.e6, gap: espace.e1 },
+    texte: { paddingHorizontal: espace.gouttiere, paddingBottom: espace.e6 },
     titreSous: { paddingHorizontal: espace.gouttiere, paddingTop: espace.e5, gap: espace.e1 },
     corps: { paddingBottom: espace.e4 },
-    barre: { position: 'absolute', left: espace.e2, right: espace.e2, flexDirection: 'row', justifyContent: 'space-between' },
     pied: {
         position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: couleurs.surface,
         paddingHorizontal: espace.marge, paddingTop: espace.e3, gap: espace.e2,

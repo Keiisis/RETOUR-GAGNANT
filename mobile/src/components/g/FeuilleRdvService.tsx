@@ -97,7 +97,7 @@ export function FeuilleRdvService({ visible, onFermer, service, contexte, ouvrir
                     contactMethod: d.mode,
                     telephone: d.telephone,
                     service,
-                    message: `Motif : ${motif}.`,
+                    message: `Motif : ${motif}.${d.message ? `\n${d.message}` : ''}`,
                 }),
                 timeoutMs: 20000,
             })
@@ -115,7 +115,7 @@ export function FeuilleRdvService({ visible, onFermer, service, contexte, ouvrir
                     chemin: '/api/mobile/dossiers',
                     service,
                     reference: rep.id ? String(rep.id) : undefined,
-                    corps: { service_type: service, notes: `Dossier ouvert suite à une prise de rendez-vous (${d.date} à ${d.heure}).\nMotif : ${motif}.` },
+                    corps: { service_type: service, notes: `Dossier ouvert suite à une prise de rendez-vous (${d.date} à ${d.heure}).\nMotif : ${motif}.${d.message ? `\n${d.message}` : ''}` },
                 }
                 try {
                     const r2 = await fetchWithTimeout(`${API_BASE}${demande.chemin}`, {
@@ -236,13 +236,13 @@ export function FeuilleDevis({ visible, onFermer, service, libelle, forfait }: {
                 <>
                     {/* Même bloc que le résumé de la confirmation (ResultatContenu) : surface variante, rayon tuile, aligné
                         sur le bord du corps de la feuille (16 dp), avant comme après l'envoi. */}
-                    <Section style={styles.aligne}>
+                    <Section>
                         <Groupe style={styles.resume}>
                             <Ligne type="valeur" titre={t('Service')} valeur={libelle} />
                             {forfait ? <Ligne type="valeur" titre={t('Forfait')} valeur={forfait} /> : null}
                         </Groupe>
                     </Section>
-                    <Section titre={t('Votre message')} style={styles.aligne}>
+                    <Section titre={t('Votre message')}>
                         <Champ
                             libelle={t('Facultatif')}
                             value={message}
@@ -258,6 +258,5 @@ export function FeuilleDevis({ visible, onFermer, service, libelle, forfait }: {
 }
 
 const styles = StyleSheet.create({
-    aligne: { marginHorizontal: 0 },
     resume: { backgroundColor: couleurs.surfaceVariante, borderRadius: rayons.tuile },
 })

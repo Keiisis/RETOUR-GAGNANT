@@ -133,7 +133,7 @@ export default function InvoicesScreen({ navigation, route }: { navigation: Nav;
         if (d.currency === 'EUR') return `${d.amount.toLocaleString(localeActuelle())} €`
         return `${d.amount} ${d.currency}`
     }
-    const dateDe = (iso: string) => dateLongue(new Date(iso), { day: 'numeric', month: 'long', year: 'numeric' })
+    const dateDe = (iso: string) => dateLongue(new Date(iso), { day: 'numeric', month: 'short', year: 'numeric' })
     const objetDe = (d: Invoice) => `${d.type === 'devis' ? t('Devis') : t('Facture')} ${d.description || ''}`.trim()
     /** Montant absent : un document réglé renvoie au reçu ; sinon « Prix indisponible ». */
     const manque = (d: Invoice) => (statutDe(d).etat === 'fait' ? t('Montant sur le reçu') : t('Prix indisponible'))

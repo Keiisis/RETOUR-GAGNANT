@@ -162,7 +162,7 @@ export default function GalerieScreen() {
                 </Section>
 
                 <Section titre="Carte Maintenant">
-                    <CarteMaintenant demarche="Nationalité béninoise" etape={3} etapes={6} mot="Traitement" part={0.6} prochaine="Validation" onPress={() => {}} />
+                    <CarteMaintenant demarche="Nationalité béninoise" etape={3} etapes={6} mot="Traitement" phrase="L’administration étudie votre dossier" prenom="Claire" prochaine="Validation" onPress={() => {}} />
                 </Section>
 
                 <Section titre="États">

@@ -4,52 +4,38 @@
    panier, collée en bas, porte l'action de l'écran : « Voir le panier » (commande). Prix lus
    en base (GET /api/products), jamais dans le code. Tirer vers le bas recharge. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native'
+import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import { BarreRecherche, sansAccent } from '../../components/g/BarreRecherche'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { Entete } from '../../components/g/Entete'
 import { EtatErreur, EtatVide, Squelette } from '../../components/g/Etats'
 import { Picto } from '../../components/g/Picto'
 import { useCart } from '../../contexts/CartContext'
 import { useLang } from '../../contexts/LangContext'
-import { couleurs, espace, rayons, texte } from '../../config/theme'
-import { matierePiece, nomPiece, prixUnitaire } from '../../lib/boutique'
-import { fetchWithTimeout } from '../../lib/fetch'
-import { aEnMemoire, avecMemoire, etatMemorise } from '../../lib/memoire'
+import { couleurs, espace, rayons, remplir, texte } from '../../config/theme'
+import { matierePiece, nomPiece, prixUnitaire, useProduits } from '../../lib/boutique'
 import { formaterFcfa } from '../../lib/montant'
 import type { BoutiqueProduct, RootStackParamList } from '../../navigation/AppNavigator'
-
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
-const CLE = 'boutique-produits'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Boutique'>
 
 export default function BoutiqueScreen({ navigation }: { navigation: Nav }) {
     const { t } = useLang()
     const { cart, addToCart, cartCount, cartTotal } = useCart()
-    const [produits, setProduits] = useState<BoutiqueProduct[]>(() => etatMemorise<BoutiqueProduct[]>(CLE, []))
-    const [chargement, setChargement] = useState(() => !aEnMemoire(CLE))
-    const [erreur, setErreur] = useState(false)
+    const { produits, chargement, erreur, charger: lire } = useProduits(60_000)
     const [rafraichit, setRafraichit] = useState(false)
     const [recherche, setRecherche] = useState('')
 
-    const charger = useCallback(async () => {
-        const r = await avecMemoire<BoutiqueProduct[]>(CLE, async () => {
-            const res = await fetchWithTimeout(`${API_BASE}/api/products`, { timeoutMs: 10000 })
-            if (!res.ok) throw new Error(`HTTP ${res.status}`)
-            const data = await res.json()
-            return Array.isArray(data?.products) ? data.products as BoutiqueProduct[] : []
-        }, liste => setProduits(liste), { fraicheurMs: 60_000 })
-        setErreur(!r.ok)
-        setChargement(false)
-        setRafraichit(false)
-    }, [])
+    const charger = useCallback(async () => { await lire(); setRafraichit(false) }, [lire])
+    /* Vrai seulement si la base le dit : une pièce tirée à plusieurs exemplaires fait tomber la phrase. */
+    const toutesUniques = produits.length > 0 && produits.every(p => p.stock <= 1)
     useEffect(() => { void charger() }, [charger])
 
     const visibles = useMemo(() => {
-        const q = recherche.trim().toLocaleLowerCase('fr')
-        return produits.filter(p => p.is_active !== false && (!q || nomPiece(p).toLocaleLowerCase('fr').includes(q)))
+        const q = sansAccent(recherche)
+        return produits.filter(p => p.is_active !== false && (!q || sansAccent(nomPiece(p)).includes(q)))
     }, [produits, recherche])
 
     const dansPanier = (id: string) => cart.some(c => c.product.id === id)
@@ -73,7 +59,7 @@ export default function BoutiqueScreen({ navigation }: { navigation: Nav }) {
                     style={styles.lien}
                 >
                     <View style={styles.photo}>
-                        {p.images?.[0] ? <Image source={{ uri: p.images[0] }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors /> : <Picto name="image" size={28} color={couleurs.texte2} />}
+                        {p.images?.[0] ? <Image source={{ uri: p.images[0] }} style={remplir} resizeMode="cover" accessibilityIgnoresInvertColors /> : <Picto name="image" size={28} color={couleurs.texte2} />}
                     </View>
                     <View style={styles.textes}>
                         <Text style={[texte.corpsFort, styles.encre]} numberOfLines={2}>{nom}</Text>
@@ -117,7 +103,7 @@ export default function BoutiqueScreen({ navigation }: { navigation: Nav }) {
                     ))}
                 </View>
             ) : erreur && produits.length === 0 ? (
-                <EtatErreur phrase={t('La boutique ne se charge pas pour le moment.')} onReessayer={() => { setChargement(true); void charger() }} />
+                <EtatErreur phrase={t('La boutique ne se charge pas pour le moment.')} onReessayer={() => void charger()} />
             ) : (
                 <FlatList
                     data={visibles}
@@ -130,20 +116,8 @@ export default function BoutiqueScreen({ navigation }: { navigation: Nav }) {
                     refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); void charger() }} tintColor={couleurs.action} colors={[couleurs.action]} />}
                     ListHeaderComponent={
                         <View style={styles.tete}>
-                            <Text style={[texte.sous, styles.gris]}>{t('Pièces uniques, chacune en un seul exemplaire.')}</Text>
-                            <View style={styles.recherche}>
-                                <Picto name="loupe" size={20} color={couleurs.texte2} />
-                                <TextInput
-                                    value={recherche}
-                                    onChangeText={setRecherche}
-                                    placeholder={t('Rechercher un produit')}
-                                    placeholderTextColor={couleurs.texte2}
-                                    accessibilityLabel={t('Rechercher un produit')}
-                                    returnKeyType="search"
-                                    style={[texte.corps, styles.saisie]}
-                                />
-                                {recherche ? <BoutonRond picto="croix" libelle={t('Effacer la recherche')} onPress={() => setRecherche('')} /> : null}
-                            </View>
+                            {toutesUniques ? <Text style={[texte.sous, styles.gris]}>{t('Pièces uniques, chacune en un seul exemplaire.')}</Text> : null}
+                            <View style={styles.recherche}><BarreRecherche libelle={t('Rechercher un produit')} valeur={recherche} onChange={setRecherche} /></View>
                         </View>
                     }
                     ListEmptyComponent={
@@ -175,16 +149,14 @@ const styles = StyleSheet.create({
     surEncre: { color: couleurs.surEncre },
     surEncre2: { color: couleurs.surEncre2 },
     tete: { gap: espace.e3, paddingBottom: espace.e4, paddingHorizontal: espace.e1 },
-    recherche: {
-        flexDirection: 'row', alignItems: 'center', gap: espace.e2, minHeight: 56,
-        backgroundColor: couleurs.surface, borderRadius: rayons.pilule, paddingLeft: espace.e4, paddingRight: espace.e1,
-    },
-    saisie: { flex: 1, color: couleurs.texte, paddingVertical: espace.e2 },
-    liste: { paddingHorizontal: espace.marge - 4 },
+    /* La barre porte déjà la marge de page. */
+    recherche: { marginHorizontal: -(espace.marge + espace.e1) },
+    liste: { paddingHorizontal: espace.marge },
     colonnes: { gap: espace.e3 },
     grilleSquelette: { flexDirection: 'row', flexWrap: 'wrap', gap: espace.e3, paddingHorizontal: espace.marge, paddingTop: espace.e2 },
     carte: { flex: 1, maxWidth: '50%', minWidth: 150, marginBottom: espace.e4, gap: espace.e2 },
-    lien: { borderRadius: rayons.tuile, overflow: 'hidden' },
+    /* flexGrow : les boutons d'une même rangée restent à la même hauteur quand un nom prend deux lignes. */
+    lien: { flexGrow: 1, borderRadius: rayons.tuile, overflow: 'hidden' },
     photo: {
         aspectRatio: 4 / 5, borderRadius: rayons.tuile, overflow: 'hidden', backgroundColor: couleurs.surfaceVariante,
         alignItems: 'center', justifyContent: 'center',

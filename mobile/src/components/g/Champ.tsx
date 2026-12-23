@@ -38,7 +38,7 @@ export function Champ({ libelle, aide, erreur, fin, onFocus, onBlur, ...reste }:
                     placeholderTextColor={couleurs.texte2}
                     onFocus={e => { setActif(true); onFocus?.(e) }}
                     onBlur={e => { setActif(false); onBlur?.(e) }}
-                    style={[texte.corps, styles.saisie, !!fin && styles.flex]}
+                    style={[texte.corps, styles.saisie, reste.multiline && styles.long, !!fin && styles.flex]}
                 />
                 {fin}
             </View>
@@ -84,6 +84,8 @@ const styles = StyleSheet.create({
     libActif: { color: couleurs.actionTexte },
     libErreur: { color: couleurs.erreurTexte },
     saisie: { color: couleurs.texte, paddingVertical: espace.e3 },
+    /* Un récit s'écrit au large : six lignes visibles avant de défiler. */
+    long: { minHeight: 160, textAlignVertical: 'top', paddingTop: espace.e4 },
     flex: { flex: 1 },
     erreur: { color: couleurs.erreurTexte, paddingHorizontal: espace.e4 },
     aide: { color: couleurs.texte2, paddingHorizontal: espace.e4 },

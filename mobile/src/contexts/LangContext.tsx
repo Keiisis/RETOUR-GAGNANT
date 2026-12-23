@@ -21,7 +21,7 @@ export const SUPPORTED_LANGUAGES: LangConfig[] = [
     { code: 'es', label: 'Espagnol',          nativeLabel: 'Español' },
     { code: 'pt', label: 'Portugais',         nativeLabel: 'Português' },
     { code: 'cr', label: 'Créole',            nativeLabel: 'Kréyòl' },
-    { code: 'ht', label: 'Créole Haïtien',    nativeLabel: 'Kreyòl Ayisyen' },
+    { code: 'ht', label: 'Créole haïtien',    nativeLabel: 'Kreyòl Ayisyen' },
 ]
 
 const DEFAULT_LANG: LangCode = 'fr'
@@ -70,13 +70,18 @@ const interpolate = (text: string, vars?: Vars): string => {
     )
 }
 
+/* Espace insécable avant ? ! : ; » et après «, entre un nombre et son unité, après n° : rien ne passe seul à la ligne suivante. */
+const composer = (text: string, vars?: Vars) =>
+    interpolate(text, vars).replace(/ ([?!:;»])/g, '\u00A0$1').replace(/« /g, '«\u00A0')
+        .replace(/(\d) (?=(?:ans?|mois|jours?|FCFA|€)(?![a-zà-ÿ]))/gi, '$1\u00A0').replace(/n° /g, 'n°\u00A0')
+
 // ─── Context ──────────────────────────────────────────────────────────────────
 
 const LangContext = createContext<LangContextType>({
     lang: DEFAULT_LANG,
     langConfig: SUPPORTED_LANGUAGES[0],
     setLang: () => {},
-    t: (text, vars) => interpolate(text, vars),
+    t: (text, vars) => composer(text, vars),
     isTranslating: false,
     preloadTexts: () => {},
     retryFailed: () => {},
@@ -367,13 +372,13 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
     // ── t() function : queues text for translation, with optional `{key}` interpolation ──
     const t = useCallback((text: string, vars?: Vars): string => {
         if (!text) return text
-        if (lang === DEFAULT_LANG) return interpolate(text, vars)
+        if (lang === DEFAULT_LANG) return composer(text, vars)
 
         // Return cached translation immediately
-        if (cache.has(text)) return interpolate(cache.get(text)!, vars)
+        if (cache.has(text)) return composer(cache.get(text)!, vars)
 
         // If text permanently failed, return original (don't re-queue!)
-        if (failedForever.current.has(text)) return interpolate(parCleNormalisee.get(normaliserCle(text)) ?? text, vars)
+        if (failedForever.current.has(text)) return composer(parCleNormalisee.get(normaliserCle(text)) ?? text, vars)
 
         // Queue for batch translation
         if (!pendingTexts.current.has(text)) {
@@ -388,7 +393,7 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
         }
 
         // Ancienne clé déjà traduite (casse ou apostrophe différente) : reprise en attendant la nouvelle.
-        return interpolate(parCleNormalisee.get(normaliserCle(text)) ?? text, vars)
+        return composer(parCleNormalisee.get(normaliserCle(text)) ?? text, vars)
     }, [lang, cache, flushBatch, parCleNormalisee])
 
     // ── preloadTexts() : immediately queue critical texts for translation ──

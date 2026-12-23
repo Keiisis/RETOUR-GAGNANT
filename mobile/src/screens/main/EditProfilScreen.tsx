@@ -92,7 +92,7 @@ export default function EditProfilScreen({ navigation }: { navigation: Nav }) {
                         : t('Contactez l’agence pour ajouter un e-mail.')}
                 >
                     <Groupe>
-                        <Ligne type="valeur" titre={t('E-mail')} valeur={profile?.email || t('Aucun')} />
+                        <Ligne type="valeur" titre={t('E-mail')} sous={profile?.email || t('Aucun')} />
                     </Groupe>
                 </Section>
             </ScrollView>

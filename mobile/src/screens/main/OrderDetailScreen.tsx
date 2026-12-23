@@ -1,5 +1,6 @@
 /* Suivi d'une commande (carte-g n° 42, ge-commandes.html écran 2) : phrase d'état, référence,
-   jalons verticaux (Commandée, En préparation, Expédiée, Livrée), récapitulatif libellé / valeur,
+   jalons verticaux (Commandée, En préparation, Expédiée, Livrée), passages notés par l'équipe
+   (« Historique du colis »), récapitulatif libellé / valeur, destinataire et adresse,
    aide en ligne simple. Le code de suivi n'apparaît que si le transporteur en a fourni un
    (copiable, « Suivre en ligne ») : rien d'inventé. */
 import React, { useEffect, useState } from 'react'
@@ -107,6 +108,8 @@ export default function OrderDetailScreen({ navigation, route }: { navigation: N
     /* Frais de livraison = total payé moins les pièces (seulement quand tous les prix unitaires sont connus). */
     const prixPieces = items.every(i => (i.unit_price ?? i.price) != null) ? items.reduce((n, i) => n + (i.unit_price ?? i.price ?? 0) * i.quantity, 0) : null
     const livraison = c.amount != null && prixPieces != null ? c.amount - prixPieces : 0
+    /* Passages saisis par l'équipe : seulement ceux qui disent plus que le jalon (texte ou lieu). */
+    const passages = (suivi?.events ?? []).filter(e => e.description || e.location)
     const adresse = [c.shipping_address, [c.shipping_postal, c.shipping_city].filter(Boolean).join(' '), c.shipping_country].filter(Boolean).join(', ')
 
     const copier = async () => {
@@ -136,6 +139,21 @@ export default function OrderDetailScreen({ navigation, route }: { navigation: N
                     </Section>
                 ) : null}
 
+                {passages.length ? (
+                    <Section titre={t('Historique du colis')}>
+                        <Groupe>
+                            {passages.map(e => (
+                                <Ligne
+                                    key={e.id}
+                                    type="valeur"
+                                    titre={t(e.description || e.label)}
+                                    sous={[e.location, dateJour(e.created_at)].filter(Boolean).join(', ')}
+                                />
+                            ))}
+                        </Groupe>
+                    </Section>
+                ) : null}
+
                 <Section titre={t('Récapitulatif')}>
                     <Groupe>
                         {items.map((it, i) => {
@@ -147,9 +165,12 @@ export default function OrderDetailScreen({ navigation, route }: { navigation: N
                     </Groupe>
                 </Section>
 
-                {adresse ? (
-                    <Section titre={t('Livraison')}>
-                        <Groupe><Ligne type="valeur" titre={adresse} picto="repere" /></Groupe>
+                {adresse || c.customer_name ? (
+                    <Section titre={t('Livraison')} pied={c.shipping_notes || undefined}>
+                        <Groupe>
+                            {c.customer_name ? <Ligne type="valeur" titre={c.customer_name} sous={c.customer_phone || undefined} picto="personne" /> : null}
+                            {adresse ? <Ligne type="valeur" titre={adresse} picto="repere" /> : null}
+                        </Groupe>
                     </Section>
                 ) : null}
 

@@ -1,32 +1,39 @@
-/* Aujourd'hui (carte-g n° 8, g-android-aujourdhui.html) : racine du premier onglet.
-   Barre d'application (Recherche, Notifications avec pastille, avatar), grand titre
-   et date, carte Maintenant à l'encre (la démarche en cours), « À faire de votre
-   côté » (devis à signer, facture à régler), « À suivre » (prochain rendez-vous).
+/* Aujourd'hui, racine du premier onglet : ce qui attend le client MAINTENANT (Démarches garde tous
+   ses dossiers et le catalogue pour en lancer un). Carte Maintenant (l'arbre qui grandit avec la
+   démarche en cours), « À faire de votre côté » (pièce obligatoire à ajouter, message à lire, proposition de séjour, devis à signer,
+   facture à régler), « À suivre » (prochain rendez-vous, arbre généalogique affecté). Sans démarche :
+   la pousse et trois premiers pas. En bas, le conseiller (écrire ou appeler en un geste) et la boutique.
    Rien n'est inventé : chaque ligne vient de la base ou de l'API, et une section
    sans donnée n'est pas affichée. Compteurs : lib/compteurs (même source que la
    pastille de l'onglet Messages). */
 
 import React, { useCallback, useMemo, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { useFocusEffect, useNavigation, type NavigationProp } from '@react-navigation/native'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { supabase } from '../../config/supabase'
-import { couleurs, espace, texte } from '../../config/theme'
+import { couleurs, espace, rayons, texte } from '../../config/theme'
+import { compterRetrouvees, useArbreFamille } from '../../lib/arbre-famille'
+import { useProduits } from '../../lib/boutique'
 import { useCompteurs } from '../../lib/compteurs'
+import { useConseiller } from '../../lib/conseiller'
 import { cleDocuments, estADevisSigner, estATraiter, lireDocumentsServeur, type Invoice } from '../../lib/documents-liste'
 import { FUSEAU_BENIN, dateLongue } from '../../lib/dates'
-import { ETAPES_MOBILE, MOT_ETAPE, statutAffiche } from '../../lib/statuts'
+import { useDossiersServeur } from '../../lib/dossier-nationalite'
+import { ETAPES_MOBILE, MOT_ETAPE, phraseEtape, statutAffiche } from '../../lib/statuts'
 import { avecMemoire, cleDuClient, etatMemorise } from '../../lib/memoire'
+import { attendReponse, usePropositions } from '../../lib/propositions'
 import type { RootStackParamList } from '../../navigation/AppNavigator'
 import { allerOnglet } from '../../navigation/aller'
 import { ActionsRacine } from '../../components/g/ActionsRacine'
 import { Statut } from '../../components/g/Badge'
-import { BoutonRond } from '../../components/g/Bouton'
-import { CarteMaintenant } from '../../components/g/CarteMaintenant'
-import { Entete } from '../../components/g/Entete'
-import { EtatErreur, EtatVide, SqueletteMaintenant } from '../../components/g/Etats'
+import { Bouton, BoutonRond } from '../../components/g/Bouton'
+import { CarteMaintenant, CartePousse } from '../../components/g/CarteMaintenant'
+import { EcranRacine } from '../../components/g/EcranRacine'
+import { EtatErreur, SqueletteMaintenant } from '../../components/g/Etats'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
+import { VitrineBoutique } from '../../components/g/VitrineBoutique'
 
 /* Étapes d'une démarche : les 6 du site (lib/statuts), Finalisation incluse. */
 const ETAPES = ETAPES_MOBILE
@@ -39,7 +46,7 @@ export default function HomeScreen() {
     const navigation = useNavigation<NavigationProp<RootStackParamList>>()
     const { profile } = useAuth()
     const { t } = useLang()
-    const { dossier, notifs, erreur, pret, rafraichir } = useCompteurs()
+    const { dossier, notifs, messages, erreur, pret, rafraichir } = useCompteurs()
     const [rafraichit, setRafraichit] = useState(false)
 
     const cleDocs = cleDocuments(profile?.id)
@@ -47,8 +54,17 @@ export default function HomeScreen() {
     const cleRdv = cleDuClient(profile?.id, 'prochain-rdv')
     const [rdv, setRdv] = useState<Rdv | null>(() => etatMemorise<Rdv | null>(cleRdv, null))
 
+    const { propositions, charger: lirePropositions } = usePropositions(60_000)
+    const { arbre, personnes, charger: lireArbre } = useArbreFamille()
+    const { nom: conseiller, charger: lireConseiller } = useConseiller()
+    const { produits, charger: lireProduits } = useProduits(60 * 60_000)
+
     const charger = useCallback(async () => {
         if (!profile) return
+        void lirePropositions()
+        void lireArbre()
+        void lireConseiller()
+        void lireProduits()
         await rafraichir()
         await avecMemoire<Invoice[]>(cleDocs, lireDocumentsServeur, liste => setDocs(liste), { fraicheurMs: 10_000 })
         await avecMemoire<Rdv | null>(
@@ -76,11 +92,18 @@ export default function HomeScreen() {
             { fraicheurMs: 10_000 },
         )
         setRafraichit(false)
-    }, [profile, rafraichir, cleDocs, cleRdv])
+    }, [profile, rafraichir, cleDocs, cleRdv, lirePropositions, lireArbre, lireConseiller, lireProduits])
 
     useFocusEffect(useCallback(() => { void charger() }, [charger]))
 
     const aFaire = useMemo(() => docs.filter(estATraiter), [docs])
+    const aRepondre = propositions.filter(attendReponse)
+    /* Un dossier avance quand ses pièces obligatoires sont là : c'est la première chose à faire. */
+    const incomplets = useDossiersServeur()
+        .filter(d => !['termine', 'annule'].includes(statutAffiche(d.status, d.progress)))
+        .map(d => ({ id: d.id, pieces: (d.pieces_attendues ?? []).filter(p => p.obligatoire && !p.fournie).map(p => t(p.libelle)) }))
+        .filter(d => d.pieces.length > 0)
+    const retrouvees = compterRetrouvees(personnes)
     const statutDossier = dossier ? statutAffiche(dossier.status, dossier.progress) : null
     const etape = statutDossier ? Math.max(1, ETAPES.indexOf(statutDossier as typeof ETAPES[number]) + 1) : 0
     const suivante = dossier && etape > 0 && etape < ETAPES.length ? MOT[ETAPES[etape]] : undefined
@@ -96,12 +119,8 @@ export default function HomeScreen() {
     const enAttente = rdv ? !['confirme', 'confirmed'].includes(rdv.statut) : false
 
     return (
-        <View style={styles.ecran}>
-            <ScrollView
-                contentContainerStyle={{ paddingBottom: espace.e8 }}
+            <EcranRacine
                 refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); void charger() }} tintColor={couleurs.action} colors={[couleurs.action]} />}
-            >
-                <Entete
                     titre={t('Aujourd’hui')}
                     sousTitre={aujourdhui.charAt(0).toUpperCase() + aujourdhui.slice(1)}
                     actions={(
@@ -114,7 +133,7 @@ export default function HomeScreen() {
                             />
                         </ActionsRacine>
                     )}
-                />
+            >
 
                 {dossier ? (
                     <View style={styles.marges}>
@@ -123,7 +142,8 @@ export default function HomeScreen() {
                             etape={etape}
                             etapes={ETAPES.length}
                             mot={t(MOT[statutDossier ?? 'soumis'])}
-                            part={Math.max(0, Math.min(100, dossier.progress)) / 100}
+                            phrase={t(phraseEtape(statutDossier ?? 'soumis', dossier.service_type))}
+                            prenom={profile?.prenom}
                             prochaine={suivante ? t(suivante) : undefined}
                             onPress={() => navigation.navigate('DossierDetail')}
                         />
@@ -133,18 +153,42 @@ export default function HomeScreen() {
                 ) : erreur ? (
                     <EtatErreur onReessayer={() => void charger()} />
                 ) : (
-                    <EtatVide
-                        picto="dossier"
-                        titre={t('Aucune démarche en cours')}
-                        phrase={t('Votre suivi apparaîtra ici dès que l’agence aura ouvert votre dossier.')}
-                        action={t('Voir les services')}
-                        onAction={() => allerOnglet(navigation, 'Services')}
-                    />
+                    <View style={styles.marges}>
+                        <CartePousse titre={t('Votre retour commence ici')} phrase={t('Lancez votre première démarche. Cet arbre grandira à chaque étape franchie.')}>
+                            <Bouton libelle={t('Choisir une démarche')} plein onPress={() => allerOnglet(navigation, 'Dossier')} />
+                        </CartePousse>
+                    </View>
                 )}
 
-                {aFaire.length ? (
+                {incomplets.length || aFaire.length || aRepondre.length || messages ? (
                     <Section titre={t('À faire de votre côté')}>
                         <Groupe>
+                            {incomplets.map(({ id, pieces }) => (
+                                <Ligne
+                                    key={id}
+                                    titre={pieces.length > 1 ? t('Ajouter {n} pièces à votre dossier', { n: pieces.length }) : pieces[0]}
+                                    sous={pieces.length > 1 ? pieces.join(', ') : t('Il manque cette pièce à votre dossier')}
+                                    droite={<Text style={[texte.bouton, styles.action]}>{t('Ajouter')}</Text>}
+                                    onPress={() => navigation.navigate('DossierDetail', { dossierId: id })}
+                                />
+                            ))}
+                            {messages ? (
+                                <Ligne
+                                    titre={messages > 1 ? `${t('Lire vos messages')} (${messages})` : t('Lire votre message')}
+                                    sous={t('L’agence vous a écrit')}
+                                    droite={<Text style={[texte.bouton, styles.action]}>{t('Lire')}</Text>}
+                                    onPress={() => allerOnglet(navigation, 'Messages')}
+                                />
+                            ) : null}
+                            {aRepondre.map(p => (
+                                <Ligne
+                                    key={p.id}
+                                    titre={t('Répondre à la proposition de séjour')}
+                                    sous={p.destination || t('L’agence a chiffré votre voyage')}
+                                    droite={<Text style={[texte.bouton, styles.action]}>{t('Voir')}</Text>}
+                                    onPress={() => navigation.navigate('PropositionDetail', { proposalId: p.id })}
+                                />
+                            ))}
                             {aFaire.map(d => (
                                 <Ligne
                                     key={d.id}
@@ -159,26 +203,76 @@ export default function HomeScreen() {
                     </Section>
                 ) : null}
 
-                {rdv ? (
+                {rdv || arbre ? (
                     <Section titre={t('À suivre')}>
                         <Groupe>
-                            <Ligne
+                            {rdv ? <Ligne
                                 titre={t('Rendez-vous')}
                                 sous={`${dateRdv}${heureRdv ? `, ${heureRdv}` : ''}, ${t(TYPE_RDV[rdv.type] ?? rdv.type)}`}
                                 picto="calendrier"
                                 droite={<Statut etat={enAttente ? 'attente' : 'fait'} libelle={enAttente ? t('En attente') : t('Confirmé')} />}
                                 onPress={() => navigation.navigate('Appointments')}
+                            /> : null}
+                            {arbre ? <Ligne
+                                titre={t('Arbre généalogique')}
+                                sous={retrouvees > 1 ? t('{n} personnes retrouvées', { n: String(retrouvees) })
+                                    : retrouvees === 1 ? t('1 personne retrouvée') : t('En préparation par l’équipe')}
+                                picto="arbre"
+                                onPress={() => navigation.navigate('Genealogie')}
+                            /> : null}
+                        </Groupe>
+                    </Section>
+                ) : null}
+
+                {pret && !erreur && !dossier ? (
+                    <Section titre={t('Pour commencer')}>
+                        <Groupe>
+                            <Ligne
+                                titre={t('Demander la nationalité béninoise')}
+                                sous={t('Un conseiller prépare le dossier avec vous')}
+                                picto="document"
+                                onPress={() => navigation.navigate('NationaliteVip')}
+                            />
+                            <Ligne
+                                titre={t('Préparer un séjour')}
+                                sous={t('Dites-nous vos dates et vos envies')}
+                                picto="valise"
+                                onPress={() => navigation.navigate('SejourRequest')}
+                            />
+                            <Ligne
+                                titre={t('Parler à un conseiller')}
+                                sous={t('Posez vos questions avant de vous lancer')}
+                                picto="bulle"
+                                onPress={() => allerOnglet(navigation, 'Messages')}
                             />
                         </Groupe>
                     </Section>
                 ) : null}
-            </ScrollView>
-        </View>
+
+                <Section titre={t('Votre conseiller')}>
+                    <View style={styles.conseiller}>
+                        <View style={styles.flex}>
+                            <Text style={[texte.corpsFort, styles.encre]} numberOfLines={1}>{conseiller || t('Équipe RGB')}</Text>
+                            <Text style={[texte.sous, styles.gris]}>{t('Par message ou de vive voix')}</Text>
+                        </View>
+                        <BoutonRond picto="bulle" libelle={t('Écrire à votre conseiller')} onPress={() => allerOnglet(navigation, 'Messages')} />
+                        <BoutonRond picto="telephone" libelle={t('Appeler votre conseiller')} onPress={() => navigation.navigate('Call', dossier?.service_type ? { sujet: dossier.service_type } : undefined)} />
+                    </View>
+                </Section>
+
+                <VitrineBoutique produits={produits} />
+            </EcranRacine>
     )
 }
 
 const styles = StyleSheet.create({
-    ecran: { flex: 1, backgroundColor: couleurs.fond },
     marges: { marginHorizontal: espace.marge },
     action: { color: couleurs.actionTexte },
+    conseiller: {
+        flexDirection: 'row', alignItems: 'center', gap: espace.e1,
+        minHeight: 72, paddingLeft: espace.e4, paddingRight: espace.e2, borderRadius: rayons.carte, backgroundColor: couleurs.surface,
+    },
+    flex: { flex: 1 },
+    encre: { color: couleurs.texte },
+    gris: { color: couleurs.texte2 },
 })

@@ -1,4 +1,4 @@
-/* Appel avec un conseiller (carte-g n° 53, g-appel.html) : plein écran à l'encre, gabarit G8.
+/* Appel avec un conseiller (carte-g n° 53, g-appel.html) : plein écran bleu nuit, gabarit G8.
    Emblème réel, état écrit (« Appel sortant », « En communication »), durée en chiffres
    tabulaires. Le dossier et le devis restent « sur la table » pendant l'appel : on en parle en
    les voyant, le devis s'ouvre sans raccrocher. Trois commandes de 72 dp dans la zone du pouce,
@@ -7,13 +7,14 @@
    Moteur inchangé : ligne `calls` en base, voix en pair-à-pair (lib/call-engine), micro demandé
    AVANT de faire sonner les agents ; build sans WebRTC : bascule sur l'appel téléphonique. */
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { Bouton } from '../../components/g/Bouton'
+import { Embleme } from '../../components/g/Embleme'
 import { Picto, type NomPicto } from '../../components/g/Picto'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
@@ -179,9 +180,7 @@ export default function CallScreen({ navigation, route }: { navigation: Nav; rou
         <View style={[styles.ecran, { paddingTop: insets.top + espace.e6, paddingBottom: insets.bottom + espace.e6 }]}>
             <StatusBar style="light" />
             <View style={styles.haut} accessible accessibilityLabel={`${etat === 'actif' ? t('En communication') : t('Appel sortant')}, ${titre}${etat === 'actif' ? `, ${secondes} ${t('secondes')}` : ''}`}>
-                <View style={styles.embleme}>
-                    <Image source={require('../../../assets/images/logo-transparent.png')} style={styles.emblemeImg} accessibilityIgnoresInvertColors />
-                </View>
+                <Embleme taille={112} style={styles.embleme} />
                 <Text style={[texte.sous, styles.surEncre2]}>{etat === 'actif' ? t('En communication') : t('Appel sortant')}</Text>
                 <Text style={[texte.titreFort, styles.surEncre, styles.centre]} numberOfLines={2}>{titre}</Text>
                 {etat === 'actif' ? <Text style={[texte.chiffreJour, styles.surEncre]}>{formatDuree(secondes)}</Text> : null}
@@ -248,7 +247,7 @@ function Commande({ picto, etatTexte, libelle, actif = false, rouge = false, des
     picto: NomPicto; etatTexte: string; libelle: string; actif?: boolean; rouge?: boolean; desactive?: boolean; onPress: () => void
 }) {
     const fond = rouge ? couleurs.erreur : actif ? couleurs.surEncre : 'rgba(255,255,255,0.14)'
-    const encre = rouge ? couleurs.surEncre : actif ? couleurs.encre : couleurs.surEncre
+    const encre = rouge ? couleurs.surEncre : actif ? couleurs.emblemeFond : couleurs.surEncre
     return (
         <View style={[styles.commande, desactive && styles.inactive]}>
             <Pressable
@@ -267,19 +266,18 @@ function Commande({ picto, etatTexte, libelle, actif = false, rouge = false, des
 }
 
 const styles = StyleSheet.create({
-    ecran: { flex: 1, backgroundColor: couleurs.encre, paddingHorizontal: espace.marge, gap: espace.e6 },
+    ecran: { flex: 1, backgroundColor: couleurs.emblemeFond, paddingHorizontal: espace.marge, gap: espace.e6 },
     flex: { flex: 1 },
     centre: { textAlign: 'center' },
     surEncre: { color: couleurs.surEncre },
     surEncre2: { color: couleurs.surEncre2 },
     surEncre3: { color: couleurs.surEncre3 },
     haut: { alignItems: 'center', gap: espace.e2, paddingTop: espace.e6 },
-    embleme: { width: 96, height: 96, borderRadius: 48, backgroundColor: couleurs.emblemeFond, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: espace.e3 },
-    emblemeImg: { width: 76, height: 76 },
+    embleme: { marginBottom: espace.e3 },
     table: { flex: 1, justifyContent: 'flex-end', gap: espace.e2 },
     ligneTable: {
         flexDirection: 'row', alignItems: 'center', gap: espace.e3, minHeight: 72,
-        paddingHorizontal: espace.e4, paddingVertical: espace.e3, borderRadius: rayons.tuile, backgroundColor: couleurs.encre2,
+        paddingHorizontal: espace.e4, paddingVertical: espace.e3, borderRadius: rayons.tuile, backgroundColor: 'rgba(255,255,255,0.08)',
     },
     commandes: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-start' },
     commande: { width: 104, alignItems: 'center', gap: espace.e2 },

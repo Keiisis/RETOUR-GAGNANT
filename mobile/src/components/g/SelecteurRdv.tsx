@@ -31,7 +31,7 @@ export interface JourRdv {
     creneaux: string[]
 }
 
-export interface DemandeRdv { date: string; heure: string; mode: ModeRdv; telephone: string; motif: string }
+export interface DemandeRdv { date: string; heure: string; mode: ModeRdv; telephone: string; motif: string; message: string }
 
 export interface SelecteurRdvProps {
     visible: boolean
@@ -58,10 +58,11 @@ export function SelecteurRdv({ visible, onFermer, jours, motifs, contexte, telep
     const [telephone, setTelephone] = useState(telephoneInitial)
     const [motif, setMotif] = useState<string | null>(null)
     const [motifsOuverts, setMotifsOuverts] = useState(false)
+    const [message, setMessage] = useState('')
 
     useEffect(() => {
         if (!visible) return
-        setDate(null); setHeure(null); setMode(null); setMotif(null); setMotifsOuverts(false)
+        setDate(null); setHeure(null); setMode(null); setMotif(null); setMotifsOuverts(false); setMessage('')
         setTelephone(telephoneInitial)
     }, [visible, telephoneInitial])
 
@@ -96,7 +97,7 @@ export function SelecteurRdv({ visible, onFermer, jours, motifs, contexte, telep
                     desactive={!!manque}
                     chargement={envoi}
                     note={t('Un conseiller confirme votre rendez-vous sous 24 h.')}
-                    onPress={() => date && heure && mode && motif && onEnvoyer({ date, heure, mode, telephone: telephone.trim(), motif })}
+                    onPress={() => date && heure && mode && motif && onEnvoyer({ date, heure, mode, telephone: telephone.trim(), motif, message: message.trim() })}
                     plein
                 />
             }
@@ -137,12 +138,12 @@ export function SelecteurRdv({ visible, onFermer, jours, motifs, contexte, telep
                     })}
                 </ScrollView>
             ) : (
-                <Text style={[texte.sous, styles.gris, styles.attente]}>{t('Aucune date libre pour le moment. Écrivez-nous dans Messages.')}</Text>
+                <Text style={[texte.sous, styles.gris]}>{t('Aucune date libre pour le moment. Écrivez-nous dans Messages.')}</Text>
             )}
 
             <Text style={[texte.sous, styles.gris, styles.intitule]} accessibilityRole="header">{t('Heure')}</Text>
             {!date ? (
-                <Text style={[texte.sous, styles.gris, styles.attente]}>{t('Choisissez un jour : ses heures libres s’affichent ici.')}</Text>
+                <Text style={[texte.sous, styles.gris]}>{t('Choisissez un jour : ses heures libres s’affichent ici.')}</Text>
             ) : periodes.length ? (
                 periodes.map(p => (
                     <View key={p.titre} style={styles.periode}>
@@ -167,9 +168,9 @@ export function SelecteurRdv({ visible, onFermer, jours, motifs, contexte, telep
                     </View>
                 ))
             ) : (
-                <Text style={[texte.sous, styles.gris, styles.attente]}>{t('Plus d’heure libre ce jour-là. Choisissez un autre jour.')}</Text>
+                <Text style={[texte.sous, styles.gris]}>{t('Plus d’heure libre ce jour-là. Choisissez un autre jour.')}</Text>
             )}
-            {date ? <Text style={[texte.note, styles.gris, styles.fuseau]}>{t('Heures de Cotonou (UTC+1)')}</Text> : null}
+            {date ? <Text style={[texte.note, styles.gris]}>{t('Heures de Cotonou (UTC+1)')}</Text> : null}
 
             {modeFige ? (
                 <View style={styles.contexte} accessible accessibilityLabel={`${t('Façon d’échanger')} : ${MODES[modeFige]}`}>
@@ -223,31 +224,36 @@ export function SelecteurRdv({ visible, onFermer, jours, motifs, contexte, telep
                         ))}
                     </Groupe>
                 ) : null}
+                <Champ
+                    libelle={t('Votre message (facultatif)')}
+                    value={message}
+                    onChangeText={setMessage}
+                    multiline
+                    maxLength={1000}
+                />
             </View>
         </Feuille>
     )
 }
 
 const styles = StyleSheet.create({
-    contexte: { flexDirection: 'row', alignItems: 'center', gap: espace.e2, paddingHorizontal: espace.e2, marginTop: espace.e1 },
+    contexte: { flexDirection: 'row', alignItems: 'center', gap: espace.e2, marginTop: espace.e1 },
     encre: { color: couleurs.texte },
     gris: { color: couleurs.texte2 },
     fort: { fontFamily: polices.fort },
-    intitule: { marginTop: espace.e5, marginBottom: espace.e2, paddingHorizontal: espace.e2 },
-    attente: { paddingHorizontal: espace.e2 },
-    jours: { gap: espace.e2, paddingHorizontal: espace.e1 },
+    intitule: { marginTop: espace.e5, marginBottom: espace.e2 },
+    jours: { gap: espace.e2 },
     jour: {
         minWidth: 56, minHeight: 64, paddingVertical: espace.e1, paddingHorizontal: espace.e2,
         borderRadius: 16, borderWidth: 1, borderColor: couleurs.contour, alignItems: 'center', justifyContent: 'center',
     },
     puceActive: { backgroundColor: couleurs.indicateur, borderColor: couleurs.indicateur },
-    periode: { gap: espace.e2, marginBottom: espace.e3, paddingHorizontal: espace.e1 },
+    periode: { gap: espace.e2, marginBottom: espace.e3 },
     creneaux: { flexDirection: 'row', flexWrap: 'wrap', gap: espace.e2 },
     creneau: {
         minWidth: 76, minHeight: cibles.min, borderRadius: 12, borderWidth: 1, borderColor: couleurs.contour,
         alignItems: 'center', justifyContent: 'center', paddingHorizontal: espace.e3,
     },
-    fuseau: { paddingHorizontal: espace.e2 },
     champs: { gap: espace.e4, paddingTop: espace.e2 },
     motifs: { borderWidth: 1, borderColor: couleurs.filet },
 })

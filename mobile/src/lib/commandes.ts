@@ -21,6 +21,9 @@ export interface Commande {
     shipping_city?: string | null
     shipping_postal?: string | null
     shipping_country?: string | null
+    shipping_notes?: string | null
+    customer_name?: string | null
+    customer_phone?: string | null
     shipped_at: string | null
     delivered_at: string | null
     created_at: string

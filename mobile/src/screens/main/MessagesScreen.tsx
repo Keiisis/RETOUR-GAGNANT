@@ -9,7 +9,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react'
 import { toast } from '../../lib/feedback'
 import {
-    View, Text, FlatList, TextInput, StyleSheet, KeyboardAvoidingView, Pressable, Image, useWindowDimensions,
+    View, Text, FlatList, TextInput, StyleSheet, KeyboardAvoidingView, Pressable, useWindowDimensions,
 } from 'react-native'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -27,10 +27,10 @@ import { ETAPES_MOBILE, MOT_ETAPE, statutAffiche } from '../../lib/statuts'
 import { convertirEnXof } from '../../lib/tarif'
 import type { RootStackParamList } from '../../navigation/AppNavigator'
 import { ActionsRacine } from '../../components/g/ActionsRacine'
+import { Embleme } from '../../components/g/Embleme'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { Avance } from '../../components/g/CarteMaintenant'
 import { EtatErreur, EtatVide, SqueletteListe } from '../../components/g/Etats'
-import { Feuille } from '../../components/g/Feuille'
 import { FeuilleSignature } from '../../components/g/FeuilleSignature'
 import { Groupe, Ligne } from '../../components/g/Liste'
 import { Picto } from '../../components/g/Picto'
@@ -103,7 +103,6 @@ export default function MessagesScreen() {
         await avecMemoire<Invoice[]>(cleDocs, lireDocumentsServeur, liste => setDocs(liste), { fraicheurMs: 10_000 })
     }, [profile, cleDocs])
     const [signerDoc, setSignerDoc] = useState<Invoice | null>(null)
-    const [menuOuvert, setMenuOuvert] = useState(false)
     useEffect(() => { void relireDocs() }, [relireDocs, chatMessages.length])
     const devisCite = (m: ChatMessage): Invoice | undefined =>
         m.role === 'agent' ? docs.find(d => estADevisSigner(d) && !!d.invoice_ref && m.content.includes(d.invoice_ref)) : undefined
@@ -119,7 +118,7 @@ export default function MessagesScreen() {
     const [puceRetiree, setPuceRetiree] = useState(false)
     const libellePuce = dossier ? `${t('Dossier')} ${dossier.service_type || t('en cours')}` : ''
     const avecPuce = !!dossier && !puceRetiree
-    const { height: hauteurEcran } = useWindowDimensions()
+    const { height: hauteurEcran, width: largeurEcran } = useWindowDimensions()
 
     /* ── 1. Retrouver TOUS les fils du client ──────────────────────────
        L'agent répond depuis sa Console Live dans la conversation qu'il a sous
@@ -376,11 +375,9 @@ export default function MessagesScreen() {
         /* Android 15 (edge-to-edge) : la fenêtre ne se redimensionne plus pour le clavier ;
            c'est KeyboardAvoidingView qui remonte le champ, sur Android comme sur iOS. */
         <KeyboardAvoidingView style={styles.ecran} behavior="padding">
-            {/* Une seule barre d'application : équipe, Ablawa, menu (Rendez-vous, Appeler), avatar. */}
+            {/* Une seule barre d'application : équipe, Ablawa, appel, rendez-vous. */}
             <View style={[styles.barre, { paddingTop: insets.top + espace.e3 }]}>
-                <View style={styles.embleme}>
-                    <Image source={require('../../../assets/images/logo-transparent.png')} style={styles.emblemeImg} accessibilityIgnoresInvertColors />
-                </View>
+                <Embleme taille={44} />
                 <View style={styles.qui}>
                     <Text style={[texte.corpsFort, styles.encre]} numberOfLines={1} accessibilityRole="header">{t('Équipe RGB')}</Text>
                 </View>
@@ -392,9 +389,10 @@ export default function MessagesScreen() {
                         style={styles.ablawa}
                     >
                         <View style={styles.ablawaRond}><Text style={styles.ablawaA} allowFontScaling={false}>A</Text></View>
-                        <Text style={[texte.etiquette, styles.encre]}>{t('Ablawa')}</Text>
+                        {largeurEcran >= 380 ? <Text style={[texte.etiquette, styles.encre]}>{t('Ablawa')}</Text> : null}
                     </Pressable>
-                    <BoutonRond picto="points-v" libelle={t('Plus d’actions')} onPress={() => setMenuOuvert(true)} />
+                    <BoutonRond picto="telephone" libelle={t('Appeler l’agence')} onPress={() => navigation.navigate('Call')} />
+                    <BoutonRond picto="calendrier" libelle={t('Rendez-vous')} onPress={() => navigation.navigate('Appointments')} />
                 </ActionsRacine>
             </View>
 
@@ -409,7 +407,7 @@ export default function MessagesScreen() {
                         <Text style={[texte.corpsFort, styles.surEncre, styles.flex]} numberOfLines={1}>{dossier.service_type || t('Démarche')}</Text>
                         <Text style={[texte.note, styles.surEncre2]}>{t('Étape')} {etape} {t('sur')} {ETAPES.length}</Text>
                     </View>
-                    <Avance part={Math.max(0, Math.min(100, dossier.progress)) / 100} surEncre />
+                    <Avance part={etape / ETAPES.length} surEncre />
                     <View style={styles.epingleBas}>
                         <Text style={[texte.note, styles.surEncre2, styles.flex]} numberOfLines={1}>
                             {t(motEtape)}{suivante ? `, ${t('prochaine étape')} : ` : ''}
@@ -519,14 +517,6 @@ export default function MessagesScreen() {
                 </Pressable>
             </View>
 
-            {/* Menu de la barre : Rendez-vous et Appeler (feuille du bas, une seule fenêtre à la fois). */}
-            <Feuille visible={menuOuvert} onFermer={() => setMenuOuvert(false)} crans={['moyen']}>
-                <Groupe>
-                    <Ligne titre={t('Rendez-vous')} picto="calendrier" onPress={() => { setMenuOuvert(false); navigation.navigate('Appointments') }} />
-                    <Ligne titre={t('Appeler l’agence')} picto="telephone" onPress={() => { setMenuOuvert(false); navigation.navigate('Call') }} />
-                </Groupe>
-            </Feuille>
-
             {/* « Voir et signer » : la feuille unique Signer → Payer → Résultat. */}
             <FeuilleSignature
                 visible={!!signerDoc}
@@ -550,8 +540,6 @@ const styles = StyleSheet.create({
     ecran: { flex: 1, backgroundColor: couleurs.fond },
     barre: { flexDirection: 'row', alignItems: 'center', gap: espace.e3, paddingLeft: espace.marge, paddingRight: espace.e2, paddingBottom: espace.e2 },
     carteAction: { marginTop: espace.e1 },
-    embleme: { width: 40, height: 40, borderRadius: 20, backgroundColor: couleurs.emblemeFond, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    emblemeImg: { width: 32, height: 32 },
     qui: { flex: 1, minWidth: 0 },
     ablawa: { minWidth: 48, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: espace.e2, paddingHorizontal: espace.e1 },
     ablawaRond: { width: 32, height: 32, borderRadius: 16, backgroundColor: couleurs.attente, alignItems: 'center', justifyContent: 'center' },
@@ -560,7 +548,7 @@ const styles = StyleSheet.create({
     surEncre: { color: couleurs.surEncre },
     surEncre2: { color: couleurs.surEncre2 },
     flex: { flex: 1 },
-    epingle: { marginHorizontal: espace.marge, marginTop: espace.e1, padding: espace.e4, gap: espace.e2, borderRadius: rayons.groupe, backgroundColor: couleurs.encre },
+    epingle: { marginHorizontal: espace.marge, marginTop: espace.e1, padding: espace.e4, gap: espace.e2, borderRadius: rayons.groupe, backgroundColor: couleurs.emblemeFond },
     epingleHaut: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: espace.e3 },
     epingleBas: { flexDirection: 'row', alignItems: 'center', gap: espace.e2 },
     zone: { flex: 1 },

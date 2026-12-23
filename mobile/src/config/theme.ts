@@ -51,7 +51,9 @@ export const palette = {
        fondIos (seuil 3:1). L'ancien rgba(60,60,67,0.29) valait 1,71:1. */
     filetFortIos: '#8A8A8E',
     remplissage: 'rgba(120,120,128,0.12)',
-    remplissagePresse: 'rgba(120,120,128,0.20)',
+    /* Appui sur une ligne : l'encre du texte très diluée. L'ancien gris violacé (120,120,128) tachait
+       les fonds blancs et vert pâle (Kevin, 22/12). */
+    remplissagePresse: 'rgba(13,26,18,0.08)',
     squelette: 'rgba(120,120,128,0.14)',
     voileFeuilleIos: 'rgba(23,23,23,0.32)',
     poigneeIos: '#C7C7CC',
@@ -185,7 +187,12 @@ export const echelleIOS = {
 
 const chiffres: TextStyle['fontVariant'] = ['tabular-nums']
 
-/** Rôles de texte : un écran demande un rôle, jamais une taille. */
+/** Photo qui remplit son cadre. Bords seuls (absoluteFill) = sur téléphone, une image locale garde
+    sa taille d’origine et n’en montre que le coin haut gauche ; l’aperçu navigateur ne le montre pas. */
+export const remplir = { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as const
+
+/** Rôles de texte : un écran demande un rôle, jamais une taille.
+    Interlettrage M3 réglé pour Roboto (0,25 à 0,5) : trop lâche avec notre police, vu sur Galaxy A56. */
 export const texte = {
     /** Grand titre de racine d'onglet (and-titre 32/40 600 ; iOS Large Title). */
     grandTitre: parOS<Style>({ ...echelleM3.headlineLarge, fontFamily: polices.fort, letterSpacing: -0.5 }, echelleIOS.largeTitle),
@@ -195,15 +202,15 @@ export const texte = {
     titreSection: parOS<Style>({ ...echelleM3.titleMedium, fontFamily: polices.fort, letterSpacing: 0 }, { ...echelleIOS.title3, fontFamily: polices.fort }),
     /** Titre de résultat, d'état vide. */
     titreFort: parOS<Style>({ ...echelleM3.titleLarge, fontFamily: polices.fort }, { ...echelleIOS.title2, fontFamily: polices.fort }),
-    corps: parOS<Style>(echelleM3.bodyLarge, echelleIOS.body),
+    corps: parOS<Style>({ ...echelleM3.bodyLarge, letterSpacing: 0.1 }, echelleIOS.body),
     /** Titre de ligne, intitulé fort. */
     corpsFort: parOS<Style>(echelleM3.titleMedium, echelleIOS.headline),
-    sous: parOS<Style>(echelleM3.bodyMedium, echelleIOS.subhead),
-    note: parOS<Style>(echelleM3.bodySmall, echelleIOS.footnote),
+    sous: parOS<Style>({ ...echelleM3.bodyMedium, letterSpacing: 0.1 }, echelleIOS.subhead),
+    note: parOS<Style>({ ...echelleM3.bodySmall, letterSpacing: 0.2 }, echelleIOS.footnote),
     legende: parOS<Style>(echelleM3.labelSmall, echelleIOS.caption1),
     bouton: parOS<Style>({ ...echelleM3.labelLarge, fontFamily: polices.fort }, echelleIOS.headline),
-    onglet: parOS<Style>(echelleM3.labelMedium, { ...echelleIOS.caption2, fontFamily: polices.moyen }),
-    etiquette: parOS<Style>(echelleM3.labelMedium, echelleIOS.caption1),
+    onglet: parOS<Style>({ ...echelleM3.labelMedium, letterSpacing: 0.2 }, { ...echelleIOS.caption2, fontFamily: polices.moyen }),
+    etiquette: parOS<Style>({ ...echelleM3.labelMedium, letterSpacing: 0.2 }, echelleIOS.caption1),
     /** Montant à régler (and-montant__chiffre 32/40 600, chiffres tabulaires). */
     montant: parOS<Style>({ ...echelleM3.headlineLarge, fontFamily: polices.fort, letterSpacing: -0.3, fontVariant: chiffres },
         { ...echelleIOS.largeTitle, fontVariant: chiffres }),

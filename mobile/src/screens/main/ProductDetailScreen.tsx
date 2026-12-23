@@ -6,16 +6,18 @@
    Données de la base (nom, matière, prix, stock, photos, description), aucune inventée. */
 import React, { useEffect, useRef, useState } from 'react'
 import { Image, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
 import { PastilleCompte } from '../../components/g/Badge'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
+import { BarreCouverture, FondCouverture, useCouverture } from '../../components/g/Couverture'
 import { Picto } from '../../components/g/Picto'
 import { useCart } from '../../contexts/CartContext'
 import { useLang } from '../../contexts/LangContext'
-import { couleurs, espace, rayons, texte } from '../../config/theme'
+import { couleurs, espace, rayons, remplir, texte } from '../../config/theme'
 import { descriptionPiece, matierePiece, nomPiece, prixUnitaire } from '../../lib/boutique'
 import { formaterEuros } from '../../lib/conversion'
 import { formaterFcfa } from '../../lib/montant'
@@ -32,6 +34,7 @@ export default function ProductDetailScreen({ navigation, route }: { navigation:
     const { cart, addToCart, cartCount, cartTotal } = useCart()
     const [page, setPage] = useState(0)
     const [bandeau, setBandeau] = useState(false)
+    const [quantite, setQuantite] = useState(1)
     const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null)
     useEffect(() => () => { if (minuterie.current) clearTimeout(minuterie.current) }, [])
 
@@ -43,13 +46,14 @@ export default function ProductDetailScreen({ navigation, route }: { navigation:
     const pris = cart.some(c => c.product.id === p.id)
     const epuise = p.stock <= 0
     const hPhoto = Math.round(width * 1.1)
+    const couv = useCouverture(hPhoto)
     const stock = epuise ? t('Épuisée') : p.stock === 1 ? t('Pièce unique, 1 en stock') : `${p.stock} ${t('en stock')}`
     const pieces = (n: number) => `${n} ${n > 1 ? t('pièces') : t('pièce')}`
     const matiere = matierePiece(p)
     const description = descriptionPiece(p)
 
     const ajouter = () => {
-        addToCart(p, 1)
+        addToCart(p, quantite)
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
         setBandeau(true)
         if (minuterie.current) clearTimeout(minuterie.current)
@@ -63,8 +67,9 @@ export default function ProductDetailScreen({ navigation, route }: { navigation:
 
     return (
         <View style={styles.ecran}>
-            <ScrollView contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
-                <View style={{ height: hPhoto, backgroundColor: couleurs.surfaceVariante }}>
+            <Animated.ScrollView onScroll={couv.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 120 + insets.bottom }} showsVerticalScrollIndicator={false}>
+                <View style={{ height: hPhoto, overflow: 'hidden', backgroundColor: couleurs.surfaceVariante }}>
+                    <FondCouverture couv={couv}>
                     {images.length > 0 ? (
                         <ScrollView
                             horizontal
@@ -83,6 +88,7 @@ export default function ProductDetailScreen({ navigation, route }: { navigation:
                     ) : (
                         <View style={styles.sansPhoto}><Picto name="image" size={40} color={couleurs.texte2} /></View>
                     )}
+                    </FondCouverture>
                     {images.length > 1 ? (
                         <View style={styles.compteur}><Text style={[texte.etiquette, styles.surEncre]}>{page + 1} {t('sur')} {images.length}</Text></View>
                     ) : null}
@@ -96,11 +102,19 @@ export default function ProductDetailScreen({ navigation, route }: { navigation:
                         {euros ? <Text style={[texte.sous, styles.gris]}>{t('soit')} {euros}</Text> : null}
                     </View>
                     <Text style={[texte.sous, epuise ? styles.erreur : styles.gris]}>{stock}</Text>
+                    {p.stock > 1 && !pris ? (
+                        <View style={styles.quantite}>
+                            <Text style={[texte.corpsFort, styles.encre, styles.flex]}>{t('Quantité')}</Text>
+                            <BoutonRond picto="moins" libelle={t('Une pièce de moins')} onPress={() => setQuantite(q => Math.max(1, q - 1))} />
+                            <Text style={[texte.corpsFort, styles.encre, styles.nombre]} accessibilityLiveRegion="polite">{quantite}</Text>
+                            <BoutonRond picto="plus" libelle={t('Une pièce de plus')} onPress={() => setQuantite(q => Math.min(p.stock, q + 1))} />
+                        </View>
+                    ) : null}
                     {images.length > 1 ? (
                         <View style={styles.vignettes}>
                             {images.map((u, i) => (
                                 <View key={u} style={[styles.vignette, i === page && styles.vignetteActive]}>
-                                    <Image source={{ uri: u }} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
+                                    <Image source={{ uri: u }} style={remplir} resizeMode="cover" accessible={false} />
                                 </View>
                             ))}
                         </View>
@@ -113,22 +127,27 @@ export default function ProductDetailScreen({ navigation, route }: { navigation:
                     ) : null}
                     <Text style={[texte.note, styles.gris]}>{t('Frais de livraison selon la zone, calculés à la commande.')}</Text>
                 </View>
-            </ScrollView>
+            </Animated.ScrollView>
 
-            <View style={[styles.ronds, { top: insets.top + espace.e2 }]}>
-                <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={navigation.goBack} surPhoto />
-                <View style={styles.flex} />
-                <BoutonRond picto="partager" libelle={t('Partager')} onPress={partager} surPhoto />
-                <View>
-                    <BoutonRond
-                        picto="sac"
-                        libelle={`${t('Panier')}, ${pieces(cartCount)}`}
-                        onPress={() => (cartCount > 0 ? voirPanier() : navigation.goBack())}
-                        surPhoto
-                    />
-                    <View style={styles.pastille}><PastilleCompte valeur={cartCount} /></View>
-                </View>
-            </View>
+            <BarreCouverture
+                couv={couv}
+                titre={nom}
+                onRetour={navigation.goBack}
+                droite={surPhoto => (
+                    <>
+                        <BoutonRond picto="partager" libelle={t('Partager')} onPress={partager} surPhoto={surPhoto} />
+                        <View>
+                            <BoutonRond
+                                picto="sac"
+                                libelle={`${t('Panier')}, ${pieces(cartCount)}`}
+                                onPress={() => (cartCount > 0 ? voirPanier() : navigation.goBack())}
+                                surPhoto={surPhoto}
+                            />
+                            <View style={styles.pastille}><PastilleCompte valeur={cartCount} /></View>
+                        </View>
+                    </>
+                )}
+            />
 
             {bandeau ? (
                 <View style={[styles.bandeau, { top: insets.top + 64 }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
@@ -145,7 +164,7 @@ export default function ProductDetailScreen({ navigation, route }: { navigation:
                     </View>
                 ) : (
                     <View style={styles.flex}>
-                        <Text style={[texte.corpsFort, styles.encre]}>{prixTexte}</Text>
+                        <Text style={[texte.corpsFort, styles.encre]}>{quantite > 1 ? formaterFcfa(prix * quantite) : prixTexte}</Text>
                         <Text style={[texte.note, styles.gris]}>{epuise ? t('Cette pièce a déjà trouvé preneur.') : t('Livraison selon la zone')}</Text>
                     </View>
                 )}
@@ -175,12 +194,13 @@ const styles = StyleSheet.create({
         marginTop: -rayons.feuille, backgroundColor: couleurs.surface, borderTopLeftRadius: rayons.feuille, borderTopRightRadius: rayons.feuille,
         paddingHorizontal: espace.marge + 4, paddingTop: espace.e6, gap: espace.e2,
     },
+    quantite: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
+    nombre: { minWidth: 28, textAlign: 'center', fontVariant: ['tabular-nums'] },
     prix: { flexDirection: 'row', alignItems: 'baseline', gap: espace.e2, flexWrap: 'wrap', marginTop: espace.e1 },
     vignettes: { flexDirection: 'row', gap: espace.e2, marginTop: espace.e2 },
     vignette: { width: 56, height: 56, borderRadius: rayons.petit, overflow: 'hidden', backgroundColor: couleurs.surfaceVariante, borderWidth: 2, borderColor: 'transparent' },
     vignetteActive: { borderColor: couleurs.action },
     section: { gap: espace.e2, marginTop: espace.e4, marginBottom: espace.e2 },
-    ronds: { position: 'absolute', left: espace.e2, right: espace.e2, flexDirection: 'row', alignItems: 'center', gap: espace.e2 },
     pastille: { position: 'absolute', top: 4, right: 2 },
     bandeau: {
         position: 'absolute', left: espace.marge, right: espace.marge, flexDirection: 'row', alignItems: 'center', gap: espace.e2,

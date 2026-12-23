@@ -1,17 +1,18 @@
 /* Proposition de voyage (carte-g n° 49, ge-propositions.html écran 2) : pile Compte, gabarit G1.
-   Couverture photo (visuels téléversés par le conseiller) puis feuille blanche : titre, dates,
+   Couverture photo (visuels téléversés par le conseiller, sinon la photo des séjours) puis feuille blanche : titre, dates,
    prestations (chacune gardée ou retirée par une ligne-interrupteur, rien d'imposé : tout est
    retenu au départ, comme la proposition du conseiller), total, prochaines étapes en jalons,
    conseiller joignable. « Signer et régler » ouvre la feuille unique (SignatureDevis, puis le
    paiement). Sans prestations : « Itinéraire en préparation » et « Contacter mon conseiller ».
    Prix lus à l'API à chaque ouverture (fraîcheur zéro), jamais dans le code. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Image, ScrollView, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native'
+import { Image, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RouteProp } from '@react-navigation/native'
-import { BarreClaire } from '../../components/g/BarreClaire'
+import { BarreCouverture, FondCouverture, useCouverture } from '../../components/g/Couverture'
 import { Statut } from '../../components/g/Badge'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { EtatErreur, Squelette, SqueletteListe } from '../../components/g/Etats'
@@ -37,6 +38,8 @@ import { allerOnglet } from '../../navigation/aller'
 import type { RootStackParamList } from '../../navigation/AppNavigator'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
+
+const PHOTO_SEJOURS = require('../../../assets/images/sejour-zangbeto.jpg')
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'PropositionDetail'>
 type Route = RouteProp<RootStackParamList, 'PropositionDetail'>
@@ -92,6 +95,7 @@ export default function PropositionDetailScreen({ navigation, route }: { navigat
     const { t } = useLang()
     const insets = useSafeAreaInsets()
     const { width } = useWindowDimensions()
+    const hCouverture = Math.round(width * 0.78)
     const { profile } = useAuth()
     /* Donnée personnelle : clé du compte (le compte suivant ne la voit pas). */
     const cle = cleDuClient(profile?.id, `proposition:${proposalId}`)
@@ -183,20 +187,23 @@ export default function PropositionDetailScreen({ navigation, route }: { navigat
         navigation.navigate('DevisPaiement', { secretKey: prop.secret_key, proposalId: prop.id, selection: [...retenues] })
     }
 
-    const hCouverture = Math.round(width * 0.78)
+    const photo = prop?.intro_images?.[0] || prop?.intro_image || prestations.find(p => p.images?.[0] || p.image_url)?.images?.[0] || prestations.find(p => p.image_url)?.image_url || null
+    /* Sans visuel, la bande d’encre est courte : la barre s’éclaircit plus tôt. */
+    const couv = useCouverture(hCouverture)
     const retour = (
-        <View style={[styles.ronds, { top: insets.top + espace.e2 }]}>
-            <BarreClaire />
-            <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={navigation.goBack} surPhoto />
-            <View style={styles.flex} />
-            {prop ? <BoutonRond picto="partager" libelle={t('Partager')} onPress={partager} surPhoto /> : null}
-        </View>
+        <BarreCouverture
+            couv={couv}
+            titre={prop?.intro_title || prop?.destination || t('Séjour Bénin')}
+            claire={!chargement && !prop}
+            onRetour={navigation.goBack}
+            droite={surPhoto => (prop ? <BoutonRond picto="partager" libelle={t('Partager')} onPress={partager} surPhoto={surPhoto} /> : null)}
+        />
     )
 
     if (chargement) {
         return (
             <View style={styles.ecran}>
-                <View style={{ height: hCouverture, backgroundColor: couleurs.encre }} />
+                <View style={{ height: hCouverture, backgroundColor: couleurs.emblemeFond }} />
                 <View style={styles.feuille}><Squelette largeur="70%" hauteur={28} /><Squelette largeur="45%" /><SqueletteListe n={3} /></View>
                 {retour}
             </View>
@@ -206,14 +213,11 @@ export default function PropositionDetailScreen({ navigation, route }: { navigat
         return (
             <View style={[styles.ecran, { paddingTop: insets.top + 64 }]}>
                 <EtatErreur phrase={t('Cette proposition ne se charge pas pour le moment.')} onReessayer={() => { setChargement(true); void charger() }} />
-                <View style={[styles.ronds, { top: insets.top + espace.e2 }]}>
-                    <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={navigation.goBack} />
-                </View>
+                {retour}
             </View>
         )
     }
 
-    const photo = prop.intro_images?.[0] || prop.intro_image || prestations.find(p => p.images?.[0] || p.image_url)?.images?.[0] || prestations.find(p => p.image_url)?.image_url || null
     const titre = prop.intro_title || prop.destination || t('Séjour Bénin')
     const periode = [dateLongue(prop.start_date), dateLongue(prop.end_date, true)].filter(Boolean).join(' au ')
     const voyageurs = Math.max(1, Number(prop.nb_voyageurs) || 1)
@@ -233,13 +237,12 @@ export default function PropositionDetailScreen({ navigation, route }: { navigat
 
     return (
         <View style={styles.ecran}>
-            <ScrollView contentContainerStyle={{ paddingBottom: hauteurBarre + espace.e4 }} showsVerticalScrollIndicator={false}>
-                {/* Sans visuel du conseiller : bande d'encre courte, pas une grande zone vide. */}
-                <View style={{ height: photo ? hCouverture : insets.top + 96, backgroundColor: couleurs.encre, overflow: 'hidden' }}>
-                    {photo ? <Image source={{ uri: photo }} style={{ position: 'absolute', top: 0, left: 0, width, height: hCouverture }} resizeMode="cover" accessibilityLabel={titre} /> : null}
+            <Animated.ScrollView onScroll={couv.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: hauteurBarre + espace.e4 }} showsVerticalScrollIndicator={false}>
+                <View style={{ height: hCouverture, backgroundColor: couleurs.emblemeFond, overflow: 'hidden' }}>
+                    <FondCouverture couv={couv}><Image source={photo ? { uri: photo } : PHOTO_SEJOURS} style={{ position: 'absolute', top: 0, left: 0, width, height: hCouverture }} resizeMode="cover" accessible={!!photo} accessibilityLabel={photo ? titre : undefined} /></FondCouverture>
                 </View>
                 <View style={styles.feuille}>
-                    <Text style={[texte.grandTitre, styles.encre]} accessibilityRole="header">{titre}</Text>
+                    <Text textBreakStrategy="balanced" style={[texte.grandTitre, styles.encre]} accessibilityRole="header">{titre}</Text>
                     <Text style={[texte.sous, styles.gris]}>
                         {periode || t('Dates à confirmer avec votre conseiller')}{voyageurs > 1 ? `, ${voyageurs} ${t('voyageurs')}` : ''}
                     </Text>
@@ -276,7 +279,7 @@ export default function PropositionDetailScreen({ navigation, route }: { navigat
                     </Section>
                 )}
 
-                <Section titre={t('Prochaines étapes')}>
+                <Section titre={t('Où en est votre séjour')}>
                     <Jalons jalons={jalons} />
                 </Section>
 
@@ -291,7 +294,7 @@ export default function PropositionDetailScreen({ navigation, route }: { navigat
                         {!vide ? <Ligne titre={t('Télécharger le devis')} sous={t('PDF de votre sélection')} picto="telecharger" onPress={() => void telechargerDevis()} desactive={devisEnCours} /> : null}
                     </Groupe>
                 </Section>
-            </ScrollView>
+            </Animated.ScrollView>
 
             {retour}
 
@@ -417,7 +420,6 @@ const styles = StyleSheet.create({
     flex: { flex: 1 },
     encre: { color: couleurs.texte },
     gris: { color: couleurs.texte2 },
-    ronds: { position: 'absolute', left: espace.e2, right: espace.e2, flexDirection: 'row', alignItems: 'center', gap: espace.e2 },
     feuille: {
         marginTop: -rayons.feuille, backgroundColor: couleurs.fond, borderTopLeftRadius: rayons.feuille, borderTopRightRadius: rayons.feuille,
         paddingHorizontal: espace.marge + 4, paddingTop: espace.e6, gap: espace.e2,

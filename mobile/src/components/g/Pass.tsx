@@ -14,9 +14,11 @@ import { Image, Platform, ScrollView, StyleSheet, Text, View, type ImageSourcePr
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import QRCode from 'react-native-qrcode-svg'
 import * as Brightness from 'expo-brightness'
-import { couleurs, espace, palette, polices, rayons, texte } from '../../config/theme'
+import { couleurs, espace, palette, polices, rayons, remplir, texte } from '../../config/theme'
 import { useLang } from '../../contexts/LangContext'
+import { useBarreRetours } from '../../lib/feedback'
 import { Bouton, BoutonRond } from './Bouton'
+import { Embleme } from './Embleme'
 import { Picto } from './Picto'
 
 export interface ChampPass { libelle: string; valeur: string }
@@ -33,7 +35,9 @@ export interface PassProps {
     champs: ChampPass[]
     /** Valeur du QR et code lisible (SEJ-…, RGB-XXXX-…). */
     code?: string
-    /** QR déjà dessiné par le serveur (billet : QR signé). Sinon le QR est tracé à partir de `code`. */
+    /** Texte du QR quand il diffère du code affiché (billet : texte signé par le serveur). Tracé sans réseau. */
+    qr?: string
+    /** Secours : QR dessiné par le serveur, quand son texte n'a pas été fourni. */
     qrUri?: string
     aide?: string
     etat?: 'valide' | 'passe' | 'attente'
@@ -60,30 +64,30 @@ function useLuminositeMax(actif: boolean) {
 }
 
 export function Pass({
-    type, titre, lieu, photo, voyageur, date, champs, code, qrUri, aide, etat = 'valide', onFermer, onPartager, onVoirOccasion,
+    type, titre, lieu, photo, voyageur, date, champs, code, qr, qrUri, aide, etat = 'valide', onFermer, onPartager, onVoirOccasion,
 }: PassProps) {
     const { t } = useLang()
     const insets = useSafeAreaInsets()
     useLuminositeMax(etat === 'valide' && !!code)
+    /* Le pass s'ouvre dans sa propre fenêtre : sans hôte, un message d'erreur resterait caché derrière. */
+    const barreRetours = useBarreRetours(true, insets.bottom + espace.e4)
 
     return (
         <View style={styles.ecran}>
             <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + espace.e8 }}>
                 <View style={[styles.couverture, { paddingTop: insets.top }]}>
-                    {photo ? <Image source={photo} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
+                    {photo ? <Image source={photo} style={remplir} resizeMode="cover" accessibilityIgnoresInvertColors /> : null}
                     <View style={[StyleSheet.absoluteFill, styles.voile]} />
                     <View style={styles.nav}>
                         <BoutonRond picto="croix" libelle={t('Fermer')} onPress={onFermer} surPhoto />
                         {onPartager ? <BoutonRond picto="partager" libelle={t('Partager')} onPress={onPartager} surPhoto /> : null}
                     </View>
                     <View style={styles.emetteur}>
-                        <View style={styles.embleme}>
-                            <Image source={require('../../../assets/images/logo-transparent.png')} style={styles.emblemeImg} accessibilityIgnoresInvertColors />
-                        </View>
+                        <Embleme taille={36} />
                         <Text style={[texte.etiquette, styles.blanc]}>Retour Gagnant Bénin</Text>
                     </View>
                     <View style={styles.couvTexte}>
-                        <Text style={[texte.grandTitre, styles.blanc]} accessibilityRole="header">{titre}</Text>
+                        <Text textBreakStrategy="balanced" style={[texte.grandTitre, styles.blanc]} accessibilityRole="header">{titre}</Text>
                         <Text style={[texte.corps, styles.blanc]}>{lieu}</Text>
                         {type === 'sejour' && voyageur ? (
                             <View style={styles.recit} accessible accessibilityLabel={`${t('Voyageur')} ${voyageur.rang} ${t('sur')} ${voyageur.total}`}>
@@ -120,7 +124,7 @@ export function Pass({
                 {etat === 'valide' && code ? (
                     <View style={styles.qrBloc}>
                         <View style={styles.qr} accessible accessibilityRole="image" accessibilityLabel={t('Code QR du pass')}>
-                            {qrUri ? <Image source={{ uri: qrUri }} style={{ width: 208, height: 208 }} accessibilityIgnoresInvertColors /> : <QRCode value={code} size={208} color={palette.noir} backgroundColor={palette.blanc} ecl="M" />}
+                            {qrUri ? <Image source={{ uri: qrUri }} style={{ width: 208, height: 208 }} accessibilityIgnoresInvertColors /> : <QRCode value={qr ?? code} size={208} color={palette.noir} backgroundColor={palette.blanc} ecl="M" />}
                         </View>
                         <Text style={[texte.mono, styles.blanc]} selectable>{code}</Text>
                         {aide ? <Text style={[texte.note, styles.gris2, styles.centre]}>{aide}</Text> : null}
@@ -135,10 +139,11 @@ export function Pass({
                     <View style={styles.etat}>
                         <Text style={[texte.titreFort, styles.blanc]}>{t('Pas encore de pass')}</Text>
                         <Text style={[texte.sous, styles.gris2, styles.centre]}>{t('Votre pass apparaîtra ici après la réservation.')}</Text>
-                        {onVoirOccasion ? <Bouton libelle={t('Voir l’occasion')} onPress={onVoirOccasion} /> : null}
+                        {onVoirOccasion ? <Bouton libelle={t('Voir le séjour')} onPress={onVoirOccasion} /> : null}
                     </View>
                 )}
             </ScrollView>
+            {barreRetours}
         </View>
     )
 }
@@ -149,8 +154,6 @@ const styles = StyleSheet.create({
     voile: { backgroundColor: 'rgba(0,0,0,0.56)' },
     nav: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: espace.e2, paddingTop: espace.e2 },
     emetteur: { flexDirection: 'row', alignItems: 'center', gap: espace.e2, paddingHorizontal: espace.e5, marginTop: espace.e2 },
-    embleme: { width: 32, height: 32, borderRadius: 16, backgroundColor: couleurs.emblemeFond, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-    emblemeImg: { width: 26, height: 26 },
     couvTexte: { paddingHorizontal: espace.e5, paddingBottom: espace.e6, gap: espace.e1 },
     recit: { flexDirection: 'row', alignItems: 'flex-end', gap: espace.e3, marginTop: espace.e2 },
     chiffre: { fontFamily: polices.fort, fontSize: 104, lineHeight: 104, letterSpacing: -4, fontVariant: ['tabular-nums'] },

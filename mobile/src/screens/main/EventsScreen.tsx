@@ -1,18 +1,18 @@
-/* Racine de l'onglet Séjours (ge-evenements.html) : raccourcis (Mes passes, réserver, séjour sur
-   mesure ; les réservations vivent dans Mes passes, segment Séjours, carte-g n° 33), puis les événements en deux sections, « À venir » et « Passés ». Un état vide s'écrit
-   tel qu'il est (aucun événement à venir) et ne masque pas les passés. Composants canon seulement. */
+/* Racine de l'onglet Séjours : la réservation en grande carte photo, puis le séjour sur mesure et Mes billets
+   (les réservations y vivent, segment Séjours), puis les événements, « À venir » et « Passés ».
+   Une section sans événement ne s'affiche pas. */
 import React, { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Image, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { ActionsRacine } from '../../components/g/ActionsRacine'
+import { Appui } from '../../components/g/Appui'
 import { Statut } from '../../components/g/Badge'
-import { Entete } from '../../components/g/Entete'
+import { EcranRacine } from '../../components/g/EcranRacine'
 import { SqueletteListe } from '../../components/g/Etats'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { authHeaders } from '../../config/api'
-import { couleurs, espace, texte } from '../../config/theme'
+import { couleurs, espace, rayons, texte } from '../../config/theme'
 import { dateBenin, localeActuelle } from '../../lib/dates'
 import { enregistrerEvenements, lireEvenements } from '../../lib/db/depots'
 import { fetchWithTimeout } from '../../lib/fetch'
@@ -57,7 +57,6 @@ const dateCourte = (iso: string) =>
 export default function EventsScreen({ navigation }: Props) {
     const { profile } = useAuth()
     const { t } = useLang()
-    const insets = useSafeAreaInsets()
     const cleInscriptions = cleDuClient(profile?.id, 'evenements-inscriptions')
     const [events, setEvents] = useState<AppEvent[]>(() => avecInscriptions(
         etatMemorise<AppEvent[]>('evenements-affichage', []),
@@ -121,18 +120,28 @@ export default function EventsScreen({ navigation }: Props) {
     }
 
     return (
-        <View style={styles.ecran}>
-            <Entete titre={t('Séjours')} actions={<ActionsRacine />} />
-            <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={{ paddingBottom: insets.bottom + espace.e10 }}
+            <EcranRacine
+                titre={t('Séjours')}
+                actions={<ActionsRacine />}
+                basPage={espace.e10}
                 refreshControl={<RefreshControl refreshing={rafraichit} onRefresh={() => { setRafraichit(true); void charger() }} tintColor={couleurs.action} colors={[couleurs.action]} />}
             >
+                <Appui
+                    onPress={() => navigation.navigate('Sejours')}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t('Réserver un séjour')}. ${t('Séjours et navettes')}`}
+                    style={styles.carte}
+                >
+                    <Image source={require('../../../assets/images/sejour-zangbeto.jpg')} style={styles.photo} resizeMode="cover" accessible={false} />
+                    <View style={styles.carteTexte}>
+                        <Text style={[texte.titreFort, styles.surNuit]}>{t('Réserver un séjour')}</Text>
+                        <Text style={[texte.sous, styles.pale]}>{t('Séjours et navettes')}</Text>
+                    </View>
+                </Appui>
                 <Section>
                     <Groupe>
-                        <Ligne titre={t('Mes passes')} sous={t('Billets et séjours')} picto="qr" onPress={() => navigation.navigate('Tickets')} />
-                        <Ligne titre={t('Réserver un séjour')} sous={t('Séjours et navettes')} picto="valise" onPress={() => navigation.navigate('Sejours')} />
                         <Ligne titre={t('Séjour sur mesure')} sous={t('Recevoir une proposition')} picto="stylo" onPress={() => navigation.navigate('SejourRequest')} />
+                        <Ligne titre={t('Mes billets')} sous={t('Événements, séjours et navettes')} picto="qr" onPress={() => navigation.navigate('Tickets')} />
                     </Groupe>
                 </Section>
 
@@ -140,11 +149,11 @@ export default function EventsScreen({ navigation }: Props) {
                     <View style={styles.marges}><SqueletteListe n={3} /></View>
                 ) : (
                     <>
-                        <Section titre={t('À venir')}>
-                            {aVenir.length > 0
-                                ? <Groupe>{aVenir.map(ligne)}</Groupe>
-                                : <Text style={[texte.sous, styles.gris]}>{t('Aucun événement à venir. Les prochains galas, forums et circuits culturels apparaîtront ici dès leur publication.')}</Text>}
-                        </Section>
+                        {aVenir.length > 0 ? (
+                            <Section titre={t('À venir')}>
+                                <Groupe>{aVenir.map(ligne)}</Groupe>
+                            </Section>
+                        ) : null}
                         {passes.length > 0 ? (
                             <Section titre={t('Passés')}>
                                 <Groupe>{passes.map(ligne)}</Groupe>
@@ -152,13 +161,16 @@ export default function EventsScreen({ navigation }: Props) {
                         ) : null}
                     </>
                 )}
-            </ScrollView>
-        </View>
+            </EcranRacine>
     )
 }
 
 const styles = StyleSheet.create({
     ecran: { flex: 1, backgroundColor: couleurs.fond },
     marges: { marginHorizontal: espace.marge, marginTop: espace.e5 },
-    gris: { color: couleurs.texte2, paddingHorizontal: espace.e1 },
+    carte: { marginHorizontal: espace.marge, borderRadius: rayons.carte, overflow: 'hidden', backgroundColor: couleurs.emblemeFond },
+    photo: { width: '100%', height: 184 },
+    carteTexte: { paddingHorizontal: espace.e5, paddingVertical: espace.e4, gap: espace.e1 },
+    surNuit: { color: couleurs.surEncre },
+    pale: { color: couleurs.surEncre2 },
 })

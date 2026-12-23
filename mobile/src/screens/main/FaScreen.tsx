@@ -10,7 +10,7 @@
    validation par l'équipe RGB. */
 
 import React, { useCallback, useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { Image, StyleSheet, Text, View } from 'react-native'
 import { toast } from '../../lib/feedback'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
@@ -18,19 +18,35 @@ import KkiapayModal from '../../components/KkiapayModal'
 import { Bouton } from '../../components/g/Bouton'
 import { Champ } from '../../components/g/Champ'
 import { Feuille } from '../../components/g/Feuille'
-import { Faits, FicheService, LigneCompte, Paragraphe, Questions } from '../../components/g/FicheService'
+import { FicheService, LigneCompte, Paragraphe, Questions } from '../../components/g/FicheService'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
 import { issueAffichee, textesPaiementSuivi, usePaiementSuivi } from '../../lib/paiement-suivi'
 import { BlocPaiementSuivi } from '../../components/g/BlocPaiementSuivi'
 import { CODE_COMPTE_SANS_EMAIL, TITRE_COMPTE_SANS_EMAIL, fetchWithTimeout, phraseRefus } from '../../lib/fetch'
 import { authHeaders } from '../../config/api'
 import { avecMemoire, etatMemorise } from '../../lib/memoire'
-import { espace } from '../../config/theme'
+import { couleurs, espace, polices, texte } from '../../config/theme'
 
 const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbenin.bj'
 const CIBLE_FA = 'service:fa'
 
-interface Priest { id: string; nom: string; prenom: string; localisation?: string | null }
+interface Priest {
+    id: string; nom: string; prenom: string; titre?: string | null; localisation?: string | null; bio?: string | null; photo_url?: string | null
+    prestations?: { label: string; description?: string; price?: string }[] | null
+    certifications?: { label: string; issuer?: string; year?: string }[] | null
+    langues?: string[] | null; experience_ans?: number | null
+    rating_avg?: number; rating_count?: number
+    reviews?: { author_name: string; rating: number; comment: string | null }[]
+}
+const nomPretre = (p: Priest) => `${p.prenom} ${p.nom}`.trim()
+
+/** Photo du prêtre, ou ses initiales. */
+function Portrait({ p, taille }: { p: Priest; taille: number }) {
+    const forme = { width: taille, height: taille, borderRadius: taille / 2 }
+    return p.photo_url
+        ? <Image source={{ uri: p.photo_url }} style={[styles.portrait, forme]} accessibilityIgnoresInvertColors />
+        : <View style={[styles.portrait, forme]}><Text style={styles.initiales} allowFontScaling={false}>{`${p.prenom.charAt(0)}${p.nom.charAt(0)}`.toUpperCase()}</Text></View>
+}
 interface PricingOption { label: string; price: string }
 type Mode = 'presentiel' | 'visio'
 interface Annuaire { priests: Priest[]; prices: { presentiel?: string; visio?: string } }
@@ -62,6 +78,7 @@ export default function FaScreen({ navigation }: { navigation: any }) {
     const [mode, setMode] = useState<Mode | null>(null)
     const [pretre, setPretre] = useState<Priest | null>(null)
     const [pretresOuverts, setPretresOuverts] = useState(false)
+    const [fiche, setFiche] = useState<Priest | null>(null)
     const [telephone, setTelephone] = useState('')
     const [clause, setClause] = useState(false)
     const [envoi, setEnvoi] = useState(false)
@@ -118,8 +135,8 @@ export default function FaScreen({ navigation }: { navigation: any }) {
     const aPartirDe = lus.length ? lus.reduce((min, p) => (chiffre(p) < chiffre(min) ? p : min)) : undefined
     const sansPrix = (lu || horsLigne) && !aPartirDe
 
-    const ouvrir = useCallback(() => {
-        setMode(null); setPretre(null); setPretresOuverts(false); setClause(false)
+    const ouvrir = useCallback((choisi?: Priest) => {
+        setMode(null); setPretre(choisi ?? null); setPretresOuverts(false); setClause(false)
         setTelephone(profile?.phone || '')
         setOuvert(true)
     }, [profile])
@@ -206,7 +223,7 @@ export default function FaScreen({ navigation }: { navigation: any }) {
                 resume={{ libelle: t('À partir de'), valeur: aPartirDe ?? (lu || horsLigne ? prixIndispo : '') }}
                 action={{
                     libelle: t('Réserver ma consultation'),
-                    onPress: ouvrir,
+                    onPress: () => ouvrir(),
                     chargement: enCours,
                     desactive: sansPrix || !!suivi,
                     raison: suivi ? t(textesPaiementSuivi(suivi).titre) : sansPrix ? prixIndispo : undefined,
@@ -221,8 +238,65 @@ export default function FaScreen({ navigation }: { navigation: any }) {
                         ))}
                     </Groupe>
                 </Section>
+                {priests.length ? (
+                    <Section titre={t('Les prêtres du Fa')}>
+                        <Groupe>
+                            {priests.map(p => (
+                                <Ligne
+                                    key={p.id}
+                                    titre={nomPretre(p)}
+                                    sous={[p.titre, p.localisation].filter(Boolean).join(', ') || undefined}
+                                    droite={<Portrait p={p} taille={48} />}
+                                    onPress={() => setFiche(p)}
+                                />
+                            ))}
+                        </Groupe>
+                    </Section>
+                ) : null}
                 <Questions titre={t('Questions fréquentes')} items={FAQ.map(f => ({ q: t(f.q), r: t(f.r) }))} />
             </FicheService>
+
+            <Feuille
+                visible={!!fiche}
+                onFermer={() => setFiche(null)}
+                titre={fiche ? nomPretre(fiche) : undefined}
+                sousTitre={[fiche?.titre, fiche?.localisation].filter(Boolean).join(', ') || undefined}
+                crans={['large']}
+                pied={fiche && !sansPrix && !suivi
+                    ? <Bouton libelle={t('Réserver avec {nom}', { nom: fiche.prenom })} onPress={() => { const p = fiche; setFiche(null); ouvrir(p) }} plein />
+                    : undefined}
+            >
+                {fiche ? (
+                    <>
+                        <View style={styles.tete}><Portrait p={fiche} taille={112} /></View>
+                        {fiche.bio ? <Text style={[texte.corps, styles.bio]}>{fiche.bio}</Text> : null}
+                        {fiche.experience_ans || fiche.langues?.length || fiche.rating_count ? (
+                            <Section>
+                                <Groupe>
+                                    {fiche.experience_ans ? <Ligne type="valeur" titre={t('Expérience')} valeur={t('{n} ans', { n: String(fiche.experience_ans) })} /> : null}
+                                    {fiche.langues?.length ? <Ligne type="valeur" titre={t('Langues')} valeur={fiche.langues.join(', ')} /> : null}
+                                    {fiche.rating_count ? <Ligne type="valeur" titre={t('Avis')} valeur={`${String(fiche.rating_avg).replace('.', ',')} / 5 (${fiche.rating_count})`} /> : null}
+                                </Groupe>
+                            </Section>
+                        ) : null}
+                        {fiche.prestations?.length ? (
+                            <Section titre={t('Prestations')}>
+                                <Groupe>{fiche.prestations.map((x, i) => <Ligne key={i} type="valeur" titre={x.label} sous={x.description || undefined} valeur={x.price || undefined} />)}</Groupe>
+                            </Section>
+                        ) : null}
+                        {fiche.certifications?.length ? (
+                            <Section titre={t('Reconnaissances')}>
+                                <Groupe>{fiche.certifications.map((x, i) => <Ligne key={i} type="valeur" titre={x.label} sous={[x.issuer, x.year].filter(Boolean).join(', ') || undefined} />)}</Groupe>
+                            </Section>
+                        ) : null}
+                        {fiche.reviews?.some(r => r.comment) ? (
+                            <Section titre={t('Avis de clients')}>
+                                <Groupe>{fiche.reviews.filter(r => r.comment).slice(0, 5).map((r, i) => <Ligne key={i} type="valeur" titre={`${r.author_name}, ${r.rating} / 5`} sous={r.comment ?? undefined} />)}</Groupe>
+                            </Section>
+                        ) : null}
+                    </>
+                ) : null}
+            </Feuille>
 
             <Feuille
                 visible={ouvert}
@@ -295,3 +369,10 @@ export default function FaScreen({ navigation }: { navigation: any }) {
         </>
     )
 }
+
+const styles = StyleSheet.create({
+    portrait: { backgroundColor: couleurs.avatarFond, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+    initiales: { fontFamily: polices.fort, fontSize: 16, color: couleurs.texte },
+    tete: { alignItems: 'center', paddingVertical: espace.e3 },
+    bio: { color: couleurs.texte },
+})

@@ -1,12 +1,12 @@
-/* Compte (carte-g n° 13, g-compte.html) : contenu du Compte, rendu DANS CompteScreen
-   (plein écran, pile propre ; l'en-tête et sa marge haute viennent de CompteScreen,
-   d'où plus aucune marge en double ici). Une ligne = le titre de l'écran qu'elle ouvre.
-   Ligne de compte unique (nom, e-mail), « Ce que l'agence vous envoie » (Factures et
-   devis, Documents), Connexion et sécurité, Aide et informations, Se déconnecter
-   avec confirmation. Billets : Séjours ; rendez-vous : Messages ; commandes : Boutique. */
+/* Compte (carte-g n° 13, g-compte.html) : contenu de l'onglet Compte, rendu DANS CompteScreen
+   (le grand titre, le défilement et la marge basse viennent d'EcranRacine). Une ligne = le titre de l'écran qu'elle ouvre.
+   Ligne de compte unique (nom, e-mail), « Ce que l'agence vous envoie » (Factures et devis,
+   propositions de séjour, Documents), Votre famille (arbre généalogique, toujours là : l'équipe
+   peut l'affecter sans dossier), Boutique, Connexion et sécurité, Aide et informations,
+   Se déconnecter avec confirmation. Billets : Séjours ; rendez-vous : Messages. */
 
 import React, { useCallback, useMemo, useState } from 'react'
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as ImagePicker from 'expo-image-picker'
@@ -15,10 +15,12 @@ import { decode } from 'base64-arraybuffer'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLang } from '../../contexts/LangContext'
 import { supabase } from '../../config/supabase'
-import { couleurs, espace, polices, texte } from '../../config/theme'
+import { couleurs, espace, polices } from '../../config/theme'
 import { choose, confirm, toast } from '../../lib/feedback'
 import { cleDocuments, estATraiter, lireDocumentsServeur, type Invoice } from '../../lib/documents-liste'
+import { compterRetrouvees, useArbreFamille } from '../../lib/arbre-famille'
 import { avecMemoire, etatMemorise } from '../../lib/memoire'
+import { attendReponse, usePropositions } from '../../lib/propositions'
 import type { RootStackParamList } from '../../navigation/AppNavigator'
 import LanguagePicker from '../../components/LanguagePicker'
 import { Statut } from '../../components/g/Badge'
@@ -37,9 +39,20 @@ export default function ProfilScreen() {
     /* Nombre de documents à traiter : même source que « Factures et devis ». */
     const cleDocs = cleDocuments(profile?.id)
     const [docs, setDocs] = useState<Invoice[]>(() => etatMemorise<Invoice[]>(cleDocs, []))
+    const { propositions, charger: lirePropositions } = usePropositions()
+    const famille = useArbreFamille()
+    const lireArbre = famille.charger
     useFocusEffect(useCallback(() => {
-        if (profile) void avecMemoire<Invoice[]>(cleDocs, lireDocumentsServeur, liste => setDocs(liste), { fraicheurMs: 10_000 })
-    }, [profile, cleDocs]))
+        if (!profile) return
+        void avecMemoire<Invoice[]>(cleDocs, lireDocumentsServeur, liste => setDocs(liste), { fraicheurMs: 10_000 })
+        void lirePropositions()
+        void lireArbre()
+    }, [profile, cleDocs, lirePropositions, lireArbre]))
+    const aLire = propositions.filter(attendReponse).length
+    const retrouvees = compterRetrouvees(famille.personnes)
+    const etatArbre = !famille.arbre ? t('Vos ancêtres, génération après génération')
+        : retrouvees > 1 ? t('{n} personnes retrouvées', { n: String(retrouvees) })
+            : retrouvees === 1 ? t('1 personne retrouvée') : t('En préparation par l’équipe')
     const aTraiter = useMemo(() => docs.filter(estATraiter).length, [docs])
 
     const nom = [profile?.prenom, profile?.nom].filter(Boolean).join(' ')
@@ -120,7 +133,7 @@ export default function ProfilScreen() {
             )
 
     return (
-        <ScrollView contentContainerStyle={{ paddingBottom: espace.e8 }}>
+        <>
             <Section style={styles.premiere}>
                 <Groupe>
                     <Ligne
@@ -138,11 +151,19 @@ export default function ProfilScreen() {
                 <Groupe>
                     <Ligne
                         titre={t('Factures et devis')}
-                        sous={t('Règlements, propositions')}
+                        sous={t('À signer, à régler, reçus')}
                         picto="recu"
                         droite={aTraiter > 0 ? <Statut etat="attente" libelle={`${aTraiter} ${t('à traiter')}`} /> : undefined}
                         accessibilityLabel={`${t('Factures et devis')}${aTraiter > 0 ? `, ${aTraiter} ${t('à traiter')}` : ''}`}
                         onPress={() => navigation.navigate('Invoices')}
+                    />
+                    <Ligne
+                        titre={t('Propositions de séjour')}
+                        sous={t('Votre voyage, chiffré par l’agence')}
+                        picto="valise"
+                        droite={aLire > 0 ? <Statut etat="attente" libelle={`${aLire} ${t('à lire')}`} /> : undefined}
+                        accessibilityLabel={`${t('Propositions de séjour')}${aLire > 0 ? `, ${aLire} ${t('à lire')}` : ''}`}
+                        onPress={() => navigation.navigate('MesPropositions')}
                     />
                     <Ligne
                         titre={t('Documents')}
@@ -150,6 +171,19 @@ export default function ProfilScreen() {
                         picto="document"
                         onPress={() => navigation.navigate('Documents')}
                     />
+                </Groupe>
+            </Section>
+
+            <Section titre={t('Votre famille')}>
+                <Groupe>
+                    <Ligne titre={t('Arbre généalogique')} sous={etatArbre} picto="arbre" onPress={() => navigation.navigate('Genealogie')} />
+                </Groupe>
+            </Section>
+
+            <Section titre={t('Boutique')}>
+                <Groupe>
+                    <Ligne titre={t('Voir les pièces en vente')} picto="sac" onPress={() => navigation.navigate('Boutique')} />
+                    <Ligne titre={t('Mes commandes')} sous={t('Suivi et livraison')} picto="recu" onPress={() => navigation.navigate('Orders')} />
                 </Groupe>
             </Section>
 
@@ -185,7 +219,7 @@ export default function ProfilScreen() {
             </Section>
 
             <LanguagePicker visible={langueOuverte} onClose={() => setLangueOuverte(false)} />
-        </ScrollView>
+        </>
     )
 }
 

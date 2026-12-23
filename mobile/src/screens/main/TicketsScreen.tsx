@@ -1,11 +1,11 @@
-/* Mes passes : billets d'événement et passes de séjour (g-pass.html, ge-evenements.html).
+/* Mes billets : billets d'événement et passes de séjour (g-pass.html, ge-evenements.html).
    · L'écran s'ouvre sur le segment qui a du contenu ; Billets / Séjours restent des filtres d'affichage.
    · Le pass s'ouvre en plein écran (composant canon Pass). Billet : QR SIGNÉ par le serveur
-     (GET /api/tickets/<code>?format=png), jamais recalculé ici. Séjour : QR du voyageur lu dans le
+     (`qr_data`), gardé avec la liste et tracé ici sans réseau ; à défaut, image du serveur. Séjour : QR du voyageur lu dans le
      justificatif. Un billet déjà scanné devient « Passé · scanné », sans action verte.
    · Partager = le fichier du billet (image) préparé par le serveur ; hors ligne, la liste et les
      billets déjà vus restent lisibles (mémoire). Reprise d'un paiement abandonné : fiche de l'événement. */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFocusEffect } from '@react-navigation/native'
@@ -25,7 +25,7 @@ import { couleurs, espace, texte } from '../../config/theme'
 import { LIBELLE_BILLET } from '../../lib/billets'
 import { lireEvenements } from '../../lib/db/depots'
 import { dateBenin, heureBenin } from '../../lib/dates'
-import { toast } from '../../lib/feedback'
+import { choose, toast } from '../../lib/feedback'
 import { fetchWithTimeout } from '../../lib/fetch'
 import { aEnMemoire, avecMemoire, cleDuClient, etatMemorise } from '../../lib/memoire'
 import { conclurePaiement, issueAffichee, lirePaiementSuivi, paiementsSuivis, relirePaiementSuivi } from '../../lib/paiement-suivi'
@@ -46,7 +46,7 @@ const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://www.retourgagnantbe
 interface TicketItem {
     registration_id: string; event_id: string; event_title: string; event_date: string | null
     event_location: string | null; ticket_type: string; payment_status: string
-    ticket_code: string | null; is_used: boolean; used_at: string | null
+    ticket_code: string | null; qr_data?: string | null; is_used: boolean; used_at: string | null
 }
 type Segment = 'billets' | 'sejours'
 type Props = NativeStackScreenProps<RootStackParamList, 'Tickets'>
@@ -165,18 +165,26 @@ export default function TicketsScreen({ navigation, route }: Props) {
     }
     const echeance = (iso: string) => dateBenin(iso, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
-    /* Partager = un FICHIER (image du billet produite par le serveur), pas un lien. */
-    const partager = async (ti: TicketItem) => {
+    /* Partager = un FICHIER produit par le serveur (image pour un message, PDF pour imprimer), pas un lien. */
+    const choisirFormat = (ti: TicketItem) => choose({
+        title: t('Partager le billet'),
+        cancelLabel: t('Annuler'),
+        options: [
+            { label: t('Image, à envoyer par message'), onPress: () => partager(ti, 'image') },
+            { label: t('PDF, à imprimer'), onPress: () => partager(ti, 'pdf') },
+        ],
+    })
+    const partager = async (ti: TicketItem, format: 'image' | 'pdf') => {
         if (!ti.ticket_code || occupe) return
         setOccupe(ti.ticket_code)
         try {
-            const cible = `${FileSystem.cacheDirectory}billet-${ti.ticket_code}.png`
-            const { status } = await FileSystem.downloadAsync(`${API_BASE}/api/tickets/${encodeURIComponent(ti.ticket_code)}?format=image`, cible, { headers: { ...(await authHeaders()) } })
+            const cible = `${FileSystem.cacheDirectory}billet-${ti.ticket_code}.${format === 'pdf' ? 'pdf' : 'png'}`
+            const { status } = await FileSystem.downloadAsync(`${API_BASE}/api/tickets/${encodeURIComponent(ti.ticket_code)}?format=${format}`, cible, { headers: { ...(await authHeaders()) } })
             if (status !== 200) throw new Error(`HTTP ${status}`)
             if (!(await Sharing.isAvailableAsync())) { toast(t('Partage indisponible'), t('Votre téléphone ne propose pas de partage de fichier.')); return }
-            await Sharing.shareAsync(cible, { mimeType: 'image/png', dialogTitle: t('Mon billet'), UTI: 'public.png' })
+            await Sharing.shareAsync(cible, { mimeType: format === 'pdf' ? 'application/pdf' : 'image/png', dialogTitle: t('Mon billet'), UTI: format === 'pdf' ? 'com.adobe.pdf' : 'public.png' })
         } catch {
-            toast(t('Billet indisponible'), t('Impossible de préparer le fichier. Réessayez dans un instant.'))
+            toast(t('Fichier non créé'), t('Votre code reste valable. Réessayez dans un instant.'))
         } finally { setOccupe('') }
     }
 
@@ -250,11 +258,12 @@ export default function TicketsScreen({ navigation, route }: Props) {
                     ...(porteur ? [{ libelle: t('Porteur'), valeur: porteur }] : []),
                 ]}
                 code={billet.ticket_code ?? undefined}
-                qrUri={billet.ticket_code ? `${API_BASE}/api/tickets/${encodeURIComponent(billet.ticket_code)}?format=png` : undefined}
+                qr={billet.qr_data ?? undefined}
+                qrUri={billet.ticket_code && !billet.qr_data ? `${API_BASE}/api/tickets/${encodeURIComponent(billet.ticket_code)}?format=png` : undefined}
                 etat={billet.is_used ? 'passe' : 'valide'}
                 aide={t('Présentez ce code à l’entrée. Il ne sert qu’une fois.')}
                 onFermer={() => setBillet(null)}
-                onPartager={billet.is_used ? undefined : () => void partager(billet)}
+                onPartager={billet.is_used ? undefined : () => choisirFormat(billet)}
             />
         )
     })()
@@ -284,11 +293,11 @@ export default function TicketsScreen({ navigation, route }: Props) {
 
     return (
         <View style={styles.ecran}>
-            <Entete mode="poussee" titre={t('Mes passes')} onRetour={navigation.goBack} />
+            <Entete mode="poussee" titre={t('Mes billets')} onRetour={navigation.goBack} />
             {chargement ? (
                 <View style={styles.marges}><SqueletteListe n={3} /></View>
             ) : erreur ? (
-                <EtatErreur phrase={t('Vos passes ne se chargent pas pour le moment.')} onReessayer={() => { setChargement(true); void charger() }} />
+                <EtatErreur phrase={t('Vos billets ne se chargent pas pour le moment.')} onReessayer={() => { setChargement(true); void charger() }} />
             ) : (
                 <ScrollView
                     contentContainerStyle={{ paddingBottom: insets.bottom + espace.e8 }}
@@ -311,7 +320,7 @@ export default function TicketsScreen({ navigation, route }: Props) {
                             </Section>
                         )
                     ) : sejours.length === 0 ? (
-                        <EtatVide picto="valise" titre={t('Pas encore de pass')} phrase={t('Votre pass apparaîtra ici après la réservation.')} action={t('Voir l’occasion')} onAction={() => allerOnglet(navigation, 'Events')} />
+                        <EtatVide picto="valise" titre={t('Pas encore de pass')} phrase={t('Votre pass apparaîtra ici après la réservation.')} action={t('Voir les séjours')} onAction={() => allerOnglet(navigation, 'Events')} />
                     ) : (
                         <>
                             {message ? <Text style={[texte.sous, styles.message]} accessibilityRole="alert">{message}</Text> : null}

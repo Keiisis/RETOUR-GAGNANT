@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { NavigationContainer, createNavigationContainerRef, getStateFromPath } from '@react-navigation/native'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -17,9 +17,10 @@ import { FeedbackProvider } from './src/components/FeedbackProvider'
 import { PaymentSettingsProvider } from './src/contexts/PaymentSettingsContext'
 import { CartProvider } from './src/contexts/CartContext'
 import AppNavigator from './src/navigation/AppNavigator'
-import SplashScreen from './src/screens/SplashScreen'
+import { Lancement, OuvertFournisseur } from './src/components/g/Lancement'
 import PrechauffagePaiement from './src/components/PrechauffagePaiement'
 import OfflineBanner from './src/components/OfflineBanner'
+import { couleurs } from './src/config/theme'
 
 /* ── Notification handler global (doit être défini avant tout rendu) ── */
 Notifications.setNotificationHandler({
@@ -139,14 +140,19 @@ export default function App() {
         return () => sub.remove()
     }, [])
 
-    // Attendre polices ET stockage avant d'afficher l'app
-    if (!fontsLoaded || !stockagePret) {
-        return <SplashScreen isLoading />
-    }
+    /* Ouverture (Lancement) : posée par-dessus dès la première image. L'app se monte derrière, polices
+       et stockage lus ; `ouvert` bascule quand le logo la découvre. */
+    const [monte, setMonte] = useState(false)
+    const [ouvert, setOuvert] = useState(false)
+    const [enLancement, setEnLancement] = useState(true)
+    const surPret = useCallback(() => setMonte(true), [])
+    const surOuverture = useCallback(() => setOuvert(true), [])
+    const surFin = useCallback(() => setEnLancement(false), [])
 
     return (
-        <GestureHandlerRootView style={{ flex: 1 }}>
-        <SafeAreaProvider>
+        <OuvertFournisseur value={ouvert}>
+        <GestureHandlerRootView style={{ flex: 1, backgroundColor: couleurs.fond }}>
+        {fontsLoaded && stockagePret ? <SafeAreaProvider>
                 <PaymentSettingsProvider>
                     <LangProvider>
                         <AuthProvider>
@@ -154,7 +160,7 @@ export default function App() {
                                 <FeedbackProvider>
                                     <NavigationContainer ref={navigationRef} linking={linking}>
                                         <StatusBar style="dark" />
-                                        <AppNavigator />
+                                        <AppNavigator onPret={surPret} />
                                         <OfflineBanner />
                                         {/* Telecharge en silence les ressources du widget de
                                             paiement (1,33 Mo non compresses chez Kkiapay) pendant
@@ -167,7 +173,9 @@ export default function App() {
                         </AuthProvider>
                     </LangProvider>
                 </PaymentSettingsProvider>
-        </SafeAreaProvider>
+        </SafeAreaProvider> : null}
+        {enLancement ? <Lancement pret={monte} onOuvrir={surOuverture} onFini={surFin} /> : null}
         </GestureHandlerRootView>
+        </OuvertFournisseur>
     )
 }

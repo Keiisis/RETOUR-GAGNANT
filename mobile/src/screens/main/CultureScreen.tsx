@@ -96,5 +96,5 @@ const CONTENT: RdvLandingContent = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export default function CultureScreen({ navigation }: { navigation: any }) {
-    return <ServiceRdvLanding navigation={navigation} content={CONTENT} slug="culture" couverture={{ photo: require('../../../assets/services/culture.jpg') }} />
+    return <ServiceRdvLanding navigation={navigation} content={CONTENT} slug="culture" couverture={{ photo: require('../../../assets/services/culture.jpg'), photoRatio: 2 / 3 }} />
 }

@@ -16,6 +16,7 @@ import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTi
 import { couleurs, espace, estIOS, mouvement, ombres, rayons, texte } from '../../config/theme'
 import { useLang } from '../../contexts/LangContext'
 import { useBarreRetours } from '../../lib/feedback'
+import { DansFeuille } from './Liste'
 
 export type Cran = 'moyen' | 'large'
 
@@ -229,10 +230,10 @@ export function Feuille({
                         </GestureDetector>
                         <ScrollView
                             style={styles.corps}
-                            contentContainerStyle={{ paddingBottom: reserve }}
+                            contentContainerStyle={{ paddingBottom: reserve, paddingHorizontal: espace.e4 }}
                             keyboardShouldPersistTaps="handled"
                         >
-                            {children}
+                            <DansFeuille.Provider value>{children}</DansFeuille.Provider>
                         </ScrollView>
                         {pied ? (
                             <Animated.View
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
     tete: { paddingHorizontal: espace.e4, paddingBottom: espace.e2, gap: espace.e1 },
     encre: { color: couleurs.texte },
     gris: { color: couleurs.texte2 },
-    corps: { flex: 1, paddingHorizontal: espace.e4 },
+    corps: { flex: 1 },
     pied: {
         position: 'absolute', left: 0, right: 0, bottom: 0,
         paddingHorizontal: espace.e4, paddingTop: espace.e3,

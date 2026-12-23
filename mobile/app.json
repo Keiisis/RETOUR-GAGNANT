@@ -103,9 +103,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
+          "image": "./assets/lancement/graine.png",
+          "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0B0C0C"
+          "backgroundColor": "#F7F8F7"
         }
       ],
       "expo-video",
@@ -117,7 +118,10 @@
         }
       ],
       "expo-sqlite",
-      "@react-native-community/datetimepicker"
+      [
+        "@react-native-community/datetimepicker",
+        { "android": { "datePicker": { "colorAccent": { "light": "#008751" } } } }
+      ]
     ],
     "owner": "keysosi"
   }

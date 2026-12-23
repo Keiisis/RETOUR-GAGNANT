@@ -118,6 +118,7 @@ export default function ResultatPaiementScreen({ navigation, route }: Props) {
                 phrase={p.message || t('L’opérateur n’a pas validé ce paiement. Vous pouvez réessayer. Si votre compte a été débité, contactez l’agence avec la référence.')}
                 resume={resume}
                 onReessayer={revenir}
+                recours={{ libelle: t('Appeler l’agence'), onPress: () => navigation.navigate('Call', { sujet: [p.objet, tx].filter(Boolean).join(', ') || undefined }) }}
                 onFermer={() => allerOnglet(navigation, 'Home')}
             />
         )
@@ -139,7 +140,7 @@ export default function ResultatPaiementScreen({ navigation, route }: Props) {
             titre={t('Paiement reçu')}
             phrase={p.message}
             resume={resume}
-            note={t('Votre reçu est dans Factures et devis, Réglées.')}
+            action={{ libelle: t('Voir mon reçu'), onPress: () => navigation.navigate('Invoices', { segment: 'reglees' }) }}
             onFermer={sortir}
         />
     )

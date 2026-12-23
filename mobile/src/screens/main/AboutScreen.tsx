@@ -4,12 +4,13 @@
    « Confidentialité » vivent dans Compte → Mentions légales, seule entrée. Ni porte, ni arche,
    ni carte du Bénin. Retirés : sous-titre « Expertise & Racines », cartes à icônes, sur-titres. */
 import React from 'react'
-import { Image, Linking, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Image, Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 import Constants from 'expo-constants'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
-import { BarreClaire } from '../../components/g/BarreClaire'
-import { BoutonRond } from '../../components/g/Bouton'
+import { BarreCouverture, FondCouverture, TexteCouverture, useCouverture } from '../../components/g/Couverture'
+import { Embleme } from '../../components/g/Embleme'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
 import { useLang } from '../../contexts/LangContext'
 import { couleurs, espace, rayons, texte } from '../../config/theme'
@@ -22,21 +23,22 @@ export default function AboutScreen() {
     const insets = useSafeAreaInsets()
     const { width } = useWindowDimensions()
     const hCouverture = Math.round(width * 0.95)
+    const couv = useCouverture(hCouverture)
     const ouvrir = (url: string) => { Linking.openURL(url).catch(() => {}) }
 
     return (
         <View style={styles.ecran}>
-            <ScrollView contentContainerStyle={{ paddingBottom: espace.e10 + insets.bottom }}>
+            <Animated.ScrollView onScroll={couv.onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: espace.e10 + insets.bottom }}>
                 <View style={{ height: hCouverture, overflow: 'hidden' }}>
+                    <FondCouverture couv={couv}>
                     <Image source={require('../../../assets/images/a-propos-tata-somba.jpg')} style={{ position: 'absolute', top: 0, left: 0, width, height: hCouverture }} resizeMode="cover" accessible={false} />
                     <View style={styles.voile} />
-                    <View style={styles.identite}>
-                        <View style={styles.embleme}>
-                            <Image source={require('../../../assets/images/logo-transparent.png')} style={styles.emblemeImg} accessibilityIgnoresInvertColors />
-                        </View>
+                    </FondCouverture>
+                    <View style={styles.identite}><TexteCouverture couv={couv}>
+                        <Embleme taille={72} style={styles.embleme} />
                         <Text style={[texte.grandTitre, styles.surEncre]} accessibilityRole="header">Retour Gagnant Bénin</Text>
                         <Text style={[texte.sous, styles.surEncre]}>{VERSION ? `${t('Version')} ${VERSION} · ` : ''}{t('Cotonou, Bénin')}</Text>
-                    </View>
+                    </TexteCouverture></View>
                 </View>
                 <View style={styles.feuille}>
                     <Section titre={t('Notre mission')} style={styles.sansMarge}>
@@ -47,15 +49,19 @@ export default function AboutScreen() {
                     <Section style={styles.sansMarge}>
                         <Groupe>
                             <Ligne titre={t('Site officiel')} sous="retourgagnantbenin.bj" picto="sortie" onPress={() => ouvrir('https://www.retourgagnantbenin.bj')} />
-                            <Ligne titre={t('Nous contacter')} sous="contact@retourgagnantbenin.bj" picto="document" onPress={() => ouvrir('mailto:contact@retourgagnantbenin.bj')} />
+                            <Ligne titre={t('Nous contacter')} sous="contact@retourgagnantbenin.bj" picto="courriel" onPress={() => ouvrir('mailto:contact@retourgagnantbenin.bj')} />
+                            <Ligne titre="WhatsApp" sous="+229 01 94 35 50 50" picto="bulle" onPress={() => ouvrir('https://wa.me/2290194355050')} />
+                        </Groupe>
+                    </Section>
+                    <Section titre={t('Nous suivre')} style={styles.sansMarge}>
+                        <Groupe>
+                            <Ligne titre="Instagram" sous="@retourgagnantbenin" picto="sortie" onPress={() => ouvrir('https://www.instagram.com/retourgagnantbenin')} />
+                            <Ligne titre="LinkedIn" sous="Retour Gagnant Bénin" picto="sortie" onPress={() => ouvrir('https://www.linkedin.com/company/retour-gagnant-benin')} />
                         </Groupe>
                     </Section>
                 </View>
-            </ScrollView>
-            <View style={[styles.ronds, { top: insets.top + espace.e2 }]}>
-                <BarreClaire />
-                <BoutonRond picto="retour-and" libelle={t('Retour')} onPress={navigation.goBack} surPhoto />
-            </View>
+            </Animated.ScrollView>
+            <BarreCouverture couv={couv} titre="Retour Gagnant Bénin" onRetour={navigation.goBack} />
         </View>
     )
 }
@@ -66,11 +72,9 @@ const styles = StyleSheet.create({
     surEncre: { color: couleurs.surEncre },
     /* Encre 0,62 : texte blanc à 5,57:1 au pire cas (photo blanche). */
     voile: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(11,12,12,0.62)' },
-    identite: { position: 'absolute', left: espace.marge + 4, right: espace.marge + 4, bottom: rayons.feuille + espace.e6, gap: espace.e2 },
-    embleme: { width: 56, height: 56, borderRadius: 28, backgroundColor: couleurs.emblemeFond, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: espace.e2 },
-    emblemeImg: { width: 44, height: 44 },
+    identite: { position: 'absolute', left: espace.marge + 4, right: espace.marge + 4, bottom: rayons.feuille + espace.e6 },
+    embleme: { marginBottom: espace.e2 },
     feuille: { marginTop: -rayons.feuille, backgroundColor: couleurs.fond, borderTopLeftRadius: rayons.feuille, borderTopRightRadius: rayons.feuille, paddingHorizontal: espace.marge, paddingTop: espace.e2 },
     sansMarge: { marginHorizontal: 0 },
     mission: { paddingHorizontal: espace.e1 },
-    ronds: { position: 'absolute', left: espace.e2 },
 })

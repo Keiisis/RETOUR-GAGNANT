@@ -1,26 +1,27 @@
 /* Navigation principale G (carte-g.md, « Structure ») :
-   4 destinations : Aujourd'hui · Démarches · Séjours · Messages,
-   + Recherche (catalogue des services).
-   · Android (M3) : barre de navigation à 4 destinations, indicateur en pilule
-     derrière l'icône (56 × 32), libellé sous chaque icône. Recherche n'est pas une
-     destination : on l'ouvre par la loupe de la barre d'application de chaque
-     racine (ActionsRacine) ; sur Recherche, aucune destination n'est active.
-   · iOS (prévu, non fini) : mêmes 4 lieux + rond Recherche séparé à droite.
-   · Compte : plus d'onglet ; l'avatar l'ouvre en plein écran (AppNavigator, « Profil »).
+   5 destinations : Aujourd'hui · Démarches · Séjours · Messages · Compte (Kevin, 22/12 : le
+   Compte reste en bas avec les autres, plus d'avatar à côté de la cloche).
+   · UNE pilule (60 × 32) file d'une icône à l'autre en s'étirant, puis l'icône d'arrivée joue
+     son geste ; libellé sous chaque icône. Aucune ondulation : la pilule est le seul fond coloré.
+   · Recherche (catalogue des services) n'est pas une destination : on l'ouvre par la loupe de
+     la barre d'application (ActionsRacine) ; aucune destination n'est alors active.
    Les noms de routes historiques sont gardés (Home, Dossier, Events, Messages,
    Services) : les écrans qui y naviguent continuent de fonctionner. */
 
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs'
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import * as Haptics from 'expo-haptics'
-import { couleurs, espace, estIOS, texte } from '../config/theme'
+import { couleurs, espace, texte } from '../config/theme'
 import { useLang } from '../contexts/LangContext'
-import { Picto, type NomPicto } from '../components/g/Picto'
+import { Appui } from '../components/g/Appui'
+import { PictoVif, type NomPicto } from '../components/g/Picto'
 
 import { Pastille } from '../components/g/Badge'
 import { useCompteurs } from '../lib/compteurs'
+import CompteScreen from '../screens/main/CompteScreen'
 import { PileAujourdhui, PileDemarches, PileMessages, PileRecherche, PileSejours } from './PilesOnglets'
 
 export type MainTabParamList = {
@@ -31,6 +32,8 @@ export type MainTabParamList = {
     /** Séjours (séjours, passes, événements). */
     Events: undefined
     Messages: undefined
+    /** Compte : ses écrans (profil, factures, sécurité…) se poussent sur la pile racine. */
+    Compte: undefined
     /** Recherche : catalogue des services. */
     Services: undefined
 }
@@ -42,10 +45,65 @@ const DESTINATIONS: { route: keyof MainTabParamList; libelle: string; picto: Nom
     { route: 'Dossier', libelle: 'Démarches', picto: 'dossier' },
     { route: 'Events', libelle: 'Séjours', picto: 'valise' },
     { route: 'Messages', libelle: 'Messages', picto: 'bulle' },
+    { route: 'Compte', libelle: 'Compte', picto: 'personne' },
 ]
+
+const PILULE = 60
+const COURBE = Easing.bezier(0.23, 1, 0.32, 1)
+
+/** Les deux bords de la pilule partent ensemble, le bord d'avant arrive en premier : elle s'étire puis se
+    referme sur la nouvelle icône. `rang` < 0 : aucune destination active (Recherche), elle s'efface. */
+function Pilule({ rang, largeur }: { rang: number; largeur: number }) {
+    const x = largeur * Math.max(0, rang) + (largeur - PILULE) / 2
+    const g = useSharedValue(x)
+    const d = useSharedValue(x + PILULE)
+    const o = useSharedValue(rang < 0 ? 0 : 1)
+    useEffect(() => {
+        o.set(withTiming(rang < 0 ? 0 : 1, { duration: 160 }))
+        if (rang < 0) return
+        const versDroite = x > g.get()
+        g.set(withTiming(x, { duration: versDroite ? 420 : 240, easing: COURBE }))
+        d.set(withTiming(x + PILULE, { duration: versDroite ? 240 : 420, easing: COURBE }))
+    }, [rang, x, g, d, o])
+    /* Vue absolue sans enfant : animer sa largeur ne remet rien d'autre en page et garde ses bouts ronds. */
+    const style = useAnimatedStyle(() => ({ opacity: o.get(), width: d.get() - g.get(), transform: [{ translateX: g.get() }] }))
+    return <Animated.View style={[styles.pilule, style]} />
+}
+
+function Destination({ picto, libelle, lu, actif, nb, onPress, onLongPress }: {
+    picto: NomPicto; libelle: string; lu: string; actif: boolean; nb: number; onPress: () => void; onLongPress: () => void
+}) {
+    const [joue, setJoue] = useState(0)
+    const p = useSharedValue(actif ? 1 : 0)
+    useEffect(() => { p.set(withTiming(actif ? 1 : 0, { duration: 180 })) }, [actif, p])
+    const vu = useAnimatedStyle(() => ({ opacity: p.get() }))
+    const cache = useAnimatedStyle(() => ({ opacity: 1 - p.get() }))
+    return (
+        <Appui
+            enfonce={0.9}
+            onPressIn={() => setJoue(n => n + 1)}
+            onPress={onPress}
+            onLongPress={onLongPress}
+            accessibilityRole="tab"
+            accessibilityLabel={lu}
+            accessibilityState={{ selected: actif }}
+            style={styles.destination}
+        >
+            <View style={styles.icone}>
+                <Animated.View style={cache}><PictoVif name={picto} size={26} color={couleurs.barreNavTexte} joue={joue} /></Animated.View>
+                <Animated.View style={[styles.dessus, vu]}><PictoVif name={picto} size={26} color={couleurs.indicateurEncre} detail={couleurs.action} fond={couleurs.surface} joue={joue} /></Animated.View>
+                {nb > 0 ? <View style={styles.pastille}><Pastille valeur={nb} /></View> : null}
+            </View>
+            <Text style={[texte.onglet, { color: actif ? couleurs.texte : couleurs.barreNavTexte }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                {libelle}
+            </Text>
+        </Appui>
+    )
+}
 
 function BarreNavigation({ state, navigation, descriptors }: BottomTabBarProps) {
     const insets = useSafeAreaInsets()
+    const { width } = useWindowDimensions()
     const { t } = useLang()
     const courante = state.routes[state.index]?.name
     const { messages, rafraichir } = useCompteurs()
@@ -68,6 +126,7 @@ function BarreNavigation({ state, navigation, descriptors }: BottomTabBarProps) 
     if (masquee) return null
     return (
         <View style={[styles.barre, { paddingBottom: insets.bottom + espace.e3 }]} accessibilityRole="tablist">
+            <Pilule rang={DESTINATIONS.findIndex(d => d.route === courante)} largeur={width / DESTINATIONS.length} />
             {DESTINATIONS.map(d => {
                 const r = state.routes.find(x => x.name === d.route)
                 if (!r) return null
@@ -76,51 +135,18 @@ function BarreNavigation({ state, navigation, descriptors }: BottomTabBarProps) 
                 const nb = d.route === 'Messages' ? nonLus : 0
                 const lu = nb > 0 ? `${libelle}, ${nb} ${t(nb > 1 ? 'messages non lus' : 'message non lu')}` : libelle
                 return (
-                    <Pressable
+                    <Destination
                         key={d.route}
+                        picto={d.picto}
+                        libelle={libelle}
+                        lu={lu}
+                        actif={actif}
+                        nb={nb}
                         onPress={() => aller(d.route, r.key)}
                         onLongPress={() => navigation.emit({ type: 'tabLongPress', target: r.key })}
-                        accessibilityRole="tab"
-                        accessibilityLabel={lu}
-                        accessibilityState={{ selected: actif }}
-                        /* Retour visuel à l'appui : ondulation centrée sur la pilule (M3). */
-                        android_ripple={{ color: couleurs.presse, borderless: true, radius: 36 }}
-                        style={styles.destination}
-                    >
-                        <View style={[styles.indicateur, actif && styles.indicateurActif]}>
-                            <Picto
-                                name={d.picto}
-                                size={24}
-                                strokeWidth={1.6}
-                                filled={actif}
-                                color={actif ? couleurs.indicateurEncre : couleurs.barreNavTexte}
-                            />
-                            {nb > 0 ? <View style={styles.pastille}><Pastille valeur={nb} /></View> : null}
-                        </View>
-                        <Text
-                            style={[texte.onglet, { color: actif ? couleurs.texte : couleurs.barreNavTexte }]}
-                            numberOfLines={1}
-                            maxFontSizeMultiplier={1.3}
-                        >
-                            {libelle}
-                        </Text>
-                    </Pressable>
+                    />
                 )
             })}
-            {estIOS ? (
-                /* iOS (prévu) : rond Recherche séparé. Non relu sur appareil. */
-                <Pressable
-                    onPress={() => navigation.navigate('Services')}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('Rechercher un service')}
-                    accessibilityState={{ selected: courante === 'Services' }}
-                    style={styles.destination}
-                >
-                    <View style={[styles.indicateur, courante === 'Services' && styles.indicateurActif]}>
-                        <Picto name="loupe" size={24} strokeWidth={1.6} color={couleurs.barreNavTexte} />
-                    </View>
-                </Pressable>
-            ) : null}
         </View>
     )
 }
@@ -129,6 +155,8 @@ export default function MainTabNavigator() {
     const { t } = useLang()
     return (
         <Tab.Navigator
+            /* Retour = l'onglet quitté (la loupe ouvre Services depuis n'importe lequel), pas toujours Aujourd'hui. */
+            backBehavior="history"
             screenOptions={{
                 headerShown: false,
                 tabBarHideOnKeyboard: true,
@@ -141,6 +169,7 @@ export default function MainTabNavigator() {
             <Tab.Screen name="Dossier" component={PileDemarches} options={{ title: t('Démarches') }} />
             <Tab.Screen name="Events" component={PileSejours} options={{ title: t('Séjours') }} />
             <Tab.Screen name="Messages" component={PileMessages} options={{ title: t('Messages') }} />
+            <Tab.Screen name="Compte" component={CompteScreen} options={{ title: t('Compte') }} />
             <Tab.Screen name="Services" component={PileRecherche} options={{ title: t('Rechercher') }} />
         </Tab.Navigator>
     )
@@ -153,7 +182,8 @@ const styles = StyleSheet.create({
         paddingTop: espace.e3,
     },
     destination: { flex: 1, alignItems: 'center', gap: espace.e1, minHeight: 48 },
-    indicateur: { width: 56, height: 32, borderRadius: 16, overflow: 'hidden', backgroundColor: couleurs.barreNav, alignItems: 'center', justifyContent: 'center' },
-    pastille: { position: 'absolute', top: -2, right: 4 },
-    indicateurActif: { backgroundColor: couleurs.indicateur },
+    pilule: { position: 'absolute', left: 0, top: espace.e3, height: 32, borderRadius: 16, backgroundColor: couleurs.indicateur },
+    icone: { height: 32, width: PILULE, alignItems: 'center', justifyContent: 'center' },
+    dessus: { position: 'absolute' },
+    pastille: { position: 'absolute', top: -2, right: 6 },
 })

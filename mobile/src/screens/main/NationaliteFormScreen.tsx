@@ -5,7 +5,7 @@
    d'attente hors ligne et brouillon : logique inchangée. */
 import React, { useState, useEffect, useRef } from 'react'
 import { toast, confirm, choose } from '../../lib/feedback'
-import { View, Text, ScrollView, StyleSheet, KeyboardAvoidingView, Pressable, Modal, Platform } from 'react-native'
+import { View, Text, ScrollView, StyleSheet, KeyboardAvoidingView, Linking, Pressable, Modal, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import * as DocumentPicker from 'expo-document-picker'
@@ -22,7 +22,7 @@ import { authHeaders } from '../../config/api'
 import { couleurs, espace, rayons, texte } from '../../config/theme'
 import { envoyerOuMettreEnFile } from '../../lib/file-envois'
 import { allerOnglet } from '../../navigation/aller'
-import { Avance } from '../../components/g/CarteMaintenant'
+import { Avance, CartePousse } from '../../components/g/CarteMaintenant'
 import { Statut } from '../../components/g/Badge'
 import { Bouton, BoutonRond } from '../../components/g/Bouton'
 import { Champ, ChampChoix } from '../../components/g/Champ'
@@ -201,6 +201,8 @@ async function deposerPiece(
     }
 }
 
+/* Même texte que le guide du site (frontend/lib/content/guideAfro.ts, SOURCES_GUIDE.loi). */
+const TEXTE_LOI = 'https://citizenshiprightsafrica.org/benin-loi-no-2024-31-relative-a-la-reconnaissance-de-la-nationalite-beninoise-aux-afro-descendants-en-republique-du-benin/'
 const TITRES_PARTIES = ['Loi', 'Racines', 'Identité', 'Lien', 'Preuves', 'Sceau']
 
 
@@ -383,10 +385,10 @@ export default function NationaliteFormScreen({ navigation }: any) {
     const raisonStep = (): string | null => {
         switch (currentStep) {
             case 0:
-                return lawAccepted ? null : t("Acceptez la loi n° 2024-31 pour poursuivre.")
+                return lawAccepted ? null : t('Lisez la loi, puis cochez la ligne pour continuer.')
             case 1:
                 if (!formData.afro_descendant_description.trim() || !formData.ancestor1_nom.trim() || !formData.ancestor1_lien_parente.trim()) {
-                    return t('Décrivez votre ascendance et renseignez votre ancêtre pour poursuivre.')
+                    return t('Décrivez votre ascendance et présentez un ancêtre.')
                 }
                 /* Aucune réponse présupposée : « vivant(e) ? » se choisit. Le second ancêtre est facultatif, mais s'il est nommé la question se pose aussi. */
                 if (formData.ancestor1_vivant === null) return t('Indiquez si votre premier ancêtre est toujours vivant(e) pour poursuivre.')
@@ -661,21 +663,16 @@ export default function NationaliteFormScreen({ navigation }: any) {
     const etapes: Record<number, () => React.ReactNode> = {
         0: () => (
             <>
-                <Section titre={t('Loi n° 2024-31')}>
-                    <Text style={[texte.corps, styles.gris]}>{t('Portant reconnaissance de la nationalité béninoise aux afro-descendants.')}</Text>
-                    <View style={styles.citation}>
-                        <Picto name="document" size={20} color={couleurs.texte2} />
-                        <Text style={[texte.corps, styles.encre, styles.flex]}>
-                            {/* Phrase du site (FAQ), pas une citation : aucun texte de loi n'est cité sans sa source. */}
-                            {t('La loi n° 2024-31 reconnaît la nationalité béninoise aux Afro-descendants de 18 ans ou plus.')}
-                        </Text>
-                    </View>
-                </Section>
+                {/* Phrase du site (FAQ), pas une citation : aucun texte de loi n'est cité sans sa source. */}
+                <View style={styles.scene}>
+                    <CartePousse titre={t('Cette loi vous reconnaît')} phrase={t('La loi n° 2024-31 reconnaît la nationalité béninoise aux Afro-descendants de 18 ans ou plus.')} />
+                </View>
                 <Section>
                     <Groupe>
+                        <Ligne titre={t('Lire le texte de la loi')} picto="document" onPress={() => void Linking.openURL(TEXTE_LOI)} />
                         <Ligne
                             type="interrupteur"
-                            titre={t("Je reconnais avoir lu et compris l’esprit de cette loi.")}
+                            titre={t('J’ai lu et compris cette loi')}
                             coche={lawAccepted}
                             onPress={() => { const v = !lawAccepted; setLawAccepted(v); updateField('knows_about_law', v) }}
                         />
@@ -685,7 +682,7 @@ export default function NationaliteFormScreen({ navigation }: any) {
         ),
         1: () => (
             <>
-                <Section titre={t('Vos racines')}>
+                <Section>
                     <View style={styles.champs}>
                         {champ('afro_descendant_description', t('Votre ascendance'), { obligatoire: true, multiligne: true, indice: t('Décrivez votre histoire familiale…') })}
                     </View>
@@ -885,7 +882,7 @@ export default function NationaliteFormScreen({ navigation }: any) {
         ),
     }
 
-    const libelleAvancer = currentStep === 5 ? t('Envoyer ma demande') : t('Suivant')
+    const libelleAvancer = currentStep === 5 ? t('Envoyer ma demande') : t('Continuer')
     return (
         <KeyboardAvoidingView style={styles.container} behavior="padding">
             {/* Barre plein écran M3 : croix (ferme, le brouillon est gardé) + titre court. */}
@@ -902,7 +899,7 @@ export default function NationaliteFormScreen({ navigation }: any) {
                 <View style={styles.entete}>
                     <Text style={[texte.sous, styles.gris]}>{`${t('Partie')} ${currentStep + 1} ${t('sur')} 6`}</Text>
                     <Avance part={(currentStep + 1) / 6} libelle={`${t('Partie')} ${currentStep + 1} ${t('sur')} 6`} />
-                    <Text style={[texte.titreFort, styles.encre, styles.titrePartie]} accessibilityRole="header">{t(TITRES_PARTIES[currentStep])}</Text>
+                    {currentStep > 0 ? <Text style={[texte.titreFort, styles.encre, styles.titrePartie]} accessibilityRole="header">{t(TITRES_PARTIES[currentStep])}</Text> : null}
                 </View>
             )}
 
@@ -1021,7 +1018,7 @@ const styles = StyleSheet.create({
     champs: { gap: espace.e4, paddingTop: espace.e2 },
     question: { gap: espace.e2 },
     dessus: { marginTop: espace.e4 },
-    citation: { flexDirection: 'row', gap: espace.e3, backgroundColor: couleurs.surface, borderRadius: rayons.groupe, padding: espace.e4, marginTop: espace.e4 },
+    scene: { marginHorizontal: espace.marge, marginTop: espace.e2 },
     succes: { paddingHorizontal: espace.marge, paddingTop: espace.e8, alignItems: 'stretch', gap: espace.e4 },
     rondSucces: { alignSelf: 'center', width: 64, height: 64, borderRadius: 32, backgroundColor: couleurs.action, alignItems: 'center', justifyContent: 'center' },
     pleine: { marginHorizontal: 0 },

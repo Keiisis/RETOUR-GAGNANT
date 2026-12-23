@@ -237,7 +237,7 @@ export default function RecapMyafroDemandeScreen({ navigation }: { navigation: a
                     <ScrollView contentContainerStyle={{ paddingBottom: 140 + insets.bottom }} keyboardShouldPersistTaps="handled">
                         {partie === 1 ? (
                             <View style={styles.champs}>
-                                <Text style={[texte.sous, styles.gris]}>{t('Plus votre récit est précis, plus l’analyse est utile. Prenez le temps : c’est la matière de votre fiche.')}</Text>
+                                <Text style={[texte.sous, styles.gris, { paddingHorizontal: espace.e1 }]}>{t('Plus votre récit est précis, plus l’analyse est utile. Prenez le temps : c’est la matière de votre fiche.')}</Text>
                                 <Champ
                                     libelle={t('Votre situation (obligatoire)')}
                                     value={situation}
@@ -338,7 +338,7 @@ export default function RecapMyafroDemandeScreen({ navigation }: { navigation: a
             >
                 {ouverte ? (
                     <View>
-                        <Section titre={t('Votre situation')}><Text style={[texte.sous, styles.gris, { paddingHorizontal: espace.e1 }]}>{ouverte.situation}</Text></Section>
+                        <Section titre={t('Votre situation')}><Text style={[texte.sous, styles.gris]}>{ouverte.situation}</Text></Section>
                         <Section titre={t('Pièces jointes')} pied={t('10 Mo maximum par pièce.')}>
                             <Groupe>
                                 {ouverte.pieces?.length
@@ -347,7 +347,7 @@ export default function RecapMyafroDemandeScreen({ navigation }: { navigation: a
                             </Groupe>
                         </Section>
                         {ouverte.statut === 'recap_livre' && ouverte.recap_ia ? (
-                            <Section titre={t('Votre fiche')}><Text style={[texte.sous, styles.encre, { paddingHorizontal: espace.e1 }]}>{ouverte.recap_ia}</Text></Section>
+                            <Section titre={t('Votre fiche')}><Text style={[texte.sous, styles.encre]}>{ouverte.recap_ia}</Text></Section>
                         ) : null}
                     </View>
                 ) : null}

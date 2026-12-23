@@ -135,6 +135,8 @@ export interface RdvLandingContent {
         note: string
     }
     stickyScrollToSelector?: boolean
+    /** `presta` se lit dans l'ordre : lignes numérotées. */
+    prestaEtapes?: boolean
     /** L'action principale = « Nous contacter » (Autres Services). */
     primaryContact?: boolean
 }
@@ -152,7 +154,7 @@ function modeDuFormat(format: string | null): ModeRdv | undefined {
     return undefined
 }
 
-export interface CouvertureService { motif?: MotifService; photo?: ImageSourcePropType; objet?: ImageSourcePropType }
+export interface CouvertureService { motif?: MotifService; photo?: ImageSourcePropType; photoRatio?: number; objet?: ImageSourcePropType }
 
 export default function ServiceRdvLanding({ navigation, content, slug, slugCatalogue, couverture, dejaSuivi }: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -219,6 +221,7 @@ export default function ServiceRdvLanding({ navigation, content, slug, slugCatal
                 sousTitre={t(k.title)}
                 motif={couverture.motif}
                 photo={couverture.photo}
+                photoRatio={couverture.photoRatio}
                 objet={couverture.objet}
                 navigation={navigation}
                 partage={k.shareMessage}
@@ -268,6 +271,11 @@ export default function ServiceRdvLanding({ navigation, content, slug, slugCatal
                                     {k.prestaCards.map(c => <Ligne key={c.title} type="valeur" titre={t(c.title)} sous={t(c.desc)} />)}
                                 </Groupe>
                             </Section>
+                        ) : k.prestaEtapes ? (
+                            <>
+                                <Etapes titre={t(k.prestaTitle)} etapes={k.presta.map(p => ({ titre: t(p) }))} />
+                                {k.prestaNote ? <Paragraphe>{t(k.prestaNote)}</Paragraphe> : null}
+                            </>
                         ) : (
                             <ListeSimple titre={t(k.prestaTitle)} items={k.presta.map(p => t(p))} pied={k.prestaNote ? t(k.prestaNote) : undefined} />
                         )}

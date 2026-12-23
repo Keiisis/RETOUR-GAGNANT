@@ -1,13 +1,13 @@
 /* Suivi d'une démarche (carte-g n° 9, g-android-demarches.html) : poussé depuis la
    liste Démarches, l'épingle de Messages ou la carte Maintenant.
-   Couverture : vraie photo, très grand chiffre d'étape, nom de la démarche, mot
-   d'étape. Dessous : ligne d'avancement continue (valeur serveur), phrase, les
-   étapes écrites (coche, point, anneau + mot), « Ce que vous envoyez » (pièces),
+   En tête, la scène de la carte Maintenant d'un bord à l'autre (arbre, chiffre
+   d'étape, phrase, avancement). Dessous : les pièces à ajouter, les étapes écrites (coche, point, anneau + mot), « Ce que vous envoyez » (pièces),
    note de l'équipe. Données, temps réel et envoi de pièces : inchangés. */
 
 import React, { useState, useCallback, useRef, useEffect } from 'react'
 import { toast } from '../../lib/feedback'
-import { View, Text, ScrollView, StyleSheet, Image, RefreshControl, Pressable } from 'react-native'
+import { View, Text, StyleSheet, Linking, RefreshControl } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
 import * as DocumentPicker from 'expo-document-picker'
@@ -22,16 +22,18 @@ import { fetchWithTimeout } from '../../lib/fetch'
 import { useFocusEffect } from '@react-navigation/native'
 import { lireDossiers, enregistrerDossiers } from '../../lib/db/depots'
 import { aEnMemoire, cleDuClient, ecrireMemoire, etatMemorise } from '../../lib/memoire'
-import { couleurs, espace, polices, rayons, texte } from '../../config/theme'
+import { couleurs, espace, rayons, texte } from '../../config/theme'
 import { thankYouMessage } from '../../lib/serviceCompletion'
 import { localeActuelle, dateLongue } from '../../lib/dates'
-import { ETAPES_MOBILE, MOT_ETAPE, statutAffiche } from '../../lib/statuts'
+import { useArbreFamille } from '../../lib/arbre-famille'
+import { referenceAffichee } from '../../lib/reference'
+import { ETAPES_MOBILE, MOT_ETAPE, phraseEtape, statutAffiche } from '../../lib/statuts'
 import type { RootStackParamList } from '../../navigation/AppNavigator'
 import { allerOnglet } from '../../navigation/aller'
-import { BarreClaire } from '../../components/g/BarreClaire'
+import { BarreCouverture, HAUTEUR_BARRE, useCouverture } from '../../components/g/Couverture'
 import { Statut, type EtatStatut } from '../../components/g/Badge'
-import { Bouton, BoutonRond } from '../../components/g/Bouton'
-import { Avance } from '../../components/g/CarteMaintenant'
+import { Bouton } from '../../components/g/Bouton'
+import { CIEL, CarteMaintenant } from '../../components/g/CarteMaintenant'
 import { EtatErreur, EtatVide, SqueletteListe } from '../../components/g/Etats'
 import { Feuille } from '../../components/g/Feuille'
 import { Groupe, Ligne, Section } from '../../components/g/Liste'
@@ -59,22 +61,10 @@ interface Dossier {
 
 /* Les six étapes du site (lib/statuts, DOSSIER_PARCOURS), Finalisation incluse. */
 const STEPS = ETAPES_MOBILE.map(key => ({ key, label: MOT_ETAPE[key] }))
-const STATUS_ORDER = ['soumis', 'en_attente', 'verifie', 'en_cours', 'traitement', 'validation', 'finalisation', 'termine']
-const PHRASE: Record<string, string> = {
-    soumis: 'Votre dossier a bien été reçu. Un agent va le prendre en charge.',
-    verifie: 'Vérification de vos pièces justificatives en cours.',
-    traitement: 'Traitement du dossier par l’administration compétente.',
-    validation: 'Dernière validation avant délivrance de votre document.',
-    finalisation: 'Votre dossier est en cours de finalisation.',
-    termine: 'Votre dossier est finalisé. Vous pouvez récupérer vos documents.',
-    annule: 'Ce dossier a été annulé. Contactez votre conseiller pour en savoir plus.',
-}
-
-const STATUS_LABEL: Record<string, string> = {
-    soumis: 'Dossier soumis', en_attente: 'En attente de documents',
-    verifie: 'En cours de vérification', en_cours: 'En cours de traitement',
-    traitement: 'En traitement', validation: 'En validation', finalisation: 'En finalisation',
-    termine: 'Terminé', annule: 'Annulé',
+/* Ce que la phrase de la scène ne dit pas : la suite, quand le dossier est clos. */
+const SUITE: Record<string, string> = {
+    termine: 'Vous pouvez récupérer vos documents.',
+    annule: 'Contactez votre conseiller pour en savoir plus.',
 }
 
 export default function DossierScreen({ navigation, route }: NativeStackScreenProps<RootStackParamList, 'DossierDetail'>) {
@@ -83,6 +73,11 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
     const { profile } = useAuth()
     const { t } = useLang()
     const insets = useSafeAreaInsets()
+    const famille = useArbreFamille()
+    const lireArbre = famille.charger
+    useFocusEffect(useCallback(() => { void lireArbre() }, [lireArbre]))
+    /* La barre s'éclaircit quand la terre bleu nuit arrive sous elle. */
+    const couv = useCouverture(insets.top + HAUTEUR_BARRE + CIEL)
     /* SQLite garde les dossiers pour les trier et les filtrer, mais sa lecture
        est ASYNCHRONE : l'onglet commencait donc quand meme par un rond qui
        tourne. La memoire rapide, elle, repond avant la premiere image. */
@@ -202,12 +197,6 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
         setRefreshing(true); await fetchDossiers(); setRefreshing(false)
     }
 
-    const progressFromStatus = (status: string) => {
-        const idx = STATUS_ORDER.indexOf(status)
-        if (idx < 0) return 0
-        return Math.round((idx / (STATUS_ORDER.length - 1)) * 100)
-    }
-
     /* ═══ UPLOAD ═══ */
     const uploadFile = async (uri: string, fileName: string, mimeType: string) => {
         const target = uploadTargetDossier || selected
@@ -306,11 +295,10 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
     const dossier = selected
     /* Statut affiché : la progression écrite par le site distingue Finalisation de Validation. */
     const statut = dossier ? statutAffiche(dossier.status, dossier.progress) : 'soumis'
-    const progress = dossier ? (dossier.progress > 0 ? dossier.progress : progressFromStatus(statut)) : 0
     const stepIdx = dossier ? STEPS.findIndex(s => s.key === statut) : -1
     const termine = statut === 'termine'
     const numero = stepIdx >= 0 ? stepIdx + 1 : 0
-    const mot = dossier ? t((STEPS[stepIdx]?.label) || STATUS_LABEL[dossier.status] || dossier.status) : ''
+    const suivante = numero > 0 ? STEPS[numero]?.label : undefined
     const docs = dossier?.documents || []
     const etatDoc = (s: string): { etat: EtatStatut; libelle: string } =>
         s === 'approved' ? { etat: 'fait', libelle: t('Validé') }
@@ -319,6 +307,18 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
     const dateCourte = (iso: string) => new Date(iso).toLocaleDateString(localeActuelle(), { day: 'numeric', month: 'short', year: 'numeric' })
     /* Titre d'une pièce : son nom métier quand le serveur l'a reconnue (`doc_key`), sinon le type du
        fichier (son format), jamais son nom brut. */
+    /* `file_url` est tantôt un chemin du stockage, tantôt un lien signé qui a expiré au bout d'une heure :
+       on en retire le chemin et on demande un lien neuf (le stockage ne sert au client que ses pièces). */
+    const ouvrirPiece = async (d: DossierDoc) => {
+        const chemin = decodeURIComponent((d.file_url ?? '').split('?')[0].replace(/^.*\/dossier-documents\//, ''))
+        const { data, error } = await supabase.storage.from('dossier-documents').createSignedUrl(chemin, 300)
+        if (error || !data?.signedUrl) {
+            if (__DEV__) console.warn('[Dossier] ouverture de pièce', error?.message)
+            toast(t('Ouverture impossible'), t('Réessayez dans un instant.'))
+            return
+        }
+        Linking.openURL(data.signedUrl).catch(() => toast(t('Ouverture impossible'), t('Réessayez dans un instant.')))
+    }
     const typePiece = (d: DossierDoc) => {
         if (d.doc_key && d.libelle) return d.libelle
         const m = String(d.file_type || '').toLowerCase()
@@ -339,7 +339,9 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
 
     return (
         <View style={styles.ecran}>
-            <ScrollView
+            <Animated.ScrollView
+                onScroll={couv.onScroll}
+                scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: espace.e8 }}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={couleurs.action} colors={[couleurs.action]} />}
@@ -366,31 +368,19 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
                     </>
                 ) : (
                     <>
-                        {/* Couverture : vraie photo, voile pour le texte blanc, très grand chiffre d'étape. */}
-                        <View style={[styles.couverture, { paddingTop: insets.top }]}>
-                            <Image source={require('../../../assets/images/dossier-hero.webp')} style={StyleSheet.absoluteFill} resizeMode="cover" accessible={false} />
-                            <View style={[StyleSheet.absoluteFill, styles.voile]} />
-                            <View
-                                style={styles.recit}
-                                accessible
-                                accessibilityLabel={`${dossier.service_type}, ${t('étape')} ${numero} ${t('sur')} ${STEPS.length}, ${mot}`}
-                            >
-                                {numero > 0 ? <Text style={styles.chiffre} allowFontScaling={false}>{numero}</Text> : null}
-                                <View style={styles.recitCol}>
-                                    <Text style={[texte.corpsFort, styles.blanc]} numberOfLines={2}>{dossier.service_type}</Text>
-                                    {numero > 0 ? <Text style={[texte.sous, styles.blanc]}>{t('Étape')} {numero} {t('sur')} {STEPS.length}</Text> : null}
-                                    <Text style={[texte.titreFort, styles.blanc]}>{mot}</Text>
-                                </View>
-                            </View>
-                            <View style={[styles.retour, { top: insets.top + espace.e1 }]}>
-                                <BarreClaire />
-                                <BoutonRond picto="retour-and" libelle={t('Revenir aux démarches')} surPhoto onPress={() => navigation.goBack()} />
-                            </View>
-                        </View>
+                        <CarteMaintenant
+                            couv={couv}
+                            demarche={dossier.service_type || t('Démarche')}
+                            etape={numero}
+                            etapes={STEPS.length}
+                            mot={t(MOT_ETAPE[statut])}
+                            phrase={t(phraseEtape(statut, dossier.service_type))}
+                            prenom={profile?.prenom}
+                            prochaine={suivante ? t(suivante) : undefined}
+                        />
 
                         <View style={styles.contenu}>
-                            <Avance part={Math.max(0, Math.min(100, progress)) / 100} libelle={`${t('Avancement du dossier')} ${progress} %`} />
-                            <Text style={[texte.corps, styles.phrase]}>{t(PHRASE[dossier.status] || STATUS_LABEL[dossier.status] || dossier.status)}</Text>
+                            {SUITE[statut] ? <Text style={[texte.corps, styles.phrase]}>{t(SUITE[statut])}</Text> : null}
                             {erreurChargement ? <Text style={[texte.note, styles.alerte]}>{erreurChargement}</Text> : null}
 
                             {aAjouter.length > 0 ? (
@@ -444,7 +434,8 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
                                         return (
                                             <Ligne
                                                 key={d.id}
-                                                type="valeur"
+                                                type={d.file_url ? 'lien' : 'valeur'}
+                                                onPress={d.file_url ? () => void ouvrirPiece(d) : undefined}
                                                 titre={typePiece(d)}
                                                 sous={dateCourte(d.created_at)}
                                                 picto={d.file_type?.includes('image') ? 'image' : 'document'}
@@ -496,21 +487,27 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
                                 </Section>
                             ) : null}
 
-                            {/ancestr/i.test(dossier.service_type) ? (
+                            {/ancestr|famill|généalog/i.test(dossier.service_type) || famille.arbre ? (
                                 <Section style={styles.sectionPleine}>
                                     <Groupe>
-                                        <Ligne titre={t('Plan familial')} sous={t('Votre arbre généalogique')} picto="personnes" onPress={() => navigation.navigate('Genealogie')} />
+                                        <Ligne
+                                            titre={t('Arbre généalogique')}
+                                            sous={famille.arbre ? t('Votre lignée, génération après génération') : t('Il se remplit au fil des recherches')}
+                                            picto="arbre"
+                                            onPress={() => navigation.navigate('Genealogie')}
+                                        />
                                     </Groupe>
                                 </Section>
                             ) : null}
 
                             <Text style={[texte.note, styles.ouvert]}>
-                                {t('Ouvert le')} {dateLongue(new Date(dossier.created_at), { day: 'numeric', month: 'long', year: 'numeric' })}
+                                {t('Dossier')} {referenceAffichee(`RG-${dossier.id.slice(0, 8).toUpperCase()}`)}, {t('ouvert le')} {dateLongue(new Date(dossier.created_at), { day: 'numeric', month: 'long', year: 'numeric' })}
                             </Text>
                         </View>
                     </>
                 )}
-            </ScrollView>
+            </Animated.ScrollView>
+            <BarreCouverture couv={couv} titre={dossier?.service_type ?? t('Démarche')} claire libelleRetour={t('Revenir aux démarches')} onRetour={() => navigation.goBack()} />
 
             {/* Ajouter une pièce : feuille du bas (jamais une fenêtre au milieu). */}
             <Feuille
@@ -554,15 +551,7 @@ export default function DossierScreen({ navigation, route }: NativeStackScreenPr
 const styles = StyleSheet.create({
     ecran: { flex: 1, backgroundColor: couleurs.fond },
     marges: { marginHorizontal: espace.marge },
-    couverture: { height: 344, backgroundColor: couleurs.encre2, justifyContent: 'flex-end' },
-    /* Noir 0,56 : texte blanc à 4,95:1 au pire cas (photo blanche), comme la tuile de Démarches. */
-    voile: { backgroundColor: 'rgba(0,0,0,0.56)' },
-    retour: { position: 'absolute', left: espace.e2 },
-    recit: { flexDirection: 'row', alignItems: 'flex-end', gap: espace.e3, paddingHorizontal: espace.marge, paddingBottom: espace.e8 },
-    recitCol: { flex: 1, paddingBottom: espace.e2 },
-    chiffre: { fontFamily: polices.fort, fontSize: 168, lineHeight: 168, letterSpacing: -6, color: couleurs.surEncre, fontVariant: ['tabular-nums'] },
-    blanc: { color: couleurs.surEncre },
-    contenu: { marginTop: -espace.e6, borderTopLeftRadius: rayons.feuille, borderTopRightRadius: rayons.feuille, backgroundColor: couleurs.fond, paddingTop: espace.e6, paddingHorizontal: espace.marge },
+    contenu: { marginTop: -espace.e6, borderTopLeftRadius: rayons.feuille, borderTopRightRadius: rayons.feuille, backgroundColor: couleurs.fond, paddingTop: espace.e1, paddingHorizontal: espace.marge },
     phrase: { color: couleurs.texte2, marginTop: espace.e3, marginHorizontal: espace.e1 },
     alerte: { color: couleurs.erreurTexte, marginTop: espace.e2, marginHorizontal: espace.e1 },
     sectionPleine: { marginHorizontal: 0 },
