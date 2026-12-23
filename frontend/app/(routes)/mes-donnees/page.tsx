@@ -272,7 +272,7 @@ function VerifiedView({ token }: { token: string }) {
             <div className="bg-white rounded-2xl border border-red-100 shadow-sm p-6">
                 <h3 className="font-semibold text-[#1a2332] mb-1 flex items-center gap-2"><Trash2 className="w-4 h-4 text-red-500" /> <T>Supprimer mes données</T></h3>
                 <p className="text-gray-600 text-sm mb-4">
-                    <T>Cette action efface définitivement vos données (les pièces comptables légalement obligatoires sont anonymisées). Elle est</T> <strong><T>irréversible</T></strong>.
+                    <T>Cette action efface définitivement vos données et supprime votre compte de connexion, avec votre arbre généalogique si vous en avez un. Les pièces comptables que la loi nous oblige à garder sont conservées. Cette action est</T> <strong><T>irréversible</T></strong>.
                 </p>
                 {!confirmOpen ? (
                     <button type="button" onClick={() => setConfirmOpen(true)}

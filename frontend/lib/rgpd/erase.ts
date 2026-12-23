@@ -6,8 +6,11 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { motifEmailExact } from '@/lib/email-motif'
+import { trouverUtilisateurParEmail } from '@/lib/auth-lookup'
 import { RGPD_TABLES, PII_COLUMNS, ANON, safePreviewRow, type RgpdKind } from './tables'
 
+
+const COMPTE = 'Compte de connexion'
 
 export interface PreviewSection {
     table: string
@@ -63,6 +66,17 @@ export async function collectByEmail(supabase: SupabaseClient, email: string): P
                 rows: rows.map(safePreviewRow).filter(r => Object.keys(r).length > 0),
             })
         }
+    }
+
+    // Le compte Supabase Auth n'est pas une table : sans cette ligne, une personne
+    // dont il ne reste que le compte passait pour entièrement effacée.
+    const compte = await trouverUtilisateurParEmail(supabase, target)
+    if (compte) {
+        totalRecords += 1
+        sections.push({
+            table: 'auth.users', label: COMPTE, kind: 'data', count: 1,
+            rows: [safePreviewRow({ email: compte.email, created_at: compte.created_at })],
+        })
     }
 
     return {
@@ -122,4 +136,64 @@ export async function eraseByEmail(supabase: SupabaseClient, email: string): Pro
     }
 
     return report
+}
+
+/**
+ * Supprime un compte de connexion. Lève une erreur s'il reste utilisable.
+ *
+ * Certaines clés étrangères vers client_profiles n'ont pas de règle ON DELETE :
+ * une seule facture bloquait la suppression. On détache donc d'abord. Une
+ * facture d'un mois clos ne se modifie plus : le compte ne peut alors pas
+ * disparaître, il est vidé et désactivé sans retour (suppression douce de
+ * Supabase : e-mail masqué, mot de passe retiré, sessions fermées).
+ */
+export async function fermerCompte(supabase: SupabaseClient, id: string): Promise<string> {
+    for (const table of ['documents_financiers', 'dossier_tracking', 'messages', 'rdv_requests']) {
+        await supabase.from(table).update({ client_id: null }).eq('client_id', id)
+    }
+    await supabase.from('user_profiles').delete().eq('id', id).eq('role', 'client')
+
+    const { error } = await supabase.auth.admin.deleteUser(id)
+    if (!error) return 'supprimé (1)'
+
+    // Ce que la suppression du compte aurait emporté en cascade.
+    for (const table of ['trees', 'persons', 'genealogy_documents', 'dossiers']) {
+        await supabase.from(table).delete().eq('user_id', id)
+    }
+    const { error: refus } = await supabase.auth.admin.deleteUser(id, true)
+    if (refus) throw new Error(refus.message)
+    return 'désactivé définitivement (1)'
+}
+
+/**
+ * Efface une personne : ses données ET son compte de connexion.
+ * Un compte de l'équipe n'est jamais supprimé ici (Admin → Utilisateurs).
+ * Lève une erreur AVANT tout effacement si le compte ou son rôle est illisible.
+ */
+export async function effacerPersonne(
+    supabase: SupabaseClient,
+    email: string,
+): Promise<{ report: EraseReport; compteFerme: boolean }> {
+    // Cherché avant l'effacement, qui anonymise le profil servant à le trouver.
+    const compte = await trouverUtilisateurParEmail(supabase, email, { strict: true })
+    let equipe = false
+    if (compte) {
+        const { data, error } = await supabase.from('user_profiles').select('role').eq('id', compte.id).maybeSingle()
+        if (error) throw new Error(`Rôle du compte illisible : ${error.message}`)
+        equipe = !!data && data.role !== 'client'
+    }
+
+    const report = await eraseByEmail(supabase, email)
+    if (!compte) return { report, compteFerme: true }
+    if (equipe) {
+        report[COMPTE] = 'conservé (compte de l’équipe)'
+        return { report, compteFerme: true }
+    }
+    try {
+        report[COMPTE] = await fermerCompte(supabase, compte.id)
+        return { report, compteFerme: true }
+    } catch (e) {
+        report[COMPTE] = `échec : ${e instanceof Error ? e.message : 'erreur inconnue'}`
+        return { report, compteFerme: false }
+    }
 }

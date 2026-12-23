@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { eraseByEmail, collectByEmail } from '@/lib/rgpd/erase'
+import { effacerPersonne, collectByEmail } from '@/lib/rgpd/erase'
 import { verifyRgpdToken } from '@/lib/rgpd/token'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -8,7 +8,8 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 // ══════════════════════════════════════════════════════════════
 // POST /api/rgpd/delete  { token }
-// Efface/anonymise les données de l'email VÉRIFIÉ par le jeton.
+// Efface/anonymise les données de l'email VÉRIFIÉ par le jeton,
+// et supprime son compte de connexion (jamais celui d'un membre de l'équipe).
 // Retourne le rapport + un nouvel aperçu (devrait être vide) pour
 // permettre au client de constater immédiatement l'effacement.
 // ══════════════════════════════════════════════════════════════
@@ -21,7 +22,14 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = createClient(supabaseUrl, serviceKey)
-    const report = await eraseByEmail(supabase, verified.email)
+    const resultat = await effacerPersonne(supabase, verified.email).catch(err => {
+        console.error('[RGPD] effacement non commencé :', err)
+        return null
+    })
+    if (!resultat) {
+        return NextResponse.json({ error: 'La suppression n’a pas pu commencer. Rien n’a été effacé. Réessayez dans quelques minutes.' }, { status: 500 })
+    }
+    const { report, compteFerme } = resultat
 
     // Preuve de traitement RGPD (sans stocker l'email en clair dans un champ public)
     try {
@@ -30,6 +38,10 @@ export async function POST(request: NextRequest) {
             details: { email: verified.email, report, at: new Date().toISOString(), source: 'self-service' },
         })
     } catch { /* table optionnelle */ }
+
+    if (!compteFerme) {
+        return NextResponse.json({ error: 'Vos données sont effacées, mais votre compte de connexion n’a pas pu être fermé. Rouvrez le lien reçu par e-mail et recommencez.' }, { status: 500 })
+    }
 
     // Re-collecte pour confirmer
     const after = await collectByEmail(supabase, verified.email)

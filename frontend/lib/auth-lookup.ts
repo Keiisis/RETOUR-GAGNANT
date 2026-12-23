@@ -51,9 +51,15 @@ export async function idCompteParEmail(supabase: SupabaseClient, email: string):
     return adresse ? ((await compteViaProfil(supabase, adresse))?.id ?? null) : null
 }
 
+/**
+ * `strict` : lève une erreur quand la recherche n'a pas pu aller au bout, au
+ * lieu de répondre « aucun compte ». Indispensable à l'effacement RGPD, qui
+ * annoncerait sinon une suppression complète en laissant le compte.
+ */
 export async function trouverUtilisateurParEmail(
     supabase: SupabaseClient,
     email: string,
+    { strict = false }: { strict?: boolean } = {},
 ): Promise<User | null> {
     const adresse = String(email || '').toLowerCase().trim()
     if (!adresse) return null
@@ -69,9 +75,11 @@ export async function trouverUtilisateurParEmail(
         const lot = data?.users ?? []
         const trouve = lot.find(u => (u.email || '').toLowerCase() === adresse)
         if (trouve) return trouve
-        if (lot.length < TAILLE_PAGE) break   // dernière page atteinte
+        if (lot.length < TAILLE_PAGE) return null   // dernière page atteinte
     }
 
+    // Ici : lecture en erreur, ou borne PAGES_MAX atteinte.
+    if (strict) throw new Error('Recherche du compte de connexion inachevée')
     return null
 }
 

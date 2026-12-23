@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { verifyApiAuth } from '@/lib/api-auth'
-import { collectByEmail, eraseByEmail } from '@/lib/rgpd/erase'
+import { collectByEmail, effacerPersonne } from '@/lib/rgpd/erase'
 import { isEmail } from '@/lib/rgpd/tables'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -39,7 +39,14 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase: SupabaseClient = createClient(supabaseUrl, serviceKey)
-    const report = await eraseByEmail(supabase, email)
+    const resultat = await effacerPersonne(supabase, email).catch(err => {
+        console.error('[RGPD] effacement non commencé :', err)
+        return null
+    })
+    if (!resultat) {
+        return NextResponse.json({ error: 'Le compte de connexion n’a pas pu être vérifié. Rien n’a été effacé. Réessayez.' }, { status: 500 })
+    }
+    const { report, compteFerme } = resultat
 
     // Journalise la demande (preuve de traitement RGPD)
     // Supabase ne lève pas d'exception : l'erreur se lit dans `error`.
@@ -50,5 +57,8 @@ export async function POST(request: NextRequest) {
     })
     if (logErr) console.error('[RGPD] preuve d’effacement non journalisée :', logErr.message)
 
+    if (!compteFerme) {
+        return NextResponse.json({ error: 'Données effacées, mais le compte de connexion n’a pas pu être fermé. Relancez l’effacement.', report }, { status: 500 })
+    }
     return NextResponse.json({ success: true, email, report })
 }

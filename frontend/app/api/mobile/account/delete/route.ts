@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { eraseByEmail } from '@/lib/rgpd/erase'
+import { eraseByEmail, fermerCompte } from '@/lib/rgpd/erase'
 import { getMobileUserId, refusMobile } from '@/lib/mobile-auth'
 import { empreinteCodeSuppression } from '@/lib/suppression-compte'
 
@@ -97,8 +97,11 @@ export async function POST(request: NextRequest) {
 
     // 2. Compte d'authentification. Sans cette étape, la personne
     //    resterait capable de se connecter à un compte « supprimé ».
-    const { error: delErr } = await admin.auth.admin.deleteUser(userId)
-    if (delErr) {
+    //    Partagé avec le site : une facture ne bloque plus la suppression.
+    try {
+        report['Compte de connexion'] = await fermerCompte(admin, userId)
+    } catch (err) {
+        console.error('[RGPD mobile] compte non fermé :', err)
         return NextResponse.json(
             { error: "La suppression du compte a échoué. Vos données n'ont pas été entièrement effacées, réessayez.", report },
             { status: 500 },
