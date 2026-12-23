@@ -476,7 +476,8 @@ export async function POST(request: NextRequest) {
                     : facturePrepayee
                     ? `réglé avant l’invitation — facture ${facturePrepayee.numero}`
                     : `${tarif.montant} ${tarif.devise}`],
-                ['Origine', reprise ? 'Lien de reprise envoyé par l’équipe' : 'Page publique du service'],
+                ['Origine', reprise ? 'Lien de reprise envoyé par l’équipe' : preuve ? 'Application mobile' : 'Page publique du service'],
+                ['Dossier de suivi', dossierId ? 'Ouvert' : 'NON OUVERT : à créer dans l’onglet Dossiers'],
             ])}
              <p style="margin:16px 0 8px"><strong>Situation décrite :</strong></p>
              <p style="margin:0;white-space:pre-wrap">${situation.replace(/</g, '&lt;')}</p>`,
