@@ -18,6 +18,7 @@
 //  Aucune table à créer. Purge : brouillons de plus de 30 jours (cron cleanup).
 // ══════════════════════════════════════════════════════════════
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { toutesLesLignes } from '@/lib/lire-tout'
 
 export const BUCKET_BROUILLONS = 'nationality_documents'
 export const JOURS_BROUILLON = 30
@@ -111,11 +112,17 @@ export async function ecrireBrouillon(sb: SupabaseClient, b: Brouillon): Promise
  * Purge des brouillons abandonnés (> 30 jours) ET des pièces qu'ils seuls
  * référencent : un visiteur qui dépose ses pièces puis ne paie jamais ne doit
  * pas laisser son passeport dans notre stockage indéfiniment.
+ *
+ * Une pièce est comparée à TOUTES les demandes, jamais aux seules demandes du
+ * même e-mail : une majuscule saisie (« Awa@… ») ou une adresse corrigée par
+ * l'équipe suffisait à ne rien trouver, et à supprimer les pièces d'un dossier
+ * vivant. Demandes illisibles : l'erreur remonte, rien n'est supprimé.
  */
 export async function purgerBrouillons(sb: SupabaseClient): Promise<{ brouillons: number; pieces: number }> {
     const limite = Date.now() - JOURS_BROUILLON * 86_400_000
     const { data } = await sb.storage.from(BUCKET_BROUILLONS).list('brouillons', { limit: 1000 })
     let brouillons = 0, pieces = 0
+    let citees: string[] | null = null
     for (const f of data || []) {
         const cree = Date.parse(String(f.updated_at || f.created_at || ''))
         if (!isFinite(cree) || cree >= limite) continue
@@ -125,12 +132,11 @@ export async function purgerBrouillons(sb: SupabaseClient): Promise<{ brouillons
         if (b && !b.dossier_ref) {
             const chemins = b.documents.map(l => l.slice(l.lastIndexOf(': nat-') + 2).trim())
             // Une pièce reprise dans un dossier réel n'est jamais supprimée.
-            const encoreUtilisees = new Set<string>()
             if (chemins.length) {
-                const { data: apps } = await sb.from('nationality_applications').select('documents_uploaded').eq('email', String(b.form.email || '').toLowerCase())
-                for (const a of apps || []) for (const l of (a.documents_uploaded || []) as string[]) encoreUtilisees.add(String(l))
+                citees ??= (await toutesLesLignes(sb, 'nationality_applications', 'id, documents_uploaded'))
+                    .flatMap(a => ((a.documents_uploaded || []) as unknown[]).map(String))
             }
-            const aSupprimer = chemins.filter(c => ![...encoreUtilisees].some(l => l.endsWith(c)))
+            const aSupprimer = chemins.filter(c => !citees?.some(l => l.endsWith(c)))
             if (aSupprimer.length) {
                 await sb.storage.from(BUCKET_BROUILLONS).remove(aSupprimer)
                 pieces += aSupprimer.length
