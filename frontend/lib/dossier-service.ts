@@ -12,6 +12,7 @@
 // ══════════════════════════════════════════════════════════════
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { motifEmailExact } from '@/lib/email-motif'
+import { idCompteParEmail } from '@/lib/auth-lookup'
 import { DOSSIER_STATUTS_ACTIFS } from '@/lib/constants/statuts'
 
 /** Statuts considérés comme « dossier encore ouvert » : référence unique
@@ -38,6 +39,8 @@ export interface OuvertureDossier {
     source?: 'web' | 'mobile'
     transaction_id?: string | null
     payment_method?: string | null
+    /** Compte PROUVÉ par un jeton (preuveFacultative) ; sinon recherche par e-mail. */
+    client_id?: string | null
 }
 
 /**
@@ -54,11 +57,10 @@ export interface OuvertureDossier {
 export async function ouvrirDossier(o: OuvertureDossier): Promise<string | null> {
     const db = client()
 
-    let clientId: string | null = null
-    try {
-        const { data } = await db
-            .from('client_profiles').select('id').ilike('email', motifEmailExact(o.email) ?? '').maybeSingle()
-        clientId = data?.id || null // motif échappé : `_` ne rattache plus le dossier à un autre compte
+    let clientId: string | null = o.client_id || null
+    if (!clientId) try {
+        // Compte dont l'e-mail D'AUTHENTIFICATION est celui du dossier (client_profiles.email est réécrivable).
+        clientId = await idCompteParEmail(db, o.email)
     } catch { /* pas de compte : le dossier existe quand même */ }
 
     const maintenant = new Date().toISOString()

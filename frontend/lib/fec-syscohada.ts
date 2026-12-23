@@ -35,6 +35,8 @@ export interface FecDoc {
     sous_total?: number | null
     remise?: number | null
     currency?: string | null
+    /** Taux XOF figé à l'émission (absent ou 1 : pas de taux figé). */
+    exchange_rate_applied?: number | null
     type: string
     status: string
     client_nom?: string | null
@@ -153,8 +155,8 @@ export interface BuildFecOptions {
     docs: FecDoc[]
     paiements: FecPaiement[]
     depenses: FecDepense[]
-    /** Conversion d'un montant vers XOF selon la devise. */
-    toXof: (amount: number, currency?: string | null) => number
+    /** Conversion vers XOF : taux figé du document s'il existe, sinon taux courant. */
+    toXof: (amount: number, currency?: string | null, fige?: number | null) => number
     /** Date de validation (ex. date de clôture/génération). YYYYMMDD. */
     validDate?: string
     /** Factures PAYÉES dans la période SANS paiement manuel (paiement en ligne) :
@@ -193,11 +195,11 @@ export function buildFec(opts: BuildFecOptions): FecRow[] {
     // ── Journal des ventes (VT) ──
     for (const d of factures) {
         const cur = d.currency || 'XOF'
-        const ttc = toXof(Number(d.total) || 0, cur)
-        const tva = toXof(Number(d.total_tva) || 0, cur)
+        const ttc = toXof(Number(d.total) || 0, cur, d.exchange_rate_applied)
+        const tva = toXof(Number(d.total_tva) || 0, cur, d.exchange_rate_applied)
         const ht = toXof(
             d.sous_total != null ? Number(d.sous_total) : (Number(d.total) || 0) - (Number(d.total_tva) || 0),
-            cur,
+            cur, d.exchange_rate_applied,
         )
         if (ttc <= 0) continue
         const num = nextNum('VT')
@@ -227,11 +229,11 @@ export function buildFec(opts: BuildFecOptions): FecRow[] {
     const avoirs = docs.filter(d => d.type === 'avoir')
     for (const d of avoirs) {
         const cur = d.currency || 'XOF'
-        const ttc = toXof(Number(d.total) || 0, cur)
-        const tva = toXof(Number(d.total_tva) || 0, cur)
+        const ttc = toXof(Number(d.total) || 0, cur, d.exchange_rate_applied)
+        const tva = toXof(Number(d.total_tva) || 0, cur, d.exchange_rate_applied)
         const ht = toXof(
             d.sous_total != null ? Number(d.sous_total) : (Number(d.total) || 0) - (Number(d.total_tva) || 0),
-            cur,
+            cur, d.exchange_rate_applied,
         )
         if (ttc <= 0) continue
         const num = nextNum('AV')
@@ -270,7 +272,7 @@ export function buildFec(opts: BuildFecOptions): FecRow[] {
     //    Datés du PAIEMENT (paid_at), pas de l'émission de la facture.
     for (const d of facturesEncaissees) {
         const cur = d.currency || 'XOF'
-        const montant = toXof(Number(d.total) || 0, cur)
+        const montant = toXof(Number(d.total) || 0, cur, d.exchange_rate_applied)
         if (montant <= 0) continue
         const { acc, journal } = tresorerie(d.payment_method)
         const num = nextNum(journal.code)
@@ -335,7 +337,7 @@ export function fecBalance(rows: FecRow[]): { debit: number; credit: number; bal
  * manuel (sinon c'est le paiement manuel qui porte l'encaissement), datées
  * de paid_at (à défaut created_at). Dédoublonnées par id.
  */
-export function facturesPayeesEnLigne(candidats: FecDoc[], idsAvecPaiementManuel: Set<string>, start: Date, end: Date): FecDoc[] {
+export function facturesPayeesEnLigne<D extends FecDoc>(candidats: D[], idsAvecPaiementManuel: Set<string>, start: Date, end: Date): D[] {
     const vus = new Set<string>()
     return candidats.filter(d => {
         if (vus.has(d.id)) return false

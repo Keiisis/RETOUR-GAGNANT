@@ -10,7 +10,8 @@ import { CurrencyCode, getCurrencyForLang, formatPriceWithMargin, convertCurrenc
 import { fromHt, TVA_ENABLED } from '@/lib/tax'
 import { useTranslation } from '@/lib/translation'
 import CurrencySelector from '@/components/boutique/CurrencySelector'
-import { surveillerAbandonKkiapay } from '@/lib/kkiapay'
+import { ouvrirKkiapay } from '@/lib/kkiapay'
+import { useSuiviPaiement, TEXTES_PAIEMENT } from '@/lib/verifier-paiement'
 
 // Types SDK tiers : les déclarations globales Window sont dans PaymentModal.tsx
 // On réutilise les mêmes interfaces locales pour Stripe
@@ -55,7 +56,7 @@ interface Proposal {
 }
 
 type PaymentProvider = 'kkiapay' | 'fedapay' | 'zeyow' | 'stripe' | 'paypal'
-type Step = 'info' | 'payment' | 'stripe-form' | 'paypal-form' | 'processing' | 'success' | 'error'
+type Step = 'info' | 'payment' | 'stripe-form' | 'paypal-form' | 'processing' | 'suivi' | 'success' | 'error'
 
 export default function ProposalPaymentPage({ params }: { params: Promise<{ secret: string }> }) {
     const { secret } = React.use(params)
@@ -67,7 +68,7 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
     // Par défaut tout est sélectionné ; le total payé = somme exacte de la sélection.
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
-    const [step, setStep] = useState<Step>('info')
+    const [etape, setStep] = useState<Step>('info')
     const [provider, setProvider] = useState<PaymentProvider | null>(null)
     const [customerName, setCustomerName] = useState('')
     const [customerEmail, setCustomerEmail] = useState('')
@@ -90,9 +91,21 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
     const cardMountedRef = useRef(false)
 
     // Devise d'affichage : FedaPay convertit, KKiapay toujours XOF
-    const { lang } = useTranslation()
+    const { lang, t } = useTranslation()
     const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>(() => getCurrencyForLang(lang))
     useEffect(() => { setSelectedCurrency(getCurrencyForLang(lang)) }, [lang])
+
+    const { suivi, verifier, garder } = useSuiviPaiement(proposal && proposal.status !== 'paid' ? `proposition:${secret}` : null, async issue => {
+        if (issue === 'confirme') {
+            await markProposalAsPaid()
+            setStep('success')
+        } else {
+            setErrorMessage(t(TEXTES_PAIEMENT.refuse))
+            setStep('error')
+        }
+    })
+    // Paiement lancé, pas (encore) rattaché : cet écran seul, y compris après rechargement.
+    const step: Step = suivi ? 'suivi' : etape
 
     // PayPal
     const paypalRenderedRef = useRef(false)
@@ -242,13 +255,11 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
                         await markProposalAsPaid()
                         setStep('success')
                     } else {
-                        cancelOrder(oid)
                         setErrorMessage(result.error || 'Capture PayPal échouée')
                         setStep('error')
                     }
                 },
                 onError: () => {
-                    if (paypalOrderIdRef.current) cancelOrder(paypalOrderIdRef.current)
                     setErrorMessage('Erreur PayPal')
                     setStep('error')
                 },
@@ -350,7 +361,7 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
             setStep('error')
             return null
         }
-    }, [proposal, customerName, customerEmail, customerPhone])
+    }, [proposal, payLabel, payableTTC, hasItemSelection, selectedIds, customerName, customerEmail, customerPhone])
 
     const cancelOrder = useCallback(async (oid: string) => {
         try {
@@ -359,26 +370,9 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
     }, [])
 
     const verifyPayment = async (oid: string, transactionId: string) => {
-        try {
-            const res = await fetch('/api/checkout/verify', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ order_id: oid, transaction_id: transactionId, payment_method: provider }),
-            })
-            const data = await res.json()
-            if (data.success) {
-                await markProposalAsPaid()
-                setStep('success')
-            } else {
-                await cancelOrder(oid)
-                setErrorMessage(data.error || 'Vérification échouée')
-                setStep('error')
-            }
-        } catch {
-            await cancelOrder(oid)
-            setErrorMessage('Erreur de vérification')
-            setStep('error')
-        }
+        setStep('processing')
+        // proposal_id : le webhook a pu solder la proposition et supprimer la commande avant cet appel.
+        await verifier({ order_id: oid, transaction_id: transactionId, payment_method: provider, proposal_id: proposal?.id }, transactionId || oid.slice(0, 8).toUpperCase())
     }
 
     // ─── Helpers: load SDKs dynamically ──────────────────────
@@ -422,16 +416,13 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
             // Pas de `paymentmethod` (tableau rejeté → « paramètres invalides »)
             // ni de `callback` (redirection qui contourne le listener de succès).
             // Kkiapay encaisse UNIQUEMENT en XOF -> on injecte le montant converti
-            // Le client peut refermer la fenêtre sans payer : sans ce garde-fou,
-            // la commande restait « pending » et l'écran figé sur l'attente.
-            surveillerAbandonKkiapay(() => {
-                cancelOrder(oid)
-                setErrorMessage('Paiement annulé. Rien n’a été débité.')
-                setStep('error')
+            const ouvert = ouvrirKkiapay({ amount: payableXof, position: 'center', key: publicKey, sandbox, phone: customerPhone || undefined, email: customerEmail || undefined, name: customerName || undefined, data: JSON.stringify({ order_id: oid }) }, {
+                onTransaction: tx => { void verifyPayment(oid, tx) },
+                onIncertain: () => garder({ order_id: oid }, oid.slice(0, 8).toUpperCase()),
+                onEchec: () => { setErrorMessage(t('Le paiement a échoué ou a été refusé.')); setStep('error') },
+                onAnnule: () => { cancelOrder(oid); setErrorMessage('Paiement annulé. Rien n’a été débité.'); setStep('error') },
             })
-            window.openKkiapayWidget({ amount: payableXof, position: 'center', key: publicKey, sandbox, phone: customerPhone || undefined, email: customerEmail || undefined, name: customerName || undefined, data: JSON.stringify({ order_id: oid }) })
-            window.addKkiapayListener('success', async (response) => { await verifyPayment(oid, response.transactionId as string) })
-            window.addKkiapayListener('failed', () => { cancelOrder(oid); setErrorMessage('Paiement échoué'); setStep('error') })
+            if (!ouvert) throw new Error('SDK Kkiapay indisponible')
         } catch (err) { cancelOrder(oid); setErrorMessage(err instanceof Error ? err.message : 'Erreur Kkiapay'); setStep('error') }
     }
 
@@ -490,11 +481,9 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
                     if (resp.reason === 'APPROVED' || (tx && (tx.status === 'approved' || tx.status === 'transferred'))) {
                         await verifyPayment(oid, String(fedapayTxId))
                     } else if (resp.reason === 'CLOSE' || resp.reason === 'CANCEL') {
-                        // Utilisateur a fermé le widget sans payer
-                        await cancelOrder(oid)
+                        // Fenêtre refermée. FedaPay ne dit pas si un paiement était lancé : la commande n'est pas annulée.
                         setStep('payment')
                     } else {
-                        await cancelOrder(oid)
                         setErrorMessage('Paiement non approuvé')
                         setStep('error')
                     }
@@ -558,7 +547,6 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
             }
         } catch (err) {
             setStripeSubmitting(false)
-            if (orderId) await cancelOrder(orderId)
             setErrorMessage(err instanceof Error ? err.message : 'Erreur Stripe')
             setStep('error')
         }
@@ -881,6 +869,23 @@ export default function ProposalPaymentPage({ params }: { params: Promise<{ secr
                             <Link href="/" className="bg-amber-500 hover:bg-amber-400 text-slate-900 px-8 py-3 rounded-xl font-black transition-all">
                                 Retour à l&apos;accueil
                             </Link>
+                        </motion.div>
+                    )}
+
+                    {/* ─── Paiement lancé, pas (encore) rattaché : aucun bouton de paiement ─── */}
+                    {step === 'suivi' && suivi && (
+                        <motion.div key="suivi" role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-16 gap-8">
+                            <div className="w-24 h-24 rounded-full bg-amber-500/20 border-2 border-amber-500 flex items-center justify-center">
+                                <Shield className="w-12 h-12 text-amber-600" />
+                            </div>
+                            <div className="text-center space-y-3">
+                                <h1 className="text-3xl font-black">{t(TEXTES_PAIEMENT[suivi.issue].titre)}</h1>
+                                <p className="text-slate-500 max-w-md">{t(TEXTES_PAIEMENT[suivi.issue].texte)}</p>
+                            </div>
+                            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 w-full max-w-sm text-center">
+                                <p className="text-xs text-slate-500 mb-1">{t('Référence')}</p>
+                                <p className="font-mono font-bold text-slate-900 break-all">{suivi.ref}</p>
+                            </div>
                         </motion.div>
                     )}
 

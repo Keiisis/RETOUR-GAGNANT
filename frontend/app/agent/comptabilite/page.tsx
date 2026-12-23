@@ -1,16 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { Wallet, Download, ArrowRight, FileText, X, Lightning as Zap, ChatCircle as MessageCircle, ArrowClockwise as RefreshCw, Plus, Warning as AlertTriangle, Money as Banknote, CreditCard, Bell, CaretLeft as ChevronLeft, CaretRight as ChevronRight, Receipt, Users, Pencil, Trash as Trash2 } from '@phosphor-icons/react';
 import { EXPENSE_CATEGORIES, agentHasComptaAccess, expenseCategoryLabel } from '@/lib/constants/compta'
 import { useTranslation } from '@/lib/translation'
 import { exportRegistreComptable, RegistreRecette, RegistreDepense } from '@/lib/exportRegistreComptable'
-import { dateEncaissementFacture } from '@/lib/compta-export'
+import { bornesMois, encaissementsPeriode, type CommandeReglable } from '@/lib/encaissements'
 import { TVA_RATE } from '@/lib/tax'
-import { toXOF, loadExchangeRates } from '@/lib/currency-convert'
+import { toXOF, loadExchangeRates, rateOf } from '@/lib/currency-convert'
 import { formatPrice, formatMontant, asCurrency } from '@/lib/currency'
 import { 
     XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
@@ -105,11 +105,10 @@ function getPeriodRange(period: Period): { start: Date; end: Date } {
 
     if (period === 'tous') return { start: new Date(0), end: fullEnd }
     if (period === '3_mois') return { start: new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000), end: fullEnd }
+    // Bornes UTC, comme la clôture, son verrou et l'export FEC de l'admin
     if (isMonth(period)) {
-        const [y, m] = period.split('-').map(Number)
-        const start = new Date(y, m - 1, 1, 0, 0, 0, 0)
-        const end = new Date(y, m, 0, 23, 59, 59, 999)
-        return { start, end }
+        const b = bornesMois(period)
+        return { start: b.start, end: new Date(b.end.getTime() - 1) }
     }
     return { start: new Date(0), end: fullEnd }
 }
@@ -174,7 +173,8 @@ export default function AgentComptabilitePage() {
     const [newSalaire, setNewSalaire] = useState({ nom: '', prenom: '', poste: '', montant: '', mois: currentMonthKey() })
     const [savingSalaire, setSavingSalaire] = useState(false)
     // Paiements manuels
-    const [paiements, setPaiements] = useState<Record<string, number>>({}) // document_id → montant total payé
+    const [paiements, setPaiements] = useState<Record<string, number>>({}) // document_id → montant total payé, en XOF
+    const [commandes, setCommandes] = useState<Array<CommandeReglable & { payment_method: string | null }>>([]) // réglées sans facture
     const [paiementsList, setPaiementsList] = useState<Array<{ id: string; document_id: string; type: string; montant: number; date_paiement: string; reference: string | null; notes: string | null }>>([])
     const [showPaymentModal, setShowPaymentModal] = useState(false)
     const [paymentDoc, setPaymentDoc] = useState<DocumentFinancier | null>(null)
@@ -214,9 +214,8 @@ export default function AgentComptabilitePage() {
         }
         setErreurChargement(null)
 
-        if (data.commission_rate != null && !isNaN(parseFloat(data.commission_rate))) {
-            setCommissionRate(parseFloat(data.commission_rate))
-        }
+        if (typeof data.commission_rate === 'number') setCommissionRate(data.commission_rate)
+        setCommandes(data.commandes || [])
 
         const paiem = (data.paiements || []) as Array<{ id: string; document_id: string | null; type: string; montant: number; date_paiement: string; reference: string | null; notes: string | null }>
         const map: Record<string, number> = {}
@@ -228,17 +227,16 @@ export default function AgentComptabilitePage() {
         // conversion de devis, facture manuelle) est SOLDÉE même sans ligne
         // dans paiements_manuels. Avant : solde affiché + bouton « Encaisser »
         // sur une facture déjà réglée (cas TOUCHE, FAC-2026-0007) → risque de
-        // double encaissement. Montant dans la devise du document (convention
-        // des paiements de cette page).
-        for (const d of (data.documents || []) as Array<{ id: string; type: string; status: string; total: number }>) {
+        // double encaissement. En XOF, comme les paiements.
+        for (const d of (data.documents || []) as Array<{ id: string; type: string; status: string; total: number; currency?: string }>) {
             if (d.type === 'facture' && d.status === 'paye') {
-                map[d.id] = Math.max(map[d.id] || 0, Number(d.total) || 0)
+                map[d.id] = Math.max(map[d.id] || 0, toXOF(d.total, d.currency))
             }
         }
         setPaiements(map)
         setPaiementsList(paiem.map(p => ({
             id: String(p.id),
-            document_id: String(p.document_id),
+            document_id: p.document_id || '',
             type: String(p.type),
             montant: Number(p.montant),
             date_paiement: String(p.date_paiement),
@@ -278,78 +276,37 @@ export default function AgentComptabilitePage() {
             return date >= prevStart && date <= prevEnd
         }), [allDocs, prevStart, prevEnd])
 
-    const periodPaiements = useMemo(() => 
-        paiementsList.filter(p => {
-            if (!p.date_paiement) return false
-            const date = new Date(p.date_paiement)
-            if (isNaN(date.getTime())) return false
-            return date >= pStart && date <= pEnd
-        }), [paiementsList, pStart, pEnd])
+    /* ═══ DEVISE DES PAIEMENTS : TOUJOURS XOF ═══════════════════
+       `paiements_manuels` n'a pas de colonne `currency`. L'écran admin, les
+       paiements en ligne, le reste dû, la clôture et l'export FEC y lisent des
+       francs. Cette page seule les lisait dans la devise du document : un
+       solde en ligne de 100 € (65 596 FCFA inscrits) y valait 43 millions, et
+       306 $ encaissés ici entraient pour 306 FCFA en comptabilité. La saisie
+       reste dans la devise du document ; elle est convertie à l'enregistrement. */
+    const enDevise = (xof: number, devise?: string) => Math.round((xof / rateOf(devise)) * 100) / 100
+    /** Reste dû d'un document, en XOF. */
+    const resteXOF = (d: DocumentFinancier) => Math.max(0, toXOF(d.total, d.currency) - (paiements[d.id] || 0))
+    /** Reste dû d'un document, dans SA devise. */
+    const resteDu = (d: DocumentFinancier) => enDevise(resteXOF(d), d.currency)
 
-    const prevPaiements = useMemo(() => 
-        paiementsList.filter(p => {
-            if (!p.date_paiement) return false
-            const date = new Date(p.date_paiement)
-            if (isNaN(date.getTime())) return false
-            return date >= prevStart && date <= prevEnd
-        }), [paiementsList, prevStart, prevEnd])
-
-    /* ═══ CONVENTION DE DEVISE DES PAIEMENTS ═══════════════════
-       `paiements_manuels` n'a PAS de colonne `currency`. La regle, posee ici
-       une fois pour toutes :
-
-         UN PAIEMENT EST EXPRIME DANS LA DEVISE DE SON DOCUMENT.
-         Un paiement externe (sans document) est en XOF.
-
-       Verifie avant de trancher : les 28 paiements existants portent tous sur
-       des documents en XOF (ou aucun document). AUCUNE donnee historique n'est
-       donc reinterpretee par cette regle — elle formalise ce qui etait deja
-       vrai, au lieu de le laisser implicite.
-
-       Consequence directe : toute SOMME de paiements doit passer par `toXOF`,
-       exactement comme les totaux de documents. Sans cela, un encaissement de
-       306 $ ajouterait 306 aux recettes au lieu de ~183 600 — l'erreur que
-       cette page commettait. */
-    const deviseDuPaiement = useCallback((documentId?: string | null): string => {
-        if (!documentId) return 'XOF'
-        return allDocs.find(d => d.id === documentId)?.currency || 'XOF'
-    }, [allDocs])
-
-    /* Factures payées SANS aucun paiement manuel (paiement en ligne) : leur
-       encaissement est daté du PAIEMENT (paid_at), pas de l'émission. Avant :
-       une facture émise en août et payée en septembre tombait en août. */
-    const payeesEnLigne = useMemo(() => {
-        const avecPaiement = new Set(paiementsList.map(p => p.document_id).filter(Boolean))
-        return allDocs
-            .filter(d => d.type === 'facture' && d.status === 'paye' && !avecPaiement.has(d.id))
-            .map(d => ({ doc: d, date: new Date(dateEncaissementFacture(d)) }))
-            .filter(x => !isNaN(x.date.getTime()))
-    }, [allDocs, paiementsList])
-    const periodPayeesEnLigne = useMemo(() => payeesEnLigne.filter(x => x.date >= pStart && x.date <= pEnd).map(x => x.doc), [payeesEnLigne, pStart, pEnd])
-    const prevPayeesEnLigne = useMemo(() => payeesEnLigne.filter(x => x.date >= prevStart && x.date <= prevEnd).map(x => x.doc), [payeesEnLigne, prevStart, prevEnd])
+    /* Total encaissé : calcul unique (lib/encaissements), celui de l'admin, de la
+       clôture et de l'export FEC, sur les écritures visibles ici (les siennes et
+       celles de l'agence). Les bornes de fin sont incluses. */
+    const [encaissements, encaissementsPrec] = useMemo(() => [[pStart, pEnd], [prevStart, prevEnd]].map(([s, e]) => encaissementsPeriode({
+        paiements: paiementsList, factures: allDocs, commandes, taux: rateOf, start: s, end: new Date(e.getTime() + 1),
+    })), [paiementsList, allDocs, commandes, pStart, pEnd, prevStart, prevEnd])
 
     const stats = useMemo(() => {
-        const getStats = (list: DocumentFinancier[], expList: Depense[], pList: typeof paiementsList, enLigne: DocumentFinancier[]) => {
+        const getStats = (list: DocumentFinancier[], expList: Depense[], enc: typeof encaissements) => {
             const invoices = list.filter(d => d.type === 'facture')
-            // Somme des paiements réels reçus
-            /* CONVERTI : un paiement est dans la devise de son document
-               (voir `deviseDuPaiement`). Sommer les montants bruts melangeait
-               des dollars et des francs dans un meme total. */
-            const encaissePaiements = pList.reduce(
-                (acc, p) => acc + toXOF(Number(p.montant), deviseDuPaiement(p.document_id)), 0)
-            // Plus factures PAYÉES dans la période sans paiement manuel (ventes web),
-            // rattachées à leur date de paiement (paid_at)
-            const invoicesPayeesSansP = enLigne
-                .reduce((acc, d) => acc + toXOF(d.total, d.currency), 0)
-
-            const encaisse = encaissePaiements + invoicesPayeesSansP
+            const encaisse = enc.total
             const facture = invoices.reduce((acc, d) => acc + toXOF(d.total, d.currency), 0)
             const attente = invoices.filter(d => d.status === 'envoye' || d.status === 'accepte').reduce((acc, d) => acc + toXOF(d.total, d.currency), 0)
             const totalDepenses = expList.reduce((acc, e) => acc + Number(e.montant), 0)  // dépenses en XOF
             const beneficeNet = encaisse - totalDepenses
             return { 
                 encaisse, facture, attente, 
-                commission: Math.round(encaisse * commissionRate),
+                commission: Math.round(enc.facturation * commissionRate),
                 depenses: totalDepenses,
                 beneficeNet
             }
@@ -360,13 +317,13 @@ export default function AgentComptabilitePage() {
             const date = new Date(e.date_depense)
             if (isNaN(date.getTime())) return false
             return date >= pStart && date <= pEnd
-        }), periodPaiements, periodPayeesEnLigne)
+        }), encaissements)
         const prev = getStats(prevDocs, expenses.filter(e => {
             if (!e.date_depense) return false
             const date = new Date(e.date_depense)
             if (isNaN(date.getTime())) return false
             return date >= prevStart && date <= prevEnd
-        }), prevPaiements, prevPayeesEnLigne)
+        }), encaissementsPrec)
 
         // Predictive Logic
         const daysInPeriod = Math.max(1, (pEnd.getTime() - pStart.getTime()) / (1000 * 60 * 60 * 24))
@@ -384,24 +341,17 @@ export default function AgentComptabilitePage() {
                 benefice: (selectedPeriod === 'tous') ? null : calcTrend(curr.beneficeNet, prev.beneficeNet)
             }
         }
-    }, [periodDocs, prevDocs, expenses, selectedPeriod, pStart, pEnd, prevStart, prevEnd, commissionRate, periodPaiements, prevPaiements, periodPayeesEnLigne, prevPayeesEnLigne])
+    }, [periodDocs, prevDocs, expenses, selectedPeriod, pStart, pEnd, prevStart, prevEnd, commissionRate, encaissements, encaissementsPrec])
 
     // Data for Recharts (flux de trésorerie réel basé sur les paiements reçus par jour)
     const chartData = useMemo(() => {
         const days: Record<string, number> = {}
-        periodPaiements.forEach(p => {
-            if (p.date_paiement) {
-                const day = new Date(p.date_paiement).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
-                days[day] = (days[day] || 0) + toXOF(Number(p.montant), deviseDuPaiement(p.document_id))
-            }
-        })
-        // + factures payées en ligne, à leur date de paiement
-        periodPayeesEnLigne.forEach(d => {
-            const day = new Date(dateEncaissementFacture(d)).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
-            days[day] = (days[day] || 0) + toXOF(d.total, d.currency)
-        })
+        for (const l of [...encaissements.lignes].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())) {
+            const day = new Date(l.date).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
+            days[day] = (days[day] || 0) + l.xof
+        }
         return Object.entries(days).map(([name, total]) => ({ name, total })).reverse()
-    }, [periodPaiements, periodPayeesEnLigne, deviseDuPaiement])
+    }, [encaissements])
 
     const displayedDocs = useMemo(() => {
         let docs = periodDocs
@@ -420,9 +370,7 @@ export default function AgentComptabilitePage() {
         })
     }, [expenses, pStart, pEnd])
 
-    const displayedPaiements = useMemo(() => {
-        return periodPaiements
-    }, [periodPaiements])
+    const displayedPaiements = encaissements.paiements
 
     const jCount = activeTab === 'docs' ? displayedDocs.length : activeTab === 'depenses' ? displayedExpenses.length : displayedPaiements.length
     const totalPages = Math.max(1, Math.ceil(jCount / ITEMS_PER_PAGE))
@@ -621,6 +569,11 @@ export default function AgentComptabilitePage() {
 
         const isExterne = paymentMode === 'externe' && !paymentDoc
         const targetDocId = paymentDoc?.id || paymentDocId
+        // Saisi dans la devise du document, enregistré en XOF (même règle que l'admin)
+        const devise = (isExterne ? undefined : allDocs.find(d => d.id === targetDocId)?.currency) || 'XOF'
+        const saisi = Number(newPayment.montant)
+        const reference = devise === 'XOF' ? (newPayment.reference || null)
+            : `${newPayment.reference ? `${newPayment.reference} : ` : ''}${saisi.toLocaleString('fr-FR')} ${devise}`
         if (!isExterne && !targetDocId) { setSavingPayment(false); return }
         if (isExterne && !externePayment.libelle.trim()) { setSavingPayment(false); return }
 
@@ -634,9 +587,9 @@ export default function AgentComptabilitePage() {
             body: JSON.stringify({
                 document_id: isExterne ? null : targetDocId,
                 type: newPayment.type,
-                montant: Number(newPayment.montant),
+                montant: devise === 'XOF' ? saisi : toXOF(saisi, devise),
                 date_paiement: newPayment.date,
-                reference: newPayment.reference || null,
+                reference,
                 notes: composedNotes,
             }),
         }).catch(() => null)
@@ -667,63 +620,26 @@ export default function AgentComptabilitePage() {
         // On ne compte PAS les factures non payées (ex: M. Albin envoyé mais pas encaissé)
         // Seuls les paiements effectivement reçus sont des recettes
         const recettes: RegistreRecette[] = []
-        const paiementsPeriod = paiementsList.filter(p => {
-            if (!p.date_paiement) return false
-            const date = new Date(p.date_paiement)
-            if (isNaN(date.getTime())) return false
-            return date >= pStart && date <= pEnd
-        })
-
-        // 1. Paiements liés à une facture → recette avec montant réellement encaissé
-        const docsWithPayments = new Set<string>()
-        paiementsPeriod.forEach(p => {
+        // Une ligne par encaissement compté dans « Encaissé » : la somme est la même.
+        for (const l of encaissements.lignes) {
+            const commun = { date: new Date(l.date), montantHT: l.xof, statut: 'Encaissé' }
+            if (l.nature === 'facture') {
+                // Payée en ligne, sans encaissement saisi : datée du paiement (paid_at)
+                recettes.push({ ...commun, numero: l.source.numero, client: `${l.source.client_nom} ${l.source.client_prenom}`.trim(), categorie: 'Accompagnement diaspora', refDossier: '' })
+                continue
+            }
+            if (l.nature === 'commande') {
+                recettes.push({ ...commun, numero: l.source.id.slice(0, 8).toUpperCase(), client: 'Commande en ligne sans facture', categorie: 'Autre recette', refDossier: '' })
+                continue
+            }
+            const p = l.source
             const d = docsById.get(p.document_id)
             const isExterne = !d && /^\[EXTERNE\]/i.test(p.notes || '')
             const libelleExterne = isExterne ? (p.notes || '').replace(/^\[EXTERNE\]\s*/i, '').split('|')[0].trim() : ''
-
-            if (d) {
-                docsWithPayments.add(d.id)
-                recettes.push({
-                    date: new Date(p.date_paiement),
-                    numero: d.numero,
-                    client: `${d.client_nom} ${d.client_prenom}`.trim(),
-                    categorie: 'Accompagnement diaspora',
-                    refDossier: p.reference || '',
-                    /* CONVERTI EN XOF : l'export comptable est tenu en francs.
-                       Un encaissement de 306 $ y entrait pour 306 francs. */
-                    montantHT: toXOF(Number(p.montant || 0), d.currency),
-                    statut: 'Encaissé',
-                })
-            } else {
-                // Paiement externe (sans facture liée)
-                recettes.push({
-                    date: new Date(p.date_paiement),
-                    numero: isExterne ? 'EXT' : '-',
-                    client: isExterne ? libelleExterne : 'Paiement externe',
-                    categorie: 'Autre recette',
-                    refDossier: p.reference || '',
-                    montantHT: Number(p.montant || 0),
-                    statut: 'Encaissé',
-                })
-            }
-        })
-
-        // 2. Factures avec statut 'paye' mais sans paiement manuel enregistré
-        //    (paiements passés via le site web / webhook automatique)
-        //    Datées du PAIEMENT (paid_at) et converties en XOF.
-        periodPayeesEnLigne
-            .filter(d => !docsWithPayments.has(d.id))
-            .forEach(d => {
-                recettes.push({
-                    date: new Date(dateEncaissementFacture(d)),
-                    numero: d.numero,
-                    client: `${d.client_nom} ${d.client_prenom}`.trim(),
-                    categorie: 'Accompagnement diaspora',
-                    refDossier: '',
-                    montantHT: toXOF(Number(d.total || 0), d.currency),
-                    statut: 'Encaissé',
-                })
-            })
+            recettes.push(d
+                ? { ...commun, numero: d.numero, client: `${d.client_nom} ${d.client_prenom}`.trim(), categorie: 'Accompagnement diaspora', refDossier: p.reference || '' }
+                : { ...commun, numero: isExterne ? 'EXT' : '-', client: isExterne ? libelleExterne : 'Paiement externe', categorie: 'Autre recette', refDossier: p.reference || '' })
+        }
 
         // NOTE: Les factures non payées (envoye, accepte, brouillon) sont EXCLUES
         // car elles ne représentent pas de l'argent réellement reçu
@@ -1003,7 +919,7 @@ export default function AgentComptabilitePage() {
                                         </tr>
                                     ) : paginatedDocs.map((tx) => {
                                         const montantPaye = paiements[tx.id] || 0
-                                        const solde = Math.max(0, tx.total - montantPaye)
+                                        const solde = resteDu(tx)
                                         const isSolde = solde === 0 && tx.type === 'facture'
                                         return (
                                         <tr key={tx.id} className={`hover:bg-panel-hover transition-colors group ${solde > 0 && tx.type === 'facture' ? 'border-l-2 border-panel-border-strong' : ''}`}>
@@ -1029,7 +945,7 @@ export default function AgentComptabilitePage() {
                                             <td className="py-4 px-6 text-sm text-panel-text">{tx.client_nom} {tx.client_prenom}</td>
                                             <td className="py-4 px-6 text-right font-mono text-sm font-medium text-panel-heading">{formatMontant(tx.total, tx.currency)}</td>
                                             <td className="py-4 px-6 text-right font-mono text-sm text-panel-heading">
-                                                {montantPaye > 0 ? formatMontant(montantPaye, tx.currency) : <span className="text-panel-faint">-</span>}
+                                                {montantPaye > 0 ? formatMontant(enDevise(montantPaye, tx.currency), tx.currency) : <span className="text-panel-faint">-</span>}
                                             </td>
                                             <td className="py-4 px-6 text-right font-mono text-sm">
                                                 {tx.type === 'facture' ? (
@@ -1170,7 +1086,7 @@ export default function AgentComptabilitePage() {
                                                     )}
                                                 </td>
                                                 <td className="py-4 px-6 text-right font-mono text-sm text-panel-heading font-medium">
-                                                    {formatMontant(p.montant, linkedDoc?.currency)}
+                                                    {formatMontant(p.montant, 'XOF')}
                                                 </td>
                                                 <td className="py-4 px-6 text-right font-mono text-xs text-panel-muted">
                                                     {new Date(p.date_paiement).toLocaleDateString('fr-FR')}
@@ -1249,8 +1165,8 @@ export default function AgentComptabilitePage() {
 
             {/* ALARM BANNER : Factures non soldées */}
             {(() => {
-                const nonSoldees = allDocs.filter(d => d.type === 'facture' && (paiements[d.id] || 0) < d.total && d.status !== 'annule')
-                const totalRestant = nonSoldees.reduce((a, d) => a + Math.max(0, d.total - (paiements[d.id] || 0)), 0)
+                const nonSoldees = allDocs.filter(d => d.type === 'facture' && resteXOF(d) > 0 && d.status !== 'annule')
+                const totalRestant = nonSoldees.reduce((a, d) => a + resteXOF(d), 0)
                 if (nonSoldees.length === 0) return null
                 return (
                     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
@@ -1378,13 +1294,13 @@ export default function AgentComptabilitePage() {
             <AnimatePresence>
                 {showPaymentModal && (() => {
                     const selectedDoc = paymentDoc || (paymentDocId ? allDocs.find(d => d.id === paymentDocId) || null : null)
-                    const solde = selectedDoc ? Math.max(0, selectedDoc.total - (paiements[selectedDoc.id] || 0)) : 0
+                    const solde = selectedDoc ? resteDu(selectedDoc) : 0
                     /* Le paiement se saisit dans la devise du DOCUMENT — c'est
                        celle de la dette. Un paiement externe est en XOF. */
                     const deviseEncaissement = selectedDoc?.currency || 'XOF'
                     const selectableDocs = allDocs
                         .filter(d => d.type === 'facture')
-                        .filter(d => (d.total - (paiements[d.id] || 0)) > 0 || d.status !== 'paye')
+                        .filter(d => resteXOF(d) > 0 || d.status !== 'paye')
                     return (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-[var(--panel-overlay)]  flex items-center justify-center z-50 p-4" onClick={() => setShowPaymentModal(false)}>
                         <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, y: 10 }} onClick={e => e.stopPropagation()} className="glass-nexus-card w-full max-w-md overflow-hidden bg-panel-surface">
@@ -1430,7 +1346,7 @@ export default function AgentComptabilitePage() {
                                                     setPaymentDocId(id)
                                                     const d = allDocs.find(x => x.id === id)
                                                     if (d) {
-                                                        const s = Math.max(0, d.total - (paiements[d.id] || 0))
+                                                        const s = resteDu(d)
                                                         setNewPayment(p => ({ ...p, montant: s > 0 ? String(s) : String(d.total) }))
                                                     }
                                                 }}
@@ -1440,7 +1356,7 @@ export default function AgentComptabilitePage() {
                                                 {selectableDocs.length === 0 && <option value="" disabled>Aucune facture disponible</option>}
                                                 {selectableDocs.map(d => (
                                                     <option key={d.id} value={d.id} className="bg-panel-surface">
-                                                        {d.numero} : {d.client_nom} {d.client_prenom} : {formatMontant(Math.max(0, d.total - (paiements[d.id] || 0)), d.currency)} restant
+                                                        {d.numero} : {d.client_nom} {d.client_prenom} : {formatMontant(resteDu(d), d.currency)} restant
                                                     </option>
                                                 ))}
                                             </select>

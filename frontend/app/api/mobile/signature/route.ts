@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUserId, refusMobile } from '@/lib/mobile-auth'
 
 /* ════════════════════════════════════════════════════════════════════════════
    Mobile signature endpoint : l'identité vient du JETON (Bearer), jamais d'un
@@ -18,7 +18,7 @@ const VALID_AUTO_SIGN = ['ask', 'auto', 'never']
 export async function GET(req: NextRequest) {
     try {
         const clientId = await getMobileUserId(req)
-        if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+        if (!clientId) return refusMobile(req)
 
         const { data, error } = await supabase
             .from('client_signatures')
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
     try {
         const client_id = await getMobileUserId(req)
-        if (!client_id) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+        if (!client_id) return refusMobile(req)
 
         const body = await req.json()
         const { signature_data, auto_sign } = body
@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
     try {
         const client_id = await getMobileUserId(req)
-        if (!client_id) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+        if (!client_id) return refusMobile(req)
 
         const body = await req.json()
         const { auto_sign } = body
@@ -111,7 +111,7 @@ export async function PATCH(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
     try {
         const clientId = await getMobileUserId(req)
-        if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+        if (!clientId) return refusMobile(req)
 
         const { error } = await supabase
             .from('client_signatures')

@@ -1,47 +1,44 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+// Fiche d'une pièce : maquette A (choisie par Kevin le 01/12/2026). Vignettes,
+// encadré d'achat collant, devise à côté du prix, livraison et paiement visibles.
+
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, Minus, Plus, ShoppingBag, CaretLeft as ChevronLeft, CaretRight as ChevronRight, Shield, Truck, ArrowCounterClockwise as RefreshCcw, CircleNotch as Loader2, ShoppingCart } from '@phosphor-icons/react';
-import { Button } from '@/components/ui/button'
-import { Product, ProductCard } from '@/components/boutique/ProductCard'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useTranslation } from '@/lib/translation'
+import { Coche, Fleche, Moins, Plus, Rotation, Sac } from '@/components/ui/pictos'
+import { BoutonPanier, ProductCard, type Product } from '@/components/boutique/ProductCard'
 import { PaymentModal } from '@/components/boutique/PaymentModal'
 import { ProductReviews } from '@/components/boutique/ProductReviews'
-import { useCart } from '@/lib/store/cartStore'
-import { Price } from '@/components/ui/Price'
-import { CurrencyCode } from '@/lib/currency'
-import { T, useTranslation } from '@/lib/translation'
+import { ChoixDevise, PrixPiece, usePrixBoutique } from '@/components/boutique/Devise'
+import { LignesLivraison } from '@/components/boutique/Livraison'
+import { descriptionPiece, listeOu, moyensPaiement, nomPiece, prixUnitaire } from '@/components/boutique/vitrine'
+
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-vert'
+const LIGNE = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-t border-slate-200 py-3'
+const EASE = [0.16, 1, 0.3, 1] as const
 
 export default function ProductDetailPage() {
     const params = useParams()
     const productId = params.id as string
+    const { t } = useTranslation()
+    const { prix: formater } = usePrixBoutique()
 
     const [product, setProduct] = useState<Product | null>(null)
     const [loading, setLoading] = useState(true)
     const [currentImage, setCurrentImage] = useState(0)
-    const [quantity, setQuantitéy] = useState(1)
+    const [quantity, setQuantity] = useState(1)
     const [isPaymentOpen, setIsPaymentOpen] = useState(false)
-    const [addedFeedback, setAddedFeedback] = useState(false)
-    const { addItem } = useCart()
-    const { t } = useTranslation()
-
-    const handleAddToCart = () => {
-        if (!product || product.stock <= 0) return
-        addItem({
-            id: product.id,
-            title: product.title,
-            price: product.price,
-            sale_price: product.sale_price || undefined,
-            currency: product.currency,
-            image_url: product.images?.[0],
-            max_stock: product.stock
-        }, quantity)
-        setAddedFeedback(true)
-        setTimeout(() => setAddedFeedback(false), 1800)
-    }
+    const [moyens, setMoyens] = useState<string[]>([])
+    // Barre d'achat du téléphone : visible quand le prix de l'encadré ne l'est pas,
+    // et jamais par-dessus les pièces suggérées (elle s'efface quand on les atteint).
+    const [prixVisible, setPrixVisible] = useState(true)
+    const [finAtteinte, setFinAtteinte] = useState(false)
+    const prixRef = useRef<HTMLDivElement>(null)
+    const finRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
         if (!productId) return
@@ -54,336 +51,250 @@ export default function ProductDetailPage() {
             .finally(() => setLoading(false))
     }, [productId])
 
+    useEffect(() => {
+        fetch('/api/settings/payment')
+            .then(r => r.json())
+            .then(d => setMoyens(moyensPaiement(d || {})))
+            .catch(() => setMoyens([]))
+    }, [])
+
+    useEffect(() => {
+        const prix = prixRef.current
+        const fin = finRef.current
+        if (!prix || !fin) return
+        // La barre occupe le bas de l'écran : un prix caché derrière elle ne compte pas comme vu.
+        const surPrix = new IntersectionObserver(([e]) => setPrixVisible(e.isIntersecting), { rootMargin: '0px 0px -176px 0px' })
+        const surFin = new IntersectionObserver(([e]) => setFinAtteinte(e.isIntersecting || e.boundingClientRect.top < 0))
+        surPrix.observe(prix)
+        surFin.observe(fin)
+        return () => { surPrix.disconnect(); surFin.disconnect() }
+    }, [product])
+
     if (loading) {
         return (
-            <main className="bg-white min-h-screen flex items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                    <Loader2 size={48} className="animate-spin text-[#008751]" />
-                    <p className="text-gray-400 text-xs font-bold uppercase tracking-widest"><T>Chargement...</T></p>
-                </div>
-            </main>
+            <div role="status" className="container mx-auto flex min-h-[60vh] items-center justify-center gap-3 px-4 font-geist text-base text-rg-ardoise">
+                <Rotation taille={20} />{t('Chargement')}
+            </div>
         )
     }
 
     if (!product) {
         return (
-            <main className="bg-white min-h-screen flex items-center justify-center">
-                <div className="text-center space-y-4">
-                    <ShoppingBag size={48} className="text-gray-300 mx-auto" />
-                    <h2 className="text-2xl font-black font-display text-gray-900"><T>Produit introuvable</T></h2>
-                    <Link href="/boutique" className="text-[#008751] text-sm font-bold underline">
-                        <T>Retour à la boutique</T>
-                    </Link>
-                </div>
-            </main>
+            <div className="container mx-auto flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center font-geist text-rg-encre">
+                <Sac taille={48} className="text-slate-400" />
+                <h1 className="font-display text-3xl font-semibold">{t('Pièce introuvable')}</h1>
+                <Link href="/boutique" className={`inline-flex min-h-11 items-center gap-2 font-semibold text-rg-vert-fonce underline underline-offset-4 ${FOCUS}`}>
+                    {t('Retour à la boutique')}<Fleche />
+                </Link>
+            </div>
         )
     }
 
-    const hasDiscount = product.sale_price && product.sale_price < product.price
-    const displayPrice = hasDiscount ? product.sale_price! : product.price
-    const isOutOfStock = product.stock <= 0
-    const images = product.images && product.images.length > 0 ? product.images : []
+    const nom = t(nomPiece(product.title))
+    const description = product.description ? t(descriptionPiece(product.description)) : ''
+    const longue = (product.long_description || '').trim()
+    const prix = prixUnitaire(product)
+    const prixBarre = prix < product.price ? product.price : undefined
+    const epuise = product.stock <= 0
+    const images = product.images?.length ? product.images : []
+    const plusieursPhotos = images.length > 1
+    const barre = !epuise && !prixVisible && !finAtteinte
+    const categorie = product.category && product.category !== 'general' ? product.category : ''
+    const dispo = epuise
+        ? t('Pièce vendue')
+        : product.stock === 1 ? t('Pièce unique : 1 exemplaire disponible') : t('{n} exemplaires disponibles', { n: product.stock })
 
     return (
-        <main className="bg-white text-gray-900 min-h-screen">
-
-            {/* Back nav */}
-            <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className="container mx-auto px-6 pt-28 pb-4"
-            >
-                <Link href="/boutique" className="inline-flex items-center gap-2 text-gray-400 hover:text-[#008751] transition-colors text-sm font-bold group">
-                    <motion.span whileHover={{ x: -3 }} transition={{ type: 'spring', stiffness: 400 }}>
-                        <ArrowLeft size={16} />
-                    </motion.span>
-                    <T>Retour à la boutique</T>
-                </Link>
-            </motion.div>
-
-            {/* Product detail */}
-            <section className="container mx-auto px-6 py-8">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
-
-                    {/* LEFT : Images */}
-                    <motion.div
-                        initial={{ opacity: 0, x: -40 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                        className="space-y-4"
-                    >
-                        {/* Main image */}
-                        <div className="relative aspect-square rounded-[2rem] overflow-hidden bg-gray-100 border border-gray-100 shadow-sm">
-                            {images.length > 0 ? (
-                                <AnimatePresence mode="wait">
-                                    <motion.div
-                                        key={currentImage}
-                                        initial={{ opacity: 0, scale: 1.04 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        exit={{ opacity: 0, scale: 0.97 }}
-                                        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                                        className="relative w-full h-full"
-                                    >
-                                        <Image
-                                            src={images[currentImage]}
-                                            alt={product.title}
-                                            fill
-                                            className="object-cover"
-                                            priority
-                                        />
-                                    </motion.div>
-                                </AnimatePresence>
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                    <ShoppingBag size={64} className="text-gray-200" />
-                                </div>
-                            )}
-
-                            {/* Arrows */}
-                            {images.length > 1 && (
-                                <>
-                                    <button
-                                        onClick={() => setCurrentImage(i => (i > 0 ? i - 1 : images.length - 1))}
-                                        className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur-xl border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-white hover:shadow-md transition-all"
-                                        title={t("Image précédente")}
-                                    >
-                                        <ChevronLeft size={20} />
-                                    </button>
-                                    <button
-                                        onClick={() => setCurrentImage(i => (i < images.length - 1 ? i + 1 : 0))}
-                                        className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/80 backdrop-blur-xl border border-gray-200 flex items-center justify-center text-gray-700 hover:bg-white hover:shadow-md transition-all"
-                                        title={t("Image suivante")}
-                                    >
-                                        <ChevronRight size={20} />
-                                    </button>
-                                </>
-                            )}
-
-                            {/* Badges */}
-                            <div className="absolute top-6 left-6 flex flex-col gap-2">
-                                {hasDiscount && (
-                                    <span className="px-3 py-1 rounded-full bg-[#E8112D] text-white text-[9px] font-black uppercase tracking-widest shadow">
-                                        <T>Promo</T>
-                                    </span>
-                                )}
-                                {product.is_featured && (
-                                    <span className="px-3 py-1 rounded-full bg-[#FCD116] text-gray-900 text-[9px] font-black uppercase tracking-widest shadow">
-                                        <T>Vedette</T>
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Thumbnails */}
-                        {images.length > 1 && (
-                            <div className="flex gap-3 overflow-x-auto scrollbar-none">
-                                {images.map((img, i) => (
-                                    <motion.button
-                                        key={i}
-                                        onClick={() => setCurrentImage(i)}
-                                        whileHover={{ scale: 1.05 }}
-                                        whileTap={{ scale: 0.97 }}
-                                        className={`relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 border-2 transition-all ${
-                                            currentImage === i
-                                                ? 'border-[#008751] shadow-lg shadow-[#008751]/15'
-                                                : 'border-gray-200 opacity-60 hover:opacity-100'
-                                        }`}
-                                        title={t('Afficher image {n}', { n: i + 1 })}
-                                    >
-                                        <Image src={img} alt="" fill className="object-cover" />
-                                    </motion.button>
-                                ))}
-                            </div>
-                        )}
-                    </motion.div>
-
-                    {/* RIGHT : Info */}
-                    <motion.div
-                        initial={{ opacity: 0, x: 40 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.8, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-                        className="space-y-8"
-                    >
-                        {/* Category + Title */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.25, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                        >
-                            <div className="flex items-center gap-2 mb-3">
-                                <div className="h-[2px] w-5 bg-[#008751]" />
-                                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#008751]">
-                                    {product.category}
-                                </span>
-                            </div>
-                            <h1 className="text-3xl md:text-4xl font-black font-display tracking-tight text-gray-900 mb-4 leading-tight">
-                                {product.title}
-                            </h1>
-                            <p className="text-gray-500 text-base leading-relaxed">
-                                {product.description}
-                            </p>
-                        </motion.div>
-
-                        {/* Price */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.35, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                            className="flex items-baseline gap-4"
-                        >
-                            <span className="text-4xl font-black text-gray-900 font-display tracking-tighter">
-                                <Price amount={displayPrice} currency={product.currency as CurrencyCode} showSelector />
-                            </span>
-                            {hasDiscount && (
-                                <span className="text-xl text-gray-400 line-through">
-                                    <Price amount={product.price} currency={product.currency as CurrencyCode} />
-                                </span>
-                            )}
-                        </motion.div>
-
-                        {/* Quantity + Buttons */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.45, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                            className="space-y-4 pt-4 border-t border-gray-100"
-                        >
-                            <div className="flex items-center gap-4">
-                                <span className="text-xs font-black text-gray-400 uppercase tracking-widest"><T>Quantité</T></span>
-                                <div className="flex items-center gap-0 border border-gray-200 rounded-xl overflow-hidden bg-gray-50">
-                                    <button
-                                        onClick={() => setQuantitéy(q => Math.max(1, q - 1))}
-                                        className="w-12 h-12 flex items-center justify-center text-gray-500 hover:text-[#008751] hover:bg-gray-100 transition-colors"
-                                        title={t("Diminuer la quantité")}
-                                    >
-                                        <Minus size={16} />
-                                    </button>
-                                    <span className="w-14 h-12 flex items-center justify-center text-gray-900 font-bold border-x border-gray-200">
-                                        {quantity}
-                                    </span>
-                                    <button
-                                        onClick={() => setQuantitéy(q => Math.min(product.stock, q + 1))}
-                                        className="w-12 h-12 flex items-center justify-center text-gray-500 hover:text-[#008751] hover:bg-gray-100 transition-colors"
-                                        title={t("Augmenter la quantité")}
-                                    >
-                                        <Plus size={16} />
-                                    </button>
-                                </div>
-                                <span className="text-xs text-gray-400 font-medium">{product.stock} <T>en stock</T></span>
-                            </div>
-
-                            <div className="flex flex-col sm:flex-row gap-4 pt-4 relative z-20">
-                                <motion.div className="flex-1" whileTap={{ scale: 0.98 }}>
-                                    <Button
-                                        disabled={isOutOfStock}
-                                        onClick={handleAddToCart}
-                                        className="w-full h-14 rounded-2xl text-sm font-black border-2 border-gray-200 bg-white text-gray-900 hover:border-[#008751] hover:text-[#008751] transition-all shadow-sm disabled:opacity-40 disabled:cursor-not-allowed relative overflow-hidden"
-                                    >
-                                        <AnimatePresence mode="wait">
-                                            {addedFeedback ? (
-                                                <motion.span
-                                                    key="added"
-                                                    initial={{ y: 20, opacity: 0 }}
-                                                    animate={{ y: 0, opacity: 1 }}
-                                                    exit={{ y: -20, opacity: 0 }}
-                                                    className="flex items-center gap-2 text-[#008751]"
-                                                >
-                                                     <T>Ajouté !</T>
-                                                </motion.span>
-                                            ) : (
-                                                <motion.span
-                                                    key="add"
-                                                    initial={{ y: 20, opacity: 0 }}
-                                                    animate={{ y: 0, opacity: 1 }}
-                                                    exit={{ y: -20, opacity: 0 }}
-                                                    className="flex items-center gap-2"
-                                                >
-                                                    <ShoppingCart size={18} /> <T>Ajouter au panier</T>
-                                                </motion.span>
-                                            )}
-                                        </AnimatePresence>
-                                    </Button>
-                                </motion.div>
-
-                                <motion.div className="flex-1" whileTap={{ scale: 0.98 }}>
-                                    <Button
-                                        disabled={isOutOfStock}
-                                        onClick={() => setIsPaymentOpen(true)}
-                                        className="w-full h-14 rounded-2xl text-sm font-black bg-[#008751] text-white hover:bg-[#006a40] hover:shadow-lg hover:shadow-[#008751]/20 transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed border-none"
-                                    >
-                                        {isOutOfStock ? t('Rupture de stock') : t('Acheter maintenant')}
-                                    </Button>
-                                </motion.div>
-                            </div>
-
-                            {/* Total */}
-                            <AnimatePresence>
-                                {!isOutOfStock && quantity > 1 && (
-                                    <motion.p
-                                        initial={{ opacity: 0, y: -10 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        className="text-xs text-gray-500 text-center"
-                                    >
-                                        <T>Total :</T>{' '}
-                                        <span className="text-gray-900 font-bold">
-                                            <Price amount={displayPrice * quantity} currency={product.currency as CurrencyCode} />
-                                        </span>
-                                    </motion.p>
-                                )}
-                            </AnimatePresence>
-                        </motion.div>
-
-                        {/* Trust badges */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.55, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                            className="grid grid-cols-3 gap-4 pt-6 border-t border-gray-100"
-                        >
-                            {[
-                                { icon: Shield, label: 'Paiement Sécurisé' },
-                                { icon: Truck, label: 'Livraison Rapide' },
-                                { icon: RefreshCcw, label: 'Retour Facile' },
-                            ].map((badge, i) => (
-                                <motion.div
-                                    key={badge.label}
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ delay: 0.6 + i * 0.08 }}
-                                    className="text-center space-y-2 p-3 rounded-2xl bg-gray-50 border border-gray-100"
+        <div className="bg-white font-geist text-rg-encre">
+            <section aria-labelledby="t-produit" className="container mx-auto grid items-start gap-6 px-4 pb-12 pt-2 md:grid-cols-2 md:gap-8 md:pb-16 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] xl:gap-16 xl:pb-24">
+                {/* Galerie : photos en 4:5, jamais recadrées en carré */}
+                <div className={`flex flex-col gap-3 md:gap-4 ${plusieursPhotos ? 'xl:grid xl:grid-cols-[80px_minmax(0,1fr)] xl:items-start' : ''}`}>
+                    {plusieursPhotos && (
+                        <div role="group" aria-label={t('Photos de la pièce')} className="order-2 flex gap-3 xl:order-none xl:flex-col">
+                            {images.map((src, i) => (
+                                <button
+                                    key={`${src}-${i}`}
+                                    type="button"
+                                    aria-pressed={i === currentImage}
+                                    aria-label={t('Photo {n} sur {total}', { n: i + 1, total: images.length })}
+                                    onClick={() => setCurrentImage(i)}
+                                    className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border-[1.5px] bg-white md:w-[72px] xl:w-20 ${FOCUS} ${i === currentImage ? 'border-rg-encre' : 'border-slate-200 hover:border-slate-400'}`}
                                 >
-                                    <badge.icon size={20} className="text-[#008751] mx-auto" />
-                                    <p className="text-[9px] font-bold text-gray-500 uppercase tracking-widest">{t(badge.label)}</p>
-                                </motion.div>
+                                    <Image src={src} alt="" fill sizes="80px" className="object-cover" />
+                                </button>
                             ))}
-                        </motion.div>
-                    </motion.div>
+                        </div>
+                    )}
+                    <figure className="relative -mx-4 aspect-[4/5] overflow-hidden bg-white md:mx-0 md:rounded-3xl md:border md:border-slate-200">
+                        {images.length > 0 ? (
+                            <AnimatePresence initial={false}>
+                                <motion.div
+                                    key={currentImage}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    transition={{ duration: 0.42, ease: EASE }}
+                                    className="absolute inset-0"
+                                >
+                                    <Image
+                                        src={images[currentImage]}
+                                        alt={plusieursPhotos ? t('{nom}, photo {n}', { nom, n: currentImage + 1 }) : nom}
+                                        fill
+                                        priority={currentImage === 0}
+                                        sizes="(min-width: 768px) 50vw, 100vw"
+                                        className="object-cover"
+                                    />
+                                </motion.div>
+                            </AnimatePresence>
+                        ) : (
+                            <div className="flex h-full items-center justify-center text-slate-400"><Sac taille={64} /></div>
+                        )}
+                    </figure>
+                </div>
+
+                {/* Encadré d'achat, collant à partir de la tablette */}
+                <div className="flex flex-col gap-5 md:sticky md:top-28">
+                    <div>
+                        <h1 id="t-produit" className="font-display text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] md:text-[40px] xl:text-[52px]">
+                            {nom}
+                        </h1>
+                        {description && <p className="mt-2 text-base text-rg-ardoise md:text-lg">{description}</p>}
+                    </div>
+
+                    <div ref={prixRef} className="flex flex-wrap items-end justify-between gap-4">
+                        <PrixPiece montant={prix} prixBarre={prixBarre} devise={product.currency} taille="fiche" />
+                        <ChoixDevise />
+                    </div>
+
+                    <p className={`flex items-center gap-2 text-base font-medium ${epuise ? 'text-rg-ardoise' : 'text-rg-vert-fonce'}`}>
+                        {!epuise && <Coche taille={20} />}{dispo}
+                    </p>
+
+                    {product.stock > 1 && (
+                        <div className="flex flex-wrap items-center gap-4">
+                            <span id="t-quantite" className="text-base text-slate-600">{t('Quantité')}</span>
+                            <div role="group" aria-labelledby="t-quantite" className="inline-flex items-center rounded-full border border-slate-300">
+                                <button
+                                    type="button"
+                                    onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                                    disabled={quantity <= 1}
+                                    aria-label={t('Diminuer la quantité')}
+                                    className={`grid size-11 place-items-center rounded-full text-rg-encre disabled:text-slate-400 ${FOCUS}`}
+                                >
+                                    <Moins />
+                                </button>
+                                <span aria-live="polite" className="min-w-10 text-center text-base font-semibold tabular-nums">{quantity}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setQuantity(q => Math.min(product.stock, q + 1))}
+                                    disabled={quantity >= product.stock}
+                                    aria-label={t('Augmenter la quantité')}
+                                    className={`grid size-11 place-items-center rounded-full text-rg-encre disabled:text-slate-400 ${FOCUS}`}
+                                >
+                                    <Plus />
+                                </button>
+                            </div>
+                            {quantity > 1 && (
+                                <span className="text-base tabular-nums text-slate-600">
+                                    {t('Total {montant}', { montant: formater(prix * quantity, product.currency).principal })}
+                                </span>
+                            )}
+                        </div>
+                    )}
+
+                    <div className="grid gap-3">
+                        <BoutonPanier product={product} quantite={quantity} taille="fiche" className="w-full" />
+                        {!epuise && (
+                            <button
+                                type="button"
+                                onClick={() => setIsPaymentOpen(true)}
+                                className={`inline-flex min-h-14 w-full items-center justify-center rounded-full border-[1.5px] border-rg-vert bg-white px-6 text-[17px] font-semibold text-rg-vert-fonce hover:bg-rg-vert hover:text-white ${FOCUS}`}
+                            >
+                                {t('Acheter maintenant')}
+                            </button>
+                        )}
+                    </div>
+
+                    <div>
+                        <h2 className="mb-2 text-lg font-semibold">{t('Livraison et paiement')}</h2>
+                        <dl className="border-b border-slate-200">
+                            <LignesLivraison classeLigne={LIGNE} classeTerme="text-base text-slate-600" classeValeur="text-base" />
+                            {moyens.length > 0 && (
+                                <div className={LIGNE}>
+                                    <dt className="text-base text-slate-600">{t('Paiement')}</dt>
+                                    <dd className="text-base">{t(listeOu(moyens))}</dd>
+                                </div>
+                            )}
+                        </dl>
+                    </div>
                 </div>
             </section>
 
-            {/* Customer Reviews */}
-            <ProductReviews productId={productId} />
+            <section aria-labelledby={longue ? 't-propos' : 't-carac'} className="container mx-auto px-4">
+                <div className={`grid gap-10 border-t border-slate-200 py-12 md:py-16 xl:gap-16 xl:py-24 ${longue ? 'xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]' : ''}`}>
+                    {longue && (
+                        <div>
+                            <h2 id="t-propos" className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] md:text-4xl">{t('À propos de la pièce')}</h2>
+                            <p className="mt-5 max-w-[58ch] whitespace-pre-line text-[17px] leading-relaxed text-rg-ardoise md:text-[19px]">{t(longue)}</p>
+                        </div>
+                    )}
+                    <div>
+                        <h2 id="t-carac" className="mb-3 text-lg font-semibold">{t('Caractéristiques')}</h2>
+                        {/* Seules les lignes renseignées s'affichent (dimensions, poids, artiste : pas encore en base) */}
+                        <dl className="border-b border-slate-200">
+                            {categorie && (
+                                <div className={LIGNE}>
+                                    <dt className="text-base text-slate-600">{t('Catégorie')}</dt>
+                                    <dd className="text-base">{t(categorie)}</dd>
+                                </div>
+                            )}
+                            {!epuise && (
+                                <div className={LIGNE}>
+                                    <dt className="text-base text-slate-600">{t('Exemplaires')}</dt>
+                                    <dd className="text-base tabular-nums">{product.stock === 1 ? t('1, pièce unique') : product.stock}</dd>
+                                </div>
+                            )}
+                        </dl>
+                    </div>
+                </div>
+            </section>
 
-            {/* Related Products */}
+            <ProductReviews productId={productId} pieceUnique={product.stock <= 1} />
+
+            {/* Repère : la barre d'achat s'efface en arrivant aux pièces suggérées */}
+            <div ref={finRef} aria-hidden />
             <RelatedProducts currentProduct={product} />
 
-            {/* Payment Modal */}
-            {product && (
-                <PaymentModal
-                    product={product}
-                    quantity={quantity}
-                    isOpen={isPaymentOpen}
-                    onClose={() => setIsPaymentOpen(false)}
-                />
-            )}
-        </main>
+            <AnimatePresence>
+                {barre && (
+                    <motion.div
+                        role="region"
+                        aria-label={t('Achat rapide')}
+                        initial={{ y: 140, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: 140, opacity: 0 }}
+                        transition={{ duration: 0.42, ease: EASE }}
+                        className="fixed inset-x-3 bottom-24 z-40 flex items-center justify-between gap-3 rounded-3xl border border-slate-200 bg-white py-3 pl-4 pr-3 shadow-xl shadow-rg-encre/15 md:hidden"
+                    >
+                        <PrixPiece montant={prix} devise={product.currency} taille="barre" />
+                        <BoutonPanier product={product} quantite={quantity} taille="barre" className="max-w-[220px] flex-1" />
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            <PaymentModal
+                product={product}
+                quantity={quantity}
+                isOpen={isPaymentOpen}
+                onClose={() => setIsPaymentOpen(false)}
+            />
+        </div>
     )
 }
 
-/* ─── Related Products ─────────────────────────────────────────── */
+/* ─── Pièces suggérées ─────────────────────────────────────────── */
 function RelatedProducts({ currentProduct }: { currentProduct: Product }) {
+    const { t } = useTranslation()
     const [related, setRelated] = useState<Product[]>([])
 
     useEffect(() => {
@@ -410,19 +321,16 @@ function RelatedProducts({ currentProduct }: { currentProduct: Product }) {
     if (related.length === 0) return null
 
     return (
-        <section className="container mx-auto px-6 pb-20">
-            <div className="border-t border-gray-100 pt-16">
-                <div className="flex items-center gap-3 mb-10">
-                    <div className="h-[2px] w-8 bg-[#008751]" />
-                    <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-500">
-                        <T>Vous aimerez aussi</T>
-                    </h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    {related.map((p) => (
-                        <ProductCard key={p.id} product={p} />
+        <section aria-labelledby="t-suggestions" className="container mx-auto px-4 pb-16 md:pb-24">
+            <div className="border-t border-slate-200 pt-12 md:pt-16">
+                <h2 id="t-suggestions" className="mb-6 font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] md:mb-10 md:text-4xl">
+                    {t('Vous aimerez aussi')}
+                </h2>
+                <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-5 md:gap-y-10 xl:grid-cols-4 xl:gap-x-6">
+                    {related.map(p => (
+                        <li key={p.id} className="min-w-0"><ProductCard product={p} /></li>
                     ))}
-                </div>
+                </ul>
             </div>
         </section>
     )

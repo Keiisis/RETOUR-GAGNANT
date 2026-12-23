@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createErpInvoiceForOrder } from '@/lib/erp-invoice'
+import { apresPaiementCommande } from '@/lib/commande-apres-paiement'
 import { timingSafeEqual } from 'crypto'
 
 // Client SERVEUR (service role) : un webhook ne doit pas dépendre des règles
@@ -10,6 +11,16 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env
 // Webhook Zeyow : notification asynchrone de paiement (appel serveur-à-serveur uniquement)
 export async function POST(request: Request) {
     try {
+        // Moyen coupé dans Admin › Réglages › Paiement : rien n'est soldé, même avec le bon secret.
+        const { data: actif } = await supabase
+            .from('settings')
+            .select('value')
+            .eq('key', 'zeyow_enabled')
+            .maybeSingle()
+        if (actif?.value !== 'true') {
+            return NextResponse.json({ error: 'Zeyow désactivé' }, { status: 403 })
+        }
+
         // Vérification du secret partagé Zeyow (serveur → serveur uniquement)
         // Le secret est stocké dans settings.zeyow_webhook_secret
         // et configuré dans le tableau de bord Zeyow comme header/paramètre de callback.
@@ -118,12 +129,8 @@ export async function POST(request: Request) {
                 return NextResponse.json({ ok: true, message: 'Déjà traité (livraison simultanée)' })
             }
 
-            if (order.product_id) {
-                await supabase.rpc('decrement_stock', {
-                    p_id: order.product_id,
-                    qty: order.quantity || 1,
-                })
-            }
+            // Suites d'une commande soldée : stock, proposition « payée », dossier de service.
+            await apresPaiementCommande(supabase, String(order_id))
 
             // Facture ERP + email facture au client (comme FedaPay / Stripe / PayPal).
             // Absent jusqu'ici : les paiements Zeyow n'émettaient AUCUNE facture.

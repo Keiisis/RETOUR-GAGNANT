@@ -1,21 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { classifyProposalPayment } from '@/lib/proposal-classify'
+import { classifyProposalPayment, marquerPropositionPayee } from '@/lib/proposal-classify'
 import { guardPublic } from '@/lib/api-guard'
 import { PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
+import { preuveFacultative, refusMobile } from '@/lib/mobile-auth'
+import { libreOuAuClient } from '@/lib/mobile-paiement'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
-
-// Formatage serveur-side des devises (pas d'import client-side)
-const CURRENCY_SYMBOLS: Record<string, string> = { XOF: 'FCFA', EUR: '€', USD: '$', GBP: '£' }
-const escapeHtml = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
-const formatAmount = (amount: number, cur: string) => {
-    const symbol = CURRENCY_SYMBOLS[cur] || cur
-    const formatted = Math.round(amount).toLocaleString('fr-FR')
-    if (cur === 'USD') return `$${formatted}`
-    return `${formatted} ${symbol}`
-}
 
 export async function POST(req: Request) {
     try {
@@ -40,6 +32,35 @@ export async function POST(req: Request) {
         const tropProposition = guardPublic(req, 'proposal-paid:prop', PAYMENT_ROUTE_LIMIT, `p:${proposal_id}`)
         if (tropProposition) return tropProposition
 
+        /* Application : jeton refusé → 401 ; jeton valide → la proposition doit
+           être sans propriétaire ou à ce compte (403 sinon), et se rattache au
+           compte si elle n'en a pas. Page /p/[secret] sans jeton : inchangée. */
+        const preuve = await preuveFacultative(req)
+        if (preuve === 'invalide') return refusMobile(req)
+        let rattacher = false
+        let rattacherParEmail = false
+        if (preuve) {
+            const { data: proprio, error: proprioErr } = await supabase
+                .from('ai_client_proposals').select('client_id, client_email').eq('id', proposal_id).maybeSingle()
+            if (proprioErr) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+            if (!libreOuAuClient({ clientId: proprio?.client_id, email: proprio?.client_email }, preuve.id, preuve.email)) {
+                return NextResponse.json({ error: 'Proposition non autorisée.' }, { status: 403 })
+            }
+            rattacher = !!proprio && !proprio.client_id
+            // E-mail de la proposition = e-mail du COMPTE (comparé par libreOuAuClient) : preuve d'appartenance.
+            rattacherParEmail = rattacher && !!String(proprio?.client_email || '').trim()
+        }
+        /* Rattachement au compte du jeton. Proposition portant l'e-mail du
+           compte : toujours, même déjà soldée par le serveur (verify ou webhook
+           passé avant cet appel). Proposition sans e-mail : seulement au passage
+           « payée » de CET appel, sinon une proposition réglée serait offerte au
+           premier porteur de jeton qui connaît son identifiant. */
+        const rattacherAuCompte = async () => {
+            if (!preuve) return
+            await supabase.from('ai_client_proposals')
+                .update({ client_id: preuve.id }).eq('id', proposal_id).is('client_id', null)
+        }
+
         // ═══════════════════════════════════════════════════════════
         //  PREUVE DE PAIEMENT OBLIGATOIRE
         //  Cette route est appelée par le NAVIGATEUR du client après le
@@ -51,7 +72,8 @@ export async function POST(req: Request) {
         // ═══════════════════════════════════════════════════════════
         const { data: linkedOrder } = await supabase
             .from('orders')
-            .select('id, amount, currency, payment_status')
+            // transaction et moyen : portés par l'écriture comptable (sans eux, la transaction pouvait resservir) ; cart_items : prestations choisies.
+            .select('id, amount, currency, payment_status, transaction_id, payment_method, cart_items')
             .eq('shipping_address', proposal_id)
             .eq('shipping_zone', 'proposal')
             .eq('payment_status', 'completed')
@@ -60,47 +82,37 @@ export async function POST(req: Request) {
             .maybeSingle()
 
         if (!linkedOrder) {
+            /* Le serveur a déjà soldé la proposition (lib/commande-apres-paiement,
+               au passage « completed » de la commande), et la classification a
+               pu supprimer la commande redondante : rejeu, succès sans écriture. */
+            const { data: dejaPayee } = await supabase
+                .from('ai_client_proposals').select('status').eq('id', proposal_id).maybeSingle()
+            if (dejaPayee?.status === 'paid') {
+                if (rattacherParEmail) await rattacherAuCompte()
+                return NextResponse.json({ success: true, deja_payee: true })
+            }
             return NextResponse.json(
                 { error: 'Aucun paiement encaissé pour cette proposition.' },
                 { status: 402 },
             )
         }
 
-        // Marquer la proposition comme "paid" — transition CONDITIONNELLE :
-        // seule la première bascule (status ≠ paid) renvoie une ligne. Les
-        // rejeux (double appel navigateur, mobile, attaquant) ne renvoient
-        // donc plus l'email de confirmation.
-        const { data: bascule, error } = await supabase
-            .from('ai_client_proposals')
-            .update({ status: 'paid' })
-            .eq('id', proposal_id)
-            .or('status.is.null,status.neq.paid')
-            .select('id')
-
-        if (error) {
-            console.error('Erreur update proposal:', error)
+        // Proposition « payée » : transition conditionnelle partagée avec le
+        // serveur ; seule la première bascule envoie la confirmation de voyage.
+        const premierPassage = await marquerPropositionPayee(supabase, proposal_id, linkedOrder.amount)
+        if (premierPassage === null) {
             return NextResponse.json({ error: 'Mise à jour échouée' }, { status: 500 })
         }
-        const premierPassage = (bascule || []).length > 0
 
-        // Récupérer les détails complets de la proposition
-        const { data: proposal } = await supabase
-            .from('ai_client_proposals')
-            .select('*')
-            .eq('id', proposal_id)
-            .single()
-
-        if (!proposal) {
-            return NextResponse.json({ success: true, warning: 'Proposal not found for invoice generation' })
-        }
-
-        const proposalCurrency = (proposal.currency || 'XOF').toUpperCase()
+        // Règle du rattachement : voir rattacherAuCompte plus haut.
+        if (rattacher && (premierPassage || rattacherParEmail)) await rattacherAuCompte()
 
         // ═══════════════════════════════════════════════════════════
         //  CLASSIFICATION UNIQUE (anti-doublon) selon la catégorie choisie
         //  (Factures / Boutique / Paiements). Autorité partagée avec
         //  checkout/verify et les webhooks (erp-invoice) → un seul
-        //  enregistrement comptable par proposition.
+        //  enregistrement comptable par proposition. La confirmation de
+        //  voyage part de marquerPropositionPayee (premier passage seulement).
         // ═══════════════════════════════════════════════════════════
         try {
             // On réutilise la commande DÉJÀ vérifiée plus haut (payment_status
@@ -109,50 +121,6 @@ export async function POST(req: Request) {
             await classifyProposalPayment(supabase, proposal_id, linkedOrder)
         } catch (erpErr) {
             console.error('[ERP] classification proposition:', erpErr)
-        }
-
-        // ═══════════════════════════════════════════════════════════
-        // Email de confirmation VOYAGE : uniquement pour les vraies
-        // propositions de voyage. Pour un LIEN DE PAIEMENT (facturation /
-        // encaissement), classifyProposalPayment envoie déjà le reçu RGB
-        // officiel + PDF : on évite ici le doublon et le libellé « voyage ».
-        // ═══════════════════════════════════════════════════════════
-        const isPaymentLink = String(proposal.notes || '').startsWith('LIEN-PAIEMENT')
-        const emailStocke = String(proposal.client_email || '').trim().toLowerCase()
-        const emailValide = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(emailStocke)
-        const nomStocke = escapeHtml(String(proposal.client_name || '').trim())
-        if (premierPassage && emailValide && proposal.status === 'paid' && !isPaymentLink) {
-            try {
-                const displayAmount = formatAmount(proposal.total_amount || 0, proposalCurrency)
-
-                await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj'}/api/notifications/email`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        to: emailStocke,
- subject: `Confirmation de réservation : Voyage ${proposal.destination}`,
-                        html: `
-                        <div style="font-family: system-ui, sans-serif; max-width: 600px; margin: 0 auto; background: #0f141e; color: white; border-radius: 16px; overflow: hidden;">
-                            <div style="background: linear-gradient(135deg, #F59E0B, #D97706); padding: 32px; text-align: center;">
-                                <h1 style="margin: 0; font-size: 28px; color: #0f141e; font-weight: 900;">Retour Gagnant</h1>
-                                <p style="margin: 8px 0 0; color: #0f141e; opacity: 0.8; font-size: 14px;">Votre voyage est confirmé !</p>
-                            </div>
-                            <div style="padding: 32px;">
-                                <h2 style="color: #F59E0B; font-size: 22px; margin-bottom: 8px;">Bonjour ${nomStocke || 'cher client'} </h2>
-                                <p style="color: #94a3b8; line-height: 1.8;">Nous avons bien reçu votre paiement pour votre voyage à <strong style="color: white;">${escapeHtml(String(proposal.destination || ''))}</strong>.</p>
-                                <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 24px; margin: 24px 0;">
-                                    <p style="color: #94a3b8; margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 2px;">Montant payé</p>
-                                    <p style="color: #F59E0B; font-size: 32px; font-weight: 900; margin: 0;">${displayAmount}</p>
-                                </div>
-                                <p style="color: #94a3b8; line-height: 1.8;">Notre équipe va préparer tous les détails de votre séjour. Un agent vous contactera sous 24h pour finaliser les derniers arrangements.</p>
-                                <p style="color: #64748b; font-size: 12px; margin-top: 32px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 16px;">© ${new Date().getFullYear()} Retour Gagnant : Voyages d'exception au Bénin</p>
-                            </div>
-                        </div>`
-                    })
-                })
-            } catch (emailErr) {
-                console.warn('Email de confirmation non envoyé:', emailErr)
-            }
         }
 
         return NextResponse.json({ success: true })

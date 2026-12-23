@@ -2,9 +2,6 @@
 
 import { Suspense } from 'react'
 import Script from 'next/script'
-import { CartDrawer } from '@/components/boutique/CartDrawer'
-import { CartFloatingButton } from '@/components/boutique/CartFloatingButton'
-import { CartFlyAnimation } from '@/components/boutique/CartFlyAnimation'
 import { MaintenanceGuard } from '@/components/boutique/MaintenanceGuard'
 import { ClientReturnBanner } from '@/components/shared/ClientReturnBanner'
 
@@ -43,10 +40,9 @@ export default function BoutiqueLayout({
                 {children}
             </MaintenanceGuard>
 
-            {/* Cart UI */}
-            <CartDrawer />
-            <CartFloatingButton />
-            <CartFlyAnimation />
+            {/* Panier : le panneau est déjà rendu par LayoutShell pour tout le site
+                (un second exemplaire ici ouvrait deux panneaux superposés). Le bouton
+                flottant est remplacé par la barre du panier du catalogue (MiniPanier). */}
         </>
     )
 }

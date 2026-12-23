@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { guardPublic, UPLOAD_LIMIT, flowKey } from '@/lib/api-guard'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -49,6 +50,11 @@ async function recapDe(reference: string, email: string) {
 }
 
 export async function GET(request: NextRequest) {
+    // Débit par IP (jamais par en-tête choisi par le client) : sans lui, un
+    // anonyme essayait toutes les références d'un e-mail connu.
+    const trop = guardPublic(request, 'recap-myafro/documents-lecture', UPLOAD_LIMIT)
+    if (trop) return trop
+
     const p = new URL(request.url).searchParams
     const recap = await recapDe(String(p.get('reference') || ''), String(p.get('email') || ''))
     if (!recap) return NextResponse.json({ error: 'Demande introuvable.' }, { status: 404 })
@@ -71,12 +77,17 @@ export async function POST(request: NextRequest) {
     const trop = guardPublic(request, 'recap-myafro/documents', UPLOAD_LIMIT, flowKey(request))
     if (trop) return trop
 
+    // Application : le récap doit être celui du compte du jeton ; jeton refusé → 401.
+    const preuve = await preuveFacultative(request)
+    if (preuve === 'invalide') return refusMobile(request)
+    if (preuve && !preuve.email) return refusCompteSansEmail()
+
     const form = await request.formData().catch(() => null)
     if (!form) return NextResponse.json({ error: 'Envoi invalide.' }, { status: 400 })
 
     const fichier = form.get('file')
     const reference = String(form.get('reference') || '')
-    const email = String(form.get('email') || '')
+    const email = preuve ? preuve.email : String(form.get('email') || '')
     const source = String(form.get('source') || 'web')
     // Intitulé de la pièce (« Extrait de naissance du père ») : sans lui,
     // l'équipe ne voit qu'un nom de fichier choisi par le téléphone du client.
@@ -135,6 +146,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { error } = await supabase.from('client_documents').insert({
+        client_id: preuve?.id ?? null,
         client_email: recap.email,
         client_nom: `${recap.prenom} ${recap.nom}`.trim(),
         file_name: nom,

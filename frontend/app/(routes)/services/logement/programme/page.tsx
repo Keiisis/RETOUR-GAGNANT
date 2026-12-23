@@ -13,7 +13,8 @@ import TransitionLink from '@/components/TransitionLink'
 import type { SitePoint } from '@/components/logements/SitesMap'
 import { trackEvent } from '@/lib/analytics'
 import { ensureKkiapaySDK, ensureFedaPaySDK } from '@/lib/ensurePaymentSDK'
-import { surveillerAbandonKkiapay } from '@/lib/kkiapay'
+import { ouvrirKkiapay } from '@/lib/kkiapay'
+import { useSuiviPaiement, TEXTES_PAIEMENT } from '@/lib/verifier-paiement'
 import { useTranslation, T } from '@/lib/translation'
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery'
 
@@ -453,15 +454,16 @@ function LeadModal({ logement, onClose }: { logement: Logement | null; onClose: 
     const [sending, setSending] = useState(false)
     const [done, setDone] = useState(false)
     /* Frais de constitution de dossier : la rémunération de RGB (nous ne vendons
-       pas le bien). Montant piloté depuis l'admin, jamais codé en dur. */
-    const [fee, setFee] = useState<{ amount: number; currency: string }>({ amount: 250, currency: 'EUR' })
+       pas le bien). Montant piloté depuis l'admin, jamais codé en dur :
+       undefined = en cours de lecture, null = tarif pas encore saisi. */
+    const [fee, setFee] = useState<{ amount: number; currency: string } | null | undefined>(undefined)
     useEffect(() => {
         fetch('/api/logements/dossier-fee')
             .then(r => r.json())
-            .then(j => { if (typeof j?.amount === 'number' && j.amount > 0) setFee({ amount: j.amount, currency: j.currency || 'EUR' }) })
-            .catch(() => { /* repli 250 € */ })
+            .then(j => setFee(typeof j?.amount === 'number' && j.amount > 0 ? { amount: j.amount, currency: j.currency || 'EUR' } : null))
+            .catch(() => setFee(null))
     }, [])
-    const feeSymbol = fee.currency === 'EUR' ? '€' : fee.currency === 'USD' ? '$' : fee.currency === 'GBP' ? '£' : 'FCFA'
+    const feeSymbol = fee?.currency === 'EUR' ? '€' : fee?.currency === 'USD' ? '$' : fee?.currency === 'GBP' ? '£' : 'FCFA'
     /* Étape de paiement des frais de dossier : le prospect est d'abord
        enregistré (rien n'est perdu si le client abandonne), puis il règle. */
     const [leadId, setLeadId] = useState<string | null>(null)
@@ -469,7 +471,11 @@ function LeadModal({ logement, onClose }: { logement: Logement | null; onClose: 
     const [payError, setPayError] = useState('')
     const [paying, setPaying] = useState(false)
     const [paySettings, setPaySettings] = useState<Record<string, string>>({})
-    const kkiapayBound = useRef(false)
+    const { suivi, verifier, garder } = useSuiviPaiement('logement', issue => {
+        if (issue === 'confirme') setDone(true)
+        else setPayError(t(TEXTES_PAIEMENT.refuse))
+    })
+    const commandeRef = useRef<{ methode: string; order_id: string; amount_xof: number } | null>(null)
 
     useEffect(() => {
         fetch('/api/settings/payment').then(r => r.json()).then(setPaySettings).catch(() => { })
@@ -484,7 +490,7 @@ function LeadModal({ logement, onClose }: { logement: Logement | null; onClose: 
         ensureFedaPaySDK().catch(() => { })
     }, [payStep])
 
-    const feeXof = fee.currency === 'EUR' ? Math.round(fee.amount * 655.957) : Math.round(fee.amount)
+    const feeXof = !fee ? 0 : fee.currency === 'EUR' ? Math.round(fee.amount * 655.957) : Math.round(fee.amount)
 
     const submit = async () => {
         if (!f.nom.trim() || (!f.email.trim() && !f.telephone.trim())) { alert(t('Nom + email ou téléphone requis.')); return }
@@ -502,73 +508,73 @@ function LeadModal({ logement, onClose }: { logement: Logement | null; onClose: 
         } catch (e) { alert(e instanceof Error ? e.message : t('Erreur.')) } finally { setSending(false) }
     }
 
-    /* Confirmation SERVEUR : c'est elle qui vérifie le paiement auprès de la
-       passerelle et ouvre le dossier. Le client ne décide de rien. */
-    const confirmServeur = async (provider: string, txId: string) => {
+    /* Commande créée AVANT le paiement, au tarif serveur : page fermée juste après le
+       débit, le webhook la solde et ouvre le dossier. Un nouvel essai la réutilise. */
+    const commander = async (methode: 'kkiapay' | 'fedapay') => {
+        if (commandeRef.current?.methode === methode) return commandeRef.current
         try {
-            const res = await fetch('/api/logements/dossier', {
+            const res = await fetch('/api/logements/dossier-fee/checkout', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    payment_provider: provider, payment_tx_id: txId, lead_id: leadId,
                     nom: f.nom, prenom: f.prenom, email: f.email, telephone: f.telephone,
-                    logement_nom: logement?.nom || null,
+                    formule: f.formule_souhaitee, lead_id: leadId, payment_method: methode,
+                    notes: logement ? `Bien visé : ${logement.nom}.` : '',
                 }),
             })
             const j = await res.json().catch(() => ({}))
-            if (!res.ok || !j.success) throw new Error(j.error || t('Confirmation impossible.'))
-            setDone(true)
+            if (!res.ok || !j.order_id) throw new Error(j.error || t('Paiement indisponible pour le moment. Réessayez dans un instant.'))
+            return (commandeRef.current = { methode, order_id: String(j.order_id), amount_xof: Number(j.amount_xof) })
         } catch (e) {
-            setPayError(e instanceof Error ? e.message : t('Confirmation impossible.'))
-        } finally { setPaying(false) }
+            setPayError(e instanceof Error ? e.message : t('Erreur.')); setPaying(false)
+            return null
+        }
     }
 
-    const payerKkiapay = () => {
-        const w = window as unknown as {
-            openKkiapayWidget?: (c: Record<string, unknown>) => void
-            addKkiapayListener?: (e: string, cb: (d: Record<string, unknown>) => void) => void
-        }
-        if (typeof w.openKkiapayWidget !== 'function') {
-            setPayError(t("Le module de paiement n'est pas encore chargé. Patientez quelques secondes puis réessayez."))
-            return
-        }
+    /* Confirmation SERVEUR : c'est elle qui vérifie le paiement auprès de la
+       passerelle et ouvre le dossier. Le client ne décide de rien. */
+    const confirmServeur = async (methode: string, order_id: string, txId: string) => {
+        await verifier({ order_id, transaction_id: txId, payment_method: methode }, txId || order_id.slice(0, 8).toUpperCase())
+        setPaying(false)
+    }
+
+    const payerKkiapay = async () => {
         setPaying(true); setPayError('')
-        if (!kkiapayBound.current && typeof w.addKkiapayListener === 'function') {
-            kkiapayBound.current = true
-            w.addKkiapayListener('success', r => confirmServeur('kkiapay', String(r.transactionId || '')))
-            w.addKkiapayListener('failed', () => {
-                setPaying(false)
-                setPayError(t('Le paiement a échoué ou a été refusé. Essayez le Mobile Money ou un autre moyen.'))
-            })
+        const c = await commander('kkiapay')
+        if (!c) return
+        const ouvert = ouvrirKkiapay({
+            amount: c.amount_xof, position: 'center',
+            key: paySettings.kkiapay_sandbox === 'true'
+                ? (paySettings.kkiapay_sandbox_public_key || paySettings.kkiapay_public_key)
+                : paySettings.kkiapay_public_key,
+            sandbox: paySettings.kkiapay_sandbox === 'true',
+            data: JSON.stringify({ order_id: c.order_id }),
+        }, {
+            onTransaction: tx => { void confirmServeur('kkiapay', c.order_id, tx) },
+            onIncertain: () => { garder({ order_id: c.order_id }, c.order_id.slice(0, 8).toUpperCase()); setPaying(false) },
+            onEchec: () => { setPayError(t('Le paiement a échoué ou a été refusé. Essayez le Mobile Money ou un autre moyen.')); setPaying(false) },
+            onAnnule: () => { setPayError(t('Paiement annulé. Rien n’a été débité.')); setPaying(false) },
+        })
+        if (!ouvert) {
+            setPaying(false)
+            setPayError(t("Le module de paiement n'est pas encore chargé. Patientez quelques secondes puis réessayez."))
         }
-        try {
-            surveillerAbandonKkiapay(() => {
-                setPayError(t('Paiement annulé. Rien n’a été débité.'))
-                setPaying(false)
-            })
-            w.openKkiapayWidget({
-                amount: feeXof, position: 'center',
-                key: paySettings.kkiapay_sandbox === 'true'
-                    ? (paySettings.kkiapay_sandbox_public_key || paySettings.kkiapay_public_key)
-                    : paySettings.kkiapay_public_key,
-                sandbox: paySettings.kkiapay_sandbox === 'true',
-                data: JSON.stringify({ context: 'logement-dossier', lead: leadId }),
-            })
-        } catch { setPaying(false); setPayError(t("Impossible d'ouvrir Kkiapay.")) }
     }
 
-    const payerFedapay = () => {
+    const payerFedapay = async () => {
         const w = window as unknown as { FedaPay?: { init: (s: string, c: Record<string, unknown>) => void } }
         if (!w.FedaPay) { setPayError(t("FedaPay n'est pas disponible.")); return }
         setPaying(true); setPayError('')
+        const c = await commander('fedapay')
+        if (!c) return
         try {
             w.FedaPay.init('#fedapay-logement-btn', {
                 public_key: paySettings.fedapay_public_key,
                 environment: paySettings.fedapay_sandbox === 'true' ? 'sandbox' : 'live',
-                transaction: { amount: feeXof, description: `Frais de dossier logement${logement ? ` : ${logement.nom}` : ''}` },
+                transaction: { amount: c.amount_xof, description: `Frais de dossier logement${logement ? ` : ${logement.nom}` : ''}` },
                 onComplete: (resp: Record<string, unknown>) => {
                     const tx = resp.transaction as Record<string, unknown> | undefined
                     if (resp.reason === 'APPROVED' || tx?.status === 'approved') {
-                        confirmServeur('fedapay', String(tx?.id || resp.id || ''))
+                        void confirmServeur('fedapay', c.order_id, String(tx?.id || resp.id || ''))
                     } else { setPaying(false); setPayError(t('Paiement non approuvé.')) }
                 },
             })
@@ -600,31 +606,42 @@ function LeadModal({ logement, onClose }: { logement: Logement | null; onClose: 
                         </p>
                         <button type="button" onClick={onClose} className={`mt-5 inline-flex h-11 items-center px-5 rounded-full bg-rg-vert text-white font-semibold ${FOCUS}`}><T>Fermer</T></button>
                     </div>
-                ) : payStep ? (
+                ) : payStep || suivi ? (
                     /* ── Règlement des frais de dossier ── */
                     <>
                         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
                             <div>
                                 <h3 className="font-semibold text-slate-900"><T>Frais de constitution de dossier</T></h3>
-                                <p className="text-xs text-slate-500"><T>Votre demande est enregistrée. Dernière étape.</T></p>
+                                {fee && <p className="text-xs text-slate-500"><T>Votre demande est enregistrée. Dernière étape.</T></p>}
                             </div>
                             <button type="button" aria-label={t('Fermer')} onClick={onClose} className={`flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 ${FOCUS}`}><Croix /></button>
                         </div>
                         <div className="p-6 space-y-4">
-                            <div className="rounded-2xl bg-rg-vert p-5 text-white border-t-4 border-rg-or">
+                            {fee && <div className="rounded-2xl bg-rg-vert p-5 text-white border-t-4 border-rg-or">
                                 <p className="text-xs font-semibold text-white/85"><T>Montant à régler</T></p>
                                 <p className="text-3xl font-semibold mt-0.5">{fee.amount} {feeSymbol}</p>
                                 <p className="text-xs text-white/85">{t('Soit environ {montant} FCFA', { montant: feeXof.toLocaleString('fr-FR') })}</p>
                                 <p className="text-xs text-white/90 mt-2">
                                     <T>Nous montons votre dossier complet et le transmettons à notre partenaire agréé. Le prix du logement se règle ensuite directement auprès de lui.</T>
                                 </p>
-                            </div>
+                            </div>}
 
                             {payError && (
                                 <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{payError}</p>
                             )}
 
-                            {passerelles.length === 0 ? (
+                            {suivi ? (
+                                /* Paiement lancé, pas (encore) rattaché : aucun bouton de paiement */
+                                <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                    <p className="font-semibold">{t(TEXTES_PAIEMENT[suivi.issue].titre)}</p>
+                                    <p className="mt-1">{t(TEXTES_PAIEMENT[suivi.issue].texte)}</p>
+                                    {suivi.ref && <p className="mt-2"><T>Référence :</T> <strong className="break-all">{suivi.ref}</strong></p>}
+                                </div>
+                            ) : !fee ? (
+                                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                                    <T>Tarif pas encore disponible. Votre demande est bien enregistrée : notre équipe vous recontacte.</T>
+                                </p>
+                            ) : passerelles.length === 0 ? (
                                 <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                                     <T>Aucun moyen de paiement n&apos;est actif pour le moment. Notre équipe vous recontacte : votre demande est bien enregistrée.</T>
                                 </p>
@@ -647,9 +664,9 @@ function LeadModal({ logement, onClose }: { logement: Logement | null; onClose: 
                                     ))}
                                 </div>
                             )}
-                            <p className="text-center text-xs text-slate-500">
+                            {fee && <p className="text-center text-xs text-slate-500">
                                 <T>Paiement sécurisé. Le règlement est vérifié auprès de la passerelle avant l&apos;ouverture du dossier.</T>
-                            </p>
+                            </p>}
                         </div>
                     </>
                 ) : (
@@ -672,7 +689,9 @@ function LeadModal({ logement, onClose }: { logement: Logement | null; onClose: 
                             {/* Ce que RGB facture réellement : la constitution du dossier. */}
                             <div className="rounded-xl border border-rg-vert/25 bg-rg-vert/5 p-3.5">
                                 <p className="text-xs font-semibold text-rg-vert-fonce"><T>Frais de constitution de dossier</T></p>
-                                <p className="text-xl font-semibold text-slate-900 mt-0.5">{fee.amount} {feeSymbol}</p>
+                                {fee === null
+                                    ? <p className="text-sm font-semibold text-slate-900 mt-0.5"><T>Tarif pas encore disponible. Notre équipe vous recontacte.</T></p>
+                                    : <p className="text-xl font-semibold text-slate-900 mt-0.5">{fee ? `${fee.amount} ${feeSymbol}` : '…'}</p>}
                                 <p className="text-xs text-slate-600 mt-1">
                                     <T>Nous montons votre dossier complet et le transmettons à notre partenaire agréé. Le prix du logement se règle ensuite directement auprès de lui, jamais sur ce site.</T>
                                 </p>

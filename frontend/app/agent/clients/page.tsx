@@ -238,7 +238,7 @@ export default function AgentClientsPage() {
             const isInvoice = (f.type as string) === 'facture' && (f.status as string) !== 'annule'
             const encaisse = f.status === 'paye'
                 ? toXOF(Number(f.total) || 0, f.currency as string)
-                : toXOF(partiels.get(String(f.id)) || 0, f.currency as string)
+                : partiels.get(String(f.id)) || 0 // déjà en XOF
             bump(email, { factures: isInvoice ? 1 : 0, paid: encaisse })
         })
         ;(apptsRes.data || []).forEach((a: Record<string, unknown>) => {
@@ -294,13 +294,12 @@ export default function AgentClientsPage() {
         const paiements = ((paiementsRes.data || []) as LignePaiement[])
             .filter(p => p.document_id && idsFactures.has(p.document_id))
             .map(p => ({ id: p.id, montant: p.montant, methode: p.type || 'manuel', created_at: p.created_at, description: p.reference || p.notes || undefined, document_id: p.document_id }))
-        const devise = (id: string | null) => factures.find(f => f.id === id)?.currency
         const actives = factures.filter(f => f.type === 'facture' && f.status !== 'annule')
         const totalInvoiced = actives.reduce((s, f) => s + toXOF(f.total || 0, f.currency), 0)
         // Payée : son total ; sinon ses encaissements partiels. Jamais les deux.
         const totalPaid = actives.reduce((s, f) => s + (f.status === 'paye'
             ? toXOF(f.total || 0, f.currency)
-            : paiements.filter(p => p.document_id === f.id).reduce((n, p) => n + toXOF(p.montant || 0, devise(p.document_id)), 0)), 0)
+            : paiements.filter(p => p.document_id === f.id).reduce((n, p) => n + (Number(p.montant) || 0), 0)), 0) // paiements déjà en XOF
         setDetailData({
             dossiers: (dossiersRes.data || []) as ClientDetailData['dossiers'],
             factures,

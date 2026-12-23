@@ -7,6 +7,7 @@ import { CheckCircle as CheckCircle2, WarningCircle as AlertCircle, CircleNotch 
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 import { useTranslation, T } from '@/lib/translation'
+import { verifierPaiement, TEXTES_PAIEMENT, type IssuePaiement } from '@/lib/verifier-paiement'
 
 function ZeyowReturnContent() {
     const searchParams = useSearchParams()
@@ -17,77 +18,21 @@ function ZeyowReturnContent() {
     const status = searchParams.get('status')
     const transactionId = searchParams.get('transaction_id') || searchParams.get('txn_id')
 
-    const [state, setState] = useState<'verifying' | 'success' | 'error'>('verifying')
-    const [errorMsg, setErrorMsg] = useState('')
-    const [ref, setRef] = useState('')
+    const ref = (orderId || '').slice(0, 8).toUpperCase()
+    // Échec annoncé dans l'adresse par Zeyow : rien à demander au serveur.
+    const echecAnnonce = !orderId ? 'Référence de commande introuvable.'
+        : ['cancelled', 'cancel', 'failed', 'failure', '0'].includes(status || '') ? 'Le paiement a été annulé ou refusé.' : ''
+    const [issue, setIssue] = useState<IssuePaiement | null>(null)
 
+    /* /api/checkout/zeyow/confirm ne complète JAMAIS la commande : elle lit le statut posé
+       par le webhook Zeyow (seul flux de confiance). Pas tranché après une minute, réseau
+       coupé : « en cours de vérification », jamais « échoué ». */
     useEffect(() => {
-        if (!orderId) {
-            setState('error')
-            setErrorMsg('Référence de commande introuvable.')
-            return
-        }
+        if (echecAnnonce) return
+        void verifierPaiement({ order_id: orderId }, '/api/checkout/zeyow/confirm').then(r => setIssue(r.issue))
+    }, [orderId, echecAnnonce])
 
-        // Si Zeyow indique un échec explicite dans l'URL, ne pas interroger le serveur
-        const isExplicitFailure =
-            status === 'cancelled' ||
-            status === 'cancel' ||
-            status === 'failed' ||
-            status === 'failure' ||
-            status === '0'
-
-        if (isExplicitFailure) {
-            setState('error')
-            setErrorMsg('Le paiement a été annulé ou refusé.')
-            return
-        }
-
-        // Vérifier le statut de la commande côté serveur.
-        // La route /api/checkout/zeyow/confirm NE COMPLÈTE JAMAIS la commande elle-même-// elle lit uniquement le statut défini par le webhook Zeyow (seul flux de confiance).
-        // Si le webhook n'est pas encore arrivé (pending), on réessaie jusqu'à 15 fois (30s max).
-        let attempts = 0
-        const MAX_ATTEMPTS = 15
-        const RETRY_DELAY = 2000 // 2s entre chaque tentative
-
-        const checkStatus = () => {
-            fetch('/api/checkout/zeyow/confirm', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ order_id: orderId }),
-            })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success === true) {
-                        // Webhook Zeyow a confirmé le paiement
-                        setRef(orderId.slice(0, 8).toUpperCase())
-                        setState('success')
-                    } else if (data.pending === true) {
-                        // Webhook pas encore arrivé : réessayer
-                        attempts++
-                        if (attempts < MAX_ATTEMPTS) {
-                            setTimeout(checkStatus, RETRY_DELAY)
-                        } else {
-                            // Timeout : 30s sans confirmation
-                            setState('error')
-                            setErrorMsg(
-                                'La confirmation du paiement prend du temps. Vérifiez vos commandes dans votre compte ou contactez le support.'
-                            )
-                        }
-                    } else {
-                        setState('error')
-                        setErrorMsg(data.error || 'Vérification échouée.')
-                    }
-                })
-                .catch(() => {
-                    setState('error')
-                    setErrorMsg('Erreur de connexion. Contactez le support.')
-                })
-        }
-
-        checkStatus()
-    }, [orderId, status])
-
-    if (state === 'verifying') {
+    if (!echecAnnonce && !issue) {
         return (
             <div className="flex flex-col items-center justify-center py-24 space-y-6">
                 <Loader2 size={56} className="animate-spin text-[#FCD116]" />
@@ -99,7 +44,7 @@ function ZeyowReturnContent() {
         )
     }
 
-    if (state === 'success') {
+    if (!echecAnnonce && issue === 'confirme') {
         return (
             <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
@@ -137,6 +82,18 @@ function ZeyowReturnContent() {
         )
     }
 
+    if (!echecAnnonce && (issue === 'attente' || issue === 'a_regulariser')) {
+        return (
+            <div role="status" className="flex flex-col items-center justify-center py-24 space-y-6 text-center">
+                <Loader2 size={56} className="text-[#FCD116]" />
+                <h1 className="text-3xl font-black text-white font-display">{t(TEXTES_PAIEMENT[issue].titre)}</h1>
+                <p className="text-gray-400 text-base max-w-md">{t(TEXTES_PAIEMENT[issue].texte)}</p>
+                <p className="text-sm text-gray-400"><T>Référence :</T> <span className="font-mono text-[#FCD116]">{ref}</span></p>
+                <Link href="/contact" className="text-white font-bold underline underline-offset-4"><T>Contacter le support</T></Link>
+            </div>
+        )
+    }
+
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -149,7 +106,7 @@ function ZeyowReturnContent() {
             <div className="text-center space-y-3">
                 <h1 className="text-4xl font-black text-white font-display"><T>Paiement échoué</T></h1>
                 <p className="text-gray-400 text-base max-w-md">
-                    {errorMsg ? t(errorMsg) : t('Une erreur est survenue lors du traitement de votre paiement.')}
+                    {t(echecAnnonce || 'Le paiement a été annulé ou refusé.')}
                 </p>
             </div>
             <div className="flex gap-4">

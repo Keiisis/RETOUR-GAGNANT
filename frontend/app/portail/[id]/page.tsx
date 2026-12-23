@@ -12,7 +12,8 @@ import { convertCurrency, getCurrencyForLang, formatPriceWithMargin, refreshRate
 import { TVA_RATE } from '@/lib/tax'
 import { useTranslation } from '@/lib/translation'
 import CurrencySelector from '@/components/boutique/CurrencySelector'
-import { surveillerAbandonKkiapay } from '@/lib/kkiapay'
+import { ouvrirKkiapay } from '@/lib/kkiapay'
+import { useSuiviPaiement, TEXTES_PAIEMENT } from '@/lib/verifier-paiement'
 import DescriptionLignes from '@/components/shared/DescriptionLignes'
 
 import { telechargerDocumentPdf, type DocumentSource } from '@/lib/document-pdf-navigateur'
@@ -79,7 +80,7 @@ export default function ClientPortalPage() {
     // ── ACOMPTE : montant choisi par le client (vide = solde total) ──
     const [acompte, setAcompte] = useState('')
     const [dejaPaye, setDejaPaye] = useState(0)
-    const { lang } = useTranslation()
+    const { lang, t } = useTranslation()
     const [langueDoc, setLangueDoc] = useLangueDocument()
     const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>(() => getCurrencyForLang(lang))
     useEffect(() => { setSelectedCurrency(getCurrencyForLang(lang)) }, [lang])
@@ -288,7 +289,7 @@ export default function ClientPortalPage() {
                 },
                 onComplete: async function(resp: any) {
                     if (resp.reason === 'checkout complete' || resp.reason === 'APPROVED') {
-                        await finalizePayment('FedaPay', resp.transaction?.id || resp.id)
+                        await finalizePayment('FedaPay', String(resp.transaction?.id || resp.id || ''))
                     } else {
                         setPaymentError("Le paiement n'a pas été finalisé.")
                         setIsProcessing(false)
@@ -307,42 +308,35 @@ export default function ClientPortalPage() {
         setIsProcessing(true)
         setPaymentError('')
 
-        try {
+        // Config minimale et conforme : pas de `paymentmethod` (tableau rejeté
+        // par le widget → « paramètres invalides ») ni de `callback` (forcerait
+        // une redirection qui contourne le listener de succès).
+        const ouvert = ouvrirKkiapay({
             // KKiapay : toujours XOF (pas de paramètre devise)
-            const amountXOF = aPayerXOF
+            amount: Math.round(aPayerXOF),
+            position: 'center',
+            key: paymentSettings.kkiapay_sandbox === 'true'
+                ? (paymentSettings.kkiapay_sandbox_public_key || paymentSettings.kkiapay_public_key)
+                : paymentSettings.kkiapay_public_key,
+            sandbox: paymentSettings.kkiapay_sandbox === 'true',
+            email: doc.client_email || undefined,
+            name: `${doc.client_prenom || ''} ${doc.client_nom || ''}`.trim() || undefined,
+            // expected_xof : montant annoncé (acompte ou solde), relu par le webhook si la page se ferme.
+            data: JSON.stringify({ doc_id: id, type: doc.type, expected_xof: aPayerXOF }),
+        }, {
+            onTransaction: tx => { void finalizePayment('Kkiapay', tx) },
+            onIncertain: () => { garder({ doc_id: id, provider: 'kkiapay' }, doc.numero, '/api/documents/confirm-payment'); setShowPaymentMethods(false); setIsProcessing(false) },
+            onEchec: () => signalerEchec("Le paiement Kkiapay a échoué."),
+            onAnnule: () => signalerEchec('Paiement annulé. Rien n’a été débité.'),
+        })
+        if (!ouvert) signalerEchec("Erreur lors de l'initialisation de Kkiapay.")
+    }
 
-            // Config minimale et conforme : pas de `paymentmethod` (tableau rejeté
-            // par le widget → « paramètres invalides ») ni de `callback` (forcerait
-            // une redirection qui contourne le listener de succès).
-            surveillerAbandonKkiapay(() => {
-                setPaymentError('Paiement annulé. Rien n’a été débité.')
-                setIsProcessing(false)
-            })
-            ;(window as any).openKkiapayWidget({
-                amount: Math.round(amountXOF),
-                position: 'center',
-                key: paymentSettings.kkiapay_sandbox === 'true'
-                    ? (paymentSettings.kkiapay_sandbox_public_key || paymentSettings.kkiapay_public_key)
-                    : paymentSettings.kkiapay_public_key,
-                sandbox: paymentSettings.kkiapay_sandbox === 'true',
-                email: doc.client_email || undefined,
-                name: `${doc.client_prenom || ''} ${doc.client_nom || ''}`.trim() || undefined,
-                data: JSON.stringify({ doc_id: id, type: doc.type }),
-            })
-
-            ;(window as any).addKkiapayListener('success', async (response: any) => {
-                await finalizePayment('Kkiapay', response.transactionId)
-            })
-
-            ;(window as any).addKkiapayListener('failed', () => {
-                setPaymentError("Le paiement Kkiapay a échoué.")
-                setIsProcessing(false)
-            })
-        } catch (e) {
-            console.error('Kkiapay error:', e)
-            setPaymentError("Erreur lors de l'initialisation de Kkiapay.")
-            setIsProcessing(false)
-        }
+    /* paymentError ne s'affiche que dans la fenêtre des moyens de paiement, absente quand un seul est actif. */
+    const signalerEchec = (message: string) => {
+        setPaymentError(message)
+        setIsProcessing(false)
+        if (!showPaymentMethods) alert(message)
     }
 
     const handleZeyow = () => {
@@ -350,46 +344,37 @@ export default function ClientPortalPage() {
         const redirectUrl = paymentSettings.zeyow_redirect_url
         if (!redirectUrl) { setPaymentError('Zeyow non configuré.'); return }
         const amountXOF = aPayerXOF
-        window.location.href = `${redirectUrl}?amount=${amountXOF}&email=${doc.client_email}&doc_id=${id}`
+        window.location.assign(`${redirectUrl}?amount=${amountXOF}&email=${doc.client_email}&doc_id=${id}`)
     }
 
     const finalizePayment = async (method: string, txId: string) => {
         // Confirmation CÔTÉ SERVEUR : vérification de la transaction chez le
         // provider + garde atomique + reçu client + alerte équipe.
-        // (L'ancien update Supabase côté client échouait : colonne inexistante-//  et n'était de toute façon ni vérifié ni notifié.)
-        try {
-            const res = await fetch('/api/documents/confirm-payment', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    doc_id: id,
-                    provider: method.toLowerCase().includes('feda') ? 'fedapay' : 'kkiapay',
-                    transaction_id: txId,
-                    expected_xof: aPayerXOF,
-                }),
-            })
-            const data = await res.json()
-            if (res.ok && data.success) {
-                setShowPaymentMethods(false)
-                // Recharger le document : un devis payé a été converti en FACTURE
-                // (nouveau n° FAC, type='facture', statut='paye') côté serveur.
-                const fresh = await chargerPortail(id)
-                if (fresh) { setDoc(fresh.doc); setDejaPaye(fresh.deja_paye) }
-                setAcompte('')
-                if (data.partial) {
-                    alert(`Acompte de ${Number(data.encaisse_xof || 0).toLocaleString('fr-FR')} FCFA bien reçu. Solde restant : ${Number(data.solde_xof || 0).toLocaleString('fr-FR')} FCFA.`)
-                } else {
-                    alert('Paiement confirmé ! Votre facture officielle a été émise et un reçu vous a été envoyé par email. Merci de votre confiance.')
-                }
-            } else {
-                alert(data.error || 'Paiement reçu mais confirmation en attente. Notre équipe va régulariser cela.')
-            }
-        } catch (e) {
-            console.error('Finalize error:', e)
-            alert('Paiement reçu mais erreur lors de la mise à jour. Notre équipe va régulariser cela.')
-        }
+        const issue = await verifier({
+            doc_id: id,
+            provider: method.toLowerCase().includes('feda') ? 'fedapay' : 'kkiapay',
+            transaction_id: txId,
+            expected_xof: aPayerXOF,
+        }, txId || doc?.numero || '', '/api/documents/confirm-payment')
+        if (issue === 'refuse') return
+        setShowPaymentMethods(false)
         setIsProcessing(false)
     }
+
+    /** Paiement tranché, à l'instant ou repris au chargement. */
+    const { suivi, verifier, garder } = useSuiviPaiement(doc && doc.status !== 'paye' ? `document:${id}` : null, async (issue, data) => {
+        if (issue === 'refuse') { signalerEchec(t(TEXTES_PAIEMENT.refuse)); return }
+        // Recharger le document : un devis payé a été converti en FACTURE
+        // (nouveau n° FAC, type='facture', statut='paye') côté serveur.
+        const fresh = await chargerPortail(id)
+        if (fresh) { setDoc(fresh.doc); setDejaPaye(fresh.deja_paye) }
+        setAcompte('')
+        if (data.partial) {
+            alert(`Acompte de ${Number(data.encaisse_xof || 0).toLocaleString('fr-FR')} FCFA bien reçu. Solde restant : ${Number(data.solde_xof || 0).toLocaleString('fr-FR')} FCFA.`)
+        } else {
+            alert('Paiement confirmé ! Votre facture officielle a été émise et un reçu vous a été envoyé par email. Merci de votre confiance.')
+        }
+    })
 
     const processPayment = () => {
         if (activeProviders.length === 1) {
@@ -702,8 +687,17 @@ export default function ClientPortalPage() {
                         </button>
                     )}
 
+                    {/* Paiement lancé, pas (encore) rattaché : aucun bouton de paiement */}
+                    {suivi && (
+                        <div role="status" className="w-full bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5 mb-2">
+                            <p className="text-sm font-black text-slate-900">{t(TEXTES_PAIEMENT[suivi.issue].titre)}</p>
+                            <p className="text-xs text-slate-600 mt-1">{t(TEXTES_PAIEMENT[suivi.issue].texte)}</p>
+                            <p className="text-xs text-slate-600 mt-2">{t('Référence')} : <span className="font-mono font-bold text-slate-900 break-all">{suivi.ref}</span></p>
+                        </div>
+                    )}
+
                     {/* ── ACOMPTE : le client peut régler une partie ── */}
-                    {!isPaid && !isManualFacture && soldeXOF > 0 && (doc.type === 'facture' || (doc.type === 'devis' && isAccepted)) && (
+                    {!suivi && !isPaid && !isManualFacture && soldeXOF > 0 && (doc.type === 'facture' || (doc.type === 'devis' && isAccepted)) && (
                         <div className="w-full bg-white border border-slate-200 rounded-2xl p-5 mb-2">
                             <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
                                 <p className="text-sm font-black text-slate-900">Régler un acompte ou la totalité</p>
@@ -747,7 +741,7 @@ export default function ClientPortalPage() {
 
                     {/* CASE 1b: Devis signé/accepté, non payé -> PAYER MAINTENANT.
                         Le paiement déclenche l'émission de la facture officielle. */}
-                    {doc.type === 'devis' && isAccepted && !isPaid && (
+                    {!suivi && doc.type === 'devis' && isAccepted && !isPaid && (
                         <button
                             onClick={processPayment}
                             disabled={isProcessing}
@@ -762,7 +756,7 @@ export default function ClientPortalPage() {
                     {/* CASE 2: Facture issue d'un devis signé, non payée -> paiement.
                         Les factures émises manuellement attestent d'un paiement déjà
                         reçu : jamais de bouton « Payer » dessus. */}
-                    {doc.type === 'facture' && !isPaid && !isManualFacture && (
+                    {!suivi && doc.type === 'facture' && !isPaid && !isManualFacture && (
                         <button
                             onClick={processPayment}
                             disabled={isProcessing}

@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { generateInvoicePdf, type InvoicePdfItem } from '@/lib/invoice-pdf-generator'
 import { TVA_RATE } from '@/lib/tax'
 import { requireStaff } from '@/lib/api-guard'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { exige2FA, getMobileUser, refusMobile } from '@/lib/mobile-auth'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
@@ -90,20 +90,20 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         }
 
         if (!autorise) {
-            const clientId = await getMobileUserId(req)
-            if (clientId) {
-                if (proposal.client_id === clientId) {
+            const compte = await getMobileUser(req)
+            if (compte) {
+                if (proposal.client_id === compte.id) {
                     autorise = true
                 } else if (proposal.sent_to_mobile) {
-                    const { data: cp } = await supabase
-                        .from('client_profiles').select('email').eq('id', clientId).maybeSingle()
-                    const mail = String(cp?.email || '').trim().toLowerCase()
-                    autorise = !!mail && String(proposal.client_email || '').trim().toLowerCase() === mail
+                    // Email du COMPTE d'authentification, jamais du profil (réécrivable par le client).
+                    autorise = !!compte.email && String(proposal.client_email || '').trim().toLowerCase() === compte.email
                 }
             }
         }
 
         if (!autorise) {
+            // Client de l'app arrêté par la 2FA : 401 au code stable, pour qu'elle rouvre le défi.
+            if (exige2FA(req)) return refusMobile(req)
             return NextResponse.json({ error: 'Devis non autorisé.' }, { status: 403 })
         }
 

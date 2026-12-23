@@ -1,162 +1,171 @@
 'use client'
 
-import { useTranslation, T } from '@/lib/translation';
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-    X, ShoppingCart, Trash, Plus, Minus, ShoppingBag, ArrowRight
-} from '@phosphor-icons/react'
-import { useCart } from '@/lib/store/cartStore'
-import { Button } from '@/components/ui/button'
+// Panneau du panier (fond blanc, pictos maison). Seul endroit où l'on retire
+// une pièce : bouton « Retirer » sur chaque ligne.
+
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { useState } from 'react'
+import Link from 'next/link'
+import { motion, AnimatePresence } from 'framer-motion'
+import { useTranslation } from '@/lib/translation'
+import { useCart } from '@/lib/store/cartStore'
+import { Croix, Fleche, Moins, Plus, Sac } from '@/components/ui/pictos'
 import { CartCheckoutModal } from './CartCheckoutModal'
-import { Price } from '@/components/ui/Price'
-import { CurrencyCode } from '@/lib/currency'
+import { PrixPiece } from './Devise'
+import { nomPiece, prixUnitaire } from './vitrine'
+
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-vert'
+const EASE = [0.16, 1, 0.3, 1] as const
 
 export function CartDrawer() {
-    const { t } = useTranslation();
+    const { t } = useTranslation()
     const { items, removeItem, updateQuantity, clearCart, itemCount, totalAmount, isOpen, closeCart } = useCart()
     const [showCheckout, setShowCheckout] = useState(false)
+    const fermerRef = useRef<HTMLButtonElement>(null)
+
+    // Ouvert : focus sur « Fermer », Échap ferme, le focus revient ensuite où il était.
+    useEffect(() => {
+        if (!isOpen) return
+        const avant = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        fermerRef.current?.focus()
+        const echap = (e: KeyboardEvent) => { if (e.key === 'Escape') closeCart() }
+        window.addEventListener('keydown', echap)
+        return () => {
+            window.removeEventListener('keydown', echap)
+            avant?.focus()
+        }
+    }, [isOpen, closeCart])
 
     return (
         <>
             <AnimatePresence>
                 {isOpen && (
                     <>
-                        {/* Backdrop */}
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[900]"
+                            className="fixed inset-0 z-[900] bg-rg-encre/50"
                             onClick={closeCart}
+                            aria-hidden
                         />
 
-                        {/* Drawer */}
                         <motion.div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-labelledby="t-panier"
                             initial={{ x: '100%' }}
                             animate={{ x: 0 }}
                             exit={{ x: '100%' }}
-                            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                            className="fixed right-0 top-0 h-full w-full max-w-md bg-[#0a0f18] border-l border-white/10 z-[901] flex flex-col shadow-2xl"
+                            transition={{ duration: 0.42, ease: EASE }}
+                            className="fixed right-0 top-0 z-[901] flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white font-geist text-rg-encre shadow-2xl"
                         >
-                            {/* Header */}
-                            <div className="flex items-center justify-between p-6 border-b border-white/5">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-[#FCD116]/10 border border-[#FCD116]/20 flex items-center justify-center">
-                                        <ShoppingCart size={20} className="text-[#FCD116]" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-base font-black text-white font-heading"><T>Panier</T></h3>
-                                        <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">
-                                            {itemCount > 1 ? t('{count} articles', { count: itemCount }) : t('{count} article', { count: itemCount })}
-                                        </p>
-                                    </div>
+                            <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
+                                <div>
+                                    <h2 id="t-panier" className="font-display text-2xl font-semibold tracking-[-0.02em]">{t('Panier')}</h2>
+                                    <p className="text-base text-slate-600">
+                                        {itemCount > 1 ? t('{count} pièces', { count: itemCount }) : t('{count} pièce', { count: itemCount })}
+                                    </p>
                                 </div>
                                 <button
+                                    ref={fermerRef}
+                                    type="button"
                                     onClick={closeCart}
-                                    className="p-2 rounded-xl hover:bg-white/5 text-gray-400 transition-colors"
-                                    title={t("Fermer le panier")}
+                                    aria-label={t('Fermer le panier')}
+                                    className={`grid size-11 place-items-center rounded-full border border-slate-200 hover:border-rg-encre ${FOCUS}`}
                                 >
-                                    <X size={20} />
+                                    <Croix taille={20} />
                                 </button>
                             </div>
 
-                            {/* Items */}
-                            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                            <div className="flex-1 overflow-y-auto px-5">
                                 {items.length === 0 ? (
-                                    <div className="flex flex-col items-center justify-center h-full text-center space-y-4">
-                                        <ShoppingBag size={48} className="text-gray-700" />
-                                        <p className="text-gray-500 font-bold"><T>Votre panier est vide</T></p>
-                                        <p className="text-xs text-gray-600"><T>Ajoutez des produits depuis la boutique</T></p>
+                                    <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+                                        <Sac taille={40} className="text-slate-400" />
+                                        <p className="text-lg font-semibold">{t('Votre panier est vide')}</p>
+                                        <Link
+                                            href="/boutique"
+                                            onClick={closeCart}
+                                            className={`inline-flex min-h-11 items-center gap-2 font-semibold text-rg-vert-fonce underline underline-offset-4 ${FOCUS}`}
+                                        >
+                                            {t('Voir la boutique')}<Fleche />
+                                        </Link>
                                     </div>
                                 ) : (
-                                    items.map(item => {
-                                        const unitPrice = (item.sale_price && item.sale_price < item.price) ? item.sale_price : item.price
-                                        return (
-                                            <motion.div
-                                                key={item.id}
-                                                layout
-                                                initial={{ opacity: 0, y: 10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                exit={{ opacity: 0, x: 100 }}
-                                                className="flex gap-4 p-4 rounded-2xl bg-white/[0.02] border border-white/5 group"
-                                            >
-                                                {/* Image */}
-                                                {item.image_url && (
-                                                    <div className="relative w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-white/5">
-                                                        <Image src={item.image_url} alt={item.title} fill className="object-cover" />
+                                    <ul>
+                                        {items.map(item => {
+                                            const nom = t(nomPiece(item.title))
+                                            const max = item.max_stock || 99
+                                            return (
+                                                <li key={item.id} className="flex gap-4 border-b border-slate-200 py-4">
+                                                    {item.image_url && (
+                                                        <div className="relative aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200">
+                                                            <Image src={item.image_url} alt="" fill sizes="80px" className="object-cover" />
+                                                        </div>
+                                                    )}
+                                                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                                        <p className="font-display text-lg font-semibold leading-tight">{nom}</p>
+                                                        <PrixPiece montant={prixUnitaire(item) * item.quantity} devise={item.currency} taille="barre" />
+                                                        <div className="mt-1 flex flex-wrap items-center gap-3">
+                                                            {max > 1 && (
+                                                                <div role="group" aria-label={t('Quantité')} className="inline-flex items-center rounded-full border border-slate-300">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                                        aria-label={t('Diminuer la quantité')}
+                                                                        className={`grid size-11 place-items-center rounded-full ${FOCUS}`}
+                                                                    >
+                                                                        <Moins />
+                                                                    </button>
+                                                                    <span aria-live="polite" className="min-w-8 text-center text-base font-semibold tabular-nums">{item.quantity}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                                        disabled={item.quantity >= max}
+                                                                        aria-label={t('Augmenter la quantité')}
+                                                                        className={`grid size-11 place-items-center rounded-full disabled:text-slate-400 ${FOCUS}`}
+                                                                    >
+                                                                        <Plus />
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => removeItem(item.id)}
+                                                                aria-label={t('Retirer {nom} du panier', { nom })}
+                                                                className={`min-h-11 text-base font-medium text-rg-ardoise underline underline-offset-4 hover:text-rg-rouge ${FOCUS}`}
+                                                            >
+                                                                {t('Retirer')}
+                                                            </button>
+                                                        </div>
                                                     </div>
-                                                )}
-
-                                                {/* Info */}
-                                                <div className="flex-1 min-w-0">
-                                                    <h4 className="text-sm font-bold text-white truncate">{item.title}</h4>
-                                                    <p className="text-xs text-[#FCD116] font-black mt-1">
-                                                        <Price amount={unitPrice} currency={item.currency as CurrencyCode} />
-                                                    </p>
-
-                                                    {/* Quantitéy controls */}
-                                                    <div className="flex items-center gap-2 mt-3">
-                                                        <button
-                                                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                                                            className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
-                                                            title={t("Diminuer la quantité")}
-                                                        >
-                                                            <Minus size={12} />
-                                                        </button>
-                                                        <span className="text-sm font-black text-white w-8 text-center">{item.quantity}</span>
-                                                        <button
-                                                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                                            className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
-                                                            title={t("Augmenter la quantité")}
-                                                        >
-                                                            <Plus size={12} />
-                                                        </button>
-                                                    </div>
-                                                </div>
-
-                                                {/* Subtotal + Remove */}
-                                                <div className="flex flex-col items-end justify-between">
-                                                    <button
-                                                        onClick={() => removeItem(item.id)}
-                                                        className="p-1.5 rounded-lg text-gray-600 hover:text-[#E8112D] hover:bg-[#E8112D]/10 transition-colors"
-                                                        title={t("Supprimer du panier")}
-                                                    >
-                                                        <Trash size={14} />
-                                                    </button>
-                                                    <p className="text-xs font-bold text-gray-400">
-                                                        <Price amount={unitPrice * item.quantity} currency={item.currency as CurrencyCode} />
-                                                    </p>
-                                                </div>
-                                            </motion.div>
-                                        )
-                                    })
+                                                </li>
+                                            )
+                                        })}
+                                    </ul>
                                 )}
                             </div>
 
-                            {/* Footer */}
                             {items.length > 0 && (
-                                <div className="p-6 border-t border-white/5 space-y-4">
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-xs text-gray-400 font-bold uppercase tracking-widest"><T>Total</T></span>
-                                        <span className="text-2xl font-black text-[#FCD116] font-heading">
-                                            <Price amount={totalAmount} currency={items[0]?.currency as CurrencyCode} showSelector />
-                                        </span>
+                                <div className="flex flex-col gap-4 border-t border-slate-200 px-5 py-5">
+                                    <div className="flex items-start justify-between gap-4">
+                                        <span className="text-lg font-semibold">{t('Total')}</span>
+                                        <PrixPiece montant={totalAmount} devise={items[0]?.currency} taille="barre" className="items-end text-right" />
                                     </div>
-
-                                    <Button
-                                        onClick={() => { closeCart(); setShowCheckout(true) }}
-                                        className="w-full h-14 rounded-xl bg-[#FCD116] text-[#0f141e] font-black text-sm hover:bg-[#008751] hover:text-white transition-all gap-2"
-                                    >
-                                        <T>Commander</T> <ArrowRight size={18} />
-                                    </Button>
-
+                                    <p className="text-base text-slate-600">{t('Livraison ajoutée selon le pays, à l’étape suivante.')}</p>
                                     <button
-                                        onClick={clearCart}
-                                        className="text-xs text-gray-600 hover:text-[#E8112D] transition-colors block mx-auto underline"
+                                        type="button"
+                                        onClick={() => { closeCart(); setShowCheckout(true) }}
+                                        className={`inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-rg-vert px-6 text-[17px] font-semibold text-white hover:bg-rg-vert-fonce ${FOCUS}`}
                                     >
-                                        <T>Vider le panier</T>
+                                        {t('Commander')}<Fleche />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={clearCart}
+                                        className={`min-h-11 self-center text-base text-slate-600 underline underline-offset-4 hover:text-rg-rouge ${FOCUS}`}
+                                    >
+                                        {t('Vider le panier')}
                                     </button>
                                 </div>
                             )}
@@ -165,7 +174,6 @@ export function CartDrawer() {
                 )}
             </AnimatePresence>
 
-            {/* Checkout Modal */}
             {showCheckout && (
                 <CartCheckoutModal
                     isOpen={showCheckout}

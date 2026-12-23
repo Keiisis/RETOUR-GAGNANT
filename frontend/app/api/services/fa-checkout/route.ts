@@ -5,6 +5,7 @@ import { toXOFStrict } from '@/lib/server-rates'
 import { isSlotBookable } from '@/lib/availability'
 import { guardPublic } from '@/lib/api-guard'
 import { PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -66,7 +67,11 @@ export async function POST(request: NextRequest) {
         const rdvDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.rdv_date || '')) ? String(body.rdv_date) : null
         const rdvHeure = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.rdv_heure || '')) ? String(body.rdv_heure).slice(0, 5) : null
         const customerName = String(body.customer_name || '').trim()
-        const customerEmail = String(body.customer_email || '').trim().toLowerCase()
+        // Application : commande au nom du compte du jeton (e-mail du compte) ; jeton refusé → 401.
+        const preuve = await preuveFacultative(request)
+        if (preuve === 'invalide') return refusMobile(request)
+        if (preuve && !preuve.email) return refusCompteSansEmail()
+        const customerEmail = preuve ? preuve.email : String(body.customer_email || '').trim().toLowerCase()
         const customerPhone = String(body.customer_phone || '').trim()
         const clauseAccepted = body.clause_accepted === true
 
@@ -100,15 +105,18 @@ export async function POST(request: NextRequest) {
         // Prêtre choisi (facultatif) : validé en base : actif uniquement.
         let priestLabel = ''
         let priestRef: string | null = null
+        let priestLieu: string | null = null
         if (priestId) {
             const { data: priest } = await supabase
-                .from('fa_priests').select('id, nom, prenom, titre')
+                .from('fa_priests').select('id, nom, prenom, titre, localisation')
                 .eq('id', priestId).eq('is_active', true).maybeSingle()
             if (!priest) {
                 return NextResponse.json({ error: 'Prêtre indisponible. Actualisez la page.' }, { status: 400 })
             }
             priestRef = priest.id
             priestLabel = `${priest.prenom || ''} ${priest.nom || ''}`.trim()
+            // Lieu du prêtre, relu en base (jamais celui du client), borné : notes du dossier.
+            priestLieu = String(priest.localisation || '').replace(/\s+/g, ' ').trim().slice(0, 120) || null
         }
 
         // Le creneau doit encore etre libre au moment de payer
@@ -139,6 +147,8 @@ export async function POST(request: NextRequest) {
                 customer_phone: customerPhone,
                 payment_method: body.payment_method === 'fedapay' ? 'fedapay' : 'kkiapay',
                 payment_status: 'pending',
+                // Origine du dossier ouvert au paiement (lib/commande-apres-paiement).
+                ...(preuve ? { source: 'mobile' } : {}),
                 cart_items: [{
                     title,
                     quantity: 1,
@@ -148,6 +158,7 @@ export async function POST(request: NextRequest) {
                     price_eur: amountEUR,
                     priest_id: priestRef,
                     priest_name: priestLabel || null,
+                    priest_localisation: priestLieu,
                     rdv_date: rdvDate,
                     rdv_heure: rdvHeure,
                     clause_mise_en_relation_acceptee_le: new Date().toISOString(),

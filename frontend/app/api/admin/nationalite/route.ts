@@ -226,7 +226,7 @@ export async function POST(request: NextRequest) {
     /* Suivi : sans cette ligne, le dossier n'apparaîtrait ni dans
        /admin/dossiers, ni dans « Mon Dossier » côté client. Un échec ici ne
        doit pas annuler la création — le dossier existe, le suivi se rattrape. */
-    const { error: erreurSuivi } = await supabase.from('dossier_tracking').insert({
+    const suivi = {
         num_dossier: cree.application_ref,
         client_nom: nom,
         client_prenom: prenom,
@@ -242,7 +242,14 @@ export async function POST(request: NextRequest) {
         payment_method: moyen,
         transaction_id: referencePaiement,
         notes_internes: noteEquipe,
-    })
+    }
+    let { error: erreurSuivi } = await supabase.from('dossier_tracking').insert(suivi)
+    /* Un règlement groupé (une famille, une seule référence) couvre plusieurs
+       dossiers, mais la base n'admet qu'un suivi par transaction. La référence
+       reste lisible dans la note d'équipe. */
+    if (erreurSuivi?.code === '23505' && referencePaiement) {
+        ({ error: erreurSuivi } = await supabase.from('dossier_tracking').insert({ ...suivi, transaction_id: null }))
+    }
 
     /* ── COMPTABILITÉ ────────────────────────────────────────────────
        Le flux public facture déjà (recordNationalityIncome, appelé par

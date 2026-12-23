@@ -7,12 +7,13 @@
 //  juste avant restait `pending`, et le client repartait sans savoir si son
 //  argent avait bougé. C'est le pire état possible — l'incertitude.
 //
-//  Le SDK émet pourtant `PAYMENT_ABORTED` à la fermeture, et détruit son
-//  élément `<kkiapay-widget>` du DOM. On écoute les deux : le signal officiel,
-//  et la disparition de l'élément en filet de sécurité (versions anciennes du
-//  SDK, fermeture par la touche Échap, clic hors du cadre).
+//  La page du widget poste chaque étape à la fenêtre qui l'ouvre ({ name, data },
+//  lu dans son script le 22/12/2026). PAYMENT_INIT part quand le client VALIDE
+//  son formulaire : à partir de là, un débit est possible même s'il referme la
+//  fenêtre. On écoute ces messages, les rappels du SDK et, en filet, le retrait
+//  de l'élément `<kkiapay-widget>` (Échap, clic hors du cadre).
 //
-//  Garantie : exactement UN des trois retours est appelé, une seule fois.
+//  Garantie : exactement UN des quatre retours est appelé, une seule fois.
 // ══════════════════════════════════════════════════════════════
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -38,12 +39,15 @@ export interface ConfigKkiapay {
 }
 
 export interface RetoursKkiapay {
-    /** Transaction confirmée par le widget — À VÉRIFIER CÔTÉ SERVEUR ensuite. */
-    onSucces: (transactionId: string) => void
-    /** La passerelle a refusé (solde, carte, délai). */
-    onEchec?: (motif?: string) => void
-    /** Le client a fermé sans payer. Rien n'a été débité. */
-    onAnnule?: () => void
+    /** Transaction à faire trancher par le serveur (lib/verifier-paiement) : succès annoncé
+     *  (`reussie`), ou fenêtre refermée alors qu'un paiement portait cette référence. */
+    onTransaction: (transactionId: string, reussie: boolean) => void
+    /** Paiement lancé, fenêtre refermée sans référence : un débit reste possible, ne rien annuler. */
+    onIncertain: () => void
+    /** Refus annoncé, sans transaction à vérifier : nouvel essai permis, ne rien annuler. */
+    onEchec: (motif?: string) => void
+    /** Fenêtre refermée sans paiement lancé : rien n'a été débité, seul cas où la commande peut être annulée. */
+    onAnnule: () => void
 }
 
 /** Délai laissé à un événement officiel avant de conclure à un abandon. */
@@ -51,17 +55,22 @@ const GRACE_MS = 400
 
 let observateur: MutationObserver | null = null
 let minuteur: ReturnType<typeof setTimeout> | null = null
+let ecouteur: ((e: MessageEvent) => void) | null = null
 
 function nettoyer() {
     observateur?.disconnect()
     observateur = null
     if (minuteur) { clearTimeout(minuteur); minuteur = null }
+    if (ecouteur) { window.removeEventListener('message', ecouteur); ecouteur = null }
 }
 
 /** Le widget est-il encore à l'écran ? */
 function widgetPresent(): boolean {
     return typeof document !== 'undefined' && !!document.querySelector('kkiapay-widget')
 }
+
+const idTransaction = (d: any): string => String(d?.transactionId || d?.transaction_id || '')
+const vientDeKkiapay = (origine: string) => /^https:\/\/([\w-]+\.)*kkiapay\.me$/.test(origine)
 
 /**
  * Ouvre le widget et garantit un retour, quoi que fasse le client.
@@ -74,6 +83,7 @@ export function ouvrirKkiapay(config: ConfigKkiapay, retours: RetoursKkiapay): b
     const w = window as unknown as FenetreKkiapay
     if (typeof w.openKkiapayWidget !== 'function') return false
 
+    nettoyer()
     let termine = false
     const conclure = (action: () => void) => {
         if (termine) return
@@ -82,41 +92,62 @@ export function ouvrirKkiapay(config: ConfigKkiapay, retours: RetoursKkiapay): b
         action()
     }
 
-    // ── Signaux officiels du SDK ────────────────────────────────
+    let lance = false
+    let refus: { motif?: string } | null = null
+    let tx = ''
+
+    // Une fermeture suit parfois un succès de quelques millisecondes : on le laisse arriver d'abord.
+    const fermer = () => {
+        if (termine) return
+        if (minuteur) clearTimeout(minuteur)
+        minuteur = setTimeout(() => conclure(() => {
+            if (tx && (lance || refus)) retours.onTransaction(tx, false)
+            else if (refus) retours.onEchec(refus.motif)
+            else if (lance) retours.onIncertain()
+            else retours.onAnnule()
+        }), GRACE_MS)
+    }
+
+    const evenement = (nom: unknown, d?: any) => {
+        if (termine) return
+        switch (nom) {
+            case 'PAYMENT_INIT': // renvoyé à chaque nouvel essai dans la même fenêtre
+                lance = true; refus = null; tx = ''
+                return
+            case 'PENDING_PAYMENT':
+            case 'WAVE_LINK':
+                lance = true; tx = idTransaction(d) || tx
+                return
+            case 'PAYMENT_FAILED':
+                /* Pas encore conclu : le widget laisse réessayer dans la même fenêtre, et annonce
+                   aussi un échec quand il perd le réseau. L'issue se lit à la fermeture. */
+                refus = { motif: typeof d?.reason === 'string' ? d.reason : undefined }
+                tx = idTransaction(d) || tx
+                return
+            case 'PAYMENT_SUCCESS':
+                conclure(() => retours.onTransaction(idTransaction(d) || tx, true))
+                return
+            case 'PAYMENT_ABORTED':
+            case 'CLOSE_WIDGET':
+                tx = idTransaction(d) || tx
+                fermer()
+        }
+    }
+
     // `addKkiapayListener` ÉCRASE le rappel précédent pour un événement donné :
     // passer par ce module garantit qu'il n'y a qu'un seul propriétaire.
-    w.addKkiapayListener?.('success', (d: any) => {
-        const tx = String(d?.transactionId || d?.transaction_id || '')
-        conclure(() => retours.onSucces(tx))
-    })
-
-    w.addKkiapayListener?.('failed', (d: any) => {
-        const motif = typeof d?.reason === 'string' ? d.reason : undefined
-        conclure(() => retours.onEchec?.(motif))
-    })
-
-    // Émis quand le client referme la fenêtre sans aller au bout.
-    w.addKkiapayListener?.('aborted', () => {
-        // Une fermeture suit parfois de quelques millisecondes un succès : on
-        // laisse le succès arriver d'abord, sinon on annoncerait une annulation
-        // sur un paiement réussi.
-        minuteur = setTimeout(() => conclure(() => retours.onAnnule?.()), GRACE_MS)
-    })
+    w.addKkiapayListener?.('success', d => evenement('PAYMENT_SUCCESS', d))
+    w.addKkiapayListener?.('failed', d => evenement('PAYMENT_FAILED', d))
+    w.addKkiapayListener?.('aborted', d => evenement('PAYMENT_ABORTED', d))
+    ecouteur = e => { if (vientDeKkiapay(e.origin)) evenement(e.data?.name, e.data?.data) }
+    window.addEventListener('message', ecouteur)
 
     // ── Filet : disparition de l'élément du DOM ─────────────────
-    // Certaines fermetures (Échap, clic hors cadre, anciennes versions du SDK)
-    // n'émettent pas `aborted`. On surveille alors le retrait de l'élément.
     if (typeof MutationObserver !== 'undefined') {
-        nettoyer()
         let vuALEcran = false
         observateur = new MutationObserver(() => {
-            if (termine) return
             if (widgetPresent()) { vuALEcran = true; return }
-            // Il a été affiché puis retiré, sans succès ni échec : c'est un abandon.
-            if (vuALEcran) {
-                if (minuteur) clearTimeout(minuteur)
-                minuteur = setTimeout(() => conclure(() => retours.onAnnule?.()), GRACE_MS)
-            }
+            if (vuALEcran) fermer()
         })
         observateur.observe(document.body, { childList: true, subtree: true })
     }
@@ -133,53 +164,4 @@ export function ouvrirKkiapay(config: ConfigKkiapay, retours: RetoursKkiapay): b
 /** À appeler si l'écran est démonté pendant qu'un paiement est ouvert. */
 export function arreterSurveillanceKkiapay() {
     nettoyer()
-}
-
-/**
- * Variante légère : surveille UNIQUEMENT l'abandon.
- *
- * Pour les écrans qui gèrent déjà succès et échec à leur façon et qu'il serait
- * risqué de réécrire (panier, portail de facture, lien de paiement). On
- * n'inscrit pas de rappel « success »/« failed » — donc rien n'est écrasé —
- * et l'on se désarme dès que la page signale une issue via `resoudre()`.
- */
-export function surveillerAbandonKkiapay(onAnnule: () => void): () => void {
-    if (typeof window === 'undefined') return () => { }
-    const w = window as unknown as FenetreKkiapay
-
-    let termine = false
-    let observateurLocal: MutationObserver | null = null
-    let minuteurLocal: ReturnType<typeof setTimeout> | null = null
-
-    const resoudre = () => {
-        termine = true
-        observateurLocal?.disconnect()
-        if (minuteurLocal) clearTimeout(minuteurLocal)
-    }
-
-    const declencher = () => {
-        if (termine) return
-        // Une fermeture suit parfois un succès de quelques millisecondes :
-        // on laisse la page annoncer son issue avant de crier à l'abandon.
-        if (minuteurLocal) clearTimeout(minuteurLocal)
-        minuteurLocal = setTimeout(() => {
-            if (termine) return
-            resoudre()
-            onAnnule()
-        }, GRACE_MS)
-    }
-
-    w.addKkiapayListener?.('aborted', declencher)
-
-    if (typeof MutationObserver !== 'undefined') {
-        let vuALEcran = false
-        observateurLocal = new MutationObserver(() => {
-            if (termine) return
-            if (widgetPresent()) { vuALEcran = true; return }
-            if (vuALEcran) declencher()
-        })
-        observateurLocal.observe(document.body, { childList: true, subtree: true })
-    }
-
-    return resoudre
 }

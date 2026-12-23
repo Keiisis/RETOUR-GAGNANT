@@ -24,6 +24,7 @@ import { chargerOffreVente } from '@/lib/sejours-serveur'
 import { calculerDevis, lireDemande, validerContact, verifierCapacites, type ContactClient, type SejourEvenement } from '@/lib/sejours'
 import { avecVerrou, stockageSupabase, VerrouOccupe } from '@/lib/sejours-verrou'
 import { commandePourReservation, methodeOuverte } from '@/lib/sejours-paiement'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const RE_CODE = /^SEJ-[0-9A-F]{12}$/
@@ -37,6 +38,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     const { body, rejection } = await guardPublicBody(request, 'sejours-reservation', PUBLIC_FORM_LIMIT)
     if (rejection) return rejection
 
+    // Application : réservation au nom du compte du jeton (e-mail du compte) ; jeton refusé → 401.
+    const preuve = await preuveFacultative(request)
+    if (preuve === 'invalide') return refusMobile(request)
+    if (preuve && !preuve.email) return refusCompteSansEmail()
+
     const { slug } = await params
     if (!SLUG.test(slug)) return NextResponse.json({ error: 'Offre introuvable.' }, { status: 404 })
 
@@ -48,7 +54,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     if (codeRelance) {
         if (!RE_CODE.test(codeRelance)) return NextResponse.json({ error: 'Code de réservation invalide.' }, { status: 400 })
     } else {
-        const v = validerContact(body)
+        const v = validerContact(preuve?.email && body && typeof body === 'object' ? { ...body, email: preuve.email } : body)
         if (!v.ok) return NextResponse.json({ error: v.erreur }, { status: 400 })
         if (!v.valeur.email) return NextResponse.json({ error: 'Un e-mail est requis : le justificatif y est envoyé.' }, { status: 400 })
         contact = v.valeur

@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { sendEmail } from '@/lib/email'
 import { executerCron } from '@/lib/cron-journal'
+import { lireEncaissements } from '@/lib/encaissements-serveur'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -117,28 +118,25 @@ async function buildReport() {
         .from('eligibility_results').select('*', { count: 'exact', head: true })
         .gte('created_at', iso(weekStart))
     const { data: natApps } = await supabase
-        .from('nationality_applications').select('payment_status, amount, currency, created_at')
+        .from('nationality_applications').select('created_at')
         .gte('created_at', iso(weekStart)).limit(200)
 
-    // 4. Encaissements : commandes payées + factures/devis payés
+    // 4. Commandes payées (services demandés)
     const { data: paidOrders } = await supabase
-        .from('orders').select('amount, currency, product_title, customer_name, created_at')
+        .from('orders').select('product_title')
         .eq('payment_status', 'completed')
         .gte('created_at', iso(weekStart)).limit(300)
-    const { data: paidDocs } = await supabase
-        .from('documents_financiers').select('total, currency, type, numero, client_nom, client_prenom, paid_at')
-        .eq('status', 'paye')
-        .gte('paid_at', iso(weekStart)).limit(300)
 
-    // Agrégats revenus par devise
-    const revenue = new Map<string, number>()
-    for (const o of paidOrders || []) revenue.set(o.currency || 'XOF', (revenue.get(o.currency || 'XOF') || 0) + Number(o.amount || 0))
-    for (const d of paidDocs || []) revenue.set(d.currency || 'XOF', (revenue.get(d.currency || 'XOF') || 0) + Number(d.total || 0))
-    for (const n of natApps || []) if (n.payment_status === 'payé') revenue.set(n.currency || 'EUR', (revenue.get(n.currency || 'EUR') || 0) + Number(n.amount || 0))
-    const revenueTxt = revenue.size
-        ? [...revenue.entries()].map(([c, v]) => `${nf(Math.round(v))} ${c === 'XOF' ? 'FCFA' : c}`).join(' + ')
-        : '0 FCFA'
-    const paymentsCount = (paidOrders?.length || 0) + (paidDocs?.length || 0) + (natApps || []).filter(n => n.payment_status === 'payé').length
+    /* Encaissements : calcul de la comptabilité (lib/encaissements). Avant : la
+       commande, sa facture et le dossier de nationalité d'un même paiement
+       s'additionnaient, et les encaissements saisis manquaient.
+       Sept jours ENTIERS (UTC) : un encaissement saisi n'a qu'une date, sans
+       heure ; borné à 10 h, celui du samedi n'entrait dans aucun rapport. */
+    const jour = (d: Date) => new Date(iso(d).slice(0, 10))
+    const encaissements = await lireEncaissements(supabase, jour(weekStart), jour(now))
+        .catch((e: Error) => { console.error('[weekly-kpi] encaissements illisibles :', e.message); return null })
+    const revenueTxt = encaissements ? `${nf(encaissements.total)} FCFA` : 'montant indisponible'
+    const paymentsCount = encaissements?.lignes.length ?? 0
 
     // Services demandés (motifs RDV + commandes)
     const servicesAsked = topN([

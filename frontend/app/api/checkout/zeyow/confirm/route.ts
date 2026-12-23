@@ -92,7 +92,7 @@ export async function POST(request: Request) {
         // Paiement échoué ou remboursé
         if (order.payment_status === 'failed' || order.payment_status === 'refunded') {
             return NextResponse.json(
-                { success: false, error: `Paiement ${order.payment_status}` },
+                { success: false, code: 'PAIEMENT_REFUSE', error: `Paiement ${order.payment_status}` },
                 { status: 400 }
             )
         }

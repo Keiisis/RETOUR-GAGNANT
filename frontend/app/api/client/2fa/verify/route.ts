@@ -11,7 +11,8 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 // POST /api/client/2fa/verify  { code, action: 'setup' | 'login' }
 export async function POST(request: NextRequest) {
-    const user = await getClientUser(request)
+    // Le défi lui-même : la preuve 2FA ne peut pas y être exigée.
+    const user = await getClientUser(request, { sans2FA: true })
     if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
 
     // Plafond d'essais par compte (pas par IP : l'attaquant change d'IP, pas de compte)
@@ -46,8 +47,12 @@ export async function POST(request: NextRequest) {
             .eq('user_id', user.id)
     }
 
-    // Preuve 2FA de session (8 h) lue par le middleware : jeton signé, lié à ce client
-    const res = NextResponse.json({ success: true })
-    res.cookies.set(COOKIE_2FA.client, await signer2FA('client', user.id), optionsCookie2FA)
+    // Preuve 2FA de session (8 h) lue par le middleware : jeton signé, lié à ce client.
+    // App (Bearer) : la même preuve revient dans la réponse ; l'app la garde dans
+    // son trousseau et la renvoie en en-tête X-RGB-2FA (lib/mobile-auth.ts).
+    const preuve = await signer2FA('client', user.id)
+    const app = (request.headers.get('authorization') || '').startsWith('Bearer ')
+    const res = NextResponse.json(app ? { success: true, preuve } : { success: true })
+    res.cookies.set(COOKIE_2FA.client, preuve, optionsCookie2FA)
     return res
 }

@@ -12,6 +12,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireStaff } from '@/lib/api-guard'
 import { supabaseServeur as supabase } from '@/lib/supabase-serveur'
 import { agentHasComptaAccess } from '@/lib/constants/compta'
+import { commandesSansFacture } from '@/lib/encaissements'
+import { lireEcritures, lireTauxCommission } from '@/lib/encaissements-serveur'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,31 +38,39 @@ export async function GET(request: NextRequest) {
        services…). Avant : visibles chez l'admin seulement ; la comptable ne
        les voyait pas, ses totaux divergeaient et elle risquait de refacturer
        (cas TOUCHE Teddy Mickaël, FAC-2026-0007). */
-    const [docs, depenses, reglage] = await Promise.all([
+    const [docs, depenses, lecture] = await Promise.all([
         supabase.from('documents_financiers').select('*')
             .or(`agent_id.eq.${moi},agent_id.is.null`)
             .order('created_at', { ascending: false }),
         supabase.from('depenses').select('*').eq('agent_id', moi).order('date_depense', { ascending: false }),
-        supabase.from('settings').select('key, value').eq('key', 'commission_rate').maybeSingle(),
+        /* Commandes réglées sans facture : recette de l'agence, comptée ici
+           comme chez l'admin. Cherchées sur TOUTES les factures : celles d'un
+           collègue ne sont pas dans `docs`. */
+        Promise.all([lireEcritures(supabase), lireTauxCommission(supabase)]).catch((e: Error) => e),
     ])
-    if (docs.error || depenses.error) {
-        return NextResponse.json({ error: (docs.error || depenses.error)!.message }, { status: 500 })
+    const erreur = lecture instanceof Error ? lecture : docs.error || depenses.error
+    if (erreur || lecture instanceof Error) {
+        return NextResponse.json({ error: erreur?.message }, { status: 500 })
     }
+    const [toutes, commission_rate] = lecture
 
-    // Paiements : ceux qu'elle a saisis + ceux rattachés aux documents de
-    // l'agence (saisis par l'admin), sinon ces factures paraîtraient impayées.
-    const idsAgence = (docs.data || []).filter(d => !d.agent_id).map(d => d.id as string)
-    const paiements = await supabase.from('paiements_manuels')
-        .select('id, document_id, type, montant, date_paiement, reference, notes')
-        .or(idsAgence.length ? `agent_id.eq.${moi},document_id.in.(${idsAgence.join(',')})` : `agent_id.eq.${moi}`)
-        .order('date_paiement', { ascending: false })
-    if (paiements.error) return NextResponse.json({ error: paiements.error.message }, { status: 500 })
+    // Paiements : ceux qu'elle a saisis + ceux rattachés aux documents affichés
+    // (saisis par l'admin, ou inscrits sans agent par un paiement en ligne),
+    // sinon ces factures paraîtraient impayées et leurs acomptes manqueraient.
+    const visibles = new Set((docs.data || []).map(d => String(d.id)))
+    const paiements = toutes.paiements
+        .filter(p => p.agent_id === moi || visibles.has(p.document_id || ''))
+        .sort((a, b) => b.date_paiement.localeCompare(a.date_paiement))
+        .map(({ id, document_id, type, montant, date_paiement, reference, notes }) => ({ id, document_id, type, montant, date_paiement, reference, notes }))
 
     return NextResponse.json({
         // `agence` : document émis automatiquement (aucun agent) — badge côté page
         documents: (docs.data || []).map(d => ({ ...d, agence: !d.agent_id })),
         depenses: depenses.data || [],
-        paiements: paiements.data || [],
-        commission_rate: reglage.data?.value ?? null,
+        paiements,
+        // Sans adresse ni identité du client : la page n'en a pas l'usage.
+        commandes: commandesSansFacture(toutes.commandes, toutes.factures, toutes.paiements).map(({ id, amount, currency, payment_status, payment_method, created_at }) =>
+            ({ id, amount, currency, payment_status, payment_method, created_at })),
+        commission_rate,
     })
 }

@@ -8,8 +8,7 @@ import { ArrowLeft, FloppyDisk as Save, ShoppingBag, Plus, CircleNotch as Loader
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ImageUpload } from '@/components/admin/ImageUpload'
-
-const categories = ['Mode', 'Artisanat', 'Alimentaire', 'Culturel', 'Accessoires', 'Autre']
+import { CategorieBoutique } from '@/components/admin/CategorieBoutique'
 
 export default function EditProductPage() {
     const { t } = useTranslation();
@@ -219,9 +218,7 @@ export default function EditProductPage() {
                         <CardContent className="p-4 md:p-8 space-y-6">
                             <div>
                                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Categorie</T></label>
-                                <select value={category} aria-label={t("Catégorie")} title={t("Catégorie")} onChange={e => setCategory(e.target.value)} className="w-full bg-white/5 border border-white/5 rounded-xl py-3.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30">
-                                    {categories.map(cat => (<option key={cat} value={cat} className="bg-[#0a0f18]">{cat}</option>))}
-                                </select>
+                                <CategorieBoutique valeur={category} onChange={setCategory} className="w-full bg-white/5 border border-white/5 rounded-xl py-3.5 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30" />
                             </div>
                             <div>
                                 <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Stock</T></label>

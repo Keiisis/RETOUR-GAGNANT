@@ -12,7 +12,7 @@
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 import { motifEmailExact } from '@/lib/email-motif'
 
 const supabase = createClient(
@@ -21,12 +21,10 @@ const supabase = createClient(
 )
 
 export async function GET(req: NextRequest) {
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié', proposals: [] }, { status: 401 })
-
-    const { data: cp } = await supabase
-        .from('client_profiles').select('email').eq('id', clientId).maybeSingle()
-    const email = String(cp?.email || '').trim().toLowerCase()
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req, { proposals: [] })
+    // Email du COMPTE d'authentification, jamais client_profiles.email (réécrivable).
+    const { id: clientId, email } = compte
 
     /* DEUX lectures plutôt qu'un `.or()` : l'email était injecté brut dans le
        filtre PostgREST (séparateurs non échappés) et comparé à la casse près. */

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useRef, Suspense } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import Link from 'next/link'
@@ -11,6 +11,7 @@ import { T, useTranslation } from '@/lib/translation'
 import PaymentPrivacyNotice from '@/components/shared/PaymentPrivacyNotice'
 import { natFetch } from '@/lib/nationality-flow'
 import { ouvrirKkiapay } from '@/lib/kkiapay'
+import { useSuiviPaiement, TEXTES_PAIEMENT } from '@/lib/verifier-paiement'
 
 type PaymentProvider = 'kkiapay' | 'fedapay' | 'zeyow'
 
@@ -30,8 +31,9 @@ declare global {
     }
 }
 
-const RESEARCH_PRICE_FALLBACK = 250 // repli EUR si le forfait n'est pas configuré en admin
-const EUR_TO_XOF = 655.957 // taux fixe FCFA
+const EUR_TO_XOF = 655.957 // parité fixe, si la table des taux est illisible
+const SYMBOLES: Record<string, string> = { EUR: '€', XOF: 'FCFA' }
+const ROUTE = '/api/nationality/recherche-ancestrale'
 
 function ComplementAncestralContent() {
     const { t } = useTranslation()
@@ -40,18 +42,16 @@ function ComplementAncestralContent() {
 
     const [missingDocs, setMissingDocs] = useState<MissingDoc[]>([])
     const [applicantName, setApplicantName] = useState('')
-    const [loading, setLoading] = useState(true)
+    const [loading, setLoading] = useState(!!ref)
     const [paymentSettings, setPaymentSettings] = useState<Record<string, string>>({})
-    const [researchPrice, setResearchPrice] = useState(RESEARCH_PRICE_FALLBACK) // EUR HT, configurable en admin (form_settings.recherche_ancestrale_amount)
+    /* Forfait saisi dans l'admin (form_settings.recherche_ancestrale_*), converti comme le serveur
+       (lib/server-rates). `null` : non saisi ou taux inconnu, rien à payer. `undefined` : en lecture. */
+    const [tarif, setTarif] = useState<{ montant: number; devise: string; xof: number } | null>()
     const [paymentDone, setPaymentDone] = useState(false)
     const [paymentProvider, setPaymentProvider] = useState<PaymentProvider | null>(null)
     const [paymentTxId, setPaymentTxId] = useState('')
     const [paymentProcessing, setPaymentProcessing] = useState(false)
     const [paymentError, setPaymentError] = useState('')
-    const kkiapayBound = useRef(false)
-    // Garde : enregistrement auto dès paiement confirmé (une seule fois).
-    // Sans ça, la commande n'était créée qu'au clic manuel post-paiement-// perdue si l'onglet fermait (même faille que le formulaire nationalité).
-    const autoSubmitRef = useRef(false)
     const [submitting, setSubmitting] = useState(false)
     const [submitted, setSubmitted] = useState(false)
     const [error, setError] = useState('')
@@ -59,19 +59,24 @@ function ComplementAncestralContent() {
     useEffect(() => {
         fetch('/api/settings/payment').then(r => r.json()).then(setPaymentSettings).catch(() => { })
 
-        // Forfait recherche ancestrale configurable en admin (même source que le mobile)
-        supabase
-            .from('page_sections')
-            .select('content')
-            .eq('page', 'nationalite')
-            .eq('section_key', 'form_settings')
-            .maybeSingle()
-            .then(({ data }) => {
-                const amount = Number(data?.content?.recherche_ancestrale_amount)
-                if (amount > 0) setResearchPrice(amount)
-            })
+        Promise.all([
+            supabase
+                .from('page_sections')
+                .select('content')
+                .eq('page', 'nationalite')
+                .eq('section_key', 'form_settings')
+                .maybeSingle(),
+            fetch('/api/settings/currency').then(r => r.json()).catch(() => null),
+        ]).then(([{ data }, taux]) => {
+            const montant = Number(data?.content?.recherche_ancestrale_amount)
+            const devise = String(data?.content?.recherche_ancestrale_currency || 'EUR').toUpperCase()
+            const ligne = Array.isArray(taux) ? taux.find(c => c.code === devise) : null
+            const parUnite = devise === 'XOF' ? 1 : Number(ligne?.exchange_rate_to_base) || (devise === 'EUR' ? EUR_TO_XOF : 0)
+            const xof = Math.round(montant * parUnite)
+            setTarif(xof > 0 ? { montant, devise, xof } : null)
+        }).catch(() => setTarif(null))
 
-        if (!ref) { setLoading(false); return }
+        if (!ref) return
 
         // Lecture serveur (audit 25/09/2026) : plus de clé publique sur nationality_applications.
         fetch(`/api/nationality/complement?ref=${encodeURIComponent(ref)}`, { cache: 'no-store' })
@@ -91,8 +96,13 @@ function ComplementAncestralContent() {
         { id: 'zeyow' as PaymentProvider, name: 'Zeyow', subtitle: t('Carte Virtuelle'), color: 'bg-[#FF6B35]/20 border-[#FF6B35]/40 text-[#FF6B35]', isReady: paymentSettings.zeyow_enabled === 'true' && !!paymentSettings.zeyow_redirect_url },
     ].filter(p => p.isReady)
 
-    // Prix FINAL (TTC) : le client paie researchPrice pile, TVA réputée incluse.
-    const amountXOF = Math.round(researchPrice * EUR_TO_XOF)
+    // Prix FINAL (TTC) : le client paie le forfait pile, TVA réputée incluse. 0 : aucun paiement possible.
+    const amountXOF = tarif?.xof ?? 0
+
+    const { suivi, verifier, garder } = useSuiviPaiement(ref ? `ancestral:${ref}` : null, issue => {
+        if (issue === 'confirme') setSubmitted(true)
+        else { setPaymentDone(false); setPaymentTxId(''); setPaymentError(t(TEXTES_PAIEMENT.refuse)) }
+    }, natFetch)
 
     const handleKkiapay = () => {
         if (typeof window.openKkiapayWidget !== 'function') {
@@ -109,10 +119,8 @@ function ComplementAncestralContent() {
                 sandbox: paymentSettings.kkiapay_sandbox === 'true',
                 data: JSON.stringify({ context: 'recherche-ancestrale', ref }),
             }, {
-                onSucces: (tx: string) => {
-            setPaymentTxId(tx)
-            setPaymentDone(true); setPaymentProcessing(false)
-                },
+                onTransaction: (tx: string) => { void enregistrer('kkiapay', tx) },
+                onIncertain: () => { garder({ ref, payment_provider: 'kkiapay' }, ref, ROUTE); setPaymentProcessing(false) },
                 onEchec: () => {
             setPaymentError(t('Le paiement a échoué ou a été refusé. Si vous utilisez une carte bancaire hors zone UEMOA (Canada, Europe…), essayez le Mobile Money ou un autre moyen de paiement.'))
             setPaymentProcessing(false)
@@ -135,9 +143,8 @@ function ComplementAncestralContent() {
                 onComplete: (resp: Record<string, unknown>) => {
                     const tx = resp.transaction as Record<string, unknown> | undefined
                     if (resp.reason === 'APPROVED' || (tx && tx.status === 'approved')) {
-                        setPaymentTxId(String(tx?.id || resp.id || '')); setPaymentDone(true)
-                    } else { setPaymentError(t('Paiement non approuvé.')) }
-                    setPaymentProcessing(false)
+                        void enregistrer('fedapay', String(tx?.id || resp.id || ''))
+                    } else { setPaymentError(t('Paiement non approuvé.')); setPaymentProcessing(false) }
                 },
             })
         } catch { setPaymentError(t('Impossible d\'initialiser FedaPay')); setPaymentProcessing(false) }
@@ -147,50 +154,21 @@ function ComplementAncestralContent() {
         setPaymentProvider('zeyow')
         const redirectUrl = paymentSettings.zeyow_redirect_url
         if (!redirectUrl) { setPaymentError(t('Zeyow non configuré.')); return }
-        window.location.href = `${redirectUrl}?amount=${amountXOF}&context=recherche-ancestrale&ref=${ref}`
+        window.location.assign(`${redirectUrl}?amount=${amountXOF}&context=recherche-ancestrale&ref=${ref}`)
     }
 
     const payHandlers: Record<PaymentProvider, () => void> = { kkiapay: handleKkiapay, fedapay: handleFedapay, zeyow: handleZeyow }
 
-    const handleSubmit = async () => {
-        if (!paymentDone) { setError('Veuillez effectuer le paiement'); return }
+    /* Appelé dès que le widget rend une transaction, sans clic : le webhook Kkiapay couvre
+       en plus le cas où le navigateur meurt avant. Le serveur dit si elle est payée. */
+    const enregistrer = async (provider: PaymentProvider, tx: string) => {
+        setPaymentTxId(tx); setPaymentDone(true); setPaymentProcessing(false)
         setSubmitting(true); setError('')
-        try {
-            const res = await natFetch('/api/nationality/recherche-ancestrale', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    ref,
-                    payment_provider: paymentProvider,
-                    payment_tx_id: paymentTxId,
-                    amount: researchPrice,
-                    amount_xof: amountXOF,
-                }),
-            })
-            if (res.ok) {
-                setSubmitted(true)
-            } else {
-                const d = await res.json()
-                setError(d.error || 'Erreur lors de la confirmation')
-            }
-        } catch {
-            // Échec APRÈS paiement : réarmer pour permettre un nouvel essai
-            autoSubmitRef.current = false
-            setError('Le paiement a bien été reçu, mais l\'enregistrement a échoué. Réessayez avec le bouton de confirmation : votre paiement est conservé.')
-        }
+        await verifier({
+            ref, payment_provider: provider, payment_tx_id: tx,
+        }, tx || ref, ROUTE)
         setSubmitting(false)
     }
-
-    // Filet de sécurité : enregistrement automatique dès que le paiement est
-    // confirmé, sans dépendre d'un clic manuel (le webhook Kkiapay couvre en
-    // plus le cas où le navigateur meurt avant même cet effet).
-    useEffect(() => {
-        if (paymentDone && !autoSubmitRef.current && !submitting && !submitted) {
-            autoSubmitRef.current = true
-            handleSubmit()
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [paymentDone])
 
     if (loading) return (
         <div className="min-h-screen bg-white flex items-center justify-center">
@@ -374,15 +352,24 @@ function ComplementAncestralContent() {
                         <div>
                             <p className="text-[10px] font-bold uppercase tracking-widest text-[#008751] mb-1"><T>Investissement</T></p>
                             <div className="flex items-baseline gap-2">
-                                <span className="text-5xl font-black text-[#1a2332]">{researchPrice} €</span>
+                                {tarif === undefined ? <Loader2 size={28} className="animate-spin text-gray-300" />
+                                    : tarif ? <span className="text-5xl font-black text-[#1a2332]">{tarif.montant} {SYMBOLES[tarif.devise] ?? tarif.devise}</span>
+                                        : <span className="text-2xl font-black text-[#1a2332]"><T>Prix indisponible</T></span>}
                             </div>
                             <p className="text-xs text-gray-500 mt-1"><T>Recherche complète : archives, bases de données & associations spécialisées ·</T>{' '}<span className="font-semibold"><T>TVA incluse</T></span></p>
                         </div>
 
-                        {paymentDone ? (
-                            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center">
-                                <CheckCircle2 size={28} className="text-emerald-500 mx-auto mb-2" />
-                                <p className="text-sm font-bold text-emerald-700">{t('Paiement effectué via {provider}', { provider: paymentProvider ?? '' })}</p>
+                        {suivi ? (
+                            /* Paiement lancé, pas (encore) rattaché : aucun bouton de paiement */
+                            <div role="status" className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-center">
+                                <p className="text-sm font-bold text-amber-800">{t(TEXTES_PAIEMENT[suivi.issue].titre)}</p>
+                                <p className="text-xs text-amber-800 mt-1">{t(TEXTES_PAIEMENT[suivi.issue].texte)}</p>
+                                <p className="text-xs text-amber-800 mt-2 break-all"><T>Référence :</T> <span className="font-mono font-bold">{suivi.ref}</span></p>
+                            </div>
+                        ) : paymentDone ? (
+                            <div role="status" className="flex flex-col items-center py-6">
+                                <Loader2 size={28} className="animate-spin text-[#FCD116]" />
+                                <p className="text-sm text-gray-500 mt-3"><T>Vérification du paiement…</T></p>
                                 {paymentTxId && <p className="text-[10px] text-gray-500 mt-1 font-mono">TX: {paymentTxId}</p>}
                             </div>
                         ) : paymentProcessing ? (
@@ -390,13 +377,14 @@ function ComplementAncestralContent() {
                                 <Loader2 size={28} className="animate-spin text-[#FCD116]" />
                                 <p className="text-sm text-gray-500 mt-3"><T>Traitement en cours...</T></p>
                                 <p className="text-xs text-gray-400 mt-2 text-center max-w-xs">{t('Finalisez le paiement dans la fenêtre sécurisée. Avec une carte bancaire hors zone UEMOA (Canada, Europe…), privilégiez le Mobile Money.')}</p>
-                                <button
+                                {/* Kkiapay rend toujours une issue à la fermeture (lib/kkiapay) : proposer de repayer ici doublerait un paiement déjà lancé. */}
+                                {paymentProvider !== 'kkiapay' && <button
                                     type="button"
                                     onClick={() => { setPaymentProcessing(false); setPaymentError(t('Paiement annulé. Vous pouvez réessayer ou choisir un autre moyen de paiement.')) }}
                                     className="mt-4 text-xs font-bold text-gray-500 underline hover:text-[#008751]"
                                 >
                                     {t('La fenêtre s\'est fermée ou reste bloquée ? Cliquez ici pour réessayer')}
-                                </button>
+                                </button>}
                             </div>
                         ) : (
                             <div className="space-y-3">
@@ -411,7 +399,8 @@ function ComplementAncestralContent() {
                                         key={p.id}
                                         type="button"
                                         onClick={payHandlers[p.id]}
-                                        className="w-full flex items-center gap-4 p-4 rounded-xl bg-gray-50 border border-gray-100 hover:border-gray-200 transition-all group text-left"
+                                        disabled={!amountXOF}
+                                        className="w-full flex items-center gap-4 p-4 rounded-xl bg-gray-50 border border-gray-100 hover:border-gray-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all group text-left"
                                     >
                                         <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${p.color}`}><CreditCard size={18} /></div>
                                         <div className="flex-1">
@@ -438,11 +427,11 @@ function ComplementAncestralContent() {
 
                         <button
                             type="button"
-                            onClick={handleSubmit}
-                            disabled={submitting || !paymentDone}
+                            onClick={() => paymentProvider && enregistrer(paymentProvider, paymentTxId)}
+                            disabled={submitting || !paymentDone || suivi?.issue === 'a_regulariser'}
                             className="w-full bg-[#008751] hover:bg-[#00a36b] disabled:opacity-40 disabled:cursor-not-allowed text-white font-black text-sm py-4 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#008751]/20"
                         >
-                            {submitting ? <><Loader2 size={16} className="animate-spin" /> <T>Confirmation...</T></> : !paymentDone ? t('Payez d\'abord') : t('Confirmer ma Recherche Ancestrale')}
+                            {submitting ? <><Loader2 size={16} className="animate-spin" /> <T>Confirmation...</T></> : !paymentDone && !suivi ? (tarif === null ? t('Prix indisponible') : t('Payez d\'abord')) : t('Confirmer ma Recherche Ancestrale')}
                         </button>
 
                         <div className="flex items-center justify-center gap-2 text-gray-500">

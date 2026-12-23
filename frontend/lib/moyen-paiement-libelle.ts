@@ -38,3 +38,14 @@ export function libelleMoyenPaiement(brut?: string | null): string {
     // Déjà un libellé détaillé (contient une majuscule, un espace ou « · »)
     return v
 }
+
+/**
+ * Type d'encaissement admis par la base (paiements_manuels_type_check), d'après
+ * le libellé du moyen. Le nom du prestataire (« kkiapay ») y est refusé :
+ * l'encaissement n'était alors pas inscrit. Moyen inconnu → « autre ».
+ */
+export function typeEncaissement(libelle?: string | null): 'carte' | 'mobile_money' | 'autre' {
+    const l = String(libelle ?? '')
+    if (/^carte/i.test(l)) return 'carte'
+    return /mobile money|moov|celtiis|orange|wave|free/i.test(l) ? 'mobile_money' : 'autre'
+}

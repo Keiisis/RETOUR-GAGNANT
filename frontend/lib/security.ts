@@ -19,6 +19,15 @@ export const escapeHtml = (str: string | null | undefined): string => {
 }
 
 /**
+ * HTML rédigé par un modèle (Groq) à partir de données saisies par un
+ * anonyme : tout est échappé, puis seules quelques balises de mise en forme
+ * SANS attribut sont rétablies. Un lien, une image ou un style recopiés de la
+ * saisie ne partent donc jamais tels quels dans un e-mail.
+ */
+export const assainirHtmlGenere = (html: string): string => escapeHtml(html)
+    .replace(/&lt;(\/?)(p|strong|em|b|i|ul|ol|li|br)\s*\/?&gt;/gi, '<$1$2>')
+
+/**
  * Valide le format d'un email.
  */
 export const isValidEmail = (email: string): boolean => {

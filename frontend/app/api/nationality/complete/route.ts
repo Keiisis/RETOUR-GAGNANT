@@ -1,7 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { verifyResumeToken } from '@/lib/nationality-token'
 import { scanRequestBody } from '@/lib/waf'
+import { analyserPiecesManquantes } from '@/lib/nationality-analyse'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
 
         const { data: app, error: fetchErr } = await supabase
             .from('nationality_applications')
-            .select('id, application_ref, email, documents_uploaded')
+            .select('id, application_ref, email, prenom, nom, documents_uploaded')
             .eq('id', verified.id)
             .maybeSingle()
 
@@ -95,6 +96,16 @@ export async function POST(request: NextRequest) {
             console.error('[nationality/complete] update error:', updErr.message)
             return NextResponse.json({ error: `Erreur DB: ${updErr.message}` }, { status: 500 })
         }
+
+        // Pièces encore manquantes : même analyse qu'à la création, après la réponse.
+        after(() => analyserPiecesManquantes(supabase, {
+            ref: app.application_ref,
+            email: app.email,
+            prenom: String(body.prenom || app.prenom || ''),
+            nom: String(body.nom || app.nom || ''),
+            // Jamais l'en-tête Origin de l'appelant : les liens de l'e-mail pointeraient chez lui.
+            baseUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj',
+        }))
 
         // Notification staff : pièces complétées
         await supabase.from('messages').insert([{

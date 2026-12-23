@@ -4,6 +4,7 @@ import { getClientUser } from '@/lib/client-auth'
 import { guardPublic } from '@/lib/api-guard'
 import { PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
 import { fromXOFStrict } from '@/lib/server-rates'
+import { resteDuDocument } from '@/lib/document-payment'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -75,7 +76,9 @@ export async function POST(req: NextRequest) {
 
         const sandbox = sm.paypal_sandbox === 'true'
         const currency = (sm.paypal_currency || 'EUR').toUpperCase()
-        const convertedAmount = await fromXOFStrict(doc.total, currency)
+        // Reste dû en XOF (acomptes déduits, facture en devise convertie), puis devise PayPal.
+        const du = await resteDuDocument(supabase, doc)
+        const convertedAmount = du && await fromXOFStrict(du.resteXOF, currency)
         if (convertedAmount === null || convertedAmount <= 0) {
             return NextResponse.json(
                 { error: `Taux de change ${currency} indisponible : paiement refusé.` },

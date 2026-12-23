@@ -15,7 +15,7 @@
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile, type CompteMobile } from '@/lib/mobile-auth'
 import { guardPublic, PUBLIC_FORM_LIMIT } from '@/lib/api-guard'
 import { fetchWithGroqRotation, GROQ_MODEL } from '@/lib/groq'
 
@@ -28,11 +28,11 @@ const NON_FACTURABLE = ['hero', 'pricing', 'intro', 'cover']
 const MAX_QUESTION = 600
 const MAX_HISTORIQUE = 12
 
-/** Contrôle d'appartenance : identifiant client, ou email du profil. */
-async function maProposition(id: string, clientId: string) {
+/** Contrôle d'appartenance : identifiant client, ou email du COMPTE (jamais du profil, réécrivable). */
+async function maProposition(id: string, compte: CompteMobile) {
+    const { id: clientId, email } = compte
     const { data: cp } = await supabase
-        .from('client_profiles').select('email, prenom, nom').eq('id', clientId).maybeSingle()
-    const email = String(cp?.email || '').trim().toLowerCase()
+        .from('client_profiles').select('prenom, nom').eq('id', clientId).maybeSingle()
 
     const { data: prop } = await supabase
         .from('ai_client_proposals')
@@ -47,11 +47,11 @@ async function maProposition(id: string, clientId: string) {
 }
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req)
 
     const { id } = await params
-    const { prop } = await maProposition(id, clientId)
+    const { prop } = await maProposition(id, compte)
     if (!prop) return NextResponse.json({ error: 'Proposition non autorisée.' }, { status: 403 })
 
     const { data, error } = await supabase
@@ -76,15 +76,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const trop = guardPublic(req, 'mobile/proposals/assistant', PUBLIC_FORM_LIMIT)
     if (trop) return trop
 
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req)
+    const clientId = compte.id
 
     const { id } = await params
     const body = await req.json().catch(() => ({}))
     const question = String(body.question || '').trim().slice(0, MAX_QUESTION)
     if (!question) return NextResponse.json({ error: 'Question vide.' }, { status: 400 })
 
-    const { prop, cp } = await maProposition(id, clientId)
+    const { prop, cp } = await maProposition(id, compte)
     if (!prop) return NextResponse.json({ error: 'Proposition non autorisée.' }, { status: 403 })
 
     // ── Le contexte : la proposition telle qu'elle est réellement ──

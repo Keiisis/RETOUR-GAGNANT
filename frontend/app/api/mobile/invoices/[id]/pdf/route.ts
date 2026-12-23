@@ -18,12 +18,13 @@
 //
 //  Le document n'est servi qu'à son propriétaire : le client est déduit du
 //  jeton, jamais d'un paramètre (anti-IDOR). Comme les documents nés d'un
-//  formulaire web ne portent pas toujours le compte, l'email DU PROFIL sert
-//  de second verrou — jamais un email transmis par l'appelant.
+//  formulaire web ne portent pas toujours le compte, l'email DU COMPTE
+//  d'authentification sert de second verrou — jamais un email transmis par
+//  l'appelant ni client_profiles.email, que le client réécrit lui-même.
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 import { parapheDuClient } from '@/lib/mobile-facture'
 import { generateInvoicePdfLangue, type InvoicePdfItem } from '@/lib/invoice-pdf-generator'
 import { langueDoc } from '@/lib/document-langues'
@@ -35,8 +36,9 @@ const supabase = createClient(
 )
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req)
+    const clientId = compte.id
 
     const { id } = await params
 
@@ -48,15 +50,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     if (error || !f) return NextResponse.json({ error: 'Document introuvable.' }, { status: 404 })
 
-    // ── Appartenance : le compte, sinon l'email du profil ──
-    let aLui = f.client_id === clientId
-    if (!aLui) {
-        const { data: profil } = await supabase
-            .from('client_profiles').select('email').eq('id', clientId).maybeSingle()
-        const emailProfil = String(profil?.email || '').trim().toLowerCase()
-        const emailDoc = String(f.client_email || '').trim().toLowerCase()
-        aLui = !!emailProfil && emailProfil === emailDoc
-    }
+    // ── Appartenance : le compte, sinon l'email du compte d'authentification ──
+    const aLui = f.client_id === clientId
+        || (!!compte.email && compte.email === String(f.client_email || '').trim().toLowerCase())
     // Le document d'un autre répond comme s'il n'existait pas.
     if (!aLui) return NextResponse.json({ error: 'Document introuvable.' }, { status: 404 })
 

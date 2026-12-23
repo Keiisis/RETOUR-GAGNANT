@@ -15,6 +15,7 @@ import { useTranslation, T } from '@/lib/translation'
 import { convertCurrency } from '@/lib/currency'
 import { ensureKkiapaySDK, ensureFedaPaySDK } from '@/lib/ensurePaymentSDK'
 import { ouvrirKkiapay } from '@/lib/kkiapay'
+import { useSuiviPaiement, TEXTES_PAIEMENT } from '@/lib/verifier-paiement'
 
 const ACCENT = '#008751'
 
@@ -62,21 +63,14 @@ export default function PermisBooking() {
     const priceReady = priceEUR !== null
     const amountXOF = priceReady ? Math.round(convertCurrency(priceEUR as number, 'EUR', 'XOF')) : 0
 
+    const { suivi, verifier, garder } = useSuiviPaiement('service:permis', issue => {
+        if (issue === 'confirme') setStep('success')
+        else setError(t(TEXTES_PAIEMENT.refuse))
+    })
     const verifyAndFinish = useCallback(async (oid: string, txId: string, method: string) => {
-        try {
-            const res = await fetch('/api/checkout/verify', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ order_id: oid, transaction_id: txId, payment_method: method }),
-            })
-            const data = await res.json()
-            if (data.success) setStep('success')
-            else setError(data.error || t('Paiement reçu, confirmation en cours. Votre reçu arrivera par email.'))
-        } catch {
-            setError(t('Paiement reçu, confirmation en cours. Votre reçu arrivera par email.'))
-        }
+        await verifier({ order_id: oid, transaction_id: txId, payment_method: method }, txId || oid.slice(0, 8).toUpperCase())
         setSubmitting(false)
-    }, [t])
+    }, [verifier])
 
     const launchKkiapay = useCallback(async (oid: string) => {
         await ensureKkiapaySDK()
@@ -98,24 +92,16 @@ export default function PermisBooking() {
             name: form.name || undefined,
             data: JSON.stringify({ order_id: oid }),
         }, {
-            onSucces: (tx: string) => {
-                verifyAndFinish(orderIdRef.current, tx, 'kkiapay')
-            },
+            onTransaction: (tx: string) => { verifyAndFinish(oid, tx, 'kkiapay') },
+            onIncertain: () => { garder({ order_id: oid }, oid.slice(0, 8).toUpperCase()); setSubmitting(false) },
             onEchec: () => {
                 setError(t('Le paiement a échoué ou a été refusé.'))
                 setSubmitting(false)
             },
-            onAnnule: () => {
-            setError(t('Paiement annulé. Rien n’a été débité.'))
-            setSubmitting(false)
-            if (oid) fetch('/api/checkout/cancel', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                // Preuve d'appartenance exigée par la route : coordonnées saisies.
-                body: JSON.stringify({ order_id: oid, customer_email: form.email, customer_phone: form.phone }),
-            }).catch(() => { })
-            },
+            // Commande gardée : « Relancer le paiement » la réutilise. Le cron orders-abandon la ferme sinon.
+            onAnnule: () => { setError(t('Paiement annulé. Rien n’a été débité.')); setSubmitting(false) },
         })
-    }, [settings, form, amountXOF, verifyAndFinish, t])
+    }, [settings, form, amountXOF, verifyAndFinish, garder, t])
 
     const launchFedapay = useCallback(async (oid: string) => {
         await ensureFedaPaySDK()
@@ -174,6 +160,15 @@ export default function PermisBooking() {
     ]).filter(p => p.ready)
 
     const IC = 'w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-slate-900 text-sm focus:outline-none focus:border-rg-vert/60 focus:ring-2 focus:ring-rg-vert/10 placeholder:text-slate-500 transition-colors'
+
+    // Paiement lancé, pas (encore) rattaché : aucun bouton de paiement.
+    if (suivi) return (
+        <div role="status" className="bg-white rounded-3xl border border-amber-200 shadow-lg p-8 text-center">
+            <h3 className="text-xl font-semibold text-slate-900 mb-2">{t(TEXTES_PAIEMENT[suivi.issue].titre)}</h3>
+            <p className="text-sm text-slate-500 max-w-md mx-auto leading-relaxed">{t(TEXTES_PAIEMENT[suivi.issue].texte)}</p>
+            <p className="mt-3 text-sm text-slate-500"><T>Référence :</T> <strong className="break-all text-slate-900">{suivi.ref}</strong></p>
+        </div>
+    )
 
     if (step === 'success') return (
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}

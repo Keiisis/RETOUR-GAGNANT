@@ -1,125 +1,30 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import Groq from 'groq-sdk'
 import { getGroqApiKey, customGroqFetch, GROQ_MODEL } from '@/lib/groq'
 import { scanRequestBody } from '@/lib/waf'
-import { notifyStaffNationalityPayment, sendNationalityPaymentReceipt } from '@/lib/nationality-payment-emails'
-import { recordNationalityIncome } from '@/lib/nationality-income'
 import { verifierCodeInvitation, consommerCodeInvitation } from '@/lib/nationality-invitation'
-import { markClientConverted } from '@/lib/classement/track'
 import { verifyMyafroToken, decodeMyafroToken } from '@/lib/nationality-token'
-import { toXOFStrict } from '@/lib/server-rates'
-import { ttcFromHt } from '@/lib/tax'
-import { usagesTransaction } from '@/lib/mobile-paiement'
+import { analyserPiecesManquantes } from '@/lib/nationality-analyse'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
+import { guardPublic, flowKey } from '@/lib/api-guard'
+import type { RateLimitConfig } from '@/lib/rate-limit'
+import { escapeHtml, assainirHtmlGenere } from '@/lib/security'
+
+/** Dépôt d'une demande : 5 par flux et par 10 min (×5 par IP, voir guardPublic). */
+const LIMITE_DEMANDE: RateLimitConfig = {
+    limit: 5,
+    window: 10 * 60_000,
+    blockDuration: 30 * 60_000,
+    blockMultiplier: 3,
+    maxBlockDuration: 24 * 60 * 60_000,
+}
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 // On préfère la clé Service Role côté serveur pour contourner les restrictions RLS (sécurité maximale)
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
 const supabase = createClient(supabaseUrl, supabaseKey)
-
-// ─── Vérification serveur d'une transaction Kkiapay (anti-fraude) ──────────
-async function verifyKkiapayTransaction(transactionId: string): Promise<{ ok: boolean; status: string; amount?: number }> {
-    const { data: settings } = await supabase
-        .from('settings')
-        .select('key, value')
-        .in('key', ['kkiapay_private_key', 'kkiapay_secret_key', 'kkiapay_sandbox'])
-    const privateKey = settings?.find(s => s.key === 'kkiapay_private_key')?.value
-    const secretKey = settings?.find(s => s.key === 'kkiapay_secret_key')?.value
-    const sandbox = settings?.find(s => s.key === 'kkiapay_sandbox')?.value === 'true'
-    const apiUrl = sandbox
-        ? 'https://api-sandbox.kkiapay.me/api/v1/transactions/status'
-        : 'https://api.kkiapay.me/api/v1/transactions/status'
-
-    if (!privateKey || !secretKey) return { ok: false, status: 'config_missing' }
-
-    try {
-        const res = await fetch(apiUrl, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-private-key': String(privateKey),
-                'x-secret-key': String(secretKey),
-            },
-            body: JSON.stringify({ transactionId }),
-        })
-        if (!res.ok) return { ok: false, status: `kkiapay_http_${res.status}` }
-        const data = await res.json()
-        return { ok: data?.status === 'SUCCESS', status: data?.status || 'unknown', amount: data?.amount }
-    } catch (e) {
-        return { ok: false, status: e instanceof Error ? e.message : 'verify_failed' }
-    }
-}
-
-/**
- * Tarif officiel du dossier nationalité, EN XOF TTC.
- *
- * L'autorité est `page_sections` (réglée en admin), jamais le montant envoyé
- * par le navigateur. Sans cette lecture, le serveur ne faisait que vérifier
- * qu'une transaction Kkiapay existait : un dossier payé 250 FCFA (≈ 0,39 €)
- * passait exactement comme un dossier payé au tarif.
- *
- * Renvoie `null` si le tarif ou le taux de change est introuvable — l'appelant
- * doit alors s'abstenir de rejeter, faute de référence fiable.
- */
-async function tarifOfficielXof(): Promise<number | null> {
-    const { data } = await supabase
-        .from('page_sections').select('content')
-        .eq('page', 'nationalite').eq('section_key', 'form_settings').maybeSingle()
-
-    const c = (data?.content || {}) as Record<string, unknown>
-    const montant = Number(c.amount)
-    if (!isFinite(montant) || montant <= 0) return null
-
-    const devise = String(c.currency || 'XOF').toUpperCase()
-    const xof = await toXOFStrict(montant, devise)
-    if (xof === null) return null
-    return ttcFromHt(xof, 'XOF')
-}
-
-/**
- * La transaction a-t-elle déjà servi à un AUTRE parcours ?
- *
- * Un même reçu Kkiapay/FedaPay ouvrait un dossier nationalité alors qu'il
- * avait déjà payé une commande boutique, un billet, un dossier mobile, une
- * facture ou un récap MyAfroOrigins. Règle :
- *   · autre table (commande, billet, suivi, facture, récap)  → 409 ;
- *   · autre fiche nationalité sous un AUTRE email             → 409 ;
- *   · fiche nationalité du MÊME email (rejeu : auto-submit,
- *     double envoi)                                           → réponse idempotente.
- * Lecture en échec → 503 : on ne suppose jamais la transaction libre.
- * Renvoie `null` si la transaction est libre.
- */
-async function controleUnicite(tx: string, email: string): Promise<NextResponse | null> {
-    const { usages, erreur } = await usagesTransaction(supabase, tx)
-    if (erreur) {
-        console.error(`[nationality] contrôle d'unicité impossible (tx ${tx}) : ${erreur}`)
-        return NextResponse.json({ error: 'Vérification du paiement indisponible. Réessayez dans un instant.' }, { status: 503 })
-    }
-    const e = String(email || '').trim().toLowerCase()
-    const ailleurs = usages.find(u =>
-        u.table !== 'nationality_applications' || String(u.email || '').trim().toLowerCase() !== e)
-    if (ailleurs) {
-        console.error(`[nationality] transaction ${tx} déjà utilisée (${ailleurs.table} ${ailleurs.id}) : dossier refusé`)
-        return NextResponse.json(
-            { error: 'Cette transaction a déjà été utilisée pour un autre paiement. Contactez-nous avec votre reçu.' },
-            { status: 409 },
-        )
-    }
-    const meme = usages.find(u => u.table === 'nationality_applications')
-    if (meme) {
-        const { data } = await supabase.from('nationality_applications')
-            .select('application_ref').eq('id', meme.id).maybeSingle()
-        if (data?.application_ref) {
-            return NextResponse.json({
-                success: true,
-                reference: data.application_ref,
-                message: 'Demande déjà enregistrée pour ce paiement.',
-            })
-        }
-    }
-    return null
-}
 
 const apiKey = getGroqApiKey()
 const groq = apiKey ? new Groq({ apiKey, fetch: customGroqFetch /* rotation : clé refusée → suivante */ }) : null
@@ -157,7 +62,7 @@ RÈGLES ABSOLUES :
                     model: GROQ_MODEL,
                     temperature: 0.3,
                 })
-                emailContent = completion.choices[0]?.message?.content || ''
+                emailContent = assainirHtmlGenere(completion.choices[0]?.message?.content || '')
             } catch (err) {
                 console.error('[EMAIL] Erreur lors de la génération Groq, repli sur le texte par défaut.', err)
             }
@@ -166,7 +71,7 @@ RÈGLES ABSOLUES :
         // Fallback or Wrap inside a prestigious HTML container
         if (!emailContent) {
             emailContent = `
-                <p>Cher(e) ${data.prenom} ${data.nom},</p>
+                <p>Cher(e) ${escapeHtml(data.prenom)} ${escapeHtml(data.nom)},</p>
                 <p>Nous vous confirmons la bonne réception de votre demande de reconnaissance de la nationalité béninoise.</p>
                 <p>Votre dossier porte la référence officielle : <strong>${data.refId}</strong>.</p>
                 <p>Notre service juridique a d’ores et déjà entamé l’examen de vos pièces. Nous vous tiendrons informé(e) des prochaines étapes.</p>
@@ -291,14 +196,28 @@ RÈGLES ABSOLUES :
 }
 
 export async function POST(request: NextRequest) {
+    /* Route anonyme qui écrit en base, appelle Groq et envoie un e-mail : débit
+       plafonné. Le middleware exempte /api/nationality* de son propre limiteur
+       (IP partagées), chaque route doit donc porter le sien. Par flux quand le
+       formulaire en donne un, et toujours par IP (voir guardPublic). */
+    const trop = guardPublic(request, 'nationality', LIMITE_DEMANDE, flowKey(request))
+    if (trop) return trop
     try {
-        const baseUrl = request.headers.get('origin') || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj'
+        // Liens et logo de l'e-mail : adresse du site configurée, jamais l'en-tête Origin de l'appelant.
+        const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj'
         // ── WAF #2 : analyse structurelle du body (proto pollution / RCE / SSRF / DoS) ──
         const { body: scanned, rejection } = await scanRequestBody(request)
         if (rejection) return rejection
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const body = (scanned ?? {}) as any
-        const { nom, prenom, email } = body
+        /* Application : le dossier se rattache au compte du jeton (son id et
+           l'e-mail du compte d'authentification), jamais à l'e-mail saisi.
+           Jeton présent mais refusé : 401. Formulaire web sans jeton : inchangé. */
+        const preuve = await preuveFacultative(request)
+        if (preuve === 'invalide') return refusMobile(request)
+        if (preuve && !preuve.email) return refusCompteSansEmail()
+        const { nom, prenom } = body
+        const email = preuve ? preuve.email : body.email
 
         if (!nom || !prenom || !email) {
             return NextResponse.json(
@@ -342,101 +261,13 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // ── Anti-fraude : vérification Kkiapay côté serveur si payment_ref fourni ──
-        // Évite qu'un client envoie un faux transaction_id et obtienne un dossier
-        // nationalité sans avoir vraiment payé.
-        // Si payment_method = 'kkiapay' et payment_ref renseigné, on vérifie.
-        // Fiche « filet webhook » à compléter (créée par /api/webhooks/kkiapay
-        // AVANT que le formulaire n'aboutisse : marquée last_step_completed = 0).
-        let stubToComplete: { id: string; application_ref: string } | null = null
-
-        if (body.payment_method === 'kkiapay' && body.payment_ref) {
-            // Idempotence : si une demande existe déjà avec ce payment_ref…
-            const { data: existing } = await supabase
-                .from('nationality_applications')
-                .select('id, application_ref, last_step_completed, email')
-                .eq('payment_ref', body.payment_ref)
-                .maybeSingle()
-            if (existing?.application_ref) {
-                const memeEmail = String(existing.email || '').trim().toLowerCase() === String(email || '').trim().toLowerCase()
-                if (existing.last_step_completed !== 0 && !memeEmail) {
-                    // Reçu d'un AUTRE client : ni dossier, ni sa référence.
-                    console.error(`[nationality] payment_ref ${body.payment_ref} déjà utilisé par un autre email : refusé`)
-                    return NextResponse.json(
-                        { error: 'Cette transaction a déjà été utilisée pour un autre paiement. Contactez-nous avec votre reçu.' },
-                        { status: 409 },
-                    )
-                }
-                if (existing.last_step_completed === 0) {
-                    // …fiche minimale créée par le webhook : on la COMPLÈTE avec les
-                    // données du formulaire (paiement déjà vérifié par le webhook).
-                    stubToComplete = { id: existing.id, application_ref: existing.application_ref }
-                } else {
-                    // …fiche complète : on la retourne telle quelle.
-                    return NextResponse.json({
-                        success: true,
-                        reference: existing.application_ref,
-                        message: 'Demande déjà enregistrée pour ce paiement.',
-                    })
-                }
-            }
-
-            // Vérification Kkiapay (inutile si le webhook a déjà validé la transaction)
-            if (!stubToComplete) {
-                // Unicité AVANT l'appel Kkiapay : un reçu déjà consommé ailleurs
-                // (commande, billet, dossier, facture, récap) ne rouvre rien.
-                if (!invitation) {
-                    const refus = await controleUnicite(String(body.payment_ref), email)
-                    if (refus) return refus
-                }
-                const verify = await verifyKkiapayTransaction(body.payment_ref)
-                if (!verify.ok) {
-                    console.warn(`[nationality] Paiement Kkiapay non confirmé : ${verify.status}`)
-                    return NextResponse.json(
-                        { error: `Paiement non confirmé (${verify.status})` },
-                        { status: 402 }
-                    )
-                }
-
-                // ── Le montant ENCAISSÉ doit couvrir le tarif officiel ──────
-                // Le montant vient du widget, donc du navigateur : il est
-                // modifiable. On le confronte au tarif lu en base.
-                // Tolérance 2 % : le taux de change bouge entre l'affichage et
-                // l'encaissement, un écart de quelques francs n'est pas une
-                // fraude. Le mode MyAfroOrigins a son propre tarif (50 €).
-                const encaisse = Number(verify.amount)
-                const attendu = body.myafro_token
-                    ? await (async () => {
-                        const x = await toXOFStrict(50, 'EUR')
-                        return x === null ? null : ttcFromHt(x, 'XOF')
-                    })()
-                    : await tarifOfficielXof()
-
-                if (attendu !== null && isFinite(encaisse) && encaisse > 0 && encaisse < attendu * 0.98) {
-                    console.error(
-                        `[nationality] Sous-paiement REFUSÉ : encaissé ${encaisse} XOF, attendu ${attendu} XOF (tx ${body.payment_ref})`,
-                    )
-                    return NextResponse.json(
-                        {
-                            error: 'Le montant réglé ne correspond pas au tarif en vigueur. '
-                                + 'Aucun dossier n’a été créé : contactez-nous, votre paiement sera remboursé ou complété.',
-                            montant_recu: encaisse,
-                            montant_attendu: attendu,
-                        },
-                        { status: 402 },
-                    )
-                }
-            }
-        }
-
-        // Autres moyens portant une vraie référence de transaction (FedaPay,
-        // Zeyow) : même contrôle d'unicité. Exclus : code d'invitation et
-        // MyAfroOrigins prépayé (référence de facture / « manuel », partagée
-        // légitimement et réécrite plus bas).
-        if (body.payment_ref && body.payment_method !== 'kkiapay' && !invitation
-            && ['fedapay', 'zeyow'].includes(String(body.payment_method))) {
-            const refus = await controleUnicite(String(body.payment_ref), email)
-            if (refus) return refus
+        /* La demande est gratuite : une référence de paiement (ancienne version
+           de l'app, rejeu d'une file d'envoi) n'ouvre plus rien. Elle n'est ni
+           vérifiée ni enregistrée comme règlement, seulement consignée dans les
+           notes pour un éventuel remboursement. */
+        const refPaiementIgnoree = body.payment_ref ? String(body.payment_ref).slice(0, 120) : null
+        if (refPaiementIgnoree) {
+            console.warn(`[nationality] payment_ref ${refPaiementIgnoree} reçu (${String(body.payment_method || '?')}) : ignoré, demande gratuite`)
         }
 
         const ref = `RG-NAT-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`
@@ -466,11 +297,10 @@ export async function POST(request: NextRequest) {
 
         const isPrepaid = myafroPayload?.paid ?? false
         /* Agence agréée (novembre 2026) : la demande de nationalité est
-           GRATUITE. Sans règlement porté par la requête (ancienne version de
-           l'app, fiche du webhook) ni facture MyAfroOrigins déjà émise, le
-           dossier est enregistré « gratuit », montant 0 : rien à encaisser,
-           rien à facturer. */
-        const gratuit = !invitation && !isPrepaid && !body.payment_ref
+           GRATUITE. Hors code d'invitation et facture MyAfroOrigins déjà
+           émise, le dossier est enregistré « gratuit », montant 0 : rien à
+           encaisser, rien à facturer. */
+        const gratuit = !invitation && !isPrepaid
 
         /* Sans référence de paiement, plus rien ne distingue un renvoi (réponse
            perdue, file hors ligne de l'app) d'une nouvelle demande : un dossier
@@ -506,11 +336,11 @@ export async function POST(request: NextRequest) {
            entre dans la file normale. Mais le MOYEN reste nommé pour ce qu'il
            est — `invitation` — et la référence porte le code. Deux raisons :
            la comptabilité ne doit jamais compter des frais jamais encaissés
-           (voir plus bas, la facturation est écartée pour ce cas), et « qui a
+           (cette route n'émet aucune facture), et « qui a
            obtenu un dossier gratuit, avec quel code » doit rester lisible. */
         const paymentStatus = gratuit ? 'gratuit' : 'payé'
-        const paymentRef = invitation ? `invitation:${invitation.code}` : (isPrepaid ? (invoiceRef || 'manuel_prepaid') : (body.payment_ref || null))
-        const paymentMethod = gratuit ? 'gratuit' : invitation ? 'invitation' : (isPrepaid ? 'manuel' : (body.payment_method || null))
+        const paymentRef = invitation ? `invitation:${invitation.code}` : (isPrepaid ? (invoiceRef || 'manuel_prepaid') : null)
+        const paymentMethod = gratuit ? 'gratuit' : invitation ? 'invitation' : 'manuel'
         const montantLu = gratuit ? 'Gratuit (agence agréée)' : `${secureAmount} ${secureCurrency}`
 
         const insertData: Record<string, unknown> = {
@@ -575,70 +405,16 @@ export async function POST(request: NextRequest) {
             payment_ref: paymentRef,
             payment_method: paymentMethod,
             last_step_completed: body.last_step_completed ?? 6,
-            admin_notes: isMyafro ? `[MYAFROORIGINS] Dossier bloqué sur MyAfroOrigins : reçu via le lien de complément (tarif 50 €).${isPrepaid ? ` Associé au paiement manuel de la facture ${invoiceRef || ''}.` : ''} À vérifier puis approuver vers la file Nationalité.` : null,
+            admin_notes: [
+                isMyafro ? `[MYAFROORIGINS] Dossier bloqué sur MyAfroOrigins : reçu via le lien de complément (tarif 50 €).${isPrepaid ? ` Associé au paiement manuel de la facture ${invoiceRef || ''}.` : ''} À vérifier puis approuver vers la file Nationalité.` : '',
+                refPaiementIgnoree ? `Référence de paiement reçue et ignorée (demande gratuite) : ${refPaiementIgnoree}. Vérifier qu’aucun montant n’a été encaissé, sinon le rembourser.` : '',
+            ].filter(Boolean).join('\n') || null,
             // New fields
             situation_matrimoniale: body.situation_matrimoniale || null,
             nombre_enfants: body.nombre_enfants ?? 0,
             motivation_lettre: body.motivation_lettre || null,
             consentement_rgpd: body.consentement_rgpd ?? false,
             myafro_date: body.myafro_date || null,
-        }
-
-        // ── Complément d'une fiche « filet webhook » : UPDATE au lieu d'INSERT ──
-        if (stubToComplete) {
-            // On conserve application_ref, submitted_at et payment_* posés par le
-            // webhook ; last_step_completed passe de 0 (stub) à 6 (complet).
-            const {
-                application_ref: _ref, submitted_at: _sub,
-                payment_status: _pst, payment_ref: _pref,
-                ...updateData
-            } = insertData
-            void _ref; void _sub; void _pst; void _pref
-
-            let { error: updError } = await supabase
-                .from('nationality_applications')
-                .update(updateData)
-                .eq('id', stubToComplete.id)
-            // Filet : si la colonne myafro_date n'existe pas encore (migration
-            // non appliquée), on réessaie sans elle : la soumission ne doit
-            // JAMAIS échouer pour un champ optionnel.
-            if (updError && updError.message?.includes('myafro_date')) {
-                const { myafro_date: _md, ...withoutMyafro } = updateData as Record<string, unknown>
-                void _md
-                const retry = await supabase
-                    .from('nationality_applications')
-                    .update(withoutMyafro)
-                    .eq('id', stubToComplete.id)
-                updError = retry.error
-            }
-            if (updError) {
-                console.error('Stub update error:', JSON.stringify(updError))
-                return NextResponse.json({ error: `Erreur DB: ${updError.message}` }, { status: 500 })
-            }
-
-            // Aligne le suivi de dossier sur l'identité définitive du formulaire
-            await supabase.from('dossier_tracking')
-                .update({
-                    client_nom: nom, client_prenom: prenom,
-                    client_phone: body.telephone || '', client_whatsapp: body.telephone || '',
-                })
-                .eq('num_dossier', stubToComplete.application_ref)
-
-            // Alerte paiement / reçu / Classement : DÉJÀ envoyés par le webhook.
-            // On envoie uniquement la confirmation de réception du dossier complet.
-            const emailSentStub = await sendConfirmationEmail({
-                nom, prenom, email,
-                nationalite: body.nationalite || 'Non spécifiée',
-                refId: stubToComplete.application_ref,
-                baseUrl,
-            })
-
-            return NextResponse.json({
-                success: true,
-                reference: stubToComplete.application_ref,
-                emailSent: emailSentStub,
-                message: 'Votre demande a été complétée avec succès.',
-            })
         }
 
         let { error: insertError } = await supabase
@@ -662,6 +438,12 @@ export async function POST(request: NextRequest) {
             )
         }
 
+        /* Pièces manquantes : analysées par le serveur, pour le site comme
+           pour l'app, une fois par dossier créé (un renvoi qui retombe sur un
+           dossier existant repart plus haut sans passer ici). Après la
+           réponse : un échec ne touche ni le dossier ni le demandeur. */
+        after(() => analyserPiecesManquantes(supabase, { ref, email, prenom, nom, baseUrl }))
+
         // 2. Auto-create Nexus Tracker entry for this nationality dossier
         const nationalitySteps = [
             { id: 1, label: 'Réception du dossier', status: 'completed', date: new Date().toISOString().split('T')[0], note: 'Soumission en ligne' },
@@ -674,6 +456,7 @@ export async function POST(request: NextRequest) {
         ]
 
         await supabase.from('dossier_tracking').insert({
+            client_id: preuve?.id ?? null,
             num_dossier: ref,
             client_nom: nom,
             client_prenom: prenom,
@@ -728,79 +511,6 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // 3b. Paiement confirmé → alerte équipe + reçu client + statut « Payé »
-        //     au Classement. Fire-and-forget : ne bloque jamais la réponse.
-        //     (Incident 2026-06 : paiements encaissés sans AUCUNE notification.)
-        if (body.payment_ref) {
-            const paymentInfo = {
-                nom, prenom, email,
-                telephone: body.telephone || null,
-                refDossier: ref,
-                // Tarif serveur, jamais le montant du corps de la requête.
-                amount: Number(secureAmount),
-                currency: String(secureCurrency),
-                paymentMethod: String(body.payment_method || 'en ligne'),
-                paymentRef: String(body.payment_ref),
-            }
-            void notifyStaffNationalityPayment(paymentInfo)
-            void sendNationalityPaymentReceipt(paymentInfo)
-
-            /* ── Notification DANS l'application ──
-               Le personnel recevait un courriel et le client son reçu, mais
-               AUCUNE notification in-app n'était créée : l'écran Notifications
-               du mobile lit la table `notifications`, qui restait vide après un
-               dépôt de dossier. Le client payait, puis ne voyait rien.
-
-               Même mécanisme que les rendez-vous : on résout l'utilisateur à
-               partir de son adresse : le dépôt peut venir du site sans session
-               mobile : puis on écrit la notification.
-
-               Volontairement non bloquant : un dossier payé et enregistré ne
-               doit jamais échouer parce qu'une notification n'est pas passée. */
-            try {
-                const { data: uid } = await supabase.rpc('resolve_client_user_id', {
-                    p_client_id: null, p_email: email,
-                })
-                if (uid) {
-                    await supabase.rpc('create_client_notification', {
-                        p_user_id: uid,
-                        p_title: 'Dossier de nationalité enregistré',
-                        p_body: `Votre demande ${ref} a bien été reçue et votre paiement confirmé. `
-                              + `Un conseiller la prend en charge et vous tiendra informé de son avancement.`,
-                        p_type: 'dossier',
-                    })
-                }
-            } catch (e) {
-                console.warn('[nationality] notification in-app non créée :', e)
-            }
-            /* Traçabilité comptable : facture (payée) dans facturation +
-               comptabilité. Deux cas en sont écartés, pour des raisons
-               opposées mais également impérieuses :
-
-               · `isPrepaid` — une facture réelle existe déjà, la doubler
-                 gonflerait le chiffre d'affaires ;
-               · `invitation` — RIEN n'a été encaissé. Émettre une facture
-                 payée inscrirait au compte de résultat une recette
-                 que la banque ne verra jamais. Le dossier reste tracé par
-                 son moyen de paiement (`invitation`) et par le code inscrit
-                 dans sa référence. */
-            if (!isPrepaid && !invitation) {
-                void recordNationalityIncome(supabase, {
-                    ref, nom, prenom, email, phone: body.telephone || null,
-                    amount: secureAmount, currency: secureCurrency,
-                    paymentMethod: String(body.payment_method || 'en ligne'),
-                    txId: String(body.payment_ref), isMyafro,
-                })
-            }
-            void markClientConverted({
-                email,
-                full_name: `${prenom} ${nom}`.trim(),
-                phone: body.telephone || null,
-                serviceLabel: 'nationalite-vip',
-                source: 'nationalite',
-            })
-        }
-
         // 3. Send auto email to client
         const emailSent = await sendConfirmationEmail({
             nom,
@@ -816,7 +526,7 @@ export async function POST(request: NextRequest) {
             reference: ref,
             emailSent,
             message: 'Votre demande a été reçue avec succès.',
-        })
+        }, { status: 201 })
     } catch (error: unknown) {
         const errMsg = error instanceof Error ? error.message : 'Unknown error'
         console.error('Nationality API error:', errMsg)

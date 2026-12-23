@@ -23,6 +23,7 @@ import { sendEmail, emailInfoCard, getEmailConfig, type EmailAttachment } from '
 import { sendWhatsAppNotification } from '@/lib/whatsapp'
 import { qrDataUri } from '@/lib/event-tickets'
 import { avecVerrou, stockageSupabase } from '@/lib/sejours-verrou'
+import { logWebhookFailure } from '@/lib/payment-integrity'
 import { chargerOffreInterne } from '@/lib/sejours-serveur'
 import {
     LIBELLES_TYPE_OPTION, estExpiree, monteLe, passagersNavette, verifierCapacites,
@@ -225,7 +226,7 @@ export async function confirmerPaiementSejour(
         const { data } = await db.from('sejour_reservations').select('*').eq('order_id', orderId).maybeSingle()
         if (!data) return { etat: 'aucune' }
         const r = data as SejourReservation
-        const { data: o } = await db.from('orders').select('payment_status').eq('id', orderId).maybeSingle()
+        const { data: o } = await db.from('orders').select('payment_status, payment_method, transaction_id').eq('id', orderId).maybeSingle()
         if (o?.payment_status !== 'completed') return { etat: 'non_payee', code: r.code_qr }
 
         if (!estExpiree(r)) return await marquerPayee(db, r, envoyer, false)
@@ -245,6 +246,7 @@ export async function confirmerPaiementSejour(
             if (error) throw new Error(error.message)
             if (!maj?.length) return { etat: 'deja' as const, code: r.code_qr }
             console.error(`[sejours/paiement] ${r.code_qr} : payée après l’échéance, place revendue, à rembourser.`)
+            await tracerSejour(db, o, orderId, `Séjour ${r.code_qr} payé après l’échéance, place revendue : à rembourser. ${place.erreur}`)
             await alerterRemboursement(r, orderId, place.erreur)
             return { etat: 'a_rembourser' as const, code: r.code_qr, tardive: true }
         })
@@ -252,6 +254,39 @@ export async function confirmerPaiementSejour(
         console.error('[sejours/paiement] confirmation :', e)
         return { etat: 'erreur' }
     }
+}
+
+const tracerSejour = (db: SupabaseClient, o: { payment_method?: unknown; transaction_id?: unknown } | null, orderId: string, erreur: string) =>
+    logWebhookFailure(db, {
+        provider: String(o?.payment_method || 'inconnu'), eventType: 'sejour_a_regulariser', reference: String(o?.transaction_id || ''),
+        payload: { order_id: orderId }, error: erreur,
+    })
+
+/** Commande séjour soldée : le client a-t-il sa place ? `a_regulariser` : place revendue, réservation annulée ou absente. */
+export type EtatSejourPaye = 'confirme' | 'a_regulariser'
+
+/**
+ * État RÉEL de la réservation d'une commande séjour soldée, à renvoyer au
+ * client (verify, webhook Kkiapay). Lecture seule.
+ */
+export async function etatSejourPaye(db: SupabaseClient, orderId: string): Promise<EtatSejourPaye> {
+    const { data } = await db.from('sejour_reservations').select('statut').eq('order_id', orderId).maybeSingle()
+    return data?.statut === 'payee' ? 'confirme' : 'a_regulariser'
+}
+
+/**
+ * Après confirmerPaiementSejour, par l'appelant qui vient de solder la
+ * commande : même état, et une trace si la réservation n'est pas confirmée
+ * (annulée, introuvable, incident). « a_rembourser » est déjà tracé par
+ * confirmerPaiementSejour.
+ */
+export async function sejourApresSolde(db: SupabaseClient, orderId: string, confirmation: EtatConfirmation | undefined): Promise<EtatSejourPaye> {
+    const etat = await etatSejourPaye(db, orderId)
+    if (etat === 'a_regulariser' && confirmation !== 'a_rembourser') {
+        const { data: o } = await db.from('orders').select('payment_method, transaction_id').eq('id', orderId).maybeSingle()
+        await tracerSejour(db, o, orderId, `Commande séjour payée, réservation non confirmée (${confirmation ?? 'inconnu'}) : à régulariser.`)
+    }
+    return etat
 }
 
 /** UPDATE conditionnel vers « payee » puis justificatif (un seul envoi). */

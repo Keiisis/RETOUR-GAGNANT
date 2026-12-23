@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from 'react'
 // Client navigateur AVEC la session de l'équipe (cookies) : un client anonyme
 // sans session ne lira plus rien une fois documents_financiers verrouillée.
 import { supabase } from '@/lib/supabase'
-import { toXOF, loadExchangeRates } from '@/lib/currency-convert'
+import { toXOF, loadExchangeRates, rateOf } from '@/lib/currency-convert'
+import { bornesMois, encaissementsPeriode } from '@/lib/encaissements'
 import { DOC_FIN_EN_ATTENTE } from '@/lib/constants/statuts'
 import { annoncer } from '@/components/panel/Retours'
 import { pluriel } from '@/lib/utils'
@@ -47,7 +48,14 @@ export const FinancialAnalytics = () => {
             const now = new Date()
             // Taux réels AVANT agrégation : les cartes affichent des FCFA, or des
             // factures USD/EUR payées existent (avant : additionnées telles quelles).
-            await loadExchangeRates()
+            const [, erp] = await Promise.all([
+                loadExchangeRates(),
+                fetch('/api/admin/comptabilite').then(async r => {
+                    const j = await r.json().catch(() => ({}))
+                    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`)
+                    return j
+                }),
+            ])
 
             // ── Charger les 6 derniers mois ──
             const monthsData: MonthlyMetric[] = []
@@ -68,7 +76,12 @@ export const FinancialAnalytics = () => {
                 const monthDocs = docs || []
                 const factures = monthDocs.filter(d => d.type === 'facture')
                 const devisList = monthDocs.filter(d => d.type === 'devis')
-                const ca = factures.filter(d => d.status === 'paye').reduce((s, d) => s + toXOF(d.total || 0, d.currency), 0)
+                // Encaissé : calcul de la comptabilité, daté du paiement. Avant : factures
+                // émises dans le mois et payées depuis, sans les encaissements saisis.
+                const ca = encaissementsPeriode({
+                    factures: erp.docs || [], paiements: erp.paiements || [], commandes: erp.orders || [],
+                    taux: rateOf, ...bornesMois(startDate.slice(0, 7)),
+                }).total
                 // Impayés = référence unique (inclut `en_retard`, oublié avant).
                 const impaye = factures.filter(d => (DOC_FIN_EN_ATTENTE as string[]).includes(d.status)).reduce((s, d) => s + toXOF(d.total || 0, d.currency), 0)
 
@@ -130,6 +143,7 @@ export const FinancialAnalytics = () => {
             setOverdueAlerts(alerts)
         } catch (err) {
             console.error('FinancialAnalytics fetch error:', err)
+            annoncer(`Chiffres financiers non chargés : ${err instanceof Error ? err.message : 'erreur réseau'}.`)
         } finally {
             setLoading(false)
         }

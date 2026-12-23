@@ -1,142 +1,44 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion'
-import { MagnifyingGlass as Search, Tag, ArrowRight as MoveRight } from '@phosphor-icons/react';
-import { ProductCard, type Product } from '@/components/boutique/ProductCard'
+// Catalogue de la boutique : maquette A « Le comptoir » (choisie par Kevin le
+// 01/12/2026), avec la ligne de description et la barre du panier de la C.
+
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from '@/lib/translation'
-import { useIsMobile } from '@/lib/hooks/useMediaQuery'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useCart } from '@/lib/store/cartStore'
+import { Chevron, Loupe } from '@/components/ui/pictos'
+import { ProductCard, type Product } from '@/components/boutique/ProductCard'
+import { ChoixDevise } from '@/components/boutique/Devise'
+import { LignesLivraison } from '@/components/boutique/Livraison'
+import { MiniPanier } from '@/components/boutique/MiniPanier'
+import { compterCategories, filtrerPieces, type Tri } from '@/components/boutique/vitrine'
 
-gsap.registerPlugin(ScrollTrigger)
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-vert'
+const GRILLE = 'grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5 md:gap-y-10 xl:grid-cols-4 xl:gap-x-6 xl:gap-y-12'
 
-// ─── Split Text Helper ──────────────────────────────────────────────
-function SplitText({ text, charClassName, delay = 0 }: { text: string; charClassName?: string; delay?: number }) {
+function Puce({ actif, onClick, libelle, nombre }: { actif: boolean; onClick: () => void; libelle: string; nombre: number }) {
     return (
-        <motion.span
-            initial="hidden"
-            animate="visible"
-            variants={{
-                hidden: {},
-                visible: { transition: { staggerChildren: 0.04, delayChildren: delay } },
-            }}
-            aria-label={text}
+        <button
+            type="button"
+            aria-pressed={actif}
+            onClick={onClick}
+            className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-base font-medium ${FOCUS} ${actif ? 'border-rg-encre bg-rg-encre text-white' : 'border-slate-200 bg-white text-rg-encre hover:border-slate-400'}`}
         >
-            {text.split('').map((char, i) => (
-                <motion.span
-                    key={i}
-                    className={`inline-block ${charClassName || ''}`}
-                    style={{ willChange: 'transform, opacity' }}
-                    variants={{
-                        hidden: { opacity: 0, y: 60, rotateX: -80, filter: 'blur(8px)' },
-                        visible: {
-                            opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)',
-                            transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] },
-                        },
-                    }}
-                >
-                    {char === ' ' ? '\u00A0' : char}
-                </motion.span>
-            ))}
-        </motion.span>
+            {libelle}
+            <span className={`tabular-nums ${actif ? 'text-white/75' : 'text-slate-500'}`}>{nombre}</span>
+        </button>
     )
 }
-
-// ─── Floating Particles ─────────────────────────────────────────────
-function FloatingParticles({ count = 6 }: { count?: number }) {
-    return (
-        <>
-            {Array.from({ length: count }).map((_, i) => (
-                <motion.div
-                    key={i}
-                    className="absolute rounded-full"
-                    style={{
-                        left: `${12 + i * 14}%`,
-                        top: `${15 + (i * 19) % 65}%`,
-                        width: i % 2 === 0 ? 4 : 3,
-                        height: i % 2 === 0 ? 4 : 3,
-                        background: i % 3 === 0 ? '#008751' : i % 3 === 1 ? '#FCD116' : '#E8112D',
-                        opacity: 0.15,
-                    }}
-                    animate={{
-                        y: [0, -25 - i * 5, 0],
-                        opacity: [0.1, 0.3, 0.1],
-                        scale: [1, 1.3, 1],
-                    }}
-                    transition={{
-                        duration: 5 + i * 0.8,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        delay: i * 0.6,
-                    }}
-                />
-            ))}
-        </>
-    )
-}
-
-// ─── Skeleton Card ──────────────────────────────────────────────────
-function SkeletonCard({ index }: { index: number }) {
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.06, duration: 0.5 }}
-            className="rounded-3xl overflow-hidden bg-white border border-gray-100 shadow-sm"
-        >
-            <div className="aspect-[4/5] bg-gray-100 relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/70 to-transparent animate-shimmer" />
-            </div>
-            <div className="p-6 space-y-4">
-                <div className="h-2.5 w-14 bg-gray-100 rounded-full" />
-                <div className="h-5 w-3/4 bg-gray-100 rounded-full" />
-                <div className="space-y-2">
-                    <div className="h-3 w-full bg-gray-50 rounded-full" />
-                    <div className="h-3 w-2/3 bg-gray-50 rounded-full" />
-                </div>
-                <div className="pt-4 border-t border-gray-50">
-                    <div className="h-7 w-28 bg-gray-100 rounded-full" />
-                </div>
-            </div>
-        </motion.div>
-    )
-}
-
-// ═════════════════════════════════════════════════════════════════════
-// PAGE BOUTIQUE : Ultra Immersive
-// ═════════════════════════════════════════════════════════════════════
 
 export default function BoutiquePage() {
     const { t } = useTranslation()
-    const isMobile = useIsMobile()
-
-    const categories = ['Tous', 'Mode', 'Artisanat', 'Alimentaire', 'Culturel', 'Accessoires', 'Autre']
+    const itemCount = useCart(s => s.itemCount)
     const [products, setProducts] = useState<Product[]>([])
     const [loading, setLoading] = useState(true)
-    const [searchTerm, setSearchTerm] = useState('')
-    const [activeCategory, setActiveCategory] = useState('Tous')
-    const [searchFocused, setSearchFocused] = useState(false)
-    const [pageReady, setPageReady] = useState(false)
-    const containerRef = useRef<HTMLDivElement>(null)
-    const gridRef = useRef<HTMLDivElement>(null)
+    const [recherche, setRecherche] = useState('')
+    const [categorie, setCategorie] = useState<string | null>(null)
+    const [tri, setTri] = useState<Tri>('recent')
 
-    const { scrollY } = useScroll()
-    const { scrollYProgress } = useScroll({ target: containerRef, offset: ['start start', 'end start'] })
-    const yHero = useTransform(scrollYProgress, [0, 1], [0, 300])
-    const opacityHero = useTransform(scrollYProgress, [0, 0.5], [1, 0])
-
-    // Parallax layers
-    const bgY1 = useTransform(scrollY, [0, 3000], [0, -300])
-    const bgY2 = useTransform(scrollY, [0, 3000], [0, -550])
-
-    // Page entrance orchestration
-    useEffect(() => {
-        const t = setTimeout(() => setPageReady(true), 100)
-        return () => clearTimeout(t)
-    }, [])
-
-    // Fetch products
     useEffect(() => {
         const fetchProducts = async () => {
             try {
@@ -152,272 +54,146 @@ export default function BoutiquePage() {
         fetchProducts()
     }, [])
 
-    // GSAP ScrollTrigger batch for product grid
-    const initScrollTrigger = useCallback(() => {
-        // Kill existing triggers
-        ScrollTrigger.getAll().forEach(t => t.kill())
+    const actives = useMemo(() => products.filter(p => p.is_active), [products])
+    const categories = useMemo(() => compterCategories(actives), [actives])
+    const visibles = useMemo(() => filtrerPieces(actives, { categorie, recherche, tri }), [actives, categorie, recherche, tri])
 
-        // Wait for DOM to settle
-        requestAnimationFrame(() => {
-            const cards = gridRef.current?.querySelectorAll('.product-card-item')
-            if (!cards || cards.length === 0) return
-
-            // Reset cards to hidden state
-            gsap.set(cards, { opacity: 0, y: 50, scale: 0.94, filter: 'blur(5px)' })
-
-            ScrollTrigger.batch(cards, {
-                onEnter: (elements) => {
-                    gsap.to(elements, {
-                        opacity: 1, y: 0, scale: 1, filter: 'blur(0px)',
-                        duration: 0.85,
-                        stagger: 0.07,
-                        ease: 'power3.out',
-                        overwrite: true,
-                    })
-                },
-                start: 'top 88%',
-                once: true,
-            })
-        })
-    }, [])
-
-    useEffect(() => {
-        if (!loading && products.length > 0) {
-            // Small delay to let filtered grid render
-            const t = setTimeout(initScrollTrigger, 150)
-            return () => clearTimeout(t)
-        }
-    }, [loading, activeCategory, searchTerm, initScrollTrigger])
-
-    // Cleanup
-    useEffect(() => {
-        return () => ScrollTrigger.getAll().forEach(t => t.kill())
-    }, [])
-
-    const filtered = products.filter(p => {
-        const matchSearch = p.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.description.toLowerCase().includes(searchTerm.toLowerCase())
-        const matchCategory = activeCategory === 'Tous' || p.category.toLowerCase() === activeCategory.toLowerCase()
-        return matchSearch && matchCategory && p.is_active
-    })
-
-    // Count products per category
-    const getCategoryCount = (cat: string) => {
-        if (cat === 'Tous') return products.filter(p => p.is_active).length
-        return products.filter(p => p.is_active && p.category.toLowerCase() === cat.toLowerCase()).length
-    }
+    const n = actives.length
+    const uniques = n > 0 && actives.every(p => p.stock <= 1)
+    const chapo = n === 0 ? '' : n > 1
+        ? (uniques ? t('{n} pièces, chacune en un seul exemplaire.', { n }) : t('{n} pièces en vente.', { n }))
+        : (uniques ? t('1 pièce, en un seul exemplaire.') : t('1 pièce en vente.'))
+    const compte = visibles.length > 1 ? t('{n} pièces', { n: visibles.length }) : t('{n} pièce', { n: visibles.length })
+    const toutAfficher = () => { setRecherche(''); setCategorie(null) }
 
     return (
-        <main ref={containerRef} className="bg-white text-gray-900 min-h-screen relative overflow-hidden selection:bg-[#008751]/20">
-
-            {/* ══════ PARALLAX BACKGROUND LAYERS ══════ */}
-
-            {/* Layer 1 : Deep gradient orbs */}
-            <motion.div style={{ y: bgY1 }} className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-                <motion.div
-                    animate={{ rotate: 360, scale: [1, 1.15, 1] }}
-                    transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
-                    className="absolute -top-[20%] -right-[10%] w-[800px] h-[800px] bg-[#FCD116]/[0.05] rounded-full blur-[180px]"
-                />
-                <motion.div
-                    animate={{ rotate: -360, scale: [1, 1.2, 1] }}
-                    transition={{ duration: 35, repeat: Infinity, ease: 'linear' }}
-                    className="absolute top-[50%] -left-[20%] w-[700px] h-[700px] bg-[#008751]/[0.04] rounded-full blur-[180px]"
-                />
-                <motion.div
-                    animate={{ rotate: 180, scale: [1, 1.1, 1] }}
-                    transition={{ duration: 25, repeat: Infinity, ease: 'linear' }}
-                    className="absolute top-[20%] right-[30%] w-[400px] h-[400px] bg-[#E8112D]/[0.02] rounded-full blur-[150px]"
-                />
-            </motion.div>
-
-            {/* Layer 2 : Decorative lines (desktop only) */}
-            {!isMobile && (
-                <motion.div style={{ y: bgY2 }} className="fixed inset-0 pointer-events-none z-[1]">
-                    <div className="absolute top-[15%] left-[8%] w-px h-48 bg-gradient-to-b from-transparent via-[#008751]/[0.08] to-transparent" />
-                    <div className="absolute top-[55%] right-[12%] w-px h-64 bg-gradient-to-b from-transparent via-[#FCD116]/[0.1] to-transparent" />
-                    <div className="absolute top-[35%] left-[85%] w-px h-36 bg-gradient-to-b from-transparent via-[#E8112D]/[0.06] to-transparent" />
-                    <div className="absolute top-[75%] left-[25%] w-px h-40 bg-gradient-to-b from-transparent via-[#008751]/[0.06] to-transparent" />
-                </motion.div>
-            )}
-
-            {/* Layer 3 : Floating particles */}
-            <div className="fixed inset-0 pointer-events-none z-[2]">
-                <FloatingParticles count={isMobile ? 3 : 6} />
-            </div>
-
-            {/* ══════ HERO SECTION : Split Text Reveal ══════ */}
-            <motion.section
-                style={{ y: yHero, opacity: opacityHero }}
-                className="relative pt-40 pb-20 md:pt-48 md:pb-32 px-6 z-10 w-full flex flex-col items-center justify-center min-h-[50vh]"
-            >
-                <div className="text-center space-y-8 relative z-10 w-full max-w-4xl mx-auto" style={{ perspective: 1000 }}>
-                    {pageReady && (
-                        <>
-                            <motion.span
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.15, duration: 0.6 }}
-                                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#E6F3ED] text-[#00643C] text-[11px] font-black uppercase tracking-[0.2em] mb-2"
-                            >
-                                <Tag size={13} weight="fill" /> {t("Collection Bénin")}
-                            </motion.span>
-                            <h1 className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-bold font-display tracking-tight leading-[0.95] text-gray-900">
-                                <SplitText text={t("Notre")} delay={0.2} />{' '}
-                                <span className="relative inline-block">
-                                    <SplitText
-                                        text={t("Boutique")}
-                                        charClassName="text-[#008751]"
-                                        delay={0.5}
-                                    />
-                                    <motion.div
-                                        className="absolute -bottom-4 sm:-bottom-6 left-0 right-0 h-1 sm:h-2 bg-gradient-to-r from-[#008751] via-[#FCD116] to-[#E8112D] rounded-full origin-left"
-                                        initial={{ scaleX: 0, opacity: 0 }}
-                                        animate={{ scaleX: 1, opacity: 1 }}
-                                        transition={{ delay: 1.2, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                                    />
-                                </span>
-                            </h1>
-
-                            <motion.p
-                                className="text-gray-500 max-w-2xl mx-auto text-sm sm:text-base leading-relaxed font-light mt-8"
-                                initial={{ opacity: 0, y: 25, filter: 'blur(6px)' }}
-                                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                                transition={{ delay: 1.5, duration: 1, ease: [0.16, 1, 0.3, 1] }}
-                            >
-                                {t("L'héritage, l'art, le savoir-faire, l'élégance : Bénin est un tableau unique réuni dans une collection soigneusement sélectionnée. Laissez-vous inspirer.")}
-                            </motion.p>
-                        </>
-                    )}
-                </div>
-            </motion.section>
-
-            {/* ══════ STICKY FILTER & SEARCH BAR ══════ */}
-            <motion.div
-                className="sticky top-[80px] z-50 w-full px-4 sm:px-6 mb-12"
-                initial={{ opacity: 0, y: -30, filter: 'blur(8px)' }}
-                animate={pageReady ? { opacity: 1, y: 0, filter: 'blur(0px)' } : {}}
-                transition={{ delay: 1.8, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-            >
-                <div className="container mx-auto max-w-6xl">
-                    <motion.div
-                        animate={{
-                            boxShadow: searchFocused
-                                ? '0 8px 40px rgba(0, 135, 81, 0.12), 0 0 0 2px rgba(0, 135, 81, 0.15)'
-                                : '0 4px 24px rgba(0,0,0,0.06)',
-                        }}
-                        transition={{ duration: 0.3 }}
-                        className="bg-white/85 backdrop-blur-2xl border border-gray-200 rounded-3xl p-3 flex flex-col md:flex-row items-center gap-4"
-                    >
-                        {/* Search Input */}
-                        <div className="relative flex-1 w-full group">
-                            <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-                                <motion.div animate={{ rotate: searchFocused ? 90 : 0 }} transition={{ duration: 0.3 }}>
-                                    <Search size={18} className={`transition-colors duration-300 ${searchFocused ? 'text-[#008751]' : 'text-gray-400'}`} />
-                                </motion.div>
-                            </div>
-                            <input
-                                type="text"
-                                placeholder={t("Que recherchez-vous aujourd'hui ?")}
-                                value={searchTerm}
-                                onChange={e => setSearchTerm(e.target.value)}
-                                onFocus={() => setSearchFocused(true)}
-                                onBlur={() => setSearchFocused(false)}
-                                className="w-full bg-gray-50 hover:bg-gray-100/80 border border-transparent focus:border-[#008751]/30 rounded-2xl py-3.5 pl-12 pr-4 text-gray-900 text-sm focus:outline-none transition-all placeholder:text-gray-400"
-                            />
-                        </div>
-
-                        {/* Category Pills */}
-                        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none w-full md:w-auto pb-2 md:pb-0 px-1">
-                            {categories.map(cat => {
-                                const count = getCategoryCount(cat)
-                                return (
-                                    <button
-                                        key={cat}
-                                        onClick={() => setActiveCategory(cat)}
-                                        className={`relative px-4 py-2.5 rounded-2xl text-[10px] sm:text-xs font-black uppercase tracking-widest whitespace-nowrap transition-all duration-300 overflow-hidden flex items-center gap-1.5 ${activeCategory === cat
-                                            ? 'text-black'
-                                            : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
-                                            }`}
-                                    >
-                                        {activeCategory === cat && (
-                                            <motion.div
-                                                layoutId="activeCategoryBg"
-                                                className="absolute inset-0 bg-gradient-to-r from-[#FCD116] to-[#E5BD14] rounded-2xl shadow-lg"
-                                                transition={{ type: 'spring', stiffness: 400, damping: 25, mass: 0.8 }}
-                                            />
-                                        )}
-                                        <span className="relative z-10">{t(cat)}</span>
-                                        <AnimatePresence mode="wait">
-                                            <motion.span
-                                                key={count}
-                                                initial={{ opacity: 0, scale: 0.5 }}
-                                                animate={{ opacity: 0.6, scale: 1 }}
-                                                exit={{ opacity: 0, scale: 0.5 }}
-                                                className={`relative z-10 text-[8px] font-bold ${activeCategory === cat ? 'opacity-60' : ''}`}
-                                            >
-                                                {count}
-                                            </motion.span>
-                                        </AnimatePresence>
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    </motion.div>
-                </div>
-            </motion.div>
-
-            {/* ══════ PRODUCT GRID ══════ */}
-            <section className="py-10 pb-32 relative z-10 min-h-[50vh]">
-                <div className="container mx-auto px-6 max-w-7xl">
-                    {loading ? (
-                        /* Skeleton Loading */
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8 lg:gap-10">
-                            {Array.from({ length: 8 }).map((_, i) => (
-                                <SkeletonCard key={i} index={i} />
-                            ))}
-                        </div>
-                    ) : filtered.length > 0 ? (
-                        <div
-                            ref={gridRef}
-                            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8 lg:gap-10"
-                        >
-                            {filtered.map((product, i) => (
-                                <div key={product.id} className="product-card-item" style={{ opacity: 0 }}>
-                                    <ProductCard product={product} index={i} />
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="flex flex-col items-center justify-center py-40 space-y-8"
-                        >
-                            <div className="relative w-32 h-32 rounded-3xl bg-gray-50 border border-gray-200 flex items-center justify-center shadow-lg">
-                                <div className="absolute inset-0 bg-gradient-to-br from-[#FCD116]/10 to-transparent rounded-3xl" />
-                                <Tag size={48} className="text-gray-300 drop-shadow-lg" />
-                            </div>
-                            <div className="text-center max-w-md mx-auto space-y-3">
-                                <h3 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">{t("Rien par ici")}</h3>
-                                <p className="text-sm font-light text-gray-500 leading-relaxed">
-                                    {products.length === 0
-                                        ? t("Notre collection est en cours de préparation. L'attente en vaut la peine.")
-                                        : t("Aucun trésor ne correspond à vos critères actuels. Explorez nos autres catégories.")}
-                                </p>
-                                {products.length > 0 && (
-                                    <button
-                                        onClick={() => { setSearchTerm(''); setActiveCategory('Tous'); }}
-                                        className="mt-6 inline-flex items-center gap-2 text-[#008751] text-xs font-bold uppercase tracking-widest hover:text-gray-900 transition-colors"
-                                    >
-                                        {t("Réinitialiser les filtres")} <MoveRight size={14} />
-                                    </button>
-                                )}
-                            </div>
-                        </motion.div>
-                    )}
+        <div className={`bg-white font-geist text-rg-encre ${itemCount > 0 ? 'pb-28 md:pb-12' : ''}`}>
+            <section className="container mx-auto px-4 pb-5 pt-2">
+                <div className="flex items-end justify-between gap-8">
+                    <div>
+                        <h1 className="font-display text-[36px] font-semibold leading-[1.05] tracking-[-0.025em] md:text-[44px] xl:text-[48px]">
+                            {t('Boutique')}
+                        </h1>
+                        {chapo && <p className="mt-2 max-w-[46ch] text-base text-rg-ardoise md:text-lg">{chapo}</p>}
+                    </div>
+                    <div className="hidden md:block"><ChoixDevise /></div>
                 </div>
             </section>
-        </main>
+
+            {/* Barre de recherche et de filtres : collante à partir de la tablette */}
+            <div className="border-y border-slate-200 bg-white md:sticky md:top-20 md:z-30">
+                <div className="container mx-auto flex flex-wrap items-center gap-3 px-4 py-3 xl:min-h-[72px] xl:flex-nowrap xl:gap-4">
+                    <label className="relative flex w-full items-center xl:w-auto xl:flex-[0_1_380px]">
+                        <span className="sr-only">{t('Rechercher une pièce')}</span>
+                        <Loupe taille={20} className="pointer-events-none absolute left-4 text-slate-500" />
+                        <input
+                            type="search"
+                            value={recherche}
+                            onChange={e => setRecherche(e.target.value)}
+                            placeholder={t('Rechercher une pièce')}
+                            autoComplete="off"
+                            className="min-h-12 w-full rounded-full border-[1.5px] border-slate-400 bg-white pl-12 pr-4 text-base text-rg-encre placeholder:text-slate-500 hover:border-rg-encre focus-visible:border-rg-vert focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rg-vert"
+                        />
+                    </label>
+
+                    {/* Un seul rang de puces ; il n'apparaît que si la boutique a au moins deux catégories */}
+                    {categories.length > 1 && (
+                        <div
+                            role="group"
+                            aria-label={t('Catégorie')}
+                            className="-mx-4 -my-1 flex min-w-0 flex-[1_1_100%] gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-1 md:px-1"
+                        >
+                            <Puce actif={categorie === null} onClick={() => setCategorie(null)} libelle={t('Toutes')} nombre={n} />
+                            {categories.map(c => (
+                                <Puce
+                                    key={c.categorie}
+                                    actif={categorie === c.categorie}
+                                    onClick={() => setCategorie(c.categorie)}
+                                    libelle={t(c.categorie)}
+                                    nombre={c.nombre}
+                                />
+                            ))}
+                        </div>
+                    )}
+
+                    <div className="flex w-full items-center gap-3 md:ml-auto md:w-auto">
+                        <p aria-live="polite" className="sr-only md:not-sr-only md:whitespace-nowrap md:text-base md:text-slate-600">
+                            {loading ? '' : compte}
+                        </p>
+                        <label className="relative inline-flex items-center gap-2 text-slate-600">
+                            <span className="sr-only md:not-sr-only md:whitespace-nowrap md:text-base">{t('Trier par')}</span>
+                            <select
+                                value={tri}
+                                onChange={e => setTri(e.target.value as Tri)}
+                                className="min-h-11 cursor-pointer appearance-none rounded-full border-[1.5px] border-slate-400 bg-white pl-4 pr-10 text-base font-medium text-rg-encre focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rg-vert"
+                            >
+                                <option value="recent">{t('Nouveautés')}</option>
+                                <option value="prix-croissant">{t('Prix croissant')}</option>
+                                <option value="prix-decroissant">{t('Prix décroissant')}</option>
+                            </select>
+                            <Chevron className="pointer-events-none absolute right-3 text-rg-encre" />
+                        </label>
+                        <div className="ml-auto md:hidden"><ChoixDevise /></div>
+                    </div>
+                </div>
+            </div>
+
+            <section aria-label={t('Pièces en vente')} className="container mx-auto px-4 pb-16 pt-6 md:pb-24 md:pt-8">
+                {loading ? (
+                    <>
+                        <p role="status" className="sr-only">{t('Chargement des pièces')}</p>
+                        <ul aria-hidden className={`${GRILLE} motion-safe:animate-pulse`}>
+                            {Array.from({ length: 8 }).map((_, i) => (
+                                <li key={i} className="flex flex-col gap-3">
+                                    <div className="aspect-[4/5] rounded-xl border border-slate-200 md:rounded-2xl" />
+                                    <div className="h-5 w-3/4 rounded-full bg-slate-200" />
+                                    <div className="h-4 w-1/2 rounded-full bg-slate-200" />
+                                    <div className="mt-2 h-11 rounded-full border border-slate-200 md:h-12" />
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                ) : visibles.length > 0 ? (
+                    <ul className={GRILLE}>
+                        {visibles.map((p, i) => (
+                            <li key={p.id} className="min-w-0">
+                                <ProductCard product={p} prioritaire={i < 4} />
+                            </li>
+                        ))}
+                    </ul>
+                ) : n > 0 ? (
+                    <p className="py-16 text-lg">
+                        {t('Aucune pièce ne correspond à votre recherche.')}{' '}
+                        <button type="button" onClick={toutAfficher} className={`min-h-11 font-semibold text-rg-vert-fonce underline underline-offset-4 ${FOCUS}`}>
+                            {t('Tout afficher')}
+                        </button>
+                    </p>
+                ) : (
+                    <p className="py-16 text-lg text-rg-ardoise">{t('Aucune pièce en vente pour le moment.')}</p>
+                )}
+            </section>
+
+            {n > 0 && (
+                <section aria-labelledby="t-livraison" className="container mx-auto px-4 pb-16 md:pb-24">
+                    <div className="grid gap-8 rounded-3xl border border-slate-200 p-6 md:p-10 xl:grid-cols-[4fr_8fr]">
+                        <div>
+                            <h2 id="t-livraison" className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-[30px]">
+                                {t('Livraison depuis le Bénin')}
+                            </h2>
+                            <p className="mt-3 text-base text-rg-ardoise">{t('Frais ajoutés au paiement selon le pays de livraison.')}</p>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-6 md:grid-cols-4">
+                            <LignesLivraison
+                                classeLigne="flex flex-col gap-1 border-t-[1.5px] border-rg-encre pt-4"
+                                classeTerme="text-base text-rg-ardoise"
+                                classeValeur="text-xl font-semibold"
+                            />
+                        </dl>
+                    </div>
+                </section>
+            )}
+
+            <MiniPanier />
+        </div>
     )
 }

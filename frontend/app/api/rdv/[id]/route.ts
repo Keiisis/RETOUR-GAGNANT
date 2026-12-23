@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { getClientUser } from '@/lib/client-auth'
+import { refusMobile } from '@/lib/mobile-auth'
 import { verifyApiAuth } from '@/lib/api-auth'
 
 export const dynamic = 'force-dynamic'
@@ -82,8 +83,9 @@ export async function PATCH(
     let acteur: 'staff' | 'client' | null = staff.authenticated ? 'staff' : null
 
     if (!acteur) {
+        // Site (cookie) ou app (Bearer + preuve 2FA si le compte l'a activée).
         const client = await getClientUser(request)
-        if (!client) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+        if (!client) return refusMobile(request)
 
         // Le RDV lui appartient-il ? (par id de compte OU par email vérifié)
         const aLui = rdv.client_id === client.id

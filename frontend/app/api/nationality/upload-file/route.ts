@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { guardPublic, UPLOAD_LIMIT, flowKey } from '@/lib/api-guard'
+import { preuveFacultative, refusMobile } from '@/lib/mobile-auth'
 
 // ══════════════════════════════════════════════════════════════
 //  UPLOAD CÔTÉ SERVEUR : PIÈCES JOINTES NATIONALITÉ
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Service de dépôt indisponible (clé serveur absente).' }, { status: 503 })
     }
 
+    // Application : jeton refusé → 401 ; jeton valide → dossier de stockage au nom du compte.
+    const preuve = await preuveFacultative(request)
+    if (preuve === 'invalide') return refusMobile(request)
+
     let form: FormData
     try {
         form = await request.formData()
@@ -57,7 +62,12 @@ export async function POST(request: Request) {
 
     const key = sanitizeKey(form.get('key'))
     const ext = sanitizeExt(form.get('ext'))
-    const folder = form.get('folder') ? sanitizeKey(form.get('folder')) : `nat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    /* Le préfixe « nat- » reste en tête : l'admin et le brouillon n'acceptent
+       que ces chemins. Avec un jeton, l'id du compte suit et le dossier fourni
+       par le corps est ignoré. */
+    const folder = preuve
+        ? `nat-${preuve.id}-${Date.now()}`
+        : form.get('folder') ? sanitizeKey(form.get('folder')) : `nat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const path = `${folder}/${key}_${Math.random().toString(36).slice(2, 6)}.${ext}`
 
     const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } })

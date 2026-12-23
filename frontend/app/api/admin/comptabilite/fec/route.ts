@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { verifyApiAuth } from '@/lib/api-auth'
-import { buildFec, serializeFec, fecBalance, facturesPayeesEnLigne, type FecDoc } from '@/lib/fec-syscohada'
+import { buildFec, serializeFec, fecBalance, type FecDoc, type FecPaiement, type FecRow } from '@/lib/fec-syscohada'
 import { buildFecWorkbook } from '@/lib/fec-workbook'
+import { bornesMois, enXof } from '@/lib/encaissements'
+import { lireEncaissements, tauxServeur } from '@/lib/encaissements-serveur'
 
-const DOC_COLS = 'id, numero, type, status, total, total_tva, sous_total, remise, currency, created_at, paid_at, payment_method, client_id, client_email, client_nom, client_prenom'
+const DOC_COLS = 'id, numero, type, status, total, total_tva, sous_total, remise, currency, exchange_rate_applied, created_at, paid_at, payment_method, client_id, client_email, client_nom, client_prenom'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -31,13 +33,10 @@ export async function GET(request: NextRequest) {
         const y = Number(annee)
         start = new Date(Date.UTC(y, 0, 1)); end = new Date(Date.UTC(y + 1, 0, 1)); label = annee
     } else if (periode && isValidPeriode(periode)) {
-        const [y, m] = periode.split('-').map(Number)
-        start = new Date(Date.UTC(y, m - 1, 1)); end = new Date(Date.UTC(y, m, 1)); label = periode
+        ({ start, end } = bornesMois(periode)); label = periode
     } else {
-        const now = new Date()
-        start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
-        end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
-        label = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`
+        label = new Date().toISOString().slice(0, 7);
+        ({ start, end } = bornesMois(label))
     }
     const startIso = start.toISOString()
     const endIso = end.toISOString()
@@ -46,81 +45,65 @@ export async function GET(request: NextRequest) {
 
     const supabase = createClient(supabaseUrl, serviceKey)
 
-    const [docsRes, payeesRes, paiemRes, depRes, curRes] = await Promise.all([
+    const [docsRes, depRes, encaissements, taux] = await Promise.all([
         // Ventes : factures ÉMISES dans la période (date = created_at)
         supabase.from('documents_financiers')
             .select(DOC_COLS)
             .eq('type', 'facture')
             .gte('created_at', startIso).lt('created_at', endIso),
-        // Encaissements en ligne : factures PAYÉES dans la période (paid_at),
-        // quelle que soit leur date d'émission
-        supabase.from('documents_financiers')
-            .select(DOC_COLS)
-            .eq('type', 'facture').eq('status', 'paye')
-            .gte('paid_at', startIso).lt('paid_at', endIso),
-        supabase.from('paiements_manuels')
-            .select('id, document_id, montant, date_paiement, type, reference')
-            .gte('date_paiement', startDay).lt('date_paiement', endDay),
         supabase.from('depenses')
             .select('id, titre, categorie, montant, devise, date_depense')
             .gte('date_depense', startDay).lt('date_depense', endDay),
-        supabase.from('currencies').select('code, exchange_rate_to_base, is_base'),
+        // Encaissements : même calcul que la clôture et le tableau de bord
+        lireEncaissements(supabase, start, end).catch((e: Error) => e),
+        tauxServeur(),
     ])
 
     // Une lecture ratée produisait un FEC vide mais « équilibré » : export
     // trompeur transmis à l'expert-comptable. On refuse.
-    const erreurLecture = docsRes.error || payeesRes.error || paiemRes.error || depRes.error
-    if (erreurLecture) {
-        return NextResponse.json({ error: `Lecture comptable impossible : ${erreurLecture.message}` }, { status: 500 })
+    const erreurLecture = encaissements instanceof Error ? encaissements : docsRes.error || depRes.error
+    if (erreurLecture || encaissements instanceof Error) {
+        return NextResponse.json({ error: `Lecture comptable impossible : ${erreurLecture?.message}` }, { status: 500 })
     }
     const docs = (docsRes.data || []) as FecDoc[]
-    const paiements = paiemRes.data || []
+    const facturesEncaissees = encaissements.facturesEnLigne
 
-    // Factures payées sans paiement manuel → écriture d'encaissement datée
-    // du paiement. Candidates : payées dans la période (paid_at) + émises dans
-    // la période, payées, sans paid_at (repli created_at).
-    const candidats = [...((payeesRes.data || []) as FecDoc[]), ...docs.filter(d => d.status === 'paye' && !d.paid_at)]
-    const idsCandidats = [...new Set(candidats.map(d => d.id))]
+    // Commande réglée sans facture : encaissement sans document, comme un
+    // paiement externe (D trésorerie / C 411). La vente reste à facturer.
+    const paiements: FecPaiement[] = [
+        ...encaissements.paiements,
+        ...encaissements.commandesSansFacture.map(c => ({
+            id: c.id, montant: enXof(c.amount, c.currency, taux), date_paiement: c.created_at,
+            type: c.payment_method, reference: `Commande ${c.id.slice(0, 8).toUpperCase()}`,
+        })),
+    ]
+
     // Factures liées aux paiements de la période mais émises un autre mois
     const idsLies = [...new Set(paiements.map(p => p.document_id).filter((x): x is string => !!x && !docs.some(d => d.id === x)))]
-    const [avecPaiementRes, liesRes] = await Promise.all([
-        idsCandidats.length
-            ? supabase.from('paiements_manuels').select('document_id').in('document_id', idsCandidats)
-            : Promise.resolve({ data: [] as { document_id: string | null }[], error: null }),
-        idsLies.length
-            ? supabase.from('documents_financiers').select(DOC_COLS).in('id', idsLies)
-            : Promise.resolve({ data: [] as FecDoc[], error: null }),
-    ])
-    const erreur2 = avecPaiementRes.error || liesRes.error
-    if (erreur2) {
-        return NextResponse.json({ error: `Lecture comptable impossible : ${erreur2.message}` }, { status: 500 })
+    const liesRes = idsLies.length
+        ? await supabase.from('documents_financiers').select(DOC_COLS).in('id', idsLies)
+        : { data: [] as FecDoc[], error: null }
+    if (liesRes.error) {
+        return NextResponse.json({ error: `Lecture comptable impossible : ${liesRes.error.message}` }, { status: 500 })
     }
-    const idsAvecPaiement = new Set((avecPaiementRes.data || []).map(p => p.document_id).filter((x): x is string => !!x))
-    const facturesEncaissees = facturesPayeesEnLigne(candidats, idsAvecPaiement, start, end)
     const docsRef = (liesRes.data || []) as FecDoc[]
 
-    // Carte de taux XOF par unité (table currencies = source de vérité).
-    // EUR : parité FIXE BCEAO en repli — sans elle, une table currencies
-    // incomplète comptait 1 € pour 1 FCFA.
-    const rates: Record<string, number> = { XOF: 1, EUR: 655.957 }
-    for (const c of curRes.data || []) {
-        const r = c.is_base ? 1 : Number(c.exchange_rate_to_base)
-        if (c.code && isFinite(r) && r > 0) rates[String(c.code).toUpperCase()] = r
-    }
-    const toXof = (amount: number, currency?: string | null) => {
-        const rate = rates[(currency || 'XOF').toUpperCase()] ?? 1
-        return Math.round((Number(amount) || 0) * rate)
-    }
+    const toXof = (amount: number, currency?: string | null, fige?: number | null) => enXof(amount, currency, taux, fige)
 
-    const rows = buildFec({
-        docs,
-        paiements,
-        depenses: depRes.data || [],
-        facturesEncaissees,
-        docsRef,
-        toXof,
-        validDate: new Date().toISOString().slice(0, 10).replace(/-/g, ''),
-    })
+    let rows: FecRow[]
+    try {
+        rows = buildFec({
+            docs,
+            paiements,
+            depenses: depRes.data || [],
+            facturesEncaissees,
+            docsRef,
+            toXof,
+            validDate: new Date().toISOString().slice(0, 10).replace(/-/g, ''),
+        })
+    } catch (e) { // devise sans taux
+        return NextResponse.json({ error: `Export impossible : ${(e as Error).message}` }, { status: 500 })
+    }
 
     const balance = fecBalance(rows)
 

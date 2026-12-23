@@ -3,6 +3,7 @@ import { sendEmail } from './email'
 import { generateInvoicePdf, InvoicePdfItem } from './invoice-pdf-generator'
 import { TVA_RATE } from './tax'
 import { lienFacture } from './lien-facture'
+import { idCompteParEmail } from './auth-lookup'
 
 /* ════════════════════════════════════════════════════════════════════════════
    Send invoice email to a client.
@@ -46,13 +47,13 @@ async function parapheDuPayeur(
     const adresse = String(email || '').trim().toLowerCase()
     if (!adresse) return undefined
     try {
-        const { data: profil } = await supabase
-            .from('client_profiles').select('id').eq('email', adresse).maybeSingle()
-        if (!profil?.id) return undefined
+        // Compte dont l'e-mail D'AUTHENTIFICATION est l'adresse (client_profiles.email est réécrivable).
+        const compte = await idCompteParEmail(supabase, adresse)
+        if (!compte) return undefined
         const { data: sig } = await supabase
             .from('client_signatures')
             .select('signature_data, auto_sign')
-            .eq('client_id', profil.id)
+            .eq('client_id', compte)
             .maybeSingle()
         if (!sig?.signature_data || sig.auto_sign === 'never') return undefined
         return String(sig.signature_data)

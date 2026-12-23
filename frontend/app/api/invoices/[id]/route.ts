@@ -8,6 +8,7 @@ import { TVA_RATE, TVA_ENABLED } from '@/lib/tax'
 import { jetonFactureValide } from '@/lib/lien-facture'
 import { getClientUser } from '@/lib/client-auth'
 import { requireStaff } from '@/lib/api-guard'
+import { idCompteParEmail } from '@/lib/auth-lookup'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -109,14 +110,10 @@ export async function GET(
        etait donc TOUJOURS faux, et le cadre « Bon pour accord » de la facture
        web restait vide meme pour un client ayant enregistre son paraphe. Le
        compte se retrouve par l'adresse du payeur. */
-    let compteDuPayeur: string | null = null
-    if (order.customer_email) {
-      const { data: profil } = await supabase
-        .from('client_profiles').select('id')
-        .eq('email', String(order.customer_email).toLowerCase().trim())
-        .maybeSingle()
-      compteDuPayeur = profil?.id || null
-    }
+    // Compte dont l'e-mail D'AUTHENTIFICATION est celui du payeur (client_profiles.email est réécrivable).
+    const compteDuPayeur = order.customer_email
+      ? await idCompteParEmail(supabase, String(order.customer_email))
+      : null
 
     if (compteDuPayeur) {
       const { data: sigRow } = await supabase

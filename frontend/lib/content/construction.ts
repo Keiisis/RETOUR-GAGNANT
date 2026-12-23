@@ -2,8 +2,8 @@ import type { ServiceLandingContent } from './serviceLanding'
 
 export const DEFAULT_CONSTRUCTION: ServiceLandingContent = {
     hero_badge: "Suivi de chantier & maîtrise d'ouvrage",
-    hero_title: "Construisez au Bénin, sans y être : sous l'œil d'un représentant de confiance",
-    hero_subtitle: "Devis approximatifs, délais non tenus, matériaux de qualité variable : les risques sont réels. Nous sommes votre représentant exigeant, présent à chaque étape du chantier.",
+    hero_title: "Construisez au Bénin, sans y être, sous l'œil d'un représentant de confiance",
+    hero_subtitle: "Nous vous représentons sur le chantier : visites régulières, achats de matériaux, contrôle des factures fournisseurs et rapports chaque semaine.",
     hero_chips: ["Représentant sur place", "Rapports hebdo photos/vidéos", "Contrôle qualité", "Devis maîtrisés"],
     hero_image: "/assets/icones/icone_Construction.png",
     cta1_label: "Prendre rendez-vous",
@@ -19,8 +19,8 @@ export const DEFAULT_CONSTRUCTION: ServiceLandingContent = {
     ],
 
     intro_eyebrow: "Notre métier",
-    intro_title: "Notre accompagnement",
-    intro_text: "Construire au Bénin depuis l'étranger, c'est possible : à condition d'être bien entouré. Nous agissons comme votre représentant sur place : présents à chaque étape, exigeants sur la qualité, transparents dans nos rapports. Votre investissement mérite un suivi professionnel.",
+    intro_title: "Votre investissement mérite un suivi professionnel.",
+    intro_text: "Construire au Bénin depuis l'étranger, c'est possible à condition d'être bien entouré. Nous agissons comme votre représentant sur place : présents à chaque étape, exigeants sur la qualité, transparents dans nos rapports.",
     etapes_title: "Notre mission",
     etapes: [
         { num: "01", title: "Cadrage & plans", desc: "Aide à l'achat du terrain, bureau d'architecte, conception et devis maîtrisés." },
@@ -50,19 +50,19 @@ export const DEFAULT_CONSTRUCTION: ServiceLandingContent = {
     features: [
         "Aide à l'achat et à la location de terrain ou de bien immobilier",
         "Bureau d'architecte : conception et plans techniques",
-        "Surveillance et contrôle de chantier (visites régulières, tous moyens)",
+        "Surveillance et contrôle de chantier (visites régulières)",
         "Vérification et validation des factures fournisseurs",
         "Achats de matériaux : sélection et négociation",
         "Rapports WhatsApp hebdomadaires (photos et vidéos)",
-        "Mise en relation et coordination des intervenants du chantier",
+        "Coordination des intervenants du chantier",
         "Livraison et nettoyage du chantier clé en main",
     ],
-    features_note: "* Missions modulables (suivi mensuel, mission complète, audit ponctuel). Le périmètre est défini ensemble.",
+    features_note: "Missions modulables (suivi mensuel, mission complète, audit ponctuel). Le périmètre est défini ensemble.",
 
     reassurance: [
         { title: "Sans engagement", desc: "Le premier échange est gratuit." },
         { title: "Un référent dédié", desc: "Le même interlocuteur sur le chantier." },
-        { title: "Transparence", desc: "Rapports réguliers, aucune zone d'ombre." },
+        { title: "Rapports", desc: "Rapports réguliers, photos et vidéos." },
     ],
 
     faq: [
@@ -73,6 +73,6 @@ export const DEFAULT_CONSTRUCTION: ServiceLandingContent = {
     ],
 
     final_title: "Votre investissement mérite un suivi professionnel.",
-    final_text: "Nous contrôlons la qualité, maîtrisons le budget et vous rendons compte chaque semaine : jusqu'à la remise des clés.",
+    final_text: "Nous contrôlons la qualité, maîtrisons le budget et vous rendons compte chaque semaine, jusqu'à la remise des clés.",
     final_note: "Premier échange gratuit · rapports transparents · sans engagement.",
 }

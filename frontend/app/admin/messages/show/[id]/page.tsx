@@ -1,15 +1,13 @@
 'use client';
 
 import { useShow, useNavigation, useDelete, useUpdate } from "@refinedev/core";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Envelope as Mail, Phone, Calendar, Clock, Trash as Trash2, User, ShieldCheck, ChatText as MessageSquare, ArrowBendUpLeft as Reply, Globe, Download, Printer, CheckCircle as CheckCircle2, HardDrive, ShareNetwork as Share2, Sparkle as Sparkles, CircleNotch as Loader2, PaperPlaneTilt as Send, Translate as Languages } from '@phosphor-icons/react';
+import { ArrowLeft, Trash as Trash2, Download, Printer, ShareNetwork as Share2, CircleNotch as Loader2, PaperPlaneTilt as Send, Envelope as Mail, Translate as Languages, Sparkle as Sparkles } from '@phosphor-icons/react';
 import { useParams } from "next/navigation";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { annoncer, confirmer } from '@/components/panel/Retours'
+import { Bouton, Carte, EnTetePage, Vues, classesSaisie } from '@/components/panel/ui'
 
 interface ChatMessage {
     id: string;
@@ -34,6 +32,16 @@ interface MessageRecord {
     duree?: string;
 }
 
+/** `chat` = conversation ouverte dans l'app mobile, `support` = chat du site ou espace client. */
+const ORIGINE: Record<string, string> = { chat: 'App mobile', support: 'Chat du site', contact: 'Formulaire de contact', rdv: 'Rendez-vous' }
+
+const dateHeure = (d?: string) => {
+    const quand = d ? new Date(d) : null
+    return quand && !isNaN(quand.getTime()) ? quand.toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : '-'
+}
+
+/* Tous les messages se lisent et se répondent ici, quel que soit leur type : l'app écrit dans le fil le plus récent
+   du client, qui peut être une demande de rendez-vous ou un formulaire de contact. */
 export default function MessageShow() {
     const { id } = useParams();
     const { list } = useNavigation();
@@ -51,29 +59,31 @@ export default function MessageShow() {
     const record = query?.data?.data;
     const isLoading = query?.isLoading;
 
-    const [isDrafting, setIsDrafting] = useState(false);
-    const [draft, setDraft] = useState("");
-
-    const [liveMessages, setLiveMessages] = useState<ChatMessage[]>([]);
-    const [chatInput, setChatInput] = useState("");
-    const messagesEndRef = useRef<HTMLDivElement>(null);
-    const [translations, setTranslations] = useState<Record<string, { translated?: string, sourceLanguage?: string, translating?: boolean }>>({});
-    const [detectedClientLanguage, setDetectedClientLanguage] = useState<string>("Anglais"); // Defaults to English for outgoing if unknown
+    const [fil, setFil] = useState<ChatMessage[]>([]);
+    const [reponse, setReponse] = useState("");
+    const [envoi, setEnvoi] = useState<'chat' | 'email' | null>(null);
+    const [redige, setRedige] = useState(false);
     const [translatingOwn, setTranslatingOwn] = useState(false);
+    const [translations, setTranslations] = useState<Record<string, { translated?: string, sourceLanguage?: string, translating?: boolean }>>({});
+    const [langueClient, setLangueClient] = useState("Français");
+    const finDuFil = useRef<HTMLDivElement>(null);
 
-    // Live chat effect
+    const ajouter = (msg: ChatMessage) => setFil(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg]);
+
+    // Fil et temps réel
     useEffect(() => {
-        if (!record || record.type !== 'support') return;
-
-        const fetchMessages = async () => {
-            const { data } = await supabase
-                .from('chat_messages')
-                .select('*')
-                .eq('conversation_id', id)
-                .order('created_at', { ascending: true });
-            if (data) setLiveMessages(data);
-        };
-        fetchMessages();
+        if (!id) return;
+        let vivant = true;
+        supabase
+            .from('chat_messages')
+            .select('*')
+            .eq('conversation_id', id)
+            .order('created_at', { ascending: true })
+            .then(({ data, error }) => {
+                if (!vivant) return;
+                if (error) annoncer(`Conversation non chargée : ${error.message}`);
+                else setFil((data || []) as ChatMessage[]);
+            });
 
         const channel = supabase.channel(`admin_chat_${id}`)
             .on('postgres_changes', {
@@ -81,487 +91,255 @@ export default function MessageShow() {
                 schema: 'public',
                 table: 'chat_messages',
                 filter: `conversation_id=eq.${id}`
-            }, (payload) => {
-                const newMsg = payload.new as ChatMessage;
-                setLiveMessages(prev => {
-                    if (prev.find(m => m.id === newMsg.id)) return prev;
-                    return [...prev, newMsg];
-                });
-                setTimeout(() => {
-                    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-                }, 100);
-            })
+            }, (payload) => ajouter(payload.new as ChatMessage))
             .subscribe();
 
-        return () => { supabase.removeChannel(channel); };
-    }, [record, id]);
+        return () => { vivant = false; supabase.removeChannel(channel); };
+    }, [id]);
 
-    // Trigger Auto-translate for client messages
     useEffect(() => {
-        liveMessages.forEach(msg => {
-            if (msg.role === 'client' && !translations[msg.id]) {
-                setTranslations(prev => {
-                    if (prev[msg.id]) return prev;
-                    return { ...prev, [msg.id]: { translating: true } };
-                });
+        finDuFil.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, [fil.length, isLoading]); // le fil peut arriver avant la fiche : la conversation n'est alors pas encore affichée
 
-                fetch('/api/ai/translate-message', {
-                    method: 'POST',
-                    body: JSON.stringify({ text: msg.content, mode: 'detect_and_translate' })
+    // Traduction des messages du client
+    useEffect(() => {
+        fil.forEach(msg => {
+            if (msg.role !== 'client' || translations[msg.id]) return;
+            setTranslations(prev => prev[msg.id] ? prev : { ...prev, [msg.id]: { translating: true } });
+            fetch('/api/ai/translate-message', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: msg.content, mode: 'detect_and_translate' })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    setTranslations(prev => ({ ...prev, [msg.id]: { translated: data.translated, sourceLanguage: data.sourceLanguage } }));
+                    if (data.sourceLanguage && data.sourceLanguage !== "Inconnue") setLangueClient(data.sourceLanguage);
                 })
-                    .then(r => r.json())
-                    .then(data => {
-                        if (data.translated) {
-                            setTranslations(prev => ({
-                                ...prev,
-                                [msg.id]: { translated: data.translated, sourceLanguage: data.sourceLanguage }
-                            }));
-                            const langLow = data.sourceLanguage?.toLowerCase() || '';
-                            if (!langLow.includes('franç') && !langLow.includes('french') && data.sourceLanguage !== "Inconnue") {
-                                setDetectedClientLanguage(data.sourceLanguage);
-                            }
-                        }
-                    })
-                    .catch(console.error);
-            }
+                .catch(() => setTranslations(prev => ({ ...prev, [msg.id]: {} })));
         });
-    }, [liveMessages, translations]);
+    }, [fil, translations]);
 
-    const handleTranslateOutbox = async () => {
-        if (!chatInput.trim()) return;
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center gap-3 py-40 text-sm text-panel-muted">
+                <Loader2 size={18} className="animate-spin" /> Chargement du message
+            </div>
+        );
+    }
+    if (!record) return null;
+
+    const nomClient = `${record.prenom || ''} ${record.nom || ''}`.trim() || 'Client';
+    const marquer = (lu: boolean) =>
+        updateItem({ resource: "messages", id: id as string, values: { lu } }, { onError: echec("Statut non modifié") });
+
+    /** Chat : visible dans l'app et l'espace client. E-mail : le même message part aussi de l'adresse officielle. */
+    const repondre = async (canal: 'chat' | 'email') => {
+        const texte = reponse.trim();
+        if (!texte || envoi) return;
+        setEnvoi(canal);
+        try {
+            const res = await fetch('/api/support/agent_reply', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: id, content: texte })
+            });
+            const recu = await res.json().catch(() => ({}));
+            // Texte gardé dans le champ tant que le message n'est pas enregistré.
+            if (!res.ok || !recu.message) { annoncer(`Message non envoyé : ${recu.error || `HTTP ${res.status}`}`); return; }
+            ajouter(recu.message as ChatMessage);
+            setReponse("");
+            if (!record.lu) marquer(true);
+
+            if (canal === 'email') {
+                const mail = await fetch('/api/email/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        to: record.email,
+                        subject: `Retour Gagnant : Réponse à : ${record.sujet || 'votre message'}`,
+                        message: texte,
+                        clientName: nomClient,
+                        context: 'agent_reply',
+                        relatedId: record.id,
+                        language: langueClient
+                    })
+                });
+                if (mail.ok) annoncer(`E-mail envoyé à ${record.email}`);
+                else annoncer(`Réponse enregistrée dans le chat, mais e-mail non envoyé : ${(await mail.json().catch(() => ({}))).error || `HTTP ${mail.status}`}`);
+            }
+        } catch {
+            annoncer("Envoi interrompu (erreur réseau). Vérifiez la conversation avant de renvoyer.");
+        } finally {
+            setEnvoi(null);
+        }
+    };
+
+    const traduireReponse = async () => {
+        if (!reponse.trim()) return;
         setTranslatingOwn(true);
         try {
             const res = await fetch('/api/ai/translate-message', {
                 method: 'POST',
-                body: JSON.stringify({ text: chatInput, mode: 'translate_to', targetLanguage: detectedClientLanguage })
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: reponse, mode: 'translate_to', targetLanguage: langueClient })
             });
             const data = await res.json();
-            if (data.translated) {
-                setChatInput(data.translated);
-            }
-        } catch (e) {
-            console.error(e);
+            if (data.translated) setReponse(data.translated);
+            else annoncer("Traduction indisponible pour le moment.");
+        } catch {
+            annoncer("Traduction indisponible pour le moment.");
         } finally {
             setTranslatingOwn(false);
         }
     };
 
-    // Send admin msg
-    const sendAdminMessage = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!chatInput.trim()) return;
-
-        const msg = chatInput.trim();
-        setChatInput("");
-
-        const { error } = await supabase.from('chat_messages').insert({
-            conversation_id: id,
-            role: 'agent',
-            content: msg
-        });
-        if (error) {
-            // Message non enregistré : on rend le texte au lieu de le perdre.
-            setChatInput(msg);
-            annoncer(`Message non envoyé : ${error.message}`);
-        }
-    };
-
-    useEffect(() => {
-        if (record?.type === 'support') {
-            setTimeout(() => {
-                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-            }, 100);
-        }
-    }, [liveMessages, record]);
-
-    const handleDraftReply = async () => {
-        if (!record?.message) return;
-        setIsDrafting(true);
+    const proposerReponse = async () => {
+        const dernier = [...fil].reverse().find(m => m.role === 'client')?.content || record.message;
+        setRedige(true);
         try {
             const resp = await fetch('/api/ai/admin-help', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    prompt: `Rédige une réponse professionnelle, chaleureçuse et stratégique au message suivant de ${record.nom} ${record.prenom}. 
-                    Le but est de montrer que Retour Gagnant est à l'écoute et prêt à accompagner. 
-                    Si c'est un RDV, confirmée l'intérêt. 
-                    Ton : Premium, Expert, Bienveillant. 
-                    Langue : Français.
-                    
+                    prompt: `Rédige une réponse professionnelle et chaleureuse au message suivant de ${nomClient}.
+                    Retour Gagnant est à l'écoute et prêt à accompagner. Si c'est un rendez-vous, confirme l'intérêt.
+                    N'invente aucun prix, délai ni engagement. Langue : ${langueClient}.
+
                     Message du client :
-                    "${record.message}"`
+                    "${dernier}"`
                 })
             });
             const data = await resp.json();
-            if (data.text) {
-                setDraft(data.text);
-            }
-        } catch (error) {
-            console.error(error);
+            if (data.text) setReponse(data.text);
+            else annoncer("Aucune proposition disponible pour le moment.");
+        } catch {
+            annoncer("Aucune proposition disponible pour le moment.");
         } finally {
-            setIsDrafting(false);
+            setRedige(false);
         }
     };
 
-    if (isLoading) {
-        return (
-            <div className="flex flex-col items-center justify-center py-60">
-                <div className="w-16 h-16 border-t-2 border-panel-border-strong border-b-2 border-panel-border rounded-full animate-spin" />
-                <p className="mt-6 text-xs text-panel-faint font-medium  ">Décryptage de la liaison...</p>
-            </div>
-        );
-    }
+    const exporter = () => {
+        // Texte lisible (pas de JSON : décision du 13/08/2026).
+        const texte = [
+            `Message du ${dateHeure(record.created_at)}`,
+            `De : ${nomClient} <${record.email}>${record.telephone ? ', ' + record.telephone : ''}`,
+            `Type : ${ORIGINE[record.type] || record.type}${record.sujet ? ', sujet : ' + record.sujet : ''}`,
+            '', record.message || '',
+            ...fil.flatMap(m => ['', `${m.role === 'agent' ? 'Retour Gagnant' : nomClient}, ${dateHeure(m.created_at)}`, m.content]),
+        ].join('\n')
+        const url = URL.createObjectURL(new Blob([texte], { type: 'text/plain;charset=utf-8' }))
+        const a = document.createElement('a'); a.href = url; a.download = `message-${record.id.slice(0, 8)}.txt`; a.click()
+        URL.revokeObjectURL(url)
+    };
 
-    if (!record) return null;
+    // Le premier message d'un chat est enregistré deux fois (fiche et fil) : affiché une seule.
+    const premierEnDouble = fil[0]?.role === 'client' && fil[0].content.trim() === (record.message || '').trim();
+    const bulles: ChatMessage[] = premierEnDouble || !record.message ? fil
+        : [{ id: 'origine', conversation_id: record.id, role: 'client', content: record.message, created_at: record.created_at }, ...fil];
 
     return (
-        <div className="max-w-6xl mx-auto space-y-12 animate-in fade-in zoom-in-95 duration-700 pb-20">
-            {/* ═══════════════════════════════════════════ */}
-            {/* DOSSIER HEADER */}
-            {/* ═══════════════════════════════════════════ */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
-                <div className="flex items-center gap-6">
-                    <button
-                        onClick={() => list("messages")}
-                        title="Retour aux messages"
-                        className="p-4 bg-panel-surface border border-panel-border rounded-xl text-panel-muted hover:text-panel-heading hover:bg-panel-hover transition-colors shadow-2xl group"
-                    >
-                        <ArrowLeft size={24} className=" transition-transform" />
-                    </button>
-                    <div>
-                        <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Communication <span className="text-panel-retard">#{id?.toString().slice(-4).toUpperCase()}</span></h1>
-                    </div>
-                </div>
+        <div className="pb-10">
+            <button type="button" onClick={() => list("messages")} className="mb-3 inline-flex items-center gap-2 text-sm text-panel-muted hover:text-panel-heading">
+                <ArrowLeft size={16} /> Messages
+            </button>
+            <EnTetePage
+                titre={nomClient}
+                contexte={`${ORIGINE[record.type] || record.type}, ${dateHeure(record.created_at)}`}
+                actions={
+                    <Bouton onClick={async () => {
+                        if (await confirmer("Supprimer définitivement ce message et sa conversation ?")) {
+                            // Retour à la liste seulement après suppression effective.
+                            deleteItem({ resource: "messages", id: id as string }, {
+                                onSuccess: () => list("messages"),
+                                onError: echec("Suppression impossible"),
+                            });
+                        }
+                    }}>
+                        <Trash2 size={16} /> Supprimer
+                    </Bouton>
+                }
+            />
 
-                <div className="flex items-center gap-4 w-full md:w-auto">
-                    <Button
-                        onClick={async () => {
-                            if (await confirmer("Archiver definitivement cette liaison ?")) {
-                                // Retour à la liste seulement après suppression effective
-                                // (avant : navigation immédiate, échec invisible).
-                                deleteItem({ resource: "messages", id: id as string }, {
-                                    onSuccess: () => list("messages"),
-                                    onError: echec("Suppression impossible"),
-                                });
-                            }
-                        }}
-                        className="flex-1 md:flex-none h-14 px-6 rounded-xl bg-panel-surface text-panel-retard border border-panel-border hover:bg-[var(--panel-danger)] hover:text-panel-heading transition-colors font-medium"
-                    >
-                        <Trash2 size={18} className="mr-2" /> SUPPRIMER
-                    </Button>
-                    <Button
-                        className="flex-1 md:flex-none h-14 px-8 rounded-2xl bg-panel-action text-panel-on-action font-medium  gap-2 shadow-xl "
-                        onClick={() => {
-                            const body = draft ? encodeURIComponent(draft) : "";
-                            window.location.href = `mailto:${record.email}?subject=RE: ${record.sujet || 'Retour Gagnant'}&body=${body}`;
-                        }}
-                    >
-                        <Reply size={20} /> RÉPONDRE
-                    </Button>
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-                {/* ═══════════════════════════════════════════ */}
-                {/* LEFT COLUMN: THE MESSAGE BODY */}
-                {/* ═══════════════════════════════════════════ */}
-                <div className="lg:col-span-8 space-y-8">
-                    {record.type === 'support' ? (
-                        <Card className="bg-panel-surface border-panel-border rounded-[3rem] shadow-3xl overflow-hidden relative flex flex-col h-[750px]">
-                            {/* Live Chat Header */}
-                            <div className="p-8 border-b border-panel-border    flex items-center gap-4">
-                                <div className="w-12 h-12 rounded-2xl bg-panel-badge border border-panel-border-strong flex items-center justify-center">
-                                    <MessageSquare className="text-panel-accent" size={24} />
-                                </div>
-                                <div>
-                                    <h2 className="text-xl font-medium text-panel-heading font-heading tracking-tight">Support direct session</h2>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <span className="w-2 h-2 rounded-full bg-panel-ok " />
-                                        <span className="text-xs text-panel-muted font-medium  ">Liaison active</span>
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+                <Carte titre={record.sujet || 'Conversation'} className="flex h-[calc(100dvh-345px)] min-h-[440px] flex-col overflow-hidden lg:h-[calc(100dvh-220px)] lg:min-h-[480px]">
+                    <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5" aria-live="polite">
+                        {bulles.map((msg) => {
+                            const agent = msg.role === 'agent';
+                            const tr = translations[msg.id];
+                            return (
+                                <div key={msg.id} className={cn('flex flex-col gap-1', agent ? 'items-end' : 'items-start')}>
+                                    <div className={cn('max-w-[85%] whitespace-pre-wrap break-words rounded-xl px-4 py-3 text-sm leading-relaxed sm:max-w-[70%]',
+                                        agent ? 'bg-panel-action text-panel-on-action' : 'bg-panel-alt text-panel-heading')}>
+                                        {msg.content}
                                     </div>
-                                </div>
-                            </div>
-
-                            {/* Chat Messages */}
-                            <div className="flex-1 overflow-y-auto p-8 space-y-6 scrollbar-premium relative bg-panel-badge">
-                                {liveMessages.length === 0 ? (
-                                    <div className="h-full flex flex-col items-center justify-center text-panel-muted opacity-50">
-                                        <Loader2 className="animate-spin mb-4" />
-                                        <p className="text-xs font-medium  ">Chargement de la conversation…</p>
-                                    </div>
-                                ) : (
-                                    liveMessages.map((msg, idx) => (
-                                        <motion.div
-                                            initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }}
-                                            key={idx}
-                                            className={`flex gap-3 ${msg.role === 'agent' ? 'justify-end' : 'justify-start'}`}
-                                        >
-                                            {msg.role === 'client' && (
-                                                <div className="w-8 h-8 rounded-full bg-panel-badge border border-panel-border flex items-center justify-center shrink-0 mt-1">
-                                                    <User size={14} className="text-panel-muted" />
-                                                </div>
-                                            )}
-                                            <div className="flex flex-col gap-1 max-w-[80%]">
-                                                <div className={`px-5 py-4 rounded-2xl text-[14px] leading-relaxed shadow-xl ${msg.role === 'agent'
-                                                    ? 'bg-panel-action text-panel-on-action rounded-tr-sm border border-panel-border-strong'
-                                                    : 'bg-panel-badge text-panel-text rounded-tl-sm border border-panel-border'
-                                                    }`}>
-                                                    {msg.content}
-                                                </div>
-                                                {msg.role === 'client' && translations[msg.id]?.translated && translations[msg.id]?.translated !== msg.content && (
-                                                    <div className="text-xs text-panel-muted bg-panel-surface border border-panel-border p-3 rounded-xl flex flex-col gap-1 mt-1 font-mono">
-                                                        <span className="text-panel-accent font-medium"><Languages size={12} className="inline mr-1" /> Traduit de: {translations[msg.id]?.sourceLanguage}</span>
-                                                        <span>{translations[msg.id]?.translated}</span>
-                                                    </div>
-                                                )}
-                                                {msg.role === 'client' && translations[msg.id]?.translating && !translations[msg.id]?.translated && (
-                                                    <span className="text-xs text-panel-muted  ml-2"><Languages size={10} className="inline mr-1" /> Traduction auto...</span>
-                                                )}
-                                            </div>
-                                            {msg.role === 'agent' && (
-                                                <div className="w-8 h-8 rounded-full bg-panel-badge border border-panel-border-strong flex items-center justify-center shrink-0 mt-1 ">
-                                                    <ShieldCheck size={14} className="text-panel-accent" />
-                                                </div>
-                                            )}
-                                        </motion.div>
-                                    ))
-                                )}
-                                <div ref={messagesEndRef} />
-                            </div>
-
-                            {/* Chat Input */}
-                            <div className="p-6 bg-panel-surface border-t border-panel-border z-10 space-y-3">
-                                <form onSubmit={sendAdminMessage} className="flex gap-3">
-                                    <input aria-label="Rédigez votre réponse en direct pour ce client..."
-                                        type="text"
-                                        value={chatInput}
-                                        onChange={(e) => setChatInput(e.target.value)}
-                                        placeholder="Rédigez votre réponse en direct pour ce client..."
-                                        className="flex-1 bg-panel-surface border border-panel-border rounded-xl py-4 pl-6 pr-4 text-panel-heading placeholder:text-panel-muted focus:outline-none focus:border-panel-accent transition-colors font-medium text-sm"
-                                    />
-                                    <Button
-                                        type="submit"
-                                        disabled={!chatInput.trim()}
-                                        className="w-14 h-[58px] p-0 rounded-2xl bg-panel-action hover:bg-panel-action-hover disabled:opacity-50 transition-colors shadow-xl"
-                                    >
-                                        <Send size={20} className="text-panel-on-action ml-0.5" />
-                                    </Button>
-                                </form>
-                                <div className="flex items-center justify-between px-2">
-                                    <div className="flex items-center gap-2 text-xs text-panel-muted">
-                                        <Languages size={14} className="text-panel-accent" />
-                                        Langue détectée (client) : <span className="font-medium text-panel-text">{detectedClientLanguage}</span>
-                                    </div>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={handleTranslateOutbox}
-                                        disabled={!chatInput.trim() || translatingOwn}
-                                        className="text-xs text-panel-accent hover:text-panel-muted hover:bg-panel-hover"
-                                    >
-                                        {translatingOwn ? <Loader2 size={14} className="animate-spin mr-1" /> : <Languages size={14} className="mr-1" />}
-                                        Traduire mon texte avant envoi
-                                    </Button>
-                                </div>
-                            </div>                </Card>
-                    ) : (
-                        <>
-                            <Card className="bg-panel-surface border-panel-border rounded-[3rem] shadow-3xl overflow-hidden relative">
-                                {/* Dossier Aesthetic Strip */}
-                                <div className="absolute top-0 right-0 w-32 h-full bg-panel-badge pointer-events-none" />
-
-                                <div className="p-12 space-y-10">
-                                    {/* Subject Line */}
-                                    <div className="space-y-2">
-                                        <span className="text-xs font-medium text-panel-faint  ">Sujet de la liaison</span>
-                                        <h2 className="text-3xl font-medium text-panel-heading font-heading leading-tight italic">
-                                            « {record.sujet || (record.type === 'rdv' ? 'Demande de Rendez-vous Stratégique' : 'Interaction Générale')} »
-                                        </h2>
-                                    </div>
-
-                                    {/* Message Body */}
-                                    <div className="relative">
-                                        <div className="absolute -left-6 top-0 bottom-0 w-1 bg-panel-action opacity-20" />
-                                        <div className="bg-panel-surface p-8 rounded-xl border border-panel-border min-h-[300px]">
-                                            <p className="text-xl text-panel-text leading-relaxed font-serif">
-                                                {record.message}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {/* Interaction Type Specifics */}
-                                    {record.type === 'rdv' && (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <DataField label="Date Souhaitée" value={record.date_rdv || 'Non spécifiée'} icon={Calendar} color="#3b82f6" />
-                                            <DataField label="Durée / Motif" value={record.duree || 'Standard (30min)'} icon={Clock} color="#FCD116" />
-                                        </div>
+                                    {!agent && tr?.translated && tr.translated !== msg.content && (
+                                        <p className="max-w-[85%] whitespace-pre-wrap px-1 text-[13px] text-panel-muted sm:max-w-[70%]">
+                                            <Languages size={13} className="mr-1 inline" />{tr.translated} <span className="text-panel-faint">({tr.sourceLanguage})</span>
+                                        </p>
                                     )}
-
-                                    {/* Metadata Footer */}
-                                    <div className="pt-10 border-t border-panel-border flex flex-wrap gap-8 items-center text-xs font-medium   text-panel-faint font-mono">
-                                        <div className="flex items-center gap-2">
-                                            <Globe size={14} /> BJ NODE L-09
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <ShieldCheck size={14} /> AES-256 ENCRYPTED
-                                        </div>
-                                        <div className="ml-auto text-gray-800">
-                                            UUID: {record.id}
-                                        </div>
-                                    </div>
+                                    <span className="px-1 text-xs text-panel-faint">{agent ? 'Retour Gagnant, ' : ''}{dateHeure(msg.created_at)}</span>
                                 </div>
-                            </Card>
+                            );
+                        })}
+                        <div ref={finDuFil} />
+                    </div>
 
-                            {/* Quick Response Suggestion IA */}
-                            <AnimatePresence mode="wait">
-                                {!draft ? (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 20 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, scale: 0.95 }}
-                                    >
-                                        <Card className="bg-panel-action p-[1px] rounded-[2.5rem] shadow-3xl group">
-                                            <div className="bg-panel-surface rounded-[2.45rem] p-8 flex flex-col md:flex-row items-center justify-between gap-6">
-                                                <div className="flex items-center gap-6">
-                                                    <div className="w-16 h-16 rounded-2xl bg-panel-badge flex items-center justify-center text-panel-heading">
-                                                        {isDrafting ? <Loader2 size={32} className="animate-spin" /> : <HardDrive size={32} className="" />}
-                                                    </div>
-                                                    <div>
-                                                        <h4 className="text-panel-heading font-medium font-heading text-lg">Générer une réponse stratégique ?</h4>
-                                                        <p className="text-sm text-panel-muted font-medium">L&apos;assistant peut rédiger un brouillon adapté au ton du client.</p>
-                                                    </div>
-                                                </div>
-                                                <Button
-                                                    onClick={handleDraftReply}
-                                                    disabled={isDrafting}
-                                                    className="w-full md:w-auto bg-panel-action text-panel-on-action font-medium   text-xs h-12 px-6 rounded-xl hover:bg-white transition-colors"
-                                                >
-                                                    {isDrafting ? "ANALYSE EN COURS..." : "ANALYSER & RÉDIGER"}
-                                                </Button>
-                                            </div>
-                                        </Card>
-                                    </motion.div>
-                                ) : (
-                                    <motion.div
-                                        initial={{ opacity: 0, y: 20 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                    >
-                                        <Card className="bg-panel-surface border-2 border-panel-border-strong rounded-[2.5rem] p-10 shadow-3xl">
-                                            <div className="flex items-center justify-between mb-6">
-                                                <div className="flex items-center gap-3 text-panel-accent">
-                                                    <Sparkles size={20} />
-                                                    <h4 className="font-medium font-heading   text-sm text-panel-heading">Brouillon stratégique généré</h4>
-                                                </div>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    onClick={() => setDraft("")}
-                                                    className="text-panel-muted hover:text-panel-heading"
-                                                >
-                                                    Effacer
-                                                </Button>
-                                            </div>
-                                            <div className="bg-panel-surface p-6 rounded-xl border border-panel-border mb-6">
-                                                <p className="text-panel-text text-sm leading-relaxed whitespace-pre-wrap italic">
-                                                    {draft}
-                                                </p>
-                                            </div>
-                                            <Button
-                                                className="w-full bg-panel-action text-panel-on-action font-medium  h-14 rounded-xl"
-                                                onClick={() => {
-                                                    const body = encodeURIComponent(draft);
-                                                    window.location.href = `mailto:${record.email}?subject=RE: ${record.sujet || 'Retour Gagnant'}&body=${body}`;
-                                                }}
-                                            >
-                                                UTILISER CE BROUILLON (MAILTO)
-                                            </Button>
-                                        </Card>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
-                        </>
-                    )}
-                </div>
-
-                {/* ═══════════════════════════════════════════ */}
-                {/* RIGHT COLUMN: SENDER INTEL */}
-                {/* ═══════════════════════════════════════════ */}
-                <div className="lg:col-span-4 space-y-8">
-                    {/* User Profile Card */}
-                    <Card className="bg-panel-surface border-panel-border rounded-[3rem] p-10 shadow-3xl overflow-hidden relative group">
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-panel-badge rounded-full blur-[60px] pointer-events-none" />
-
-                        <div className="relative z-10 flex flex-col items-center text-center space-y-6">
-                            <div className="w-32 h-32 rounded-[2.5rem] bg-panel-action p-1 group-hover:rotate-3 transition-transform duration-700 shadow-2xl">
-                                <div className="w-full h-full bg-panel-surface rounded-[2.3rem] flex items-center justify-center">
-                                    <User size={64} className="text-panel-muted" />
-                                </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <h3 className="text-3xl font-medium text-panel-heading font-heading tracking-tight">{record.nom} {record.prenom}</h3>
-                                <div className="flex items-center justify-center gap-2 text-panel-accent">
-                                    <CheckCircle2 size={14} />
-                                    <span className="text-xs font-medium  ">Identité vérifiée</span>
-                                </div>
-                            </div>
-
-                            <div className="w-full space-y-4 pt-6">
-                                <ContactInfo icon={Mail} value={record.email} label="Email Officiel" />
-                                <ContactInfo icon={Phone} value={record.telephone || 'Non renseigné'} label="Canal Téléphonique" />
-                                <ContactInfo icon={Calendar} value={!record.created_at || isNaN(new Date(record.created_at).getTime()) ? '-' : new Date(record.created_at).toLocaleDateString()} label="Transmission Initiale" />
-                            </div>
-
-                            {/* Status Toggle */}
-                            <div className="w-full pt-8">
-                                <label className="block text-xs font-medium text-panel-faint   mb-4">Statut de la liaison</label>
-                                <div className="flex items-center gap-2 p-1.5 bg-panel-surface rounded-xl border border-panel-border">
-                                    <button
-                                        onClick={() => updateItem({ resource: "messages", id: id as string, values: { lu: false } }, { onError: echec("Statut non modifié") })}
-                                        className={cn(
-                                            "flex-1 py-3 rounded-xl text-xs font-medium   transition-colors",
-                                            !record.lu ? "bg-[var(--panel-danger)] text-panel-on-action shadow-lg" : "text-panel-muted hover:text-panel-heading"
-                                        )}
-                                    >
-                                        NON LU
-                                    </button>
-                                    <button
-                                        onClick={() => updateItem({ resource: "messages", id: id as string, values: { lu: true } }, { onError: echec("Statut non modifié") })}
-                                        className={cn(
-                                            "flex-1 py-3 rounded-xl text-xs font-medium   transition-colors",
-                                            record.lu ? "bg-panel-action text-panel-on-action shadow-lg" : "text-panel-muted hover:text-panel-heading"
-                                        )}
-                                    >
-                                        TRAITÉ
-                                    </button>
-                                </div>
-                            </div>
+                    <form className="space-y-3 border-t border-panel-border p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); void repondre('chat'); }}>
+                        <textarea
+                            aria-label={`Votre réponse à ${nomClient}`}
+                            placeholder={`Répondre à ${nomClient}`}
+                            value={reponse}
+                            onChange={(e) => setReponse(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void repondre('chat'); } }}
+                            rows={reponse.length > 160 ? 5 : 2}
+                            className={cn(classesSaisie, 'h-auto resize-y py-2.5 leading-relaxed')}
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="order-last flex flex-wrap items-center gap-2 lg:order-none">
+                            <Bouton variante="discret" onClick={proposerReponse} disabled={redige}>
+                                {redige ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} <span className="sm:hidden">Proposer</span><span className="max-sm:hidden">Proposer une réponse</span>
+                            </Bouton>
+                            <Bouton variante="discret" onClick={traduireReponse} disabled={!reponse.trim() || translatingOwn}>
+                                {translatingOwn ? <Loader2 size={16} className="animate-spin" /> : <Languages size={16} />} <span className="sm:hidden">Traduire</span><span className="max-sm:hidden">Traduire en {langueClient.toLowerCase()}</span>
+                            </Bouton>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                            <Bouton onClick={() => void repondre('email')} disabled={!reponse.trim() || !record.email || !!envoi}>
+                                {envoi === 'email' ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />} <span className="sm:hidden">E-mail</span><span className="max-sm:hidden">Envoyer par e-mail</span>
+                            </Bouton>
+                            <Bouton type="submit" variante="principal" disabled={!reponse.trim() || !!envoi}>
+                                {envoi === 'chat' ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Répondre dans le chat
+                            </Bouton>
+                          </div>
                         </div>
-                    </Card>
+                        <p className="text-xs text-panel-faint max-sm:hidden">
+                            Chat : le client lit la réponse dans l’app et son espace client. E-mail : elle part aussi de l’adresse officielle.
+                        </p>
+                    </form>
+                </Carte>
 
-                    {/* Quick Tools */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <ToolButton icon={Printer} label="Imprimer Dossier" onClick={() => window.print()} />
-                        <ToolButton icon={Download} label="Exporter (.txt)" onClick={() => {
-                            if (!record) return
-                            // Texte lisible (pas de JSON : décision du 13/08/2026).
-                            const texte = [
-                                `Message du ${new Date(record.created_at).toLocaleString('fr-FR')}`,
-                                `De : ${record.prenom || ''} ${record.nom || ''} <${record.email}>${record.telephone ? ' — ' + record.telephone : ''}`,
-                                `Type : ${record.type}${record.sujet ? ' — Sujet : ' + record.sujet : ''}`,
-                                '', record.message || '',
-                            ].join('\n')
-                            const url = URL.createObjectURL(new Blob([texte], { type: 'text/plain;charset=utf-8' }))
-                            const a = document.createElement('a'); a.href = url; a.download = `message-${record.id.slice(0, 8)}.txt`; a.click()
-                            URL.revokeObjectURL(url)
-                        }} />
-                        <ToolButton icon={Share2} label="Relayer par email" onClick={() => {
-                            if (!record) return
-                            const corps = `Message de ${record.prenom || ''} ${record.nom || ''} (${record.email}) :\n\n${record.message || ''}`
+                <div className="space-y-4">
+                    <Carte titre="Client">
+                        <dl className="space-y-3 px-5 py-4 text-sm">
+                            <Info libelle="E-mail" valeur={record.email} />
+                            <Info libelle="Téléphone" valeur={record.telephone} />
+                            {record.type === 'rdv' && <Info libelle="Date souhaitée" valeur={record.date_rdv} />}
+                            {record.type === 'rdv' && <Info libelle="Durée ou motif" valeur={record.duree} />}
+                        </dl>
+                        <div className="border-t border-panel-border px-5 py-4">
+                            <Vues libelle="Statut du message" valeur={record.lu ? 'lu' : 'nonlu'} onChange={(v) => marquer(v === 'lu')}
+                                vues={[{ valeur: 'nonlu', libelle: 'Non lu' }, { valeur: 'lu', libelle: 'Traité' }]} />
+                        </div>
+                    </Carte>
+                    <div className="flex flex-wrap gap-2">
+                        <Bouton taille="petit" onClick={() => window.print()}><Printer size={14} /> Imprimer</Bouton>
+                        <Bouton taille="petit" onClick={exporter}><Download size={14} /> Exporter</Bouton>
+                        <Bouton taille="petit" onClick={() => {
+                            const corps = `Message de ${nomClient} (${record.email}) :\n\n${record.message || ''}`
                             window.location.href = `mailto:?subject=${encodeURIComponent('Fwd : ' + (record.sujet || 'Message client'))}&body=${encodeURIComponent(corps)}`
-                        }} />
-                        {/* « Signaler » retiré : aucun circuit de signalement n'existe (bouton sans effet). */}
+                        }}><Share2 size={14} /> Transférer</Bouton>
                     </div>
                 </div>
             </div>
@@ -569,39 +347,11 @@ export default function MessageShow() {
     );
 }
 
-function ContactInfo({ icon: Icon, value, label }: { icon: React.ComponentType<{ size?: number; className?: string }>, value: string, label: string }) {
+function Info({ libelle, valeur }: { libelle: string; valeur?: string }) {
     return (
-        <div className="flex items-center justify-between p-4 bg-panel-surface rounded-xl border border-panel-border hover:border-panel-border transition-colors text-left">
-            <div>
-                <p className="text-xs font-medium text-panel-faint   mb-1">{label}</p>
-                <p className="text-xs font-medium text-panel-heading max-w-[150px] truncate">{value}</p>
-            </div>
-            <div className="p-2 rounded-lg bg-panel-badge text-panel-muted group-hover:text-panel-heading">
-                <Icon size={16} />
-            </div>
+        <div>
+            <dt className="text-[13px] text-panel-muted">{libelle}</dt>
+            <dd className="mt-0.5 break-words text-panel-heading">{valeur || 'Non renseigné'}</dd>
         </div>
-    );
-}
-
-function DataField({ label, value, icon: Icon, color }: { label: string, value: string, icon: React.ComponentType<{ size?: number; className?: string }>, color: string }) {
-    return (
-        <div className="p-6 bg-panel-surface border border-panel-border rounded-xl flex items-center gap-5">
-            <div className="p-3 rounded-xl bg-panel-badge" style={{ color }}>
-                <Icon size={20} />
-            </div>
-            <div>
-                <p className="text-xs font-medium text-panel-faint   mb-1">{label}</p>
-                <p className="text-sm font-medium text-panel-heading">{value}</p>
-            </div>
-        </div>
-    );
-}
-
-function ToolButton({ icon: Icon, label, onClick }: { icon: React.ComponentType<{ size?: number; className?: string }>, label: string, onClick: () => void }) {
-    return (
-        <button type="button" onClick={onClick} className="flex flex-col items-center justify-center p-6 bg-panel-surface border border-panel-border rounded-[1.5rem] hover:bg-panel-hover transition-colors group">
-            <Icon size={20} className="text-panel-faint group-hover:text-panel-heading transition-colors mb-2" />
-            <span className="text-xs font-medium text-panel-muted   group-hover:text-panel-heading">{label}</span>
-        </button>
     );
 }

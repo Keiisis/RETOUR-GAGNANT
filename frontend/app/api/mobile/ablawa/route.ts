@@ -24,7 +24,7 @@
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUserId, refusMobile } from '@/lib/mobile-auth'
 import { guardPublic, CHAT_LIMIT } from '@/lib/api-guard'
 import { fetchWithGroqRotation, GROQ_MODEL } from '@/lib/groq'
 import { GUIDE_ABLAWA } from '@/lib/ablawa-guide'
@@ -45,7 +45,7 @@ interface TourDeParole { role: 'user' | 'assistant'; content: string }
 
 export async function POST(req: NextRequest) {
     const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    if (!clientId) return refusMobile(req)
 
     // Débit par COMPTE, pas par IP : plusieurs clients derrière un même
     // opérateur mobile ne se coupent pas la parole (voir INSCRIPTION_IP_LIMIT).

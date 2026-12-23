@@ -7,7 +7,7 @@ import { fetchWithGroqRotation, GROQ_KEYS, GROQ_MODEL } from '@/lib/groq';
 import { sendWhatsAppNotification } from '@/lib/whatsapp';
 import { trackClient } from '@/lib/classement/track';
 import { guardPublic, PUBLIC_FORM_LIMIT } from '@/lib/api-guard'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -131,7 +131,11 @@ export async function POST(req: NextRequest) {
        de l'app mobile (jeton). Avant le 29/09/2026, l'app écrivait directement
        dans rdv_requests : sans contrôle de créneau, sans notification des panels
        ni emails d'équipe fiables. Elle passe désormais par ici. */
-    const clientId = await getMobileUserId(req)
+    const compte = await getMobileUser(req)
+    const clientId = compte?.id ?? null
+    // Jeton présenté mais refusé (expiré, 2FA manquante) : pas de repli en
+    // « visiteur », le client connecté doit repasser par l'authentification.
+    if (!clientId && (req.headers.get('authorization') || '').startsWith('Bearer ')) return refusMobile(req)
     const trop = guardPublic(req, 'rendez-vous', PUBLIC_FORM_LIMIT, clientId ? `rdv:${clientId}` : undefined)
     if (trop) return trop
 
@@ -142,14 +146,16 @@ export async function POST(req: NextRequest) {
 
         const supabase = createClient(supabaseUrl, supabaseKey);
 
-        // Client connecté : identité lue sur SON profil, jamais dans le corps.
-        if (clientId) {
+        // Client connecté : identité lue sur SON compte et SON profil, jamais
+        // dans le corps. L'email est celui du compte d'authentification :
+        // client_profiles.email est réécrivable par le client lui-même.
+        if (compte) {
             const { data: prof } = await supabase.from('client_profiles')
-                .select('email, prenom, nom, phone').eq('id', clientId).maybeSingle();
-            if (!prof?.email) {
+                .select('prenom, nom, phone').eq('id', compte.id).maybeSingle();
+            if (!prof || !compte.email) {
                 return NextResponse.json({ error: 'Complétez votre profil (email) avant de prendre rendez-vous.' }, { status: 400 });
             }
-            email = String(prof.email).trim().toLowerCase();
+            email = compte.email;
             nom = prof.nom || '';
             prenom = prof.prenom || '';
             telephone = prof.phone || telephone || '';

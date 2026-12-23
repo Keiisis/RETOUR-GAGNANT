@@ -18,6 +18,7 @@ import { calculerDevis, lireDemande, validerContact, verifierCapacites, type Con
 import { sendEmail, getEmailConfig, emailInfoCard } from '@/lib/email'
 import { sendWhatsAppNotification } from '@/lib/whatsapp'
 import { avecVerrou, stockageSupabase, VerrouOccupe } from '@/lib/sejours-verrou'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -80,7 +81,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     const { slug } = await params
     if (!SLUG.test(slug)) return NextResponse.json({ error: 'Offre introuvable.' }, { status: 404 })
 
-    const contact = validerContact(body)
+    // Application : pré-réservation au nom du compte du jeton (e-mail du compte) ; jeton refusé → 401.
+    const preuve = await preuveFacultative(request)
+    if (preuve === 'invalide') return refusMobile(request)
+    if (preuve && !preuve.email) return refusCompteSansEmail()
+    const contact = validerContact(preuve?.email && body && typeof body === 'object' ? { ...body, email: preuve.email } : body)
     if (!contact.ok) return NextResponse.json({ error: contact.erreur }, { status: 400 })
 
     try {

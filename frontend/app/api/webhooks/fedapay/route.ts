@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server'
 import { createErpInvoiceForOrder } from '@/lib/erp-invoice'
 import { createClient } from '@supabase/supabase-js'
 import { confirmerPaiementSejour } from '@/lib/sejours-paiement'
+import { usageHorsCommande } from '@/lib/mobile-paiement'
+import { toXOFStrict } from '@/lib/server-rates'
+import { logWebhookFailure } from '@/lib/payment-integrity'
+import { apresPaiementCommande, statutsSoldables } from '@/lib/commande-apres-paiement'
 
 // Client SERVEUR (service role) : un webhook ne doit pas dépendre des règles
 // d'accès de la clé publique du navigateur.
@@ -91,9 +95,23 @@ export async function POST(request: Request) {
         const status = tx.status // 'approved', 'transferred', 'declined', 'canceled', 'refunded', 'pending'
 
         if (status === 'approved' || status === 'transferred') {
-            // Vérification du montant : FedaPay retourne le montant en XOF directement (zero-decimal)
-            if (tx.amount !== undefined && tx.amount !== null && tx.amount < order.amount * 0.99) {
-                console.error('[FedaPay Webhook] Montant incorrect:', { verifiedAmountXof: tx.amount, expectedXof: order.amount })
+            // Fail-closed : sans montant relu chez FedaPay, rien n'est validé
+            // (commande laissée en attente ; verify ou une relivraison trancheront).
+            if (tx.amount === undefined || tx.amount === null || !Number.isFinite(Number(tx.amount))) {
+                console.error('[FedaPay Webhook] Montant absent de la réponse FedaPay : commande non validée', { orderId, transactionId })
+                return NextResponse.json({ error: 'Montant FedaPay indisponible' }, { status: 502 })
+            }
+            // Vérification du montant : FedaPay retourne le montant en XOF directement (zero-decimal).
+            // Le dû est CONVERTI en XOF (même règle que /api/checkout/verify) : une commande
+            // en EUR comparée brute se soldait avec le même nombre en XOF. Taux absent : 503,
+            // FedaPay relivrera, la commande n'est pas touchée.
+            const attenduXof = await toXOFStrict(Number(order.amount) || 0, order.currency || 'XOF')
+            if (attenduXof === null) {
+                console.error(`[FedaPay Webhook] Taux ${order.currency} indisponible : commande ${orderId} laissée en attente`)
+                return NextResponse.json({ error: 'Taux de change indisponible' }, { status: 503 })
+            }
+            if (Number(tx.amount) < Math.floor(attenduXof * 0.98)) {
+                console.error('[FedaPay Webhook] Montant incorrect:', { verifiedAmountXof: tx.amount, expectedXof: attenduXof })
                 await supabase
                     .from('orders')
                     .update({ payment_status: 'failed', transaction_id: transactionId })
@@ -123,10 +141,20 @@ export async function POST(request: Request) {
                 return NextResponse.json({ ok: false, message: 'Transaction déjà utilisée pour une autre commande' })
             }
 
+            // Même transaction déjà consommée ailleurs (dossier, facture, billet
+            // d'une autre commande, nationalité, récap) : même règle que verify.
+            const { ailleurs, erreur: errUsage } = await usageHorsCommande(supabase, transactionId, String(orderId))
+            if (errUsage) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+            if (ailleurs) {
+                console.error(`[FedaPay Webhook] Transaction ${transactionId} déjà utilisée (${ailleurs.table} ${ailleurs.id})`)
+                return NextResponse.json({ ok: false, message: 'Transaction déjà utilisée pour un autre paiement' })
+            }
+
             // Garde atomique + vérification du résultat pour éviter la double-décrémentation du stock.
             // FedaPay peut re-livrer le même webhook. Deux livraisons simultanées peuvent toutes deux
             // passer le check en mémoire (payment_status !== 'completed') avant que l'une n'écrive.
             // Seule la livraison qui obtient 1 ligne mise à jour doit décrémenter le stock.
+            const soldables = await statutsSoldables(supabase, String(orderId), order.payment_status)
             const { data: updatedOrder } = await supabase
                 .from('orders')
                 .update({
@@ -134,21 +162,28 @@ export async function POST(request: Request) {
                     transaction_id: transactionId,
                 })
                 .eq('id', orderId)
-                .eq('payment_status', 'pending')
+                // Même règle que verify : « failed » réessayé, « abandoned » encore honorable.
+                .in('payment_status', soldables)
                 .select('id')
 
-            // Aucune ligne mise à jour = déjà traité par une autre livraison → ne pas décrémenter
+            // Aucune ligne mise à jour : déjà traité par une autre livraison → ne pas décrémenter.
+            // Sinon (commande abandonnée ou annulée entre-temps) : encaissement sans commande, tracé.
             if (!updatedOrder || updatedOrder.length === 0) {
+                const { data: relue } = await supabase
+                    .from('orders').select('payment_status, transaction_id').eq('id', orderId).maybeSingle()
+                if (!(relue?.payment_status === 'completed' && relue.transaction_id === transactionId)) {
+                    await logWebhookFailure(supabase, {
+                        provider: 'fedapay', eventType: 'commande_non_payable', reference: transactionId,
+                        payload: { order_id: orderId, payment_status: relue?.payment_status ?? null },
+                        error: 'Paiement FedaPay confirmé, commande ni en attente ni payée par cette transaction : à régulariser.',
+                    })
+                    return NextResponse.json({ ok: false, message: 'Commande non payable : équipe prévenue' })
+                }
                 return NextResponse.json({ ok: true, message: 'Already processed (concurrent delivery)' })
             }
 
-            // Decrement stock
-            if (order.product_id) {
-                await supabase.rpc('decrement_stock', {
-                    p_id: order.product_id,
-                    qty: order.quantity || 1,
-                })
-            }
+            // Suites d'une commande soldée : stock, coupon et expédition de l'app, dossier Fa / Permis.
+            await apresPaiementCommande(supabase, String(orderId))
 
             // Send notification
             await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || ''}/api/notifications/order`, {

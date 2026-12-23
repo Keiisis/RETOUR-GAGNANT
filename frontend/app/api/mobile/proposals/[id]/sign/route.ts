@@ -7,7 +7,8 @@
 //   · sinon → on exige un tracé transmis dans la requête.
 //
 //  Le client ne peut signer QUE la proposition qui lui est adressée : le
-//  contrôle se fait sur client_id, ou sur l'email du profil rattaché au jeton.
+//  contrôle se fait sur client_id, ou sur l'email du COMPTE d'authentification
+//  du jeton (pas celui du profil, que le client réécrit lui-même).
 //  Sans cela, il suffirait de connaître un identifiant pour signer à la place
 //  d'un autre.
 //
@@ -15,7 +16,7 @@
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 import { guardPublic, PUBLIC_FORM_LIMIT } from '@/lib/api-guard'
 
 const supabase = createClient(
@@ -27,15 +28,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const trop = guardPublic(req, 'mobile/proposals/sign', PUBLIC_FORM_LIMIT)
     if (trop) return trop
 
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req)
+    const { id: clientId, email } = compte
 
     const { id } = await params
     const body = await req.json().catch(() => ({}))
 
+    // Profil : le nom du signataire seulement. L'e-mail vient du compte.
     const { data: cp } = await supabase
-        .from('client_profiles').select('email, nom, prenom').eq('id', clientId).maybeSingle()
-    const email = String(cp?.email || '').trim().toLowerCase()
+        .from('client_profiles').select('nom, prenom').eq('id', clientId).maybeSingle()
 
     const { data: prop, error } = await supabase
         .from('ai_client_proposals')
@@ -45,7 +47,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
     if (error || !prop) return NextResponse.json({ error: 'Proposition introuvable.' }, { status: 404 })
 
-    // Appartenance : identifiant OU email du profil.
+    // Appartenance : identifiant OU email du compte.
     const mienne = prop.client_id === clientId
         || (prop.sent_to_mobile && String(prop.client_email || '').trim().toLowerCase() === email && !!email)
     if (!mienne) return NextResponse.json({ error: 'Proposition non autorisée.' }, { status: 403 })
@@ -81,21 +83,27 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const nom = `${cp?.prenom || ''} ${cp?.nom || ''}`.trim() || String(body.signed_name || '').trim() || null
     const nowIso = new Date().toISOString()
 
-    const { data: signee, error: majErr } = await supabase
-        .from('ai_client_proposals')
-        .update({
-            signed_at: nowIso,
-            signature_data: trace,
-            signed_name: nom,
-            // Le devis passe « accepté » : le paiement devient l'étape suivante.
-            status: prop.status === 'paid' ? prop.status : 'accepted',
-            updated_at: nowIso,
-        })
-        .eq('id', id)
-        // Garde anti-concurrence : deux signatures simultanées ne peuvent pas
-        // toutes deux aboutir.
-        .is('signed_at', null)
-        .select('id')
+    const signature = { signed_at: nowIso, signature_data: trace, signed_name: nom, updated_at: nowIso }
+    /* Le devis passe « accepté » : le paiement devient l'étape suivante. Jamais
+       une proposition PAYÉE : l'écriture du statut est conditionnelle, sinon un
+       paiement soldé par le serveur entre la lecture et l'écriture repassait la
+       proposition « à régler » et rouvrait un second paiement. Garde
+       anti-concurrence : deux signatures simultanées ne peuvent pas toutes deux
+       aboutir (signed_at nul). */
+    const signer = (avecStatut: boolean) => {
+        const q = supabase
+            .from('ai_client_proposals')
+            .update(avecStatut ? { ...signature, status: 'accepted' } : signature)
+            .eq('id', id)
+            .is('signed_at', null)
+        return (avecStatut ? q.or('status.is.null,status.neq.paid') : q).select('id')
+    }
+    const payeeALaLecture = prop.status === 'paid'
+    let { data: signee, error: majErr } = await signer(!payeeALaLecture)
+    // Payée entre-temps : signature posée seule, le statut « paid » reste.
+    if (!majErr && !payeeALaLecture && (!signee || signee.length === 0)) {
+        ({ data: signee, error: majErr } = await signer(false))
+    }
 
     if (majErr) return NextResponse.json({ error: majErr.message }, { status: 500 })
     // Perdu la course : une autre signature est passée entre-temps.

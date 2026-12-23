@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { randomInt } from 'crypto'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUserId, refusMobile } from '@/lib/mobile-auth'
 import { sendEmail } from '@/lib/email'
 import { guardPublic, EMAIL_LIMIT } from '@/lib/api-guard'
 import { empreinteCodeSuppression, VALIDITE_CODE_MINUTES } from '@/lib/suppression-compte'
@@ -55,7 +55,7 @@ function corpsEmail(code: string, prenom: string): string {
 
 export async function POST(request: NextRequest) {
     const userId = await getMobileUserId(request)
-    if (!userId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    if (!userId) return refusMobile(request)
 
     /* Chaque appel envoie un e-mail : sans plafond, un jeton volé (ou un
        script) arrosait la boîte du client et épuisait le quota SMTP. Deux
