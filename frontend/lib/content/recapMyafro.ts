@@ -16,7 +16,7 @@ import type { ServiceLandingContent } from './serviceLanding'
 export const DEFAULT_RECAP_MYAFRO: ServiceLandingContent = {
     hero_badge: "Reprise de dossier bloqué",
     hero_title: "Votre dossier MyAfroOrigins n'avance plus ?",
-    hero_subtitle: "Vous avez déposé votre demande, et depuis, le silence. Nous reprenons votre situation, nous l'analysons, et nous vous remettons une fiche claire : ce qui bloque, ce qui manque, et par quoi commencer.",
+    hero_subtitle: "Votre demande est déposée et vous n'avez plus de nouvelles ? Nous analysons votre situation et vous remettons une fiche écrite : les blocages, les pièces qui manquent, par quoi commencer.",
     hero_chips: ["Gratuit · agence agréée", "Analyse par un humain", "Fiche écrite à conserver", "Réponse sous 48 h ouvrées"],
     hero_image: "/assets/icones/icone_recap-myafroorigins.png",
     cta1_label: "Demander mon récap",
@@ -32,13 +32,13 @@ export const DEFAULT_RECAP_MYAFRO: ServiceLandingContent = {
     ],
 
     intro_eyebrow: "Notre métier",
-    intro_title: "Pourquoi un dossier s'arrête",
-    intro_text: "Un dossier de reconnaissance de nationalité s'arrête rarement pour une seule raison. C'est presque toujours une pièce d'état civil introuvable, une filiation insuffisamment établie, ou une démarche laissée en suspens sans que personne ne l'ait dit clairement. Nous reprenons votre situation depuis le début, nous identifions ce qui bloque réellement, et nous vous le remettons par écrit — pour que vous sachiez enfin quoi faire, et dans quel ordre.",
+    intro_title: "Pourquoi un dossier s'arrête.",
+    intro_text: "Un dossier de reconnaissance de nationalité s'arrête rarement pour une seule raison. C'est presque toujours une pièce d'état civil introuvable, une filiation insuffisamment établie, ou une démarche laissée en suspens sans que personne ne l'ait dit clairement. Nous reprenons votre situation depuis le début, nous identifions ce qui bloque réellement, et nous vous le remettons par écrit, pour que vous sachiez enfin quoi faire, et dans quel ordre.",
     etapes_title: "Comment nous procédons",
     etapes: [
         { num: "01", title: "Vous racontez", desc: "Quand vous avez déposé, ce que vous avez fourni, ce qu'on vous a répondu. En quelques lignes, avec vos mots." },
-        { num: "02", title: "Nous analysons", desc: "Un analyste reprend votre récit, le confronte à la loi n° 2024-31 et à la pratique des administrations béninoises." },
-        { num: "03", title: "Vous recevez votre fiche", desc: "Un document écrit sous 48 heures ouvrées : blocages, pièces à réunir, marche à suivre, et ce que l’agence prend en charge ensuite." },
+        { num: "02", title: "Nous analysons", desc: "Un analyste reprend votre récit et le confronte à la loi n° 2024-31 et à la pratique des administrations béninoises." },
+        { num: "03", title: "Vous recevez votre fiche", desc: "Sous 48 heures ouvrées : blocages, pièces à réunir, marche à suivre, et ce que l’agence prend en charge ensuite." },
     ],
 
     contrast_title: "Attendre en silence,",
@@ -58,28 +58,28 @@ export const DEFAULT_RECAP_MYAFRO: ServiceLandingContent = {
     ],
 
     features_eyebrow: "Ce que contient votre fiche",
-    features_title: "Un document, pas une promesse",
-    features_intro: "Quatre parties, aucune formule creuse. Vous la conservez, vous la montrez, vous vous en servez.",
+    features_title: "Ce que contient votre fiche",
+    features_intro: "Une fiche écrite, relue par un analyste, à conserver.",
     features: [
-        "Votre situation reformulée — vous corrigez si nous nous trompons",
+        "Votre situation reformulée, vous corrigez si nous nous trompons",
         "Les points de blocage, du plus grave au plus secondaire",
-        "Ce qui relève de la plateforme, de vos pièces, ou de l'état civil béninois",
-        "La liste des documents à réunir, dans l'ordre où les obtenir",
+        "Ce qui relève de la plateforme, de vos pièces, ou de l'état civil",
+        "La liste des documents à réunir, dans le bon ordre",
         "La marche à suivre, étape par étape",
         "Ce que l’agence peut prendre en charge à votre place",
     ],
-    features_note: "* Nous n'exigeons aucune pièce d'identité à cette étape. Elles ne seront demandées que si l'analyse montre qu'elles sont nécessaires.",
+    features_note: "Aucune pièce d'identité n'est demandée à cette étape. Elles ne le seront que si l'analyse montre qu'elles sont nécessaires.",
 
     reassurance: [
-        { title: "Analysé par un humain", desc: "Un analyste relit et signe chaque fiche avant qu'elle vous soit remise." },
+        { title: "Analysé par un humain", desc: "Un analyste relit et signe chaque fiche avant remise." },
         { title: "Aucune promesse de résultat", desc: "La décision appartient aux autorités béninoises. Nous vous disons où vous en êtes, honnêtement." },
-        { title: "Vos données protégées", desc: "Conservation limitée à 3 ans, aucune revente, effacement sur simple demande." },
+        { title: "Vos données protégées", desc: "Conservation limitée à 5 ans, aucune revente, effacement sur simple demande." },
     ],
 
     faq: [
         {
-            q: "Est-ce que vous garantissez l'obtention de la nationalité ?",
-            r: "Non, et personne ne peut le faire honnêtement. Ce service vous dit précisément où en est votre dossier, ce qui le bloque et comment le débloquer. La décision appartient aux autorités béninoises.",
+            q: "Garantissez-vous l'obtention de la nationalité ?",
+            r: "Non. Ce service vous dit précisément où en est votre dossier, ce qui le bloque et comment le débloquer. La décision appartient aux autorités béninoises.",
         },
         {
             q: "Faut-il envoyer mes pièces d'identité maintenant ?",
@@ -87,11 +87,11 @@ export const DEFAULT_RECAP_MYAFRO: ServiceLandingContent = {
         },
         {
             q: "Combien coûte le récap ?",
-            r: "Rien. Retour Gagnant Bénin est une agence agréée : nous traitons votre récap MyAfroOrigins sans aucun frais. Votre demande part dès que vous l'envoyez.",
+            r: "Rien. Retour Gagnant Bénin est une agence agréée : nous traitons votre récap MyAfroOrigins sans aucun frais.",
         },
         {
             q: "Sous combien de temps ai-je la fiche ?",
-            r: "Sous 48 heures ouvrées. Vous recevez d'abord un email de confirmation avec votre référence, puis la fiche relue par un analyste.",
+            r: "Sous 48 heures ouvrées. Vous recevez d'abord un e-mail de confirmation avec votre référence, puis la fiche relue par un analyste.",
         },
         {
             q: "Et si mon dossier n'a jamais existé chez MyAfroOrigins ?",
@@ -99,11 +99,11 @@ export const DEFAULT_RECAP_MYAFRO: ServiceLandingContent = {
         },
         {
             q: "Que deviennent mes données ?",
-            r: "Elles servent uniquement à traiter votre demande, sont conservées trois ans, et vous pouvez à tout moment demander à les consulter, les corriger ou les faire effacer. Traitement conforme à la loi n° 2017-20 portant Code du numérique en République du Bénin.",
+            r: "Elles servent uniquement à traiter votre demande, sont conservées cinq ans, et vous pouvez à tout moment demander à les consulter, les corriger ou les faire effacer. Traitement conforme à la loi n° 2017-20 portant Code du numérique en République du Bénin.",
         },
     ],
 
     final_title: "Votre dossier mérite une réponse",
-    final_text: "Décrivez votre situation, envoyez votre récap, et recevez votre fiche d'analyse sous 48 heures ouvrées. C'est gratuit.",
-    final_note: "Gratuit · Analyse écrite · Aucune pièce à fournir maintenant · Données protégées",
+    final_text: "Décrivez votre situation et recevez gratuitement votre fiche d'analyse sous 48 heures ouvrées.",
+    final_note: "Gratuit, agence agréée · Aucune pièce à fournir maintenant · Données protégées",
 }

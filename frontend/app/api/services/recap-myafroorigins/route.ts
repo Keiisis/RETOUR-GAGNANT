@@ -18,6 +18,7 @@
 //  consentement explicite exigé et horodaté, collecte minimale, échéance de
 //  conservation posée dès l'enregistrement.
 // ══════════════════════════════════════════════════════════════
+import { randomBytes } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { guardPublic, PUBLIC_FORM_LIMIT, flowKey } from '@/lib/api-guard'
@@ -27,9 +28,9 @@ import { genererRecap } from '@/lib/recap-analyse'
 import { sendEmail, EMAIL_WRAPPER, emailInfoCard } from '@/lib/email'
 import { ouvrirDossier } from '@/lib/dossier-service'
 import { facturerPaiementService } from '@/lib/service-invoice'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
 import { decodeMyafroToken } from '@/lib/nationality-token'
-import { usagesTransaction, appartientAuClient } from '@/lib/mobile-paiement'
+import { usagesTransaction, appartientAuClient, factureDeCePaiement } from '@/lib/mobile-paiement'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -38,11 +39,11 @@ const supabase = createClient(
 
 /** Version du texte d'information soumis au client : elle est consignée avec
  *  le consentement, faute de quoi on ne saurait pas à QUOI il a consenti. */
-const VERSION_CONSENTEMENT = '2026-08-20'
+const VERSION_CONSENTEMENT = '2026-12-21' // conservation 3 → 5 ans
 
-/** Conservation : 3 ans après le dépôt, aligné sur la durée d'un accompagnement
- *  administratif et sur la prescription commerciale usuelle. */
-const CONSERVATION_ANNEES = 3
+/** Conservation : 5 ans après le dépôt, comme les mentions légales (décision
+ *  de Kevin du 21/12/2026 ; la fiche et le formulaire l'annoncent). */
+const CONSERVATION_ANNEES = 5
 
 const LIMITES = { court: 120, moyen: 200, long: 4000 }
 
@@ -102,8 +103,10 @@ async function factureDeReprise(
 async function refusPaiement(provider: string, txId: string, attenduXof: number | null): Promise<string | null> {
     if (!txId) return 'Référence de transaction manquante.'
 
-    const sousPaye = (paye: number) =>
-        attenduXof !== null && isFinite(paye) && paye > 0 && paye < attenduXof * 0.98
+    // Fail-closed : montant absent chez la passerelle ou tarif introuvable = refus,
+    // jamais un contrôle sauté.
+    if (attenduXof === null) return 'Vérification du tarif indisponible.'
+    const sousPaye = (paye: number) => !(isFinite(paye) && paye > 0) || paye < attenduXof * 0.98
 
     if (provider === 'kkiapay') {
         const { data: rows } = await supabase.from('settings').select('key, value')
@@ -127,7 +130,7 @@ async function refusPaiement(provider: string, txId: string, attenduXof: number 
             const d = await res.json().catch(() => ({}))
             if (d?.status !== 'SUCCESS') return `Paiement non confirmé (${d?.status || 'inconnu'}).`
             if (sousPaye(Number(d?.amount))) {
-                return `Montant insuffisant : ${d.amount} XOF reçus pour ${attenduXof} XOF attendus.`
+                return `Montant insuffisant : ${d?.amount ?? '?'} XOF reçus pour ${attenduXof} XOF attendus.`
             }
             return null
         } catch { return 'Passerelle injoignable.' }
@@ -151,7 +154,7 @@ async function refusPaiement(provider: string, txId: string, attenduXof: number 
                 return `Paiement non confirmé (${tx?.status || 'inconnu'}).`
             }
             if (sousPaye(Number(tx?.amount))) {
-                return `Montant insuffisant : ${tx.amount} XOF reçus pour ${attenduXof} XOF attendus.`
+                return `Montant insuffisant : ${tx?.amount ?? '?'} XOF reçus pour ${attenduXof} XOF attendus.`
             }
             return null
         } catch { return 'Passerelle injoignable.' }
@@ -164,12 +167,17 @@ export async function POST(request: NextRequest) {
     const trop = guardPublic(request, 'services/recap-myafroorigins', PUBLIC_FORM_LIMIT, flowKey(request))
     if (trop) return trop
 
+    // Application : demande rattachée au compte du jeton ; jeton refusé → 401.
+    const preuve = await preuveFacultative(request)
+    if (preuve === 'invalide') return refusMobile(request)
+    if (preuve && !preuve.email) return refusCompteSansEmail()
+
     const body = await request.json().catch(() => ({}))
 
     const txt = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
     const nom = txt(body.nom, LIMITES.court)
     const prenom = txt(body.prenom, LIMITES.court)
-    const email = txt(body.email, LIMITES.moyen).toLowerCase()
+    const email = preuve ? preuve.email : txt(body.email, LIMITES.moyen).toLowerCase()
     const telephone = txt(body.telephone, 40)
     const situation = txt(body.situation, LIMITES.long)
 
@@ -265,7 +273,8 @@ export async function POST(request: NextRequest) {
            rejeu après échec d'insertion) ne compte pas. */
         const { usages, erreur } = await usagesTransaction(supabase, String(body.payment_ref))
         if (erreur) return NextResponse.json({ error: 'Vérification indisponible.' }, { status: 503 })
-        if (usages.some(u => !(u.table === 'documents_financiers' && appartientAuClient(u, null, email)))) {
+        // Facture admise : seulement celle née de CE paiement (clé `paiement:<tx>`), pas une facture qu'il a réglée.
+        if (usages.some(u => !(factureDeCePaiement(u, String(body.payment_ref)) && appartientAuClient(u, null, email)))) {
             console.warn(`[recap-myafro] transaction déjà utilisée (${email})`)
             return NextResponse.json({ error: 'Transaction déjà utilisée.' }, { status: 409 })
         }
@@ -275,7 +284,11 @@ export async function POST(request: NextRequest) {
     const purge = new Date(maintenant)
     purge.setFullYear(purge.getFullYear() + CONSERVATION_ANNEES)
 
-    const reference = `RG-RECAP-${maintenant.getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`
+    /* Suffixe aléatoire cryptographique (8 caractères hexadécimaux, 2^32
+       valeurs) : avec 4 chiffres, référence + e-mail se devinaient et
+       ouvraient les pièces du récap. Même préfixe : les anciennes références
+       (RG-RECAP-AAAA-NNNN) restent valides. */
+    const reference = `RG-RECAP-${maintenant.getFullYear()}-${randomBytes(4).toString('hex').toUpperCase()}`
 
     const donnees = {
         reference,
@@ -373,6 +386,7 @@ export async function POST(request: NextRequest) {
         source: String(body.source) === 'mobile' ? 'mobile' : 'web',
         transaction_id: donnees.paiement_ref,
         payment_method: donnees.paiement_moyen,
+        client_id: preuve?.id ?? null,
     })
 
     if (dossierId) {
@@ -388,7 +402,7 @@ export async function POST(request: NextRequest) {
        confirmé couvrir — jamais un montant venu du navigateur.
        Le compte client, quand la demande vient de l'application, permet
        d'apposer le paraphe enregistré sur le « Bon pour accord ». */
-    const compteClient = await getMobileUserId(request).catch(() => null)
+    const compteClient = preuve?.id ?? null
     // Reprise prépayée : la facture existe déjà — en émettre une seconde
     // doublerait la recette. Récap gratuit : rien à facturer.
     if (!facturePrepayee && !gratuit) void facturerPaiementService({

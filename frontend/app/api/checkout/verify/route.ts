@@ -4,7 +4,7 @@ import { lireCommandeRevolut, depuisUnitesMineures, ETATS_PAYES } from '@/lib/re
 import { convertWithMargin } from '@/lib/currency-convert'
 import { verifierPaystack, depuisSousUnitesPaystack, orderIdDepuisMetadata } from '@/lib/paystack'
 import { verifierFlutterwaveParRef, verifierFlutterwaveParId, ETAT_PAYE_FLW } from '@/lib/flutterwave'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { rateLimit, getClientIp, rateLimitHeaders, VERIFY_LIMIT } from '@/lib/rate-limit'
 import { sendInvoiceEmail } from '@/lib/send-invoice-email'
 import { markClientConverted } from '@/lib/classement/track'
@@ -12,15 +12,27 @@ import { nextDocumentNumber } from '@/lib/document-numbering'
 import { classifyProposalPayment } from '@/lib/proposal-classify'
 import { toXOFStrict } from '@/lib/server-rates'
 import { chargerTauxServeur, paiementStripeSuffisant } from '@/lib/stripe-montant'
-import { TVA_RATE } from '@/lib/tax'
+import { montantsFacture } from '@/lib/lignes-commande'
 import { createTicketForRegistration } from '@/lib/event-tickets'
 import { envoyerBilletParEmail } from '@/lib/event-ticket-email'
-import { usagesTransaction } from '@/lib/mobile-paiement'
+import { usageHorsCommande, usagesTransaction, propositionReglee, libreOuAuClient, couvreDuXof } from '@/lib/mobile-paiement'
+import { preuveFacultative, refusMobile } from '@/lib/mobile-auth'
 import { detaillerMoyenPaiement } from '@/lib/moyen-paiement-detail'
-import { confirmerPaiementSejour, ZONE_COMMANDE_SEJOUR } from '@/lib/sejours-paiement'
+import { confirmerPaiementSejour, etatSejourPaye, sejourApresSolde, ZONE_COMMANDE_SEJOUR } from '@/lib/sejours-paiement'
+import { idCompteParEmail } from '@/lib/auth-lookup'
+import { logWebhookFailure } from '@/lib/payment-integrity'
+import { apresPaiementCommande, serviceDeLaCommande, statutsSoldables } from '@/lib/commande-apres-paiement'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+
+const indisponible = () => NextResponse.json({ success: false, error: 'Vérification indisponible' }, { status: 503 })
+
+/** Proposition réglée par cette transaction, retrouvée par son écriture comptable. */
+async function propositionDeLaTransaction(db: SupabaseClient, transactionId: string) {
+    const { usages, erreur } = await usagesTransaction(db, transactionId)
+    return erreur ? { proposition: null, erreur } : propositionReglee(db, usages)
+}
 
 export async function POST(request: Request) {
     try {
@@ -47,26 +59,88 @@ export async function POST(request: Request) {
         const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
         const body = await request.json()
-        const { order_id, transaction_id } = body
+        const { order_id, transaction_id, proposal_id } = body
         // NOTE: `payment_method` du client est IGNORÉ : on utilise toujours celui en DB
 
-        if (!order_id || !transaction_id) {
-            return NextResponse.json(
-                { success: false, error: 'Missing order_id or transaction_id' },
-                { status: 400 }
-            )
+        if (!order_id) {
+            return NextResponse.json({ success: false, error: 'Missing order_id' }, { status: 400 })
+        }
+        /* Fenêtre de paiement refermée sans rendre de transaction : la page ne
+           connaît que sa commande. Lecture seule : soldée entre-temps par le
+           webhook, sinon rien n'est tranché. */
+        if (!transaction_id) {
+            const { data: o, error } = await supabase
+                .from('orders').select('payment_status, shipping_zone').eq('id', order_id).maybeSingle()
+            if (error && error.code !== '22P02') return indisponible()
+            return o?.payment_status === 'completed'
+                ? NextResponse.json({
+                    success: true, message: 'Already verified',
+                    ...(o.shipping_zone === ZONE_COMMANDE_SEJOUR ? { sejour: await etatSejourPaye(supabase, order_id) } : {}),
+                })
+                : NextResponse.json({ success: false, pending: true }, { status: 202 })
         }
 
         // ─── Récupérer la commande ───────────────────────────────────────────
         const { data: existingOrder, error: fetchError } = await supabase
             .from('orders')
-            .select('payment_status, transaction_id, amount, payment_method, product_id, quantity, currency, cart_items, customer_email, shipping_zone')
+            .select('payment_status, transaction_id, amount, payment_method, product_id, quantity, currency, cart_items, customer_email, shipping_zone, shipping_address')
             .eq('id', order_id)
             .single()
 
+        /* Commande absente. Celle d'une proposition est supprimée dès sa
+           classification (lib/proposal-classify) : le webhook, passé avant cet
+           appel, a pu la solder. L'écriture comptable garde la transaction ; si
+           elle règle une proposition du compte du jeton, c'est ce paiement.
+           Sans jeton (page /p/[secret]/paiement) : seulement la proposition que
+           la page nomme (`proposal_id`), réglée par CETTE transaction. */
         if (fetchError || !existingOrder) {
             console.error('Order fetch error:', fetchError?.message, '| order_id:', order_id)
-            return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 })
+            // Lecture en panne (ni « aucune ligne » ni identifiant mal formé) : à reprendre, pas un refus.
+            if (fetchError && !['PGRST116', '22P02'].includes(fetchError.code)) return indisponible()
+            const porteur = await preuveFacultative(request)
+            if (porteur === 'invalide') return refusMobile(request, { success: false })
+            if (porteur || proposal_id) {
+                const { proposition, erreur } = await propositionDeLaTransaction(supabase, String(transaction_id))
+                if (erreur) return indisponible()
+                if (proposition && (porteur ? libreOuAuClient(proposition, porteur.id, porteur.email) : proposition.id === proposal_id)) {
+                    return NextResponse.json({ success: true, message: 'Already verified' })
+                }
+            }
+            return NextResponse.json({ success: false, code: 'COMMANDE_INTROUVABLE', error: 'Order not found' }, { status: 404 })
+        }
+
+        const estSejour = existingOrder.shipping_zone === ZONE_COMMANDE_SEJOUR
+        /** Commande déjà soldée par CETTE transaction. Séjour : confirmation rejouée (idempotente) et état réel de la place. */
+        const dejaVerifiee = async () => {
+            await confirmerPaiementSejour(supabase, order_id)
+            return NextResponse.json({
+                success: true, message: 'Already verified',
+                ...(estSejour ? { sejour: await etatSejourPaye(supabase, order_id) } : {}),
+            })
+        }
+        /** Commande supprimée PENDANT cet appel : le webhook a-t-il réglé SA proposition avec cette transaction ? null = illisible. */
+        const propositionSoldeeEntreTemps = async (): Promise<boolean | null> => {
+            const { proposition, erreur } = await propositionDeLaTransaction(supabase, String(transaction_id))
+            return erreur ? null : !!proposition && proposition.id === existingOrder.shipping_address
+        }
+
+        /* ─── Application : la commande doit être celle du compte du jeton ───
+           `orders` n'a pas de client_id : le propriétaire est `customer_email`.
+           Jeton refusé → 401 ; commande à un autre e-mail → 403 ; commande sans
+           e-mail ET encore en attente → rattachée à l'e-mail du compte (une
+           commande déjà payée ne change plus de propriétaire : sa facture et
+           ses notifications iraient au premier porteur de son identifiant).
+           Sans jeton : inchangé. */
+        const preuve = await preuveFacultative(request)
+        if (preuve === 'invalide') return refusMobile(request, { success: false })
+        if (preuve) {
+            if (!libreOuAuClient({ email: existingOrder.customer_email }, preuve.id, preuve.email)) {
+                return NextResponse.json({ success: false, error: 'Commande non autorisée.' }, { status: 403 })
+            }
+            if (!String(existingOrder.customer_email || '').trim() && preuve.email && existingOrder.payment_status === 'pending') {
+                await supabase.from('orders').update({ customer_email: preuve.email }).eq('id', order_id)
+                existingOrder.customer_email = preuve.email
+            }
         }
 
         // ─── Idempotence ─────────────────────────────────────────────────────
@@ -74,10 +148,8 @@ export async function POST(request: Request) {
             existingOrder.payment_status === 'completed' &&
             existingOrder.transaction_id === transaction_id
         ) {
-            // Séjour : le webhook a pu marquer la commande avant ce retour
-            // navigateur. Idempotent (sans effet si la réservation est déjà payée).
-            await confirmerPaiementSejour(supabase, order_id)
-            return NextResponse.json({ success: true, message: 'Already verified' })
+            // Le webhook a pu marquer la commande avant ce retour navigateur.
+            return dejaVerifiee()
         }
 
         // La méthode de paiement vient UNIQUEMENT de la DB : jamais du client
@@ -116,32 +188,42 @@ export async function POST(request: Request) {
                 `[Verify] Transaction ID réutilisée: ${transaction_id} déjà utilisée sur la commande ${existingTx.id}`
             )
             return NextResponse.json(
-                { success: false, error: 'Transaction déjà utilisée pour une autre commande' },
+                { success: false, code: 'TRANSACTION_DEJA_UTILISEE', error: 'Transaction déjà utilisée pour une autre commande' },
                 { status: 400 }
             )
         }
 
         /* Même transaction déjà consommée par un AUTRE parcours (billet
-           d'événement, dossier nationalité, récap MyAfroOrigins) : le contrôle
-           ci-dessus ne regardait que les commandes. Les dossiers ne comptent
-           pas : Fa et Permis ouvrent leur dossier APRÈS cette vérification,
-           avec la même référence. */
+           d'événement, dossier, facture, nationalité, récap MyAfroOrigins) : le
+           contrôle ci-dessus ne regardait que les commandes. Kkiapay et FedaPay
+           ne lient pas la transaction à la commande : sans ce contrôle, les
+           frais d'un dossier de l'app payaient aussi une commande boutique.
+           À ce point la commande n'est pas encore payée avec cette transaction
+           (l'idempotence plus haut a répondu), et rien ne lui est rattaché :
+           le dossier Fa / Permis (lib/commande-apres-paiement) et la facture
+           de la commande naissent après son passage « completed » (ici comme
+           dans les webhooks). */
         {
-            const { usages, erreur } = await usagesTransaction(supabase, String(transaction_id))
+            const { ailleurs, erreur } = await usageHorsCommande(supabase, String(transaction_id), String(order_id))
             if (erreur) {
                 return NextResponse.json({ success: false, error: 'Vérification indisponible' }, { status: 503 })
             }
-            // L'inscription web portée par CETTE commande (order_id) n'est pas « ailleurs ».
-            const { data: regsDeLaCommande } = await supabase
-                .from('event_registrations').select('id').eq('order_id', order_id)
-            const siennes = new Set((regsDeLaCommande || []).map(r => String(r.id)))
-            const ailleurs = usages.find(u =>
-                (u.table === 'event_registrations' && !siennes.has(u.id))
-                || u.table === 'nationality_applications' || u.table === 'myafro_recap_requests')
             if (ailleurs) {
+                /* Webhook concurrent : il a pu passer CETTE commande « completed »
+                   avec cette transaction, puis établir sa facture, entre notre
+                   lecture et ici. C'est le paiement légitime : on répond comme
+                   l'idempotence. */
+                const { data: relue } = await supabase
+                    .from('orders').select('payment_status, transaction_id').eq('id', order_id).maybeSingle()
+                if (relue?.payment_status === 'completed' && relue.transaction_id === transaction_id) return dejaVerifiee()
+                if (!relue) {
+                    const soldee = await propositionSoldeeEntreTemps()
+                    if (soldee === null) return indisponible()
+                    if (soldee) return NextResponse.json({ success: true, message: 'Already verified' })
+                }
                 console.error(`[Verify] Transaction ${transaction_id} déjà utilisée (${ailleurs.table} ${ailleurs.id})`)
                 return NextResponse.json(
-                    { success: false, error: 'Transaction déjà utilisée pour un autre paiement' },
+                    { success: false, code: 'TRANSACTION_DEJA_UTILISEE', error: 'Transaction déjà utilisée pour un autre paiement' },
                     { status: 400 },
                 )
             }
@@ -211,22 +293,55 @@ export async function POST(request: Request) {
                 const verifyData = await verifyRes.json()
                 console.log('Kkiapay verify response (HTTP', verifyRes.status, '):', JSON.stringify(verifyData).slice(0, 300))
 
-                if (verifyData.status !== 'SUCCESS') {
-                    console.warn('Kkiapay status non-SUCCESS:', verifyData.status)
-                    return NextResponse.json(
-                        { success: false, error: `Kkiapay: ${verifyData.message || verifyData.status || 'vérification échouée'}` },
-                        { status: 400 }
-                    )
+                /* Statuts documentés (README du SDK Node officiel) : SUCCESS,
+                   FAILED, TRANSACTION_NOT_FOUND ; le tableau de bord connaît
+                   aussi « En attente » (code API non documenté). Seul FAILED est
+                   un échec définitif : tout autre statut peut précéder un débit
+                   Mobile Money (validation sur le téléphone, propagation), donc
+                   202 « en attente », jamais un refus que l'app traduirait en
+                   annulation. Aucun statut du tout = Kkiapay n'a pas répondu
+                   normalement : 502, à réessayer. */
+                const statutKk = String(verifyData?.status || '')
+                if (statutKk !== 'SUCCESS') {
+                    console.warn('Kkiapay status non-SUCCESS:', statutKk || '(absent)', '| HTTP', verifyRes.status)
+                    if (statutKk === 'FAILED') {
+                        return NextResponse.json(
+                            { success: false, code: 'PAIEMENT_REFUSE', error: 'Paiement refusé par Kkiapay.' },
+                            { status: 400 }
+                        )
+                    }
+                    if (!statutKk) {
+                        return NextResponse.json(
+                            { success: false, error: 'Kkiapay n’a pas répondu : vérification à reprendre.' },
+                            { status: 502 }
+                        )
+                    }
+                    return NextResponse.json({ success: false, pending: true }, { status: 202 })
                 }
 
-                // Vérification du montant Kkiapay
-                if (verifyData.amount !== undefined && Number(verifyData.amount) < minXOF) {
+                // Vérification du montant Kkiapay. Fail-closed : sans montant
+                // communiqué par Kkiapay, rien ne prouve que le dû est couvert.
+                const montantKkiapay = Number(verifyData.amount)
+                if (verifyData.amount === undefined || verifyData.amount === null || !Number.isFinite(montantKkiapay)) {
+                    console.error('[Verify/Kkiapay] Montant absent de la réponse : refus', { transaction_id })
+                    return NextResponse.json(
+                        { success: false, error: 'Kkiapay n’a pas communiqué le montant : vérification impossible. Réessayez ou contactez le support.' },
+                        { status: 502 }
+                    )
+                }
+                if (!couvreDuXof(montantKkiapay, expectedXOF)) {
                     console.error('[Verify/Kkiapay] Montant insuffisant:', {
                         paid: verifyData.amount,
                         expectedXOF, currency: orderCurrency,
                     })
+                    // Argent encaissé, rien de rattaché : trace pour régularisation.
+                    await logWebhookFailure(supabase, {
+                        provider: 'kkiapay', eventType: 'commande_montant_insuffisant', reference: String(transaction_id),
+                        payload: { order_id, encaisse_xof: montantKkiapay, attendu_xof: expectedXOF },
+                        error: 'Paiement Kkiapay vérifié, montant inférieur au dû : commande non soldée, à régulariser.',
+                    })
                     return NextResponse.json(
-                        { success: false, error: 'Montant Kkiapay insuffisant' },
+                        { success: false, code: 'MONTANT_INCORRECT', error: 'Montant Kkiapay insuffisant' },
                         { status: 400 }
                     )
                 }
@@ -278,33 +393,49 @@ export async function POST(request: Request) {
                                 // CRITIQUE : ne jamais sauter cette vérification : un attaquant
                                 // pourrait payer 100 XOF et valider une commande à 50 000 XOF.
                                 const txAmount = txObject?.amount
-                                if (txAmount !== undefined && txAmount !== null) {
-                                    const verifiedAmountXof = txAmount  // XOF direct, pas de /100
-                                    if (verifiedAmountXof < minXOF) {
-                                        console.error('[Verify/FedaPay] Montant insuffisant:', {
-                                            paid: verifiedAmountXof,
-                                            expectedXOF, currency: orderCurrency,
-                                        })
-                                        return NextResponse.json(
-                                            { success: false, error: 'Montant FedaPay insuffisant' },
-                                            { status: 400 }
-                                        )
-                                    }
+                                // Fail-closed : montant absent = aucune preuve que le dû est couvert.
+                                if (txAmount === undefined || txAmount === null || !Number.isFinite(Number(txAmount))) {
+                                    console.error('[Verify/FedaPay] Montant absent de la réponse : refus', { transaction_id })
+                                    return NextResponse.json(
+                                        { success: false, error: 'FedaPay n’a pas communiqué le montant : vérification impossible. Réessayez ou contactez le support.' },
+                                        { status: 502 }
+                                    )
+                                }
+                                const verifiedAmountXof = Number(txAmount)  // XOF direct, pas de /100
+                                if (verifiedAmountXof < minXOF) {
+                                    console.error('[Verify/FedaPay] Montant insuffisant:', {
+                                        paid: verifiedAmountXof,
+                                        expectedXOF, currency: orderCurrency,
+                                    })
+                                    return NextResponse.json(
+                                        { success: false, code: 'MONTANT_INCORRECT', error: 'Montant FedaPay insuffisant' },
+                                        { status: 400 }
+                                    )
                                 }
                                 isVerified = true
-                            } else {
+                            } else if (verifiedStatus === 'declined' || verifiedStatus === 'canceled' || verifiedStatus === 'refunded') {
+                                // Échecs définitifs (mêmes statuts que le webhook FedaPay).
                                 return NextResponse.json(
-                                    { success: false, error: `FedaPay statut: ${verifiedStatus || 'inconnu'}` },
+                                    { success: false, code: 'PAIEMENT_REFUSE', error: `Paiement FedaPay non abouti (${verifiedStatus}).` },
                                     { status: 400 }
                                 )
+                            } else {
+                                // pending ou statut non final : rien n'est refusé, à revérifier.
+                                return NextResponse.json({ success: false, pending: true }, { status: 202 })
                             }
                         } else {
                             const errBody = await verifyRes.text()
                             console.warn(`FedaPay API ${verifyRes.status}: ${errBody.slice(0, 100)}`)
-                            return NextResponse.json(
-                                { success: false, error: 'FedaPay: impossible de vérifier : réessayez ou contactez le support' },
-                                { status: 400 }
-                            )
+                            // 5xx : FedaPay indisponible, à réessayer ; 4xx : transaction inconnue de FedaPay.
+                            return verifyRes.status >= 500
+                                ? NextResponse.json(
+                                    { success: false, error: 'FedaPay indisponible : vérification à reprendre.' },
+                                    { status: 502 }
+                                )
+                                : NextResponse.json(
+                                    { success: false, code: 'PAIEMENT_REFUSE', error: 'FedaPay: impossible de vérifier : réessayez ou contactez le support' },
+                                    { status: 400 }
+                                )
                         }
                     } catch (e) {
                         console.error('FedaPay API fallback error', e)
@@ -361,7 +492,7 @@ export async function POST(request: Request) {
                         devise_commande: existingOrder.currency,
                     })
                     return NextResponse.json(
-                        { success: false, error: 'Montant Stripe insuffisant' },
+                        { success: false, code: 'MONTANT_INCORRECT', error: 'Montant Stripe insuffisant' },
                         { status: 400 }
                     )
                 }
@@ -459,7 +590,7 @@ export async function POST(request: Request) {
                                     expectedXOF, currency: capturedCurrency,
                                 })
                                 return NextResponse.json(
-                                    { success: false, error: 'Montant PayPal insuffisant' },
+                                    { success: false, code: 'MONTANT_INCORRECT', error: 'Montant PayPal insuffisant' },
                                     { status: 400 }
                                 )
                             }
@@ -553,7 +684,7 @@ export async function POST(request: Request) {
                 if (paye < attendu * 0.99) {
                     console.error('[Verify/Revolut] Montant insuffisant :', { paye, attendu, devisePayee })
                     return NextResponse.json(
-                        { success: false, error: 'Montant Revolut insuffisant' },
+                        { success: false, code: 'MONTANT_INCORRECT', error: 'Montant Revolut insuffisant' },
                         { status: 400 },
                     )
                 }
@@ -620,7 +751,7 @@ export async function POST(request: Request) {
 
                 if (paye < attendu * 0.99) {
                     console.error('[Verify/Paystack] Montant insuffisant :', { paye, attendu, devisePayee })
-                    return NextResponse.json({ success: false, error: 'Montant Paystack insuffisant' }, { status: 400 })
+                    return NextResponse.json({ success: false, code: 'MONTANT_INCORRECT', error: 'Montant Paystack insuffisant' }, { status: 400 })
                 }
 
                 isVerified = true
@@ -684,7 +815,7 @@ export async function POST(request: Request) {
 
                 if (paye < attendu * 0.99) {
                     console.error('[Verify/Flutterwave] Montant insuffisant :', { paye, attendu, devisePayee })
-                    return NextResponse.json({ success: false, error: 'Montant Flutterwave insuffisant' }, { status: 400 })
+                    return NextResponse.json({ success: false, code: 'MONTANT_INCORRECT', error: 'Montant Flutterwave insuffisant' }, { status: 400 })
                 }
 
                 isVerified = true
@@ -700,14 +831,19 @@ export async function POST(request: Request) {
             )
         }
 
-        // ─── Mise à jour atomique : uniquement si encore pending ────────────
-        // La clause .eq('payment_status', 'pending') garantit qu'une commande
-        // déjà complétée ou échouée ne peut pas être modifiée.
+        // ─── Mise à jour atomique : uniquement depuis un statut soldable ──
+        // Garde atomique : une commande déjà complétée ou annulée n'est jamais
+        // modifiée. « failed » est accepté : le webhook marque la commande
+        // échouée dès qu'une PREMIÈRE tentative échoue, alors que le widget
+        // laisse réessayer sur la même commande. « abandoned » aussi si elle est
+        // encore honorable (lib/commande-apres-paiement). La transaction ici est
+        // vérifiée chez le prestataire, au bon montant, et inutilisée ailleurs.
+        const soldables = await statutsSoldables(supabase, order_id, existingOrder.payment_status)
         const { error: updateError, data: updatedRows } = await supabase
             .from('orders')
             .update({ payment_status: 'completed', transaction_id })
             .eq('id', order_id)
-            .eq('payment_status', 'pending') // Garde atomique : jamais modifier une commande déjà traitée
+            .in('payment_status', soldables)
             .select('id')
 
         if (updateError) {
@@ -718,14 +854,41 @@ export async function POST(request: Request) {
             )
         }
 
-        // Aucune ligne modifiée = commande n'était pas pending (idempotence silencieuse)
+        /* Aucune ligne modifiée : succès SEULEMENT si la commande est payée
+           avec CETTE transaction (webhook concurrent). Sinon (abandonnée,
+           annulée, ou déjà payée par une autre transaction) le prestataire a
+           encaissé sans que rien ne soit rattaché : on ne répond pas succès,
+           et la trace part à l'équipe pour régularisation. */
         if (!updatedRows || updatedRows.length === 0) {
-            await confirmerPaiementSejour(supabase, order_id)
-            return NextResponse.json({ success: true, message: 'Already verified' })
+            const { data: relue } = await supabase
+                .from('orders').select('payment_status, transaction_id').eq('id', order_id).maybeSingle()
+            if (relue?.payment_status === 'completed' && relue.transaction_id === transaction_id) return dejaVerifiee()
+            if (!relue) {
+                const soldee = await propositionSoldeeEntreTemps()
+                if (soldee === null) return indisponible()
+                if (soldee) return NextResponse.json({ success: true, message: 'Already verified' })
+            }
+            console.error(`[Verify] Paiement ${transaction_id} vérifié mais commande ${order_id} non payable (${relue?.payment_status})`)
+            await logWebhookFailure(supabase, {
+                provider: String(method || 'inconnu'), eventType: 'verify_commande_non_payable', reference: String(transaction_id),
+                payload: { order_id, payment_status: relue?.payment_status ?? null, transaction_commande: relue?.transaction_id ?? null },
+                error: 'Paiement vérifié chez le prestataire, commande ni en attente ni payée par cette transaction : à régulariser.',
+            })
+            return NextResponse.json({
+                success: false,
+                code: 'COMMANDE_NON_PAYABLE',
+                payment_status: relue?.payment_status ?? null,
+                error: 'Paiement reçu, mais la commande n’est plus en attente. L’équipe est prévenue et régularise.',
+            }, { status: 409 })
         }
 
-        // Séjour : réservation « payee » + justificatif (idempotent, ne lève jamais).
-        await confirmerPaiementSejour(supabase, order_id)
+        // Séjour : réservation « payee » + justificatif (idempotent, ne lève jamais) ; la
+        // réponse dit si la place est confirmée ou à régulariser (échéance passée, place revendue).
+        const confirmation = await confirmerPaiementSejour(supabase, order_id)
+        const sejour = estSejour ? await sejourApresSolde(supabase, order_id, confirmation?.etat) : undefined
+        /* Seul l'appelant qui a soldé la commande passe ici : stock, coupon et
+           expédition de l'app, dossier Fa / Permis (ne lève jamais). */
+        await apresPaiementCommande(supabase, order_id)
 
         // ── Classement Client : passage automatique en « converti » ──
         if (existingOrder.customer_email) {
@@ -740,62 +903,13 @@ export async function POST(request: Request) {
         // reçu RGB officiel (+ PDF) via classifyProposalPayment : on n'envoie
         // donc PAS ici l'email facture boutique (doublon / mauvais libellé).
         if (existingOrder.customer_email && existingOrder.shipping_zone !== 'proposal') {
-            const baseUrl = request.headers.get('origin') || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj'
+            // Liens de l'e-mail : adresse du site configurée, jamais l'en-tête Origin de l'appelant.
+            const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj'
             sendInvoiceEmail({
                 orderId: order_id,
                 toEmail: existingOrder.customer_email,
                 baseUrl,
             }).catch(e => console.error('[checkout/verify] sendInvoiceEmail failed:', e))
-        }
-
-        // ─── Décrémenter le stock (Système Unifié + Héritage) ─────────────────
-        const cartToProcess = Array.isArray(existingOrder.cart_items) && existingOrder.cart_items.length > 0
-            ? existingOrder.cart_items
-            : [{ id: existingOrder.product_id, quantity: existingOrder.quantity || 1 }];
-
-        for (const item of cartToProcess) {
-            const targetId = item.id || existingOrder.product_id;
-            const targetQty = item.quantity || existingOrder.quantity || 1;
-
-            if (!targetId) continue;
-
-            // 1. Décrémentation Legacy (Ancienne table products, "silencieux" si échoue)
-            try {
-                await supabase.rpc('decrement_stock', {
-                    p_id: targetId,
-                    qty: targetQty,
-                });
-            } catch (e) {
-                // Ignorer les erreurs (peut-être pas un produit legacy)
-            }
-
-            // 2. Décrémentation Nouveau Système (inventory_items + traceability)
-            const { data: invItem } = await supabase
-                .from('inventory_items')
-                .select('id, track_inventory, current_stock')
-                .eq('id', targetId)
-                .maybeSingle();
-
-            if (invItem && invItem.track_inventory) {
-                const finalStock = Math.max(0, (invItem.current_stock || 0) - targetQty);
-                
-                // Mettre à jour la quantité
-                await supabase
-                    .from('inventory_items')
-                    .update({ current_stock: finalStock })
-                    .eq('id', invItem.id);
-                
-                // Écrire le mouvement immuable (audit)
-                await supabase.from('inventory_movements').insert({
-                    item_id: invItem.id,
-                    movement_type: 'out_sale',
-                    reference_type: 'orders',
-                    quantity_changed: -targetQty,
-                    stock_after: finalStock,
-                    reference_id: order_id,
-                    notes: `Vente E-Commerce (Ref: ${order_id.slice(0, 8).toUpperCase()}, Pmt: ${method})`
-                });
-            }
         }
 
         /* ─── Billet d'événement payé sur le SITE ─────────────────────────
@@ -873,52 +987,10 @@ export async function POST(request: Request) {
                         .maybeSingle()
 
                     const isEvent = !!eventReg
+                    // Fa, Permis, frais Logement : libellé du service, pas « Boutique en ligne ».
                     const sourceLabel = fullOrder.shipping_zone === ZONE_COMMANDE_SEJOUR
                         ? 'Séjour'
-                        : isEvent ? 'Événement' : 'Boutique en ligne'
-
-                    // Construire les items de la facture depuis le panier
-                    type CartItemRaw = {
-                        title?: string
-                        name?: string
-                        price?: number
-                        sale_price?: number
-                        quantity?: number
-                    }
-                    const cartItems: CartItemRaw[] =
-                        Array.isArray(fullOrder.cart_items) && fullOrder.cart_items.length > 0
-                            ? fullOrder.cart_items
-                            : [{
-                                title: fullOrder.product_title || sourceLabel,
-                                price: fullOrder.amount / (fullOrder.quantity || 1),
-                                quantity: fullOrder.quantity || 1,
-                            }]
-
-                    // TVA EN SUS : prix produits HORS TAXE, TVA 18 % sur les marchandises.
-                    const invoiceItems = cartItems.map((item: CartItemRaw) => ({
-                        description: item.title || item.name || 'Article',
-                        quantity: item.quantity || 1,
-                        unit_price: (item.sale_price && item.sale_price < (item.price || 0))
-                            ? item.sale_price
-                            : (item.price || 0),
-                        tva: TVA_RATE,
-                    }))
-
-                    const sousTotal = invoiceItems.reduce(
-                        (sum: number, it: { quantity: number; unit_price: number }) =>
-                            sum + it.quantity * it.unit_price, 0
-                    )
-
-                    // Frais de livraison en ligne séparée si > 0
-                    const shippingFee = fullOrder.shipping_fee || 0
-                    if (shippingFee > 0) {
-                        invoiceItems.push({
-                            description: `Frais de livraison${fullOrder.shipping_zone ? ` (${fullOrder.shipping_zone})` : ''}`,
-                            quantity: 1,
-                            unit_price: shippingFee,
-                            tva: 0,
-                        })
-                    }
+                        : isEvent ? 'Événement' : (serviceDeLaCommande(fullOrder.cart_items) ?? 'Boutique en ligne')
 
                     // Numéro de facture séquentiel officiel (compteur atomique)
                     const invoiceNumero = await nextDocumentNumber(supabase, 'facture')
@@ -938,15 +1010,12 @@ export async function POST(request: Request) {
                     /* `orders` ne porte pas de client_id : on retrouve le compte
                        par l'adresse du payeur. Sans cela, la facture n'etait
                        rattachee a personne — donc pas de paraphe appose, et
-                       l'application ne pouvait la retrouver que par email. */
-                    let compteDuPayeur: string | null = null
-                    if (fullOrder.customer_email) {
-                        const { data: profil } = await supabase
-                            .from('client_profiles').select('id')
-                            .eq('email', String(fullOrder.customer_email).toLowerCase().trim())
-                            .maybeSingle()
-                        compteDuPayeur = profil?.id || null
-                    }
+                       l'application ne pouvait la retrouver que par email.
+                       L'adresse est celle du COMPTE d'authentification :
+                       client_profiles.email est réécrivable par le client. */
+                    const compteDuPayeur = fullOrder.customer_email
+                        ? await idCompteParEmail(supabase, String(fullOrder.customer_email))
+                        : null
 
                     // Insérer la facture ERP
                     await supabase.from('documents_financiers').insert({
@@ -959,13 +1028,7 @@ export async function POST(request: Request) {
                         client_adresse: fullOrder.shipping_address || '',
                         currency: orderCurrency,
                         exchange_rate_applied: invoiceExchangeRate,
-                        items: invoiceItems,
-                        // sous_total = HT marchandises + livraison ; total_tva = TVA
-                        // marchandises, dérivée du montant payé (sous_total + total_tva = total).
-                        sous_total: sousTotal + shippingFee,
-                        total_tva: Math.max(0, Number(fullOrder.amount) - (sousTotal + shippingFee)),
-                        remise: 0,
-                        total: fullOrder.amount,
+                        ...montantsFacture(fullOrder, sourceLabel),
                         status: 'paye',
                         paid_at: new Date().toISOString(),
                         /* La transaction en COLONNE, plus seulement dans les notes :
@@ -1008,7 +1071,7 @@ export async function POST(request: Request) {
             console.error('[Verify] Notification email ERREUR:', notifErr)
         }
 
-        return NextResponse.json({ success: true })
+        return NextResponse.json({ success: true, ...(sejour ? { sejour } : {}) })
     } catch {
         return NextResponse.json(
             { success: false, error: 'Server error' },

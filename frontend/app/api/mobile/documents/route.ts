@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 import { lienSigne } from '@/lib/livrables'
 import { motifEmailExact } from '@/lib/email-motif'
 
@@ -27,6 +27,8 @@ import { motifEmailExact } from '@/lib/email-motif'
 
    Identité prise dans le JETON, jamais dans la requête : c'est ce qui
    empêche de lire les documents d'autrui en changeant un paramètre.
+   L'e-mail de rattachement est celui du compte d'authentification, pas
+   celui du profil, que le client peut réécrire.
    ═══════════════════════════════════════════════════════════ */
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
@@ -50,20 +52,14 @@ interface DocSortie {
 }
 
 export async function GET(request: NextRequest) {
-    const userId = await getMobileUserId(request)
-    if (!userId) {
-        return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    const compte = await getMobileUser(request)
+    if (!compte) {
+        return refusMobile(request)
     }
+    const { id: userId, email } = compte
 
     const supabase = createClient(supabaseUrl, serviceKey)
 
-    const { data: profil } = await supabase
-        .from('client_profiles')
-        .select('email')
-        .eq('id', userId)
-        .maybeSingle()
-
-    const email = (profil?.email || '').toLowerCase().trim()
     const documents: DocSortie[] = []
 
     /* ── 1. Livrables de l'agence et pièces du client ──────────

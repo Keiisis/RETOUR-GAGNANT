@@ -1,26 +1,30 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import Groq from 'groq-sdk'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { getGroqApiKey, customGroqFetch, GROQ_MODEL } from '@/lib/groq'
-import { guardPublic, AI_LIMIT, flowKey } from '@/lib/api-guard'
+import { chargerDocSlots } from '@/lib/nationality-docs'
+import { escapeHtml, assainirHtmlGenere } from '@/lib/security'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-const supabase = createClient(supabaseUrl, supabaseKey)
+/* ═══════════════════════════════════════════════════════════════
+   PIÈCES MANQUANTES D'UN DOSSIER DE NATIONALITÉ
+
+   Le site appelait /api/nationality/analyze depuis le navigateur, après
+   l'envoi ; l'app mobile ne l'appelait pas : un dossier déposé depuis l'app
+   ne recevait jamais l'e-mail listant ses pièces manquantes. Le serveur
+   lance désormais l'analyse lui-même, après l'enregistrement du dossier
+   (/api/nationality) ou sa complétion (/api/nationality/complete), quelle
+   que soit la surface. La route publique a disparu : elle envoyait, depuis
+   la messagerie de l'agence, un e-mail au contenu fourni par l'appelant à
+   l'adresse fournie par l'appelant.
+
+   Ne lève jamais : le dossier est déjà enregistré, un échec est journalisé.
+   ═══════════════════════════════════════════════════════════════ */
 
 const apiKey = getGroqApiKey()
 const groq = apiKey ? new Groq({ apiKey, fetch: customGroqFetch /* rotation : clé refusée → suivante */ }) : null
 
-interface SlotInfo {
-    key: string
-    label: string
-    required: boolean
-    ancestral: boolean
-}
-
 // ─── Récupère la config SMTP depuis la DB ─────────────────────────────────────
-async function getSmtp(): Promise<Record<string, string>> {
+async function getSmtp(supabase: SupabaseClient): Promise<Record<string, string>> {
     const { data } = await supabase
         .from('settings')
         .select('key, value')
@@ -81,29 +85,27 @@ function wrapHtml(smtp: Record<string, string>, ref: string, body: string, baseU
     </div>`
 }
 
-// ─── POST /api/nationality/analyze ───────────────────────────────────────────
-export async function POST(request: NextRequest) {
-    const trop = guardPublic(request, 'nationality/analyze', AI_LIMIT, flowKey(request))
-    if (trop) return trop
-
+/**
+ * Compare les pièces enregistrées du dossier `ref` à la liste en vigueur,
+ * consigne les manquantes (`missing_docs`, `docs_deadline`,
+ * `needs_recherche_ancestrale`) et écrit au demandeur s'il en manque.
+ * Renvoie `null` si l'analyse a échoué (déjà journalisé).
+ */
+export async function analyserPiecesManquantes(
+    supabase: SupabaseClient,
+    d: { ref: string; email: string; prenom: string; nom: string; baseUrl: string },
+): Promise<{ manquantes: number; emailEnvoye: boolean } | null> {
+    const { ref, email, baseUrl } = d
+    // Saisis par un anonyme : échappés avant d'entrer dans le HTML de l'e-mail.
+    const prenom = escapeHtml(d.prenom)
+    const nom = escapeHtml(d.nom)
     try {
-        const baseUrl = request.headers.get('origin') || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj'
-        const body = await request.json()
-        const { ref, email, prenom, nom, uploaded_keys, all_slots } = body as {
-            ref: string
-            email: string
-            prenom: string
-            nom: string
-            uploaded_keys: string[]
-            all_slots: SlotInfo[]
-        }
-
-        if (!ref || !email || !all_slots) {
-            return NextResponse.json({ error: 'Paramètres manquants' }, { status: 400 })
-        }
+        const all_slots = (await chargerDocSlots(supabase)).map(s => ({
+            key: s.key, label: s.label, required: !!s.required, ancestral: !!s.ancestral,
+        }))
 
         // ── Pièces réellement présentes : on lit la VÉRITÉ en base
-        //    (documents_uploaded), pas le tableau transitoire du client.
+        //    (documents_uploaded).
         //    - une ligne « (upload échoué) » ne compte PAS comme présente ;
         //    - la clé = préfixe avant le 1er « : » (ex. livret_parents).
         //    Robuste pour tous les cas : fraîche, reprise complète, reprise
@@ -115,16 +117,11 @@ export async function POST(request: NextRequest) {
             .maybeSingle()
 
         const presentKeys = new Set<string>()
-        const dbDocs: string[] = Array.isArray(appRow?.documents_uploaded) ? appRow!.documents_uploaded : []
+        const dbDocs: unknown[] = Array.isArray(appRow?.documents_uploaded) ? appRow.documents_uploaded : []
         for (const line of dbDocs) {
             if (typeof line !== 'string' || line.includes('upload échoué')) continue
             const k = line.split(':')[0].trim()
             if (/^[a-z0-9_]+$/i.test(k)) presentKeys.add(k)
-        }
-        // Filet : si la base n'a encore rien (race), on retombe sur les clés
-        // client : mais uniquement en dernier recours.
-        if (presentKeys.size === 0 && Array.isArray(uploaded_keys)) {
-            for (const k of uploaded_keys) if (typeof k === 'string') presentKeys.add(k)
         }
 
         // Identifier les slots manquants (réellement absents en base)
@@ -150,12 +147,10 @@ export async function POST(request: NextRequest) {
             .eq('application_ref', ref)
 
         // Si aucun doc manquant → pas d'email nécessaire
-        if (missingSlots.length === 0) {
-            return NextResponse.json({ success: true, missing: 0 })
-        }
+        if (missingSlots.length === 0) return { manquantes: 0, emailEnvoye: false }
 
         // Générer le corps de l'email via Groq
-        const smtp = await getSmtp()
+        const smtp = await getSmtp(supabase)
         let emailBody = ''
 
         const missingListHtml = [
@@ -192,7 +187,7 @@ export async function POST(request: NextRequest) {
                     model: GROQ_MODEL,
                     temperature: 0.3,
                 })
-                emailBody = completion.choices[0]?.message?.content || ''
+                emailBody = assainirHtmlGenere(completion.choices[0]?.message?.content || '')
             } catch {
                 // fallback ci-dessous
             }
@@ -222,18 +217,10 @@ export async function POST(request: NextRequest) {
         `
 
         const html = wrapHtml(smtp, ref, emailBody, baseUrl)
-        await sendMail(smtp, email, `Documents manquants : Dossier N° ${ref} (délai : ${deadlineStr})`, html)
-
-        return NextResponse.json({
-            success: true,
-            missing: missingSlots.length,
-            missing_required: missingRequired.length,
-            missing_ancestral: missingAncestral.length,
-            needs_recherche_ancestrale: needsRechercheAncestrale,
-            deadline: deadline.toISOString(),
-        })
+        const emailEnvoye = await sendMail(smtp, email, `Documents manquants : Dossier N° ${ref} (délai : ${deadlineStr})`, html)
+        return { manquantes: missingSlots.length, emailEnvoye }
     } catch (error) {
-        console.error('[ANALYZE] Erreur:', error)
-        return NextResponse.json({ error: 'Erreur interne' }, { status: 500 })
+        console.error(`[nationality/analyse] dossier ${ref} : analyse des pièces impossible`, error)
+        return null
     }
 }

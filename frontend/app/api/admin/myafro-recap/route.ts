@@ -6,6 +6,7 @@
 //  DELETE → droit à l'effacement (Code du numérique béninois) : la ligne part
 //           réellement, elle n'est pas simplement masquée.
 // ══════════════════════════════════════════════════════════════
+import { randomBytes } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { requireStaff } from '@/lib/api-guard'
@@ -158,12 +159,14 @@ export async function POST(request: NextRequest) {
     const canal = texte(body.consentement_canal, 60) || 'non precise'
     const maintenant = new Date()
 
-    /* Conservation : meme echeance que le formulaire public (3 ans), calculee
+    /* Conservation : meme echeance que le formulaire public (5 ans, decision
+       de Kevin du 21/12/2026, alignee sur les mentions legales), calculee
        ici et non laissee a NULL — une ligne sans echeance ne se purge jamais. */
     const purge = new Date(maintenant)
-    purge.setFullYear(purge.getFullYear() + 3)
+    purge.setFullYear(purge.getFullYear() + 5)
 
-    const reference = `RG-RECAP-${maintenant.getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`
+    // Suffixe cryptographique, comme le formulaire public (référence + e-mail ouvrent les pièces).
+    const reference = `RG-RECAP-${maintenant.getFullYear()}-${randomBytes(4).toString('hex').toUpperCase()}`
 
     /* Le recap est gratuit depuis novembre 2026 (agence agreee) : une saisie
        manuelle l'est par defaut. « paye » ou « en_attente » restent possibles

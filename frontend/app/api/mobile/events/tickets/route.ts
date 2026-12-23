@@ -7,7 +7,7 @@
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 import { motifEmailExact } from '@/lib/email-motif'
 
 const supabase = createClient(
@@ -16,16 +16,15 @@ const supabase = createClient(
 )
 
 export async function GET(req: NextRequest) {
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié', tickets: [] }, { status: 401 })
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req, { tickets: [] })
 
     // 1. Les inscriptions du client. La table event_registrations n'a PAS de
     //    client_id (schéma réellement déployé, vérifié en base) : le seul lien
-    //    est l'email, que l'on prend sur le profil rattaché au jeton — jamais
-    //    sur un paramètre de requête, sinon on lirait les billets d'autrui.
-    const { data: cp } = await supabase
-        .from('client_profiles').select('email').eq('id', clientId).maybeSingle()
-    const email = String(cp?.email || '').trim().toLowerCase()
+    //    est l'email, celui du COMPTE d'authentification du jeton — jamais un
+    //    paramètre de requête ni client_profiles.email (réécrivable par le
+    //    client), sinon on lirait les billets d'autrui.
+    const email = compte.email
     if (!email) return NextResponse.json({ tickets: [] })
 
     const { data: regs, error: regErr } = await supabase
@@ -43,7 +42,7 @@ export async function GET(req: NextRequest) {
     // 2. Leurs billets émis.
     const { data: tickets } = await supabase
         .from('event_tickets')
-        .select('id, registration_id, event_id, ticket_code, ticket_type, is_used, used_at, created_at')
+        .select('id, registration_id, event_id, ticket_code, qr_data, ticket_type, is_used, used_at, created_at')
         .in('registration_id', regIds)
 
     // 3. Les événements concernés.
@@ -72,6 +71,8 @@ export async function GET(req: NextRequest) {
             ticket_type: t?.ticket_type || r.ticket_type || 'standard',
             payment_status: r.payment_status,
             ticket_code: t?.ticket_code || null,
+            // Texte signé du QR : l'app le garde et le dessine sans réseau, à l'entrée de l'événement.
+            qr_data: t && !t.is_used ? t.qr_data : null,
             is_used: t?.is_used ?? false,
             used_at: t?.used_at || null,
             created_at: r.created_at,

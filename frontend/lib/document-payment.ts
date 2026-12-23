@@ -10,13 +10,15 @@
 // la transition impayé → payé).
 // ══════════════════════════════════════════════════════════════
 
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { sendEmail, getEmailConfig } from '@/lib/email'
 import { toXOFStrict } from '@/lib/server-rates'
-import { insertOnce } from '@/lib/payment-integrity'
+import { insertOnce, logWebhookFailure } from '@/lib/payment-integrity'
 import { generateInvoicePdf, InvoicePdfItem } from './invoice-pdf-generator'
 import { nextDocumentNumber } from './document-numbering'
 import { detaillerMoyenPaiement } from '@/lib/moyen-paiement-detail'
+import { typeEncaissement } from '@/lib/moyen-paiement-libelle'
+import { usagesTransaction, couvreDuXof } from '@/lib/mobile-paiement'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -83,13 +85,15 @@ async function verifyKkiapay(txId: string): Promise<{ ok: boolean; amount?: numb
         const data = await res.json()
         return data?.status === 'SUCCESS'
             ? { ok: true, amount: data?.amount }
-            : { ok: false, reason: data?.status || 'not_success' }
+            : { ok: false, reason: data?.status || undefined }
     } catch (e) {
-        return { ok: false, reason: e instanceof Error ? e.message : 'verify_failed' }
+        // Sans `reason` : prestataire injoignable (502), jamais un statut d'attente.
+        console.error('[DOC-PAYMENT] Kkiapay injoignable :', e instanceof Error ? e.message : e)
+        return { ok: false }
     }
 }
 
-async function verifyFedapay(txId: string): Promise<{ ok: boolean; amount?: number; reason?: string }> {
+export async function verifyFedapay(txId: string): Promise<{ ok: boolean; amount?: number; reason?: string }> {
     const sm = await loadSettings(['fedapay_secret_key', 'fedapay_sandbox'])
     const base = sm.fedapay_sandbox === 'true' ? 'https://sandbox-api.fedapay.com' : 'https://api.fedapay.com'
     try {
@@ -98,26 +102,50 @@ async function verifyFedapay(txId: string): Promise<{ ok: boolean; amount?: numb
         })
         const data = await res.json()
         const tx = data?.['v1/transaction'] || data?.transaction || data
-        return tx?.status === 'approved'
+        return tx?.status === 'approved' || tx?.status === 'transferred'
             ? { ok: true, amount: Number(tx?.amount) }
-            : { ok: false, reason: tx?.status || 'not_approved' }
+            : { ok: false, reason: tx?.status || undefined }
     } catch (e) {
-        return { ok: false, reason: e instanceof Error ? e.message : 'verify_failed' }
+        console.error('[DOC-PAYMENT] FedaPay injoignable :', e instanceof Error ? e.message : e)
+        return { ok: false }
     }
 }
 
-/** Le provider a-t-il encaissé (au moins) le montant du document ? (XOF, tolérance 2%) */
-async function amountOk(providerAmountXOF: number | undefined, docTotal: number, docCurrency: string): Promise<boolean> {
-    if (providerAmountXOF === undefined || providerAmountXOF === null) return false
-    // Conversion par l'autorité unique serveur (table currencies).
-    // Taux inconnu -> on REFUSE la validation plutot que de comparer a un
-    // montant approximatif (un sous-paiement passerait).
-    const expectedXOF = await toXOFStrict(docTotal, docCurrency)
-    if (expectedXOF === null) {
-        console.error('[amountOk] taux indisponible pour', docCurrency)
-        return false
+/* Échecs définitifs des prestataires (mêmes listes que /api/checkout/verify). */
+const REFUS_DEFINITIFS = new Set(['FAILED', 'declined', 'canceled', 'refunded'])
+
+/**
+ * Transaction non confirmée, même contrat que /api/checkout/verify : refus
+ * de l'opérateur 400 PAIEMENT_REFUSE ; autre statut rendu (Mobile Money en
+ * cours) 202 { pending } ; aucun statut (prestataire muet) 502, à reprendre.
+ */
+export function nonConfirme(reason: string | undefined): ResultatPaiementDocument {
+    if (reason && REFUS_DEFINITIFS.has(reason)) {
+        return { success: false, status: 400, code: 'PAIEMENT_REFUSE', error: `Paiement refusé par l’opérateur (${reason}).` }
     }
-    return providerAmountXOF >= Math.floor(expectedXOF * 0.98)
+    if (reason) return { success: false, status: 202, pending: true, error: `Paiement en attente de confirmation (${reason}).` }
+    return { success: false, status: 502, error: 'Le prestataire n’a pas répondu : vérification à reprendre.' }
+}
+
+/**
+ * Reste dû d'un devis ou d'une facture, en XOF : total converti (table
+ * currencies) moins les encaissements inscrits (paiements_manuels). Calcul
+ * unique : montant demandé par l'app (lib/mobile-document-actions) et montant
+ * exigé par confirmDocumentPayment. `null` : taux ou encaissements illisibles,
+ * aucun montant fiable. `resteDevise` : le même reste dans la devise du document
+ * (Stripe encaisse dans celle-ci).
+ */
+export async function resteDuDocument(
+    db: SupabaseClient,
+    doc: { id: string; total: number; currency: string | null; status: string },
+): Promise<{ totalXOF: number; dejaPayeXOF: number; resteXOF: number; resteDevise: number } | null> {
+    const totalXOF = await toXOFStrict(Number(doc.total) || 0, doc.currency)
+    if (totalXOF === null) return null
+    const { data, error } = await db.from('paiements_manuels').select('montant').eq('document_id', doc.id)
+    if (error) return null
+    const dejaPayeXOF = (data || []).reduce((a, p) => a + (Number(p.montant) || 0), 0)
+    const resteXOF = doc.status === 'paye' ? 0 : Math.max(0, Math.round(totalXOF - dejaPayeXOF))
+    return { totalXOF, dejaPayeXOF, resteXOF, resteDevise: totalXOF > 0 ? Number(doc.total) * resteXOF / totalXOF : 0 }
 }
 
 /* ── Emails ────────────────────────────────────────────────────── */
@@ -273,65 +301,203 @@ async function sendDocPaymentEmails(doc: DocRow, provider: string, txId: string)
     }
 }
 
+type ResultatPaiementDocument = {
+    success: boolean; alreadyPaid?: boolean; partial?: boolean
+    encaisseXOF?: number; soldeXOF?: number
+    error?: string; status?: number; code?: string
+    /** Prestataire pas encore fixé (202) : rien d'écrit, à revérifier. */
+    pending?: boolean
+}
+
+/**
+ * Paiement vérifié chez le prestataire, mais le document est déjà réglé par
+ * une autre transaction (ou n'est plus payable) : rien ne lui est rattaché.
+ * Jamais un succès : 409 COMMANDE_NON_PAYABLE et trace pour régularisation.
+ */
+export async function nonRattache(docId: string, provider: string, transactionId: string, statut: unknown): Promise<ResultatPaiementDocument & { code: string; status: number; error: string }> {
+    await logWebhookFailure(supabase, {
+        provider, eventType: 'document_non_payable', reference: transactionId,
+        payload: { document_id: docId, status: statut ?? null },
+        error: 'Paiement vérifié chez le prestataire, document déjà réglé par une autre transaction ou non payable : à régulariser.',
+    })
+    return {
+        success: false, status: 409, code: 'COMMANDE_NON_PAYABLE',
+        error: 'Paiement reçu, mais ce document est déjà réglé. L’équipe est prévenue et régularise.',
+    }
+}
+
+/**
+ * La transaction est-elle rattachée à CE document : celle du solde, ou un
+ * acompte inscrit dessus ? `null` : lecture impossible (l'appelant refuse, 503).
+ */
+export async function transactionDuDocument(docId: string, paymentTransactionId: unknown, transactionId: string): Promise<boolean | null> {
+    if (paymentTransactionId && paymentTransactionId === transactionId) return true
+    const { data, error } = await supabase
+        .from('paiements_manuels').select('id').eq('document_id', docId).eq('reference', transactionId).limit(1)
+    if (error) return null
+    return !!data && data.length > 0
+}
+
+/**
+ * La transaction a-t-elle déjà servi HORS de ce document (commande, billet,
+ * dossier, autre devis ou facture, nationalité, récap) ? Kkiapay ne lie pas la
+ * transaction au document : sans ce contrôle, le reçu d'un panier boutique
+ * soldait aussi un devis. `null` : lecture impossible (l'appelant refuse, 503).
+ */
+export async function transactionAilleurs(docId: string, transactionId: string): Promise<boolean | null> {
+    const { usages, erreur } = await usagesTransaction(supabase, transactionId)
+    if (erreur) return null
+    return usages.some(u => !(u.table === 'documents_financiers' && u.id === docId)
+        && !(u.table === 'paiements_manuels' && u.documentId === docId))
+}
+
+/**
+ * Paiement encaissé, document que la base refuse de passer « payé ». Toujours
+ * tracé : au rejeu, l'encaissement déjà inscrit suffit à répondre succès.
+ * Mois comptable clos (déclencheur check_period_not_locked, 23514) : 409
+ * COMMANDE_NON_PAYABLE, une reprise n'y changerait rien. Autre erreur : 500.
+ */
+export async function soldeRefuse(docId: string, provider: string, transactionId: string, erreur: { code?: string; message: string }): Promise<ResultatPaiementDocument & { status: number; error: string }> {
+    const moisClos = erreur.code === '23514' && /p[ée]riode comptable/i.test(erreur.message)
+    await logWebhookFailure(supabase, {
+        provider, eventType: moisClos ? 'document_mois_clos' : 'document_non_solde', reference: transactionId,
+        payload: { document_id: docId },
+        error: `Paiement encaissé, document non passé « payé »${moisClos ? ' : il date d’un mois comptable clos' : ''}. À solder à la main. ${erreur.message}`,
+    })
+    return moisClos
+        ? { success: false, status: 409, code: 'COMMANDE_NON_PAYABLE', error: 'Paiement reçu. Ce document date d’un mois comptable clos : l’équipe est prévenue et régularise.' }
+        : { success: false, status: 500, error: erreur.message }
+}
+
+const DEJA_UTILISEE: ResultatPaiementDocument = {
+    success: false, status: 409, code: 'TRANSACTION_DEJA_UTILISEE',
+    error: 'Transaction déjà utilisée pour un autre paiement.',
+}
+
+/**
+ * Document qui ne se règle pas (devis non signé, brouillon…) : rien n'y est
+ * encaissé. Transaction utilisée ailleurs : 409 TRANSACTION_DEJA_UTILISEE.
+ * Argent vérifié chez le prestataire : trace + 409 COMMANDE_NON_PAYABLE (voir
+ * nonRattache). Sinon 409 NON_PAYABLE, rien d'écrit.
+ */
+export async function documentNonPayable(docId: string, provider: 'kkiapay' | 'fedapay', transactionId: string, statut: unknown): Promise<ResultatPaiementDocument> {
+    const ailleurs = await transactionAilleurs(docId, transactionId)
+    if (ailleurs === null) return { success: false, error: 'Vérification indisponible', status: 503 }
+    if (ailleurs) return DEJA_UTILISEE
+    const v = provider === 'kkiapay' ? await verifyKkiapay(transactionId) : await verifyFedapay(transactionId)
+    if (v.ok) return nonRattache(docId, provider, transactionId, statut)
+    return { success: false, status: 409, code: 'NON_PAYABLE', error: 'Ce document ne peut pas être réglé.' }
+}
+
+/**
+ * Transaction déjà inscrite sur ce document. Encore ouvert : acompte (webhook
+ * passé avant le portail), annoncé comme tel avec le solde restant.
+ */
+async function rejeu(doc: Pick<DocRow, 'id' | 'total' | 'currency' | 'status'>, transactionId: string): Promise<ResultatPaiementDocument> {
+    if (doc.status === 'paye') return { success: true, alreadyPaid: true }
+    const [du, { data: ligne }] = await Promise.all([
+        resteDuDocument(supabase, doc),
+        supabase.from('paiements_manuels').select('montant').eq('document_id', doc.id).eq('reference', transactionId).limit(1).maybeSingle(),
+    ])
+    return {
+        success: true, alreadyPaid: true, partial: !!du && du.resteXOF > 0,
+        encaisseXOF: Number(ligne?.montant) || undefined, soldeXOF: du?.resteXOF,
+    }
+}
+
 /* ── Confirmation centrale ─────────────────────────────────────── */
 export async function confirmDocumentPayment(opts: {
     docId: string
     provider: 'kkiapay' | 'fedapay'
     transactionId: string
-    /** Acompte : montant XOF réellement demandé au client (< solde total). */
+    /** Acompte : montant XOF réellement demandé au client. Absent : le RESTE DÛ calculé ici. */
     expectedXOF?: number
-}): Promise<{
-    success: boolean; alreadyPaid?: boolean; partial?: boolean
-    encaisseXOF?: number; soldeXOF?: number
-    error?: string; status?: number
-}> {
+}): Promise<ResultatPaiementDocument> {
     const { docId, provider, transactionId, expectedXOF } = opts
     if (!docId || !transactionId) return { success: false, error: 'Paramètres manquants', status: 400 }
 
     const { data: doc, error: docErr } = await supabase
         .from('documents_financiers')
-        .select('id, client_id, type, numero, total, currency, status, client_nom, client_prenom, client_email, client_phone, client_adresse, items, sous_total, total_tva, remise, notes, paid_at')
+        .select('id, client_id, type, numero, total, currency, status, client_nom, client_prenom, client_email, client_phone, client_adresse, items, sous_total, total_tva, remise, notes, paid_at, payment_transaction_id')
         .eq('id', docId)
         .maybeSingle()
     if (docErr || !doc) return { success: false, error: 'Document introuvable', status: 404 }
-    if (doc.status === 'paye') return { success: true, alreadyPaid: true }
+
+    /* Transaction déjà rattachée à CE document (celle du solde, ou un acompte
+       inscrit dessus) : succès, sans rien réécrire. Contrôlé avant le montant :
+       le rejeu d'un acompte se comparerait sinon au reste dû qu'il a réduit. */
+    const sienne = await transactionDuDocument(docId, doc.payment_transaction_id, transactionId)
+    if (sienne === null) return { success: false, error: 'Vérification indisponible', status: 503 }
+    if (sienne) return rejeu(doc, transactionId)
+
+    /* Devis non signé : jamais réglé ni converti en facture, quel que soit le
+       chemin (portail, app, webhook Kkiapay). Même règle que la route de
+       paiement de l'app (lib/mobile-document-actions : devis payable = « accepte »).
+       Argent encaissé : trace + 409 COMMANDE_NON_PAYABLE. */
+    if (doc.status !== 'paye' && doc.type === 'devis' && doc.status !== 'accepte') {
+        return documentNonPayable(docId, provider, transactionId, doc.status)
+    }
+
+    // Transaction déjà consommée ailleurs : rien n'est inscrit sur ce document.
+    const ailleurs = await transactionAilleurs(docId, transactionId)
+    if (ailleurs === null) return { success: false, error: 'Vérification indisponible', status: 503 }
+    if (ailleurs) return DEJA_UTILISEE
 
     // Vérification provider + montant (anti-fraude)
     const verify = provider === 'kkiapay' ? await verifyKkiapay(transactionId) : await verifyFedapay(transactionId)
-    if (!verify.ok) return { success: false, error: `Paiement non confirmé (${verify.reason})`, status: 402 }
+    if (!verify.ok) return nonConfirme(verify.reason)
+    // Déjà payé par une autre transaction : l'argent est vérifié, rien ne lui est rattaché (trace).
+    if (doc.status === 'paye') return nonRattache(docId, provider, transactionId, doc.status)
     // ── ACOMPTE ou SOLDE ? ────────────────────────────────────────
     // Un acompte est valide s'il couvre le montant ANNONCÉ au client
-    // (expectedXOF), pas forcément la totalité du document.
+    // (expectedXOF) ; sans annonce, le versement doit couvrir le reste dû.
+    const du = await resteDuDocument(supabase, doc)
+    if (!du) return { success: false, error: `Reste dû illisible (taux ${doc.currency} ou encaissements)`, status: 503 }
+    const { totalXOF, dejaPayeXOF: cumulAvant } = du
     const paidXOF = Number(verify.amount) || 0
-    if (expectedXOF && expectedXOF > 0) {
-        if (paidXOF < Math.floor(expectedXOF * 0.98)) {
-            return { success: false, error: 'Montant encaissé inférieur à l’acompte demandé', status: 402 }
+    const attenduXOF = expectedXOF && expectedXOF > 0 ? expectedXOF : du.resteXOF
+    if (!couvreDuXof(paidXOF, attenduXOF)) {
+        // L'argent est chez le prestataire et rien n'est inscrit : trace pour régularisation.
+        await logWebhookFailure(supabase, {
+            provider, eventType: 'document_montant_insuffisant', reference: transactionId,
+            payload: { document_id: docId, encaisse_xof: paidXOF, attendu_xof: attenduXOF },
+            error: 'Paiement vérifié chez le prestataire, montant inférieur au dû : rien n’est inscrit sur le document, à régulariser.',
+        })
+        return {
+            success: false, code: 'MONTANT_INCORRECT', status: 400,
+            error: expectedXOF && expectedXOF > 0 ? 'Montant encaissé inférieur à l’acompte demandé' : 'Montant encaissé inférieur au reste dû',
         }
-    } else if (!(await amountOk(verify.amount, Number(doc.total), doc.currency))) {
-        return { success: false, error: 'Montant divergent', status: 402 }
     }
 
-    // Encaissements déjà enregistrés sur ce document (en XOF)
-    const { data: dejaPaye } = await supabase
-        .from('paiements_manuels').select('montant').eq('document_id', docId)
-    const cumulAvant = (dejaPaye || []).reduce((a, p) => a + (Number(p.montant) || 0), 0)
-
-    const totalXOF = await toXOFStrict(Number(doc.total) || 0, doc.currency)
-    if (totalXOF === null) {
-        return { success: false, error: `Taux ${doc.currency} indisponible`, status: 503 }
-    }
+    // Moyen EXACT (carte / Mobile Money…) lu chez le prestataire
+    const moyen = (await detaillerMoyenPaiement(provider, transactionId)) || provider
 
     // Enregistrement de l'encaissement (idempotent par transaction)
     const encaissement = await insertOnce(supabase, 'paiements_manuels', {
         document_id: docId,
-        type: provider,
+        type: typeEncaissement(moyen),
         montant: paidXOF,
         date_paiement: new Date().toISOString().slice(0, 10),
         reference: transactionId,
         notes: `Encaissement en ligne (${provider}) : TX ${transactionId}`,
     }, `payment:${provider}:${transactionId}`)
     if (encaissement.status === 'duplicate') {
-        return { success: true, alreadyPaid: true }
+        /* La clé d'unicité porte sur la transaction seule : le doublon peut
+           être l'encaissement d'un AUTRE document. Succès seulement s'il est
+           inscrit sur celui-ci. */
+        const sien = await transactionDuDocument(docId, null, transactionId)
+        if (sien === null) return { success: false, error: 'Vérification indisponible', status: 503 }
+        if (sien) return rejeu(doc, transactionId)
+        return DEJA_UTILISEE
+    }
+
+    if (encaissement.status === 'error') {
+        // Refusé par la base (contrainte, panne) : un acompte n'aurait sinon laissé aucune trace.
+        await logWebhookFailure(supabase, {
+            provider, eventType: 'encaissement_non_inscrit', reference: transactionId,
+            payload: { document_id: docId, encaisse_xof: paidXOF },
+            error: `Paiement vérifié, encaissement non inscrit sur le document : à saisir à la main. ${encaissement.message}`,
+        })
     }
 
     const cumul = cumulAvant + paidXOF
@@ -366,8 +532,7 @@ export async function confirmDocumentPayment(opts: {
     const updatePayload: Record<string, unknown> = {
         status: 'paye',
         payment_provider: provider,
-        // Moyen EXACT (carte / Mobile Money…) lu chez le prestataire
-        payment_method: (await detaillerMoyenPaiement(provider, transactionId)) || provider,
+        payment_method: moyen,
         payment_transaction_id: transactionId,
         paid_at: new Date().toISOString(),
     }
@@ -383,8 +548,14 @@ export async function confirmDocumentPayment(opts: {
         .eq('id', docId)
         .neq('status', 'paye')
         .select('id')
-    if (updErr) return { success: false, error: updErr.message, status: 500 }
-    if (!updated || updated.length === 0) return { success: true, alreadyPaid: true }
+    if (updErr) return soldeRefuse(docId, provider, transactionId, updErr)
+    if (!updated || updated.length === 0) {
+        // Soldé entre-temps : succès seulement si c'est par CETTE transaction.
+        const { data: relu } = await supabase
+            .from('documents_financiers').select('status, payment_transaction_id').eq('id', docId).maybeSingle()
+        if (relu?.status === 'paye' && relu.payment_transaction_id === transactionId) return { success: true, alreadyPaid: true }
+        return nonRattache(docId, provider, transactionId, relu?.status)
+    }
 
     // Notification in-app + emails (fire-and-forget)
     const typeLabel = doc.type === 'devis' ? 'Devis' : 'Facture'

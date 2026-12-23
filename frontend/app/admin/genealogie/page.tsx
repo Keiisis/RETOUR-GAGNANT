@@ -50,16 +50,21 @@ export default function AdminGenealogyPage() {
     else setRefreshing(true);
 
     try {
-      const [treesRes, profilesRes] = await Promise.all([
+      const [treesRes, profilesRes, comptes] = await Promise.all([
         supabase.from('trees').select('*').order('created_at', { ascending: false }),
-        supabase.from('user_profiles').select('id, full_name, email').order('full_name', { ascending: true })
+        supabase.from('user_profiles').select('id, full_name, email').order('full_name', { ascending: true }),
+        fetch('/api/genealogie/affecter').then(async r => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) }))
       ]);
 
       if (treesRes.error) throw treesRes.error;
       if (profilesRes.error) throw profilesRes.error;
 
       setTrees(treesRes.data || []);
-      setUserProfiles(profilesRes.data || []);
+      /* Les clients d'abord (client_profiles), puis l'équipe ; un même compte n'apparaît qu'une fois. */
+      const clients: UserProfile[] = comptes.comptes || [];
+      const vus = new Set(clients.map(c => c.id));
+      setUserProfiles([...clients, ...(profilesRes.data || []).filter(p => !vus.has(p.id))]);
+      if (!comptes.ok) annoncer('La liste des clients ne se charge pas : vous ne pourrez pas relier un arbre pour le moment.');
     } catch (err: any) {
       console.error(err);
       annoncer('Erreur lors du chargement des arbres : ' + err.message);
@@ -116,6 +121,17 @@ export default function AdminGenealogyPage() {
     loadAllTrees(true);
   };
 
+  /** Relie l'arbre au compte par le serveur, qui prévient aussi le client dans l'application. */
+  const affecter = async (treeId: string, userId: string | null) => {
+    const res = await fetch('/api/genealogie/affecter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tree_id: treeId, user_id: userId })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || 'Le compte n’a pas pu être relié à cet arbre.');
+  };
+
   // Create new Tree/Client
   const handleCreateClient = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,8 +146,7 @@ export default function AdminGenealogyPage() {
         name: treeName,
         client_first_name: newClient.first_name,
         client_last_name: newClient.last_name,
-        client_email: newClient.email || null,
-        user_id: newClient.user_id || null
+        client_email: newClient.email || null
       };
 
       const { data: tree, error: treeErr } = await supabase
@@ -145,7 +160,6 @@ export default function AdminGenealogyPage() {
       // Create 'self' person record automatically inside tree
       const { error: pErr } = await supabase.from('persons').insert({
         tree_id: tree.id,
-        user_id: newClient.user_id || null,
         first_name: newClient.first_name,
         last_name: newClient.last_name,
         is_self: true,
@@ -153,6 +167,7 @@ export default function AdminGenealogyPage() {
       });
 
       if (pErr) throw pErr;
+      if (newClient.user_id) await affecter(tree.id, newClient.user_id);
 
       annoncer('Arbre client créé avec succès ! ');
       setNewClient({ first_name: '', last_name: '', email: '', tree_name: '', user_id: '' });
@@ -182,20 +197,9 @@ export default function AdminGenealogyPage() {
   const handleLinkUser = async (userId: string) => {
     if (!selectedTree) return;
     try {
-      const { error } = await supabase
-        .from('trees')
-        .update({ user_id: userId || null })
-        .eq('id', selectedTree.id);
-      if (error) throw error;
+      await affecter(selectedTree.id, userId || null);
 
-      // Update self person account connection as well
-      const selfPerson = persons.find(p => p.is_self);
-      if (selfPerson) {
-        const { error: selfErr } = await supabase.from('persons').update({ user_id: userId || null }).eq('id', selfPerson.id);
-        if (selfErr) throw selfErr;
-      }
-
-      annoncer('Compte client associé avec succès ! ');
+      annoncer(userId ? 'Compte associé. Le client est prévenu dans l’application.' : 'Compte détaché de l’arbre.');
       setSelectedTree({ ...selectedTree, user_id: userId || null });
       loadTreeDetails({ ...selectedTree, user_id: userId || null }, true);
     } catch (err: any) {

@@ -40,7 +40,8 @@ const nomRoute = (p: string) =>
 // `auth.getUser()` compte : plusieurs routes client vérifient la session
 // directement via createServerClient, sans passer par un helper maison.
 // requireLogementManager / requireNationaliteManager appellent requireStaff.
-const IDENTITE = /requireStaff|requireLogementManager|requireNationaliteManager|verifyApiAuth|getClientUser|getMobileUserId|requireAdmin|auth\.getUser\(/
+// getMobileUser : même contrôle que getMobileUserId (jeton + 2FA), qui l'appelle.
+const IDENTITE = /requireStaff|requireLogementManager|requireNationaliteManager|verifyApiAuth|getClientUser|getMobileUserId|getMobileUser\(|requireAdmin|auth\.getUser\(/
 // `executerCron` porte la garde du secret ET journalise l'exécution :
 // c'est requireCron plus la trace, donc il compte comme secret.
 // Webhooks de paiement : verifierSignature* (HMAC de lib/paystack, revolut,

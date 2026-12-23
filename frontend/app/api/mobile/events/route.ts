@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 import { facturerPaiementService } from '@/lib/service-invoice'
 import { guardPublic, PUBLIC_FORM_LIMIT } from '@/lib/api-guard'
 import { PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
 import { createTicketForRegistration } from '@/lib/event-tickets'
 import { envoyerBilletParEmail } from '@/lib/event-ticket-email'
-import { ttcFromHt } from '@/lib/tax'
-import { toXOFStrict } from '@/lib/server-rates'
 import { supabaseServeur as supabase } from '@/lib/supabase-serveur'
+import { prixPlace, confirmerInscriptionPayee, type TypeBillet } from '@/lib/inscription-paiement'
+import { logWebhookFailure } from '@/lib/payment-integrity'
 import {
     verifierKkiapay, montantCouvert, usagesTransaction, motifOuRien, estUuid,
 } from '@/lib/mobile-paiement'
@@ -26,30 +26,11 @@ import {
    · la confirmation en deux temps (PATCH) établit enfin la facture.
    ════════════════════════════════════════════════════════════════════════════ */
 
-type TypeBillet = 'standard' | 'vip'
-
-interface EvenementPrix {
-    price_standard: number | null
-    price_vip: number | null
-    currency: string | null
-}
-
-/** Prix d'une place : HT en devise de l'événement, TTC, et TTC en XOF (Kkiapay). */
-async function prixPlace(ev: EvenementPrix, type: TypeBillet) {
-    const devise = String(ev.currency || 'XOF').toUpperCase()
-    const ht = type === 'vip'
-        ? Number(ev.price_vip || ev.price_standard || 0)
-        : Number(ev.price_standard || 0)
-    const ttc = ht > 0 ? ttcFromHt(ht, devise) : 0
-    const ttcXof = ttc > 0 ? await toXOFStrict(ttc, devise) : 0
-    return { devise, ht, ttc, ttcXof }
-}
-
-/** Profil du porteur du jeton. */
+/** Profil du porteur du jeton : nom et téléphone. L'e-mail vient du compte, jamais d'ici. */
 async function profilDe(clientId: string) {
     const { data } = await supabase
         .from('client_profiles')
-        .select('nom, prenom, email, phone')
+        .select('nom, prenom, phone')
         .eq('id', clientId)
         .maybeSingle()
     return data
@@ -61,7 +42,7 @@ export async function GET(req: NextRequest) {
         const { searchParams } = new URL(req.url)
         const featured = searchParams.get('featured')
         // Identité du JETON uniquement : `?client_id=` est ignoré (anti-IDOR).
-        const clientId = await getMobileUserId(req)
+        const compte = await getMobileUser(req)
 
         let query = supabase
             .from('events')
@@ -101,11 +82,10 @@ export async function GET(req: NextRequest) {
             }
         }
 
-        // Inscriptions du client connecté (« déjà inscrit »), par l'email de SON profil.
+        // Inscriptions du client connecté (« déjà inscrit »), par l'email de SON compte.
         let registrationsMap: Record<string, { id: string; status: string; ticket_type: string; payment_status?: string }> = {}
-        if (clientId && eventIds.length > 0) {
-            const cp = await profilDe(clientId)
-            const email = String(cp?.email || '').trim().toLowerCase()
+        if (compte && eventIds.length > 0) {
+            const email = compte.email
             if (email) {
                 const { data: regs } = await supabase
                     .from('event_registrations')
@@ -154,17 +134,10 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => ({}))
 
-    // COMPATIBILITÉ TRANSITOIRE (29/09/2026) : les apps déjà installées envoient
-    // `client_id` dans le corps SANS jeton (corrigé dans la prochaine build EAS).
-    // Sans ce repli, toute inscription depuis ces versions échouerait en 401.
-    // Repli limité à un profil client EXISTANT ; le jeton reste prioritaire.
-    // À retirer quand toutes les installations auront la nouvelle build.
-    let clientId = await getMobileUserId(req)
-    if (!clientId && estUuid(String(body?.client_id || ''))) {
-        const { data: prof } = await supabase.from('client_profiles').select('id').eq('id', String(body.client_id)).maybeSingle()
-        if (prof?.id) clientId = String(prof.id)
-    }
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    // Jeton obligatoire : l'app l'envoie depuis la version 1.0.1 (29/09/2026).
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req)
+    const clientId = compte.id
 
     try {
         const eventId = String(body.event_id || '')
@@ -188,15 +161,15 @@ export async function POST(req: NextRequest) {
 
         // Schéma déployé : event_registrations sans client_id ni quantity ;
         // payment_status ∈ pending | completed | failed | refunded. Le rattachement
-        // se fait par l'EMAIL DU PROFIL (jamais un email du corps).
+        // se fait par l'EMAIL DU COMPTE (jamais un email du corps ni du profil).
         const cp = await profilDe(clientId)
-        const inscritEmail = String(cp?.email || '').trim().toLowerCase()
+        const inscritEmail = compte.email
         const inscritNom = `${cp?.prenom || ''} ${cp?.nom || ''}`.trim()
         const inscritTel = String(cp?.phone || '').trim()
 
         if (!inscritEmail) {
             return NextResponse.json(
-                { error: 'Aucun email sur votre profil : complétez-le avant de vous inscrire.' },
+                { error: 'Aucun email sur votre compte : impossible de vous inscrire.' },
                 { status: 400 },
             )
         }
@@ -309,7 +282,13 @@ export async function POST(req: NextRequest) {
                 source: 'Application mobile',
                 reference: registration.id,
             }, supabase)
-            if (!r.ok) console.error('[mobile/events] facture non etablie :', r.erreur)
+            if (!r.ok) {
+                await logWebhookFailure(supabase, {
+                    provider: 'kkiapay', eventType: 'facture_non_creee', reference: transactionId,
+                    payload: { registration_id: registration.id, encaisse_xof: montantEncaisseXof, erreur: r.erreur },
+                    error: 'Place payée et confirmée, facture non établie : la créer à la main, sinon la vente manque en comptabilité.',
+                })
+            }
         }
 
         let ticket: { ticket_code: string; qr_data: string } | null = null
@@ -362,7 +341,8 @@ export async function PATCH(req: NextRequest) {
     const trop = guardPublic(req, 'mobile/events', PAYMENT_ROUTE_LIMIT)
     if (trop) return trop
 
-    const sessionClientId = await getMobileUserId(req)
+    const compte = await getMobileUser(req)
+    const sessionClientId = compte?.id ?? null
 
     try {
         const body = await req.json().catch(() => ({}))
@@ -372,115 +352,21 @@ export async function PATCH(req: NextRequest) {
             return NextResponse.json({ error: 'registration_id et transaction_id requis' }, { status: 400 })
         }
 
-        const { data: reg, error: regErr } = await supabase
-            .from('event_registrations')
-            .select('id, event_id, email, full_name, phone, amount_paid, payment_status, ticket_type, transaction_id')
-            .eq('id', registrationId)
-            .maybeSingle()
-        if (regErr || !reg) {
-            return NextResponse.json({ error: 'Inscription introuvable' }, { status: 404 })
-        }
-
-        // Avec jeton : on ne confirme que SA propre inscription (email du profil).
-        if (sessionClientId) {
-            const cp = await profilDe(sessionClientId)
-            const mien = String(cp?.email || '').trim().toLowerCase()
+        // Avec jeton : on ne confirme que SA propre inscription (email du compte).
+        if (compte) {
+            const { data: reg, error: regErr } = await supabase
+                .from('event_registrations').select('id, email').eq('id', registrationId).maybeSingle()
+            if (regErr || !reg) return NextResponse.json({ error: 'Inscription introuvable' }, { status: 404 })
+            const mien = compte.email
             if (!mien || String(reg.email || '').trim().toLowerCase() !== mien) {
                 return NextResponse.json({ error: 'Inscription non autorisée' }, { status: 403 })
             }
         }
 
-        if (reg.payment_status === 'completed') {
-            // Rejeu de la même transaction : succès idempotent. Autre transaction : refus.
-            if (!reg.transaction_id || reg.transaction_id === transactionId) {
-                return NextResponse.json({ ok: true, message: 'Already paid', registration: { id: reg.id, payment_status: reg.payment_status, ticket_type: reg.ticket_type } })
-            }
-            return NextResponse.json({ error: 'Inscription déjà réglée' }, { status: 409 })
-        }
-
-        const { data: event, error: evErr } = await supabase
-            .from('events').select('id, slug, title, price_standard, price_vip, currency').eq('id', reg.event_id).maybeSingle()
-        if (evErr || !event) return NextResponse.json({ error: 'Événement introuvable' }, { status: 404 })
-
-        const prix = await prixPlace(event, reg.ticket_type === 'vip' ? 'vip' : 'standard')
-        if (prix.ttcXof === null) {
-            return NextResponse.json({ error: 'Devise de l’événement non prise en charge.' }, { status: 422 })
-        }
-
-        const { usages, erreur } = await usagesTransaction(supabase, transactionId)
-        if (erreur) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
-        if (usages.some(u => !(u.table === 'event_registrations' && u.id === reg.id))) {
-            return NextResponse.json({ error: 'Transaction déjà utilisée' }, { status: 409 })
-        }
-
-        const verify = await verifierKkiapay(supabase, transactionId)
-        if (!verify.ok) {
-            return NextResponse.json({ error: `Paiement non confirmé (${verify.status})` }, { status: 402 })
-        }
-        if (!montantCouvert(verify.montant, Number(prix.ttcXof))) {
-            return NextResponse.json(
-                { error: `Montant encaissé insuffisant (${verify.montant} XOF pour ${prix.ttcXof} XOF). Référence : ${transactionId}` },
-                { status: 402 },
-            )
-        }
-
-        const { data: updated, error: updErr } = await supabase
-            .from('event_registrations')
-            .update({
-                payment_status: 'completed',
-                payment_method: 'kkiapay',
-                transaction_id: transactionId,
-                amount_paid: prix.ttc,
-                currency: prix.devise,
-            })
-            .eq('id', registrationId)
-            .neq('payment_status', 'completed')
-            .select('id, payment_status, ticket_type')
-            .maybeSingle()
-
-        if (updErr) return NextResponse.json({ error: updErr.message }, { status: 500 })
-        if (!updated) return NextResponse.json({ ok: true, message: 'Already paid', registration: { id: reg.id } })
-
-        // Facture : la confirmation en deux temps n'en établissait aucune.
-        const [prenom, ...reste] = String(reg.full_name || '').split(' ')
-        const r = await facturerPaiementService({
-            transactionId,
-            montantXof: verify.montant,
-            libelle: `${event.title || 'Evenement'} : place ${reg.ticket_type === 'vip' ? 'VIP' : 'standard'}`,
-            clientId: sessionClientId,
-            clientNom: reste.join(' ') || null,
-            clientPrenom: prenom || null,
-            clientEmail: reg.email || null,
-            clientPhone: reg.phone || null,
-            provider: 'kkiapay',
-            source: 'Application mobile',
-            reference: reg.id,
-        }, supabase)
-        if (!r.ok) console.error('[mobile/events PATCH] facture non etablie :', r.erreur)
-
-        const ticket = await createTicketForRegistration(supabase, {
-            registrationId,
-            eventId: reg.event_id,
-            eventSlug: String(event.slug || event.title || 'RGB'),
-            ticketType: String(reg.ticket_type || 'standard'),
-        })
-        if (ticket) {
-            const envoi = await envoyerBilletParEmail(supabase, registrationId)
-            if (!envoi.ok) console.error('[mobile/events PATCH] billet non envoye :', envoi.erreur)
-        }
-
-        if (sessionClientId) {
-            supabase.from('notifications').insert({
-                user_id: sessionClientId,
-                title: 'Paiement confirmé !',
-                body: `Votre paiement pour cet événement a été reçu. Réf : ${transactionId}.`,
-                type: 'event',
-                is_read: false,
-                created_at: new Date().toISOString(),
-            }).then(() => null, () => null)
-        }
-
-        return NextResponse.json({ ok: true, registration: updated, ticket })
+        /* Vérification, montant, unicité, facture, billet : lib/inscription-paiement,
+           partagé avec le webhook Kkiapay (data.registration_id). */
+        const r = await confirmerInscriptionPayee(supabase, { registrationId, transactionId, clientId: sessionClientId })
+        return NextResponse.json(r.corps, { status: r.status })
     } catch (e) {
         return NextResponse.json(
             { error: e instanceof Error ? e.message : 'Erreur serveur' },

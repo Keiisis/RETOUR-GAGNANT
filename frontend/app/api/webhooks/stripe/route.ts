@@ -4,6 +4,7 @@ import Stripe from 'stripe'
 import { createClient } from '@supabase/supabase-js'
 import { paiementStripeSuffisant, chargerTauxServeur } from '@/lib/stripe-montant'
 import { confirmerPaiementSejour } from '@/lib/sejours-paiement'
+import { apresPaiementCommande } from '@/lib/commande-apres-paiement'
 
 // Client SERVEUR (service role) : un webhook ne doit pas dépendre des règles
 // d'accès de la clé publique du navigateur.
@@ -104,12 +105,9 @@ export async function POST(request: Request) {
                 // Aucune ligne mise à jour = déjà traité par une autre livraison du webhook → ne pas décrémenter
                 if (!updated || updated.length === 0) break
 
-                if (order.product_id) {
-                    await supabase.rpc('decrement_stock', {
-                        p_id: order.product_id,
-                        qty: order.quantity || 1,
-                    })
-                }
+                // Suites d'une commande soldée, une seule fois (seule cette livraison a gagné la
+                // garde) : stock, proposition « payée », dossier Fa / Permis / Logement. Comme Kkiapay et FedaPay.
+                await apresPaiementCommande(supabase, orderId)
 
                 await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || ''}/api/notifications/order`, {
                     method: 'POST',

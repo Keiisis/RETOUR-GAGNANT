@@ -1,9 +1,12 @@
 'use client'
 
-import { useTranslation, T } from '@/lib/translation';
-import { useState, useEffect } from 'react'
+// Avis d'une pièce (fond blanc, pictos maison). Une pièce unique sans avis
+// n'affiche pas ce bloc : il n'y aurait rien à lire.
+
+import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Star, PaperPlaneTilt, User, ChatText, CircleNotch, CheckCircle } from '@phosphor-icons/react'
+import { useTranslation, T } from '@/lib/translation'
+import { Coche, Etoile, Fleche, Rotation } from '@/components/ui/pictos'
 import ConsentCheckbox from '@/components/shared/ConsentCheckbox'
 
 interface Review {
@@ -18,10 +21,23 @@ interface Review {
 
 interface ProductReviewsProps {
     productId: string
+    /** Pièce en un seul exemplaire : sans avis, le bloc est masqué. */
+    pieceUnique?: boolean
 }
 
-export function ProductReviews({ productId }: ProductReviewsProps) {
-    const { t } = useTranslation();
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-vert'
+const CHAMP = 'min-h-12 w-full rounded-xl border-[1.5px] border-slate-400 bg-white px-4 text-base text-rg-encre placeholder:text-slate-500 focus-visible:border-rg-vert focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rg-vert'
+
+function Etoiles({ valeur, taille = 16 }: { valeur: number; taille?: number }) {
+    return (
+        <span className="flex items-center gap-0.5 text-rg-vert-fonce">
+            {[1, 2, 3, 4, 5].map(i => <Etoile key={i} taille={taille} plein={i <= Math.round(valeur)} />)}
+        </span>
+    )
+}
+
+export function ProductReviews({ productId, pieceUnique = false }: ProductReviewsProps) {
+    const { t } = useTranslation()
     const [reviews, setReviews] = useState<Review[]>([])
     const [loading, setLoading] = useState(true)
     const [showForm, setShowForm] = useState(false)
@@ -35,11 +51,7 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
     const [comment, setComment] = useState('')
     const [formError, setFormError] = useState('')
 
-    useEffect(() => {
-        fetchReviews()
-    }, [productId])
-
-    const fetchReviews = async () => {
+    const fetchReviews = useCallback(async () => {
         try {
             const res = await fetch(`/api/products/${productId}/reviews`)
             const data = await res.json()
@@ -49,7 +61,11 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
         } finally {
             setLoading(false)
         }
-    }
+    }, [productId])
+
+    useEffect(() => {
+        fetchReviews()
+    }, [fetchReviews])
 
     const averageRating = reviews.length > 0
         ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
@@ -98,172 +114,140 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
         }
     }
 
-    const StarDisplay = ({ value, size = 16 }: { value: number, size?: number }) => (
-        <div className="flex items-center gap-0.5">
-            {[1, 2, 3, 4, 5].map(i => (
-                <Star
-                    key={i}
-                    size={size}
-                    className={i <= Math.round(value) ? 'text-[#FCD116] fill-[#FCD116]' : 'text-gray-700'}
-                />
-            ))}
-        </div>
-    )
+    const formatDate = (dateStr: string) =>
+        new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
-    const formatDate = (dateStr: string) => {
-        const d = new Date(dateStr)
-        return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-    }
+    if (loading) return null
+    if (reviews.length === 0 && pieceUnique) return null
+
+    const libelleNote = (n: number) => n === 1 ? t('Mauvais') : n === 2 ? t('Passable') : n === 3 ? t('Bien') : n === 4 ? t('Très bien') : t('Excellent')
 
     return (
-        <section className="container mx-auto px-6 pb-20">
-            <div className="border-t border-white/5 pt-16">
-                {/* Header */}
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 mb-10">
+        <section aria-labelledby="t-avis" className="container mx-auto px-4 font-geist text-rg-encre">
+            <div className="border-t border-slate-200 py-12 md:py-16">
+                <div className="flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
                     <div>
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="h-[2px] w-8 bg-[#FCD116]" />
-                            <h2 className="text-xs font-black uppercase tracking-[0.3em] text-gray-400">
-                                <T>Avis Clients</T>
-                            </h2>
-                        </div>
-                        {reviews.length > 0 && (
-                            <div className="flex items-center gap-3 mt-3">
-                                <span className="text-4xl font-black text-white font-heading">
-                                    {averageRating.toFixed(1)}
-                                </span>
+                        <h2 id="t-avis" className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] md:text-4xl">{t('Avis')}</h2>
+                        {reviews.length > 0 ? (
+                            <div className="mt-3 flex items-center gap-3">
+                                <span className="font-display text-4xl font-semibold tabular-nums">{averageRating.toFixed(1).replace('.', ',')}</span>
                                 <div>
-                                    <StarDisplay value={averageRating} size={18} />
-                                    <p className="text-xs text-gray-500 mt-1">
-                                        {reviews.length > 1 ? t('{count} avis vérifiés', { count: reviews.length }) : t('{count} avis vérifié', { count: reviews.length })}
+                                    <Etoiles valeur={averageRating} taille={18} />
+                                    <p className="mt-1 text-base text-slate-600">
+                                        {reviews.length > 1 ? t('{count} avis', { count: reviews.length }) : t('1 avis')}
                                     </p>
                                 </div>
                             </div>
+                        ) : (
+                            <p className="mt-2 text-base text-rg-ardoise">{t('Aucun avis publié pour cette pièce.')}</p>
                         )}
                     </div>
-
                     <button
+                        type="button"
                         onClick={() => setShowForm(!showForm)}
-                        className="flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#FCD116]/10 border border-[#FCD116]/20 text-[#FCD116] text-xs font-black uppercase tracking-widest hover:bg-[#FCD116]/20 transition-all"
+                        aria-expanded={showForm}
+                        className={`inline-flex min-h-12 items-center rounded-full border-[1.5px] border-rg-vert bg-white px-6 text-base font-semibold text-rg-vert-fonce hover:bg-rg-vert hover:text-white ${FOCUS}`}
                     >
-                        <ChatText size={16} />
-                        {showForm ? t('Fermer') : t('Laisser un avis')}
+                        {showForm ? t('Fermer') : t('Donner mon avis')}
                     </button>
                 </div>
 
-                {/* Rating Distribution */}
                 {reviews.length > 0 && (
-                    <div className="grid grid-cols-5 gap-2 mb-10">
+                    <ul className="mt-8 grid max-w-xl grid-cols-5 gap-3">
                         {ratingDistribution.map(rd => (
-                            <div key={rd.star} className="space-y-1">
-                                <div className="flex items-center justify-center gap-1 text-xs text-gray-400">
-                                    <span className="font-bold">{rd.star}</span>
-                                    <Star size={10} className="text-[#FCD116] fill-[#FCD116]" />
-                                </div>
-                                <div className="w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                                    <motion.div
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${rd.pct}%` }}
+                            <li key={rd.star} className="flex flex-col gap-1.5">
+                                <span className="flex items-center justify-center gap-1 text-[15px] text-slate-600">
+                                    <span className="font-semibold">{rd.star}</span><Etoile taille={12} plein />
+                                    <span className="sr-only">{t('{count} avis', { count: rd.count })}</span>
+                                </span>
+                                <span className="block h-1.5 w-full overflow-hidden rounded-full bg-slate-200" aria-hidden>
+                                    <motion.span
+                                        className="block h-full w-full origin-left rounded-full bg-rg-vert"
+                                        initial={{ scaleX: 0 }}
+                                        animate={{ scaleX: rd.pct / 100 }}
                                         transition={{ duration: 0.8, delay: 0.1 * rd.star }}
-                                        className="h-full bg-[#FCD116] rounded-full"
                                     />
-                                </div>
-                                <p className="text-center text-[9px] text-gray-600">{rd.count}</p>
-                            </div>
+                                </span>
+                                <span className="text-center text-[15px] tabular-nums text-slate-600" aria-hidden>{rd.count}</span>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 )}
 
-                {/* Review Form */}
                 <AnimatePresence>
                     {showForm && (
                         <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: 'auto' }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="overflow-hidden mb-10"
+                            initial={{ opacity: 0, y: 12 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 12 }}
+                            className="mt-8"
                         >
                             {submitted ? (
-                                <div className="flex flex-col items-center justify-center py-10 space-y-3">
-                                    <CheckCircle size={48} className="text-[#008751]" />
-                                    <p className="text-lg font-black text-white"><T>Merci pour votre avis !</T></p>
-                                    <p className="text-xs text-gray-500"><T>Votre retour nous aide à nous améliorer.</T></p>
+                                <div role="status" className="flex flex-col items-start gap-2 rounded-3xl border border-slate-200 p-6 md:p-8">
+                                    <Coche taille={32} className="text-rg-vert" />
+                                    <p className="text-lg font-semibold"><T>Merci pour votre avis !</T></p>
+                                    <p className="text-base text-rg-ardoise"><T>Votre retour nous aide à nous améliorer.</T></p>
                                 </div>
                             ) : (
-                                <form onSubmit={handleSubmit} className="bg-white/[0.02] border border-white/5 rounded-3xl p-6 md:p-8 space-y-6">
-                                    <h3 className="text-sm font-black text-white uppercase tracking-widest"><T>Partagez votre expérience</T></h3>
+                                <form onSubmit={handleSubmit} className="flex max-w-2xl flex-col gap-6 rounded-3xl border border-slate-200 p-6 md:p-8">
+                                    <h3 className="text-lg font-semibold"><T>Partagez votre expérience</T></h3>
 
-                                    {/* Star selector */}
-                                    <div>
-                                        <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block"><T>Votre note *</T></label>
-                                        <div className="flex items-center gap-1">
+                                    <fieldset>
+                                        <legend className="mb-2 text-base font-medium"><T>Votre note *</T></legend>
+                                        <div className="flex flex-wrap items-center gap-1">
                                             {[1, 2, 3, 4, 5].map(i => (
                                                 <button
                                                     key={i}
                                                     type="button"
+                                                    aria-pressed={rating === i}
+                                                    aria-label={`${i} / 5, ${libelleNote(i)}`}
                                                     onMouseEnter={() => setHoverRating(i)}
                                                     onMouseLeave={() => setHoverRating(0)}
                                                     onClick={() => setRating(i)}
-                                                    className="p-1 transition-transform hover:scale-125"
+                                                    className={`grid size-11 place-items-center rounded-full text-rg-vert-fonce ${FOCUS}`}
                                                 >
-                                                    <Star
-                                                        size={28}
-                                                        className={`transition-colors ${i <= (hoverRating || rating)
-                                                            ? 'text-[#FCD116] fill-[#FCD116]'
-                                                            : 'text-gray-700'
-                                                            }`}
-                                                    />
+                                                    <Etoile taille={28} plein={i <= (hoverRating || rating)} />
                                                 </button>
                                             ))}
-                                            {rating > 0 && (
-                                                <span className="ml-3 text-xs text-gray-400 font-bold">
-                                                    {rating === 1 ? t('Mauvais') : rating === 2 ? t('Passable') : rating === 3 ? t('Bien') : rating === 4 ? t('Très bien') : t('Excellent')}
-                                                </span>
-                                            )}
+                                            {rating > 0 && <span className="ml-2 text-base font-medium text-slate-600">{libelleNote(rating)}</span>}
                                         </div>
+                                    </fieldset>
+
+                                    <div className="flex flex-col gap-1.5">
+                                        <label htmlFor="review-name" className="text-base font-medium"><T>Votre nom *</T></label>
+                                        <input
+                                            id="review-name"
+                                            type="text"
+                                            value={name}
+                                            onChange={e => setName(e.target.value)}
+                                            placeholder={t('Votre nom')}
+                                            autoComplete="name"
+                                            className={CHAMP}
+                                        />
                                     </div>
 
-                                    {/* Name */}
-                                    <div>
-                                        <label htmlFor="review-name" className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 block"><T>Votre nom *</T></label>
-                                        <div className="relative">
-                                            <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600" />
-                                            <input
-                                                id="review-name"
-                                                type="text"
-                                                value={name}
-                                                onChange={e => setName(e.target.value)}
-                                                placeholder={t("Votre nom")}
-                                                className="w-full bg-white/5 border border-white/5 rounded-xl py-3 pl-11 pr-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Comment */}
-                                    <div>
-                                        <label htmlFor="review-comment" className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 block"><T>Votre commentaire</T></label>
+                                    <div className="flex flex-col gap-1.5">
+                                        <label htmlFor="review-comment" className="text-base font-medium"><T>Votre commentaire</T></label>
                                         <textarea
                                             id="review-comment"
                                             value={comment}
                                             onChange={e => setComment(e.target.value)}
-                                            placeholder={t("Racontez-nous votre expérience...")}
+                                            placeholder={t('Racontez-nous votre expérience...')}
                                             rows={4}
-                                            className="w-full bg-white/5 border border-white/5 rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-[#FCD116]/30 transition-colors resize-none"
+                                            className={`${CHAMP} resize-none py-3`}
                                         />
                                     </div>
 
-                                    {formError && (
-                                        <p className="text-xs text-[#E8112D] font-bold">{formError}</p>
-                                    )}
+                                    {formError && <p role="alert" className="text-base font-medium text-rg-rouge">{formError}</p>}
 
-                                    <ConsentCheckbox id="review-consent" purpose={t("afin de publier mon avis sur ce produit")} className="!text-gray-400" />
+                                    <ConsentCheckbox id="review-consent" purpose={t('afin de publier mon avis sur ce produit')} className="!text-base !text-rg-ardoise" />
 
                                     <button
                                         type="submit"
                                         disabled={submitting}
-                                        className="flex items-center justify-center gap-2 w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#FCD116] text-black font-black text-xs uppercase tracking-widest hover:bg-white transition-all disabled:opacity-50"
+                                        className={`inline-flex min-h-12 items-center justify-center gap-2 self-start rounded-full bg-rg-vert px-6 text-base font-semibold text-white hover:bg-rg-vert-fonce disabled:opacity-60 ${FOCUS}`}
                                     >
-                                        {submitting ? <CircleNotch size={16} className="animate-spin" /> : <PaperPlaneTilt size={16} />}
+                                        {submitting ? <Rotation /> : <Fleche />}
                                         {submitting ? t('Envoi...') : t('Publier mon avis')}
                                     </button>
                                 </form>
@@ -272,54 +256,31 @@ export function ProductReviews({ productId }: ProductReviewsProps) {
                     )}
                 </AnimatePresence>
 
-                {/* Reviews List */}
-                {loading ? (
-                    <div className="flex items-center justify-center py-16">
-                        <CircleNotch size={32} className="animate-spin text-[#FCD116]" />
-                    </div>
-                ) : reviews.length === 0 ? (
-                    <div className="text-center py-16 space-y-4">
-                        <Star size={48} className="text-gray-700 mx-auto" />
-                        <p className="text-gray-500 text-sm"><T>Aucun avis pour le moment.</T></p>
-                        <p className="text-gray-600 text-xs"><T>Soyez le premier à partager votre expérience !</T></p>
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        {reviews.map((review, i) => (
-                            <motion.div
-                                key={review.id}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ duration: 0.5, delay: i * 0.05 }}
-                                className="bg-white/[0.02] border border-white/5 rounded-2xl p-6 hover:border-white/10 transition-colors"
-                            >
-                                <div className="flex items-start justify-between mb-3">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full bg-[#FCD116]/10 border border-[#FCD116]/20 flex items-center justify-center text-[#FCD116] font-black text-sm">
-                                            {review.reviewer_name.charAt(0).toUpperCase()}
-                                        </div>
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <p className="text-sm font-bold text-white">{review.reviewer_name}</p>
-                                                {review.is_verified && (
-                                                    <span className="text-[8px] font-black uppercase tracking-widest text-[#008751] bg-[#008751]/10 px-2 py-0.5 rounded-full">
-                                                        <T>Vérifié</T>
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <p className="text-[10px] text-gray-600">{formatDate(review.created_at)}</p>
-                                        </div>
+                {reviews.length > 0 && (
+                    <ul className="mt-8 border-t border-slate-200">
+                        {reviews.map(review => (
+                            <li key={review.id} className="border-b border-slate-200 py-5">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <p className="flex flex-wrap items-center gap-2 text-base font-semibold">
+                                            {review.reviewer_name}
+                                            {review.is_verified && (
+                                                <span className="inline-flex items-center gap-1 text-base font-medium text-rg-vert-fonce">
+                                                    <Coche taille={16} /><T>Vérifié</T>
+                                                </span>
+                                            )}
+                                        </p>
+                                        <p className="text-base text-slate-600">{formatDate(review.created_at)}</p>
                                     </div>
-                                    <StarDisplay value={review.rating} size={14} />
+                                    <span className="flex items-center gap-2">
+                                        <Etoiles valeur={review.rating} taille={16} />
+                                        <span className="sr-only">{t('{n} sur 5', { n: review.rating })}</span>
+                                    </span>
                                 </div>
-                                {review.comment && (
-                                    <p className="text-sm text-gray-400 leading-relaxed pl-[52px]">
-                                        {review.comment}
-                                    </p>
-                                )}
-                            </motion.div>
+                                {review.comment && <p className="mt-2 max-w-[65ch] text-base leading-relaxed text-rg-ardoise">{review.comment}</p>}
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 )}
             </div>
         </section>

@@ -54,7 +54,6 @@ export default function ReservationSejours() {
     const reduit = useReducedMotion()
     const mobile = useEstMobile()
     const caracteristiques = useCaracteristiques()
-    const paiement = usePaiementSejour()
 
     // L'adresse est lue une seule fois : ensuite, c'est la page qui l'écrit.
     const [depart] = useState(() => ({ occasion: params.get('occasion') ?? '', sel: lireSelection(new URLSearchParams(params.toString())) }))
@@ -63,6 +62,7 @@ export default function ReservationSejours() {
     const [occasions, setOccasions] = useState<Occasion[] | null>(null)
     const [essai, setEssai] = useState(0)
     const [slug, setSlug] = useState('')
+    const paiement = usePaiementSejour(slug)
     const [offre, setOffre] = useState<Offre | null>(null)
     const [etat, setEtat] = useState<'chargement' | 'pret' | 'erreur'>('chargement')
     const [s, setS] = useState<Selection | null>(null)
@@ -551,6 +551,12 @@ export default function ReservationSejours() {
                             {!ouvert && (
                                 <p className="mb-6 rounded-2xl bg-rg-encre/[0.04] px-5 py-4 text-[16px] text-rg-encre">{t('Les réservations ouvrent bientôt. Vous pouvez déjà préparer votre sélection et la partager.')}</p>
                             )}
+                            {/* Paiement repris au chargement : dit avant l'étape de paiement, qui n'a alors plus de bouton. */}
+                            {etape !== 'paiement' && (paiement.etat === 'suivi' || paiement.etat === 'paye') && (
+                                <p role="status" className="mb-6 rounded-2xl bg-rg-vert/10 px-5 py-4 text-[16px] text-rg-vert-fonce">
+                                    {paiement.etat === 'paye' ? t('Paiement confirmé. Votre justificatif arrive par e-mail.') : paiement.message}
+                                </p>
+                            )}
                             {reprise && etape === 'choix' && (
                                 <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rg-encre/15 px-5 py-4">
                                     <p className="text-[16px] text-rg-encre">{t('Vous aviez commencé une sélection le {date}.', { date: d.long(reprise.le.slice(0, 10)) })}</p>
@@ -1013,7 +1019,7 @@ export default function ReservationSejours() {
                 </button>
                 <h2 ref={refTitreEtape} tabIndex={-1} className="text-[24px] font-semibold tracking-[-0.01em] text-rg-encre focus:outline-none">{t('Paiement')}</h2>
                 <p className="mt-2 text-[16px] text-rg-ardoise">{t('Vous payez {montant}.', { montant: mt.reel(total) })} {mt.indicatif ? t('Les montants en {devise} sont indicatifs.', { devise: mt.devise }) : ''}</p>
-                {paiement.methodes.length === 0 ? (
+                {paiement.etat === 'suivi' ? null : paiement.methodes.length === 0 ? (
                     <p className="mt-6 rounded-2xl bg-rg-encre/[0.04] px-5 py-4 text-[16px] text-rg-encre">{t('Aucun moyen de paiement en ligne n’est ouvert pour le moment. Contactez l’équipe pour réserver.')}</p>
                 ) : (
                     <fieldset className="mt-6">
@@ -1035,7 +1041,7 @@ export default function ReservationSejours() {
                     <p role="status" className="mt-4 flex items-center gap-2 text-[15px] font-medium text-rg-encre"><Rotation />{paiement.etat === 'verification' ? t('Vérification du paiement…') : t('Paiement en cours dans la fenêtre sécurisée…')}</p>
                 )}
                 {paiement.message && (
-                    <p role="alert" className={`mt-4 rounded-xl px-4 py-3 text-[15px] ${paiement.etat === 'recu' ? 'bg-rg-vert/10 text-rg-vert-fonce' : 'bg-rg-rouge/10 text-red-700'}`}>{paiement.message}</p>
+                    <p role="alert" className={`mt-4 rounded-xl px-4 py-3 text-[15px] ${paiement.etat === 'suivi' ? 'bg-rg-vert/10 text-rg-vert-fonce' : 'bg-rg-rouge/10 text-red-700'}`}>{paiement.message}</p>
                 )}
             </div>
         )
@@ -1054,6 +1060,7 @@ export default function ReservationSejours() {
                 </button>
             )
         }
+        if (paiement.etat === 'suivi') return null
         return (
             <button type="button" onClick={reserver} disabled={!devis?.ok || envoi || paiement.occupe || !methode} className={BOUTON}>
                 {envoi || paiement.occupe ? <><Rotation />{t('Paiement en cours…')}</> : t('Payer {montant}', { montant: mt.reel(total) })}

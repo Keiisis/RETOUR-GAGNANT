@@ -6,7 +6,8 @@ export const dynamic = 'force-dynamic'
 import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { CircleNotch as Loader2 } from '@phosphor-icons/react';
-import { surveillerAbandonKkiapay } from '@/lib/kkiapay'
+import { ouvrirKkiapay } from '@/lib/kkiapay'
+import { TEXTES_PAIEMENT } from '@/lib/verifier-paiement'
 
 function MobilePaymentContent() {
     const searchParams = useSearchParams()
@@ -24,51 +25,41 @@ function MobilePaymentContent() {
     )
 
     useEffect(() => {
-        if (isInvalid) return
+        if (isInvalid || !amount || !publicKey) return
+
+        /* Un seul retour à l'application, celui de ouvrirKkiapay : la fermeture de la fenêtre,
+           qui suit un succès, renvoyait « annulé » par-dessus. Adresse de retour : web ou
+           application seulement (jamais `javascript:`). */
+        const retour = callbackUrl && /^(https?|exps?|retourgagnant):/i.test(callbackUrl) ? callbackUrl : null
+        const rendre = (statut: 'success' | 'pending' | 'failed' | 'canceled', texte: string, tx = '') => {
+            setStatus(texte)
+            const id = tx ? `transactionId=${encodeURIComponent(tx)}` : ''
+            window.location.href = retour
+                ? `${retour}?status=${statut}${id && `&${id}`}`
+                : `retourgagnant://payment-${statut}${id && `?${id}`}`
+        }
+        const { titre, texte } = TEXTES_PAIEMENT.attente
 
         const script = document.createElement('script')
         script.src = 'https://cdn.kkiapay.me/k.js'
         script.onload = () => {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const w = window as any
-            if (w.openKkiapayWidget) {
-                surveillerAbandonKkiapay(() => setStatus('Paiement annulé. Rien n’a été débité — vous pouvez fermer cette page.'))
-                w.openKkiapayWidget({
-                    amount: parseInt(amount, 10),
-                    position: "center",
-                    theme: "#0E9F6E",
-                    sandbox: isSandbox,
-                    key: publicKey,
-                    name: "Retour Gagnant",
-                    reason: `Service : ${serviceName}`,
-                })
-
-                w.addKkiapayListener('success', function (response: { transactionId: string }) {
-                    setStatus("Paiement réussi ! Redirection vers l'application...")
-                    if (callbackUrl) {
-                        window.location.href = `${callbackUrl}?status=success&transactionId=${response.transactionId}`
-                    } else {
-                        window.location.href = `retourgagnant://payment-success?transactionId=${response.transactionId}`
-                    }
-                })
-
-                w.addKkiapayListener('failed', function () {
-                    setStatus("Le paiement a échoué.")
-                    if (callbackUrl) {
-                        window.location.href = `${callbackUrl}?status=failed`
-                    } else {
-                        window.location.href = `retourgagnant://payment-failed`
-                    }
-                })
-
-                w.addKkiapayListener('close', function () {
-                    if (callbackUrl) {
-                        window.location.href = `${callbackUrl}?status=canceled`
-                    } else {
-                        window.location.href = `retourgagnant://payment-canceled`
-                    }
-                })
-            }
+            const ouvert = ouvrirKkiapay({
+                amount: parseInt(amount, 10),
+                position: "center",
+                theme: "#0E9F6E",
+                sandbox: isSandbox,
+                key: publicKey,
+                name: "Retour Gagnant",
+                reason: `Service : ${serviceName}`,
+            }, {
+                onTransaction: (tx, reussie) => reussie
+                    ? rendre('success', "Paiement réussi ! Redirection vers l'application...", tx)
+                    : rendre('pending', `${titre}. ${texte} ${tx}`, tx),
+                onIncertain: () => rendre('pending', `${titre}. ${texte}`),
+                onEchec: () => rendre('failed', 'Le paiement a échoué.'),
+                onAnnule: () => rendre('canceled', 'Paiement annulé. Rien n’a été débité : vous pouvez fermer cette page.'),
+            })
+            if (!ouvert) setStatus('Le module de paiement n’a pas pu s’ouvrir. Rechargez la page.')
         }
         document.body.appendChild(script)
 

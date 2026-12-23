@@ -4,6 +4,7 @@ import { scanRequestBody } from '@/lib/waf'
 import { toXOFStrict } from '@/lib/server-rates'
 import { guardPublic } from '@/lib/api-guard'
 import { PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -32,7 +33,11 @@ export async function POST(request: NextRequest) {
         const typeId = String(body.permis_type_id || '').trim()
         const schoolId = String(body.school_id || '').trim() || null
         const customerName = String(body.customer_name || '').trim()
-        const customerEmail = String(body.customer_email || '').trim().toLowerCase()
+        // Application : commande au nom du compte du jeton (e-mail du compte) ; jeton refusé → 401.
+        const preuve = await preuveFacultative(request)
+        if (preuve === 'invalide') return refusMobile(request)
+        if (preuve && !preuve.email) return refusCompteSansEmail()
+        const customerEmail = preuve ? preuve.email : String(body.customer_email || '').trim().toLowerCase()
         const customerPhone = String(body.customer_phone || '').trim()
 
         if (!typeId) return NextResponse.json({ error: 'Veuillez choisir une catégorie de permis.' }, { status: 400 })
@@ -95,6 +100,8 @@ export async function POST(request: NextRequest) {
                 customer_phone: customerPhone,
                 payment_method: body.payment_method === 'fedapay' ? 'fedapay' : 'kkiapay',
                 payment_status: 'pending',
+                // Origine du dossier ouvert au paiement (lib/commande-apres-paiement).
+                ...(preuve ? { source: 'mobile' } : {}),
                 cart_items: [{
                     title,
                     quantity: 1,

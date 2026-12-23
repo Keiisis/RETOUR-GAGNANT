@@ -250,7 +250,7 @@ describe('coupons/validate (E8)', () => {
 })
 
 describe('checkout (E8, F1, F5)', () => {
-    const produit = { price: 10000, sale_price: null, is_active: true, stock: 100 }
+    const produit = { title: 'Pagne', price: 10000, sale_price: null, is_active: true, stock: 100 }
     const couponMin = {
         id: 'c1', code: 'PROMO', is_active: true, expires_at: null, max_uses: 5, current_uses: 0,
         min_order_amount: 50000, discount_type: 'percentage', discount_value: 10,
@@ -301,6 +301,17 @@ describe('checkout (E8, F1, F5)', () => {
         resoudre()
         const res = await checkout(requete('/api/checkout', { ...base, payment_method: 'kkiapay', shipping_zone: 'lune', amount: ttcFromHt(10000, 'XOF') }))
         expect(res.status).toBe(400)
+    })
+
+    it('lignes rangées au prix et au nom relus en base : la facture n’écrit pas ceux du navigateur', async () => {
+        resoudre()
+        const ligne = { product_id: 'p1', product_title: 'Faux nom', quantity: 2, unit_price: 1 }
+        for (const corps of [{ cart_items: [ligne] }, { cart_items: undefined, product_id: 'p1', product_title: 'Faux nom', quantity: 2 }]) {
+            etat.appels = []
+            const res = await checkout(requete('/api/checkout', { ...base, payment_method: 'kkiapay', shipping_zone: 'benin', amount: ttcFromHt(20000, 'XOF'), ...corps }))
+            expect(res.status).toBe(200)
+            expect(insertion()?.cart_items).toEqual([{ product_id: 'p1', product_title: 'Pagne', quantity: 2, unit_price: 10000 }])
+        }
     })
 
     it('coupon sous le minimum de commande refusé, sans incrément', async () => {

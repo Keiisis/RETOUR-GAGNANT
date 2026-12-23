@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 import { motifEmailExact } from '@/lib/email-motif'
 import { elementsDescription } from '@/lib/description-lignes'
 
@@ -20,8 +20,9 @@ import { elementsDescription } from '@/lib/description-lignes'
 
    Appartenance, deux verrous (dans cet ordre, comme `lib/mobile-facture.ts`) :
      · le compte (`client_id`), lien le plus fort ;
-     · à défaut l'EMAIL DU PROFIL rattaché au jeton — jamais un email de
-       requête. Ce repli est indispensable : les documents nés d'un formulaire
+     · à défaut l'EMAIL DU COMPTE d'authentification du jeton — jamais un
+       email de requête ni client_profiles.email, que le client réécrit
+       lui-même. Ce repli est indispensable : les documents nés d'un formulaire
        web (nationalité, récap, portail) ne portent pas toujours le compte.
 
    GET                → { invoices: [...], devis: [...] }
@@ -109,23 +110,15 @@ function normaliser(d: any) {
     }
 }
 
-/** Email du profil rattaché au jeton (jamais un email transmis par l'appelant). */
-async function emailDuProfil(clientId: string): Promise<string> {
-    const { data } = await supabase
-        .from('client_profiles').select('email').eq('id', clientId).maybeSingle()
-    return String(data?.email || '').trim().toLowerCase()
-}
-
 export async function GET(req: NextRequest) {
     try {
         const url = new URL(req.url)
         const docId = url.searchParams.get('id')
 
-        // Identité dérivée du jeton (anti-IDOR)
-        const clientId = await getMobileUserId(req)
-        if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
-
-        const email = await emailDuProfil(clientId)
+        // Identité dérivée du jeton (anti-IDOR) ; email du COMPTE, jamais du profil.
+        const compte = await getMobileUser(req)
+        if (!compte) return refusMobile(req)
+        const { id: clientId, email } = compte
 
         if (docId) {
             const { data, error } = await supabase

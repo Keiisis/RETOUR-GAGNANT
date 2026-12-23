@@ -24,7 +24,7 @@ export async function buildFecWorkbook(
     label: string,
     raw: {
         docs: FecDoc[]; paiements: FecPaiement[]; depenses: FecDepense[]
-        toXof: (a: number, c?: string | null) => number
+        toXof: (a: number, c?: string | null, fige?: number | null) => number
         /** Factures payées en ligne dans la période (sans paiement manuel) : datées de paid_at. */
         facturesEncaissees?: FecDoc[]
         /** Factures liées aux paiements de la période, émises un autre mois. */
@@ -48,12 +48,12 @@ export async function buildFecWorkbook(
 
     // ── Totaux LISIBLES (une valeur = un sens, pas de partie double) ──
     const factures = docs.filter(d => d.type === 'facture')
-    const totalVentesTTC = factures.reduce((a, d) => a + toXof(Number(d.total) || 0, d.currency), 0)
-    const totalTVA = factures.reduce((a, d) => a + toXof(Number(d.total_tva) || 0, d.currency), 0)
+    const totalVentesTTC = factures.reduce((a, d) => a + toXof(Number(d.total) || 0, d.currency, d.exchange_rate_applied), 0)
+    const totalTVA = factures.reduce((a, d) => a + toXof(Number(d.total_tva) || 0, d.currency, d.exchange_rate_applied), 0)
     // Total encaissé = somme des encaissements réellement enregistrés
     // (= total de la feuille « Encaissements », donc cohérent avec elle)
     const totalEncaisse = paiements.reduce((a, p) => a + toXof(Number(p.montant) || 0, 'XOF'), 0)
-        + facturesEncaissees.reduce((a, d) => a + toXof(Number(d.total) || 0, d.currency), 0)
+        + facturesEncaissees.reduce((a, d) => a + toXof(Number(d.total) || 0, d.currency, d.exchange_rate_applied), 0)
     const totalDepenses = depenses.reduce((a, d) => a + toXof(Number(d.montant) || 0, d.devise), 0) // dépenses multi-devises
     const resultat = totalEncaisse - totalDepenses
 
@@ -166,8 +166,8 @@ export async function buildFecWorkbook(
     simpleSheet('Factures',
         [{ h: 'Date', w: 12, date: true }, { h: 'N° Facture', w: 18 }, { h: 'Client', w: 26 }, { h: 'Statut', w: 12 }, { h: 'HT', w: 14, num: true }, { h: 'TVA', w: 14, num: true }, { h: 'TTC (FCFA)', w: 16, num: true }],
         factures.map(d => {
-            const ht = toXof(Number(d.sous_total) || ((Number(d.total) || 0) - (Number(d.total_tva) || 0)), d.currency)
-            return [dateXl(d.created_at), d.numero || d.id.slice(0, 8), nomClient(d.client_nom, d.client_prenom) || 'Client', d.status === 'paye' ? 'Payé' : d.status, ht, toXof(Number(d.total_tva) || 0, d.currency), toXof(Number(d.total) || 0, d.currency)]
+            const ht = toXof(Number(d.sous_total) || ((Number(d.total) || 0) - (Number(d.total_tva) || 0)), d.currency, d.exchange_rate_applied)
+            return [dateXl(d.created_at), d.numero || d.id.slice(0, 8), nomClient(d.client_nom, d.client_prenom) || 'Client', d.status === 'paye' ? 'Payé' : d.status, ht, toXof(Number(d.total_tva) || 0, d.currency, d.exchange_rate_applied), toXof(Number(d.total) || 0, d.currency, d.exchange_rate_applied)]
         }), 6)
 
     /* ── Feuille 3 : Encaissements (entrées) ── */
@@ -181,7 +181,7 @@ export async function buildFecWorkbook(
                 : (p.reference || '').replace(/^\[EXTERNE\]\s*/i, '').split('|')[0].trim() || 'Encaissement'
             return [dateXl(p.date_paiement), ref, p.type || 'virement', toXof(Number(p.montant) || 0, 'XOF')] as Cell[]
         }),
-        ...facturesEncaissees.map(d => [dateXl(d.paid_at || d.created_at), d.numero || d.id.slice(0, 8), d.payment_method || 'Paiement en ligne', toXof(Number(d.total) || 0, d.currency)] as Cell[]),
+        ...facturesEncaissees.map(d => [dateXl(d.paid_at || d.created_at), d.numero || d.id.slice(0, 8), d.payment_method || 'Paiement en ligne', toXof(Number(d.total) || 0, d.currency, d.exchange_rate_applied)] as Cell[]),
     ].sort((a, b) => ((a[0] as Date | null)?.getTime() || 0) - ((b[0] as Date | null)?.getTime() || 0))
     simpleSheet('Encaissements',
         [{ h: 'Date', w: 12, date: true }, { h: 'Facture / Réf.', w: 22 }, { h: 'Mode', w: 16 }, { h: 'Montant (FCFA)', w: 16, num: true }],

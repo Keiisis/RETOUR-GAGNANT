@@ -4,8 +4,8 @@ import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import { guardPublic } from '@/lib/api-guard'
 import { PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
-import { getMobileUserId } from '@/lib/mobile-auth'
-import { emailDuProfil, estUuid } from '@/lib/mobile-paiement'
+import { getMobileUser } from '@/lib/mobile-auth'
+import { estUuid } from '@/lib/mobile-paiement'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -88,15 +88,11 @@ export async function POST(request: Request) {
         if (emailCommande && emailFourni && emailFourni === emailCommande) prouve = true
         if (!prouve && telCommande.length >= 8 && telFourni.length >= 8 && telFourni === telCommande) prouve = true
 
-        // 1. Jeton mobile : email du compte (auth) ou du profil
+        // 1. Jeton mobile : email du compte (auth). Pas celui du profil, que le
+        //    client réécrit lui-même : il annulerait la commande d'un autre.
         if (!prouve && emailCommande && (request.headers.get('authorization') || '').startsWith('Bearer ')) {
-            const uid = await getMobileUserId(request)
-            if (uid) {
-                const { data: u } = await supabase.auth.admin.getUserById(uid)
-                const emailAuth = norm(u?.user?.email)
-                const emailProfil = await emailDuProfil(supabase, uid)
-                if (emailCommande === emailAuth || emailCommande === emailProfil) prouve = true
-            }
+            const compte = await getMobileUser(request)
+            if (compte?.email && emailCommande === compte.email) prouve = true
         }
 
         // 2. Session web

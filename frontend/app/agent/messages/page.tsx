@@ -3,9 +3,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
-import { ChatText as MessageSquare, MagnifyingGlass as Search, Envelope as Mail, CheckCircle as CheckCircle2, User, WarningCircle as AlertCircle, Robot as Bot, Translate as Languages, CircleNotch as Loader2 } from '@phosphor-icons/react';
+import { ChatText as MessageSquare, MagnifyingGlass as Search, Envelope as Mail, CheckCircle as CheckCircle2, User, WarningCircle as AlertCircle, Robot as Bot, Translate as Languages, CircleNotch as Loader2, ArrowLeft } from '@phosphor-icons/react';
 import { annoncer } from '@/components/panel/Retours'
-import { pluriel } from '@/lib/utils'
+import { Bouton, classesSaisie } from '@/components/panel/ui'
+import { cn, pluriel } from '@/lib/utils'
 
 interface Message {
     id: string
@@ -50,6 +51,8 @@ export default function AgentMessagesPage() {
             .from('messages')
             .select('*')
             .neq('type', 'nationality')
+            // Non lus d'abord : une relance dans un ancien fil repasse `lu` à faux sans changer sa date.
+            .order('lu', { ascending: true })
             .order('created_at', { ascending: false })
 
         if (error) {
@@ -76,7 +79,7 @@ export default function AgentMessagesPage() {
     }
 
     const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
     }
 
     useEffect(() => {
@@ -128,10 +131,10 @@ export default function AgentMessagesPage() {
                 (payload) => {
                     const newChat = payload.new as ChatMessage
                     setChatHistory(prev => {
-                        if (prev.find(m => m.id === newChat.id || (m.role === newChat.role && m.content === newChat.content))) {
-                            return prev;
-                        }
-                        return [...prev, newChat]
+                        if (prev.some(m => m.id === newChat.id)) return prev
+                        // Ma réponse affichée d'avance est remplacée ; deux messages identiques du client restent deux messages.
+                        const i = prev.findIndex(m => m.id.startsWith('temp-') && m.role === newChat.role && m.content === newChat.content)
+                        return i < 0 ? [...prev, newChat] : prev.map((m, j) => j === i ? newChat : m)
                     })
                     setTimeout(scrollToBottom, 100)
                 }
@@ -328,7 +331,7 @@ export default function AgentMessagesPage() {
 
         if (filter === 'unread') return matchSearch && !m.lu
         if (filter === 'contact') return matchSearch && m.type === 'contact'
-        if (filter === 'support') return matchSearch && (m.type === 'support' || m.type === 'live_chat')
+        if (filter === 'support') return matchSearch && ['support', 'live_chat', 'chat'].includes(m.type)
         return matchSearch
     })
 
@@ -340,7 +343,8 @@ export default function AgentMessagesPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            {/* Téléphone et tablette : la liste OU la conversation, en pleine hauteur ; côte à côte à partir de xl. */}
+            <div className={cn('flex-col lg:flex-row lg:items-center justify-between gap-4', selected ? 'hidden xl:flex' : 'flex')}>
                 <div>
                     <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading">Messages</h1>
                     <p className="text-panel-muted text-sm mt-1">{messages.length} {pluriel(messages.length, 'conversation', 'conversations')}, {unreadCount} {pluriel(unreadCount, 'non lue', 'non lues')}</p>
@@ -364,9 +368,9 @@ export default function AgentMessagesPage() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-7 gap-4 min-h-[600px] h-[calc(100vh-200px)]">
+            <div className={cn('grid grid-cols-1 xl:grid-cols-7 gap-4 xl:min-h-[600px] xl:h-[calc(100vh-200px)]', selected && 'h-[calc(100dvh-180px)] min-h-[440px]')}>
                 {/* Liste des discussions */}
-                <div className="xl:col-span-3 bg-panel-badge border border-panel-border rounded-2xl flex flex-col overflow-hidden">
+                <div className={cn('xl:col-span-3 bg-panel-badge border border-panel-border rounded-2xl flex-col overflow-hidden', selected ? 'hidden xl:flex' : 'flex')}>
                     <div className="p-4 border-b border-panel-border bg-panel-badge">
                         <h2 className="text-sm font-medium text-panel-heading flex items-center gap-2">
                             Files d&apos;attente
@@ -408,7 +412,7 @@ export default function AgentMessagesPage() {
                                         <div className="flex justify-between items-center pl-8 mt-2">
                                             <span className="text-xs text-panel-faint truncate mr-2">{m.message}</span>
                                             <span className={`text-xs font-medium first-letter:uppercase px-2 py-0.5 rounded-full flex-shrink-0 ${m.sujet?.includes('Live Chat') ? 'bg-panel-accent-soft text-panel-accent' : m.type === 'support' ? 'bg-panel-badge text-panel-muted' : 'bg-panel-badge text-panel-muted'}`}>
-                                                {m.sujet?.includes('Live Chat') ? 'Chat' : m.type === 'support' ? 'Assistance' : m.type === 'contact' ? 'Contact' : m.type}
+                                                {m.sujet?.includes('Live Chat') ? 'Chat' : m.type === 'chat' ? 'App mobile' : m.type === 'support' ? 'Assistance' : m.type === 'contact' ? 'Contact' : m.type}
                                             </span>
                                         </div>
                                     </motion.div>
@@ -419,13 +423,16 @@ export default function AgentMessagesPage() {
                 </div>
 
                 {/* Vue Chat (Message actuel) */}
-                <div className="xl:col-span-4 bg-panel-badge border border-panel-border rounded-2xl flex flex-col overflow-hidden relative">
+                <div className={cn('xl:col-span-4 bg-panel-badge border border-panel-border rounded-2xl flex-col overflow-hidden relative', selected ? 'flex' : 'hidden xl:flex')}>
                     {selected ? (
                         <>
                             {/* Chat Header */}
                             <div className="p-4 border-b border-panel-border bg-panel-surface  z-10 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-full    flex items-center justify-center border border-panel-border">
+                                <div className="flex min-w-0 items-center gap-3">
+                                    <button type="button" onClick={() => setSelected(null)} aria-label="Revenir à la liste des messages" className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-panel-heading hover:bg-panel-hover xl:hidden">
+                                        <ArrowLeft size={20} />
+                                    </button>
+                                    <div className="hidden w-10 h-10 rounded-full sm:flex items-center justify-center border border-panel-border">
                                         <User size={18} className="text-panel-muted" />
                                     </div>
                                     <div>
@@ -441,7 +448,7 @@ export default function AgentMessagesPage() {
                             </div>
 
                             {/* Chat Body */}
-                            <div className="flex-1 p-6 overflow-y-auto space-y-6">
+                            <div className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto space-y-6">
                                 <div className="flex justify-center">
                                     <span className="text-xs first-letter:uppercase font-medium text-panel-faint bg-panel-badge px-3 py-1 rounded-full border border-panel-border">
                                         {selected.created_at && !isNaN(new Date(selected.created_at).getTime()) ? `${new Date(selected.created_at).toLocaleDateString('fr-FR')} à ${new Date(selected.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '-'}
@@ -462,7 +469,8 @@ export default function AgentMessagesPage() {
                                 </div>
 
                                 {/* Live Thread Bubbles */}
-                                {chatHistory.map((chat) => (
+                                {/* Le premier message d'un chat est enregistré deux fois (fiche et fil) : affiché une seule. */}
+                                {chatHistory.filter((c, i) => !(i === 0 && c.role === 'client' && c.content.trim() === selected.message?.trim())).map((chat) => (
                                     <div key={chat.id} className={`flex items-start gap-3 ${chat.role === 'agent' ? 'justify-end' : 'justify-start'}`}>
                                         {chat.role === 'client' && (
                                             <div className="w-8 h-8 rounded-full bg-panel-active flex items-center justify-center flex-shrink-0 mt-auto">
@@ -516,35 +524,26 @@ export default function AgentMessagesPage() {
 
                             {/* Chat Input */}
                             <div className="p-4 bg-panel-badge border-t border-panel-border">
-                                <div className="bg-panel-surface border border-panel-border rounded-xl p-2 flex gap-2">
-                                    <input
-                                        type="text"
-                                        value={replyText}
-                                        onChange={(e) => setReplyText(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter') handleReply('chat');
-                                        }}
-                                        placeholder={`Répondre en direct à ${selected.nom}...`}
-                                        className="flex-1 bg-transparent py-3 px-4 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none"
-                                    />
-                                    <button
-                                        onClick={() => handleReply('chat')}
-                                        disabled={!replyText.trim()}
-                                        className="bg-panel-badge text-panel-muted hover:bg-panel-action-hover hover:text-panel-heading disabled:opacity-50 disabled:bg-panel-badge disabled:text-panel-muted rounded-xl px-4 font-medium text-sm transition-colors flex items-center gap-2"
-                                        title="Répondre sur le Chat en direct"
-                                    >
-                                        <MessageSquare size={16} /> <span className="hidden sm:inline">Invité (chat)</span>
-                                    </button>
-                                    <button
-                                        onClick={() => handleReply('email')}
-                                        disabled={!replyText.trim()}
-                                        className="bg-panel-badge text-panel-muted hover:bg-panel-action-hover hover:text-panel-heading disabled:opacity-50 disabled:bg-panel-badge disabled:text-panel-muted rounded-xl px-4 font-medium text-sm transition-colors flex items-center gap-2"
-                                        title="Répondre par Email"
-                                    >
-                                        <Mail size={16} /> <span className="hidden sm:inline">Envoyer (email)</span>
-                                    </button>
+                                <textarea
+                                    aria-label={`Votre réponse à ${selected.prenom || ''} ${selected.nom || ''}`}
+                                    value={replyText}
+                                    onChange={(e) => setReplyText(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleReply('chat'); }
+                                    }}
+                                    rows={replyText.length > 120 ? 5 : 2}
+                                    placeholder={`Répondre à ${`${selected.prenom || ''} ${selected.nom || ''}`.trim() || 'ce client'}`}
+                                    className={cn(classesSaisie, 'h-auto resize-none py-2.5 leading-relaxed')}
+                                />
+                                <div className="mt-2 flex flex-wrap justify-end gap-2">
+                                    <Bouton onClick={() => handleReply('email')} disabled={!replyText.trim() || !selected.email} title="Répondre par Email" className="max-sm:h-11">
+                                        <Mail size={16} /> E-mail
+                                    </Bouton>
+                                    <Bouton variante="principal" onClick={() => handleReply('chat')} disabled={!replyText.trim()} title="Répondre sur le Chat en direct" className="max-sm:h-11">
+                                        <MessageSquare size={16} /> Répondre dans le chat
+                                    </Bouton>
                                 </div>
-                                <div className="flex items-center justify-between px-2 mt-2 border-t border-panel-border pt-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2 px-2 mt-3 border-t border-panel-border pt-3">
                                     <div className="flex items-center gap-2 text-xs text-panel-muted">
                                         <Languages size={14} className="text-panel-muted" />
                                         Langue détectée (client) : <span className="font-medium text-panel-text">{detectedClientLanguage}</span>
@@ -567,7 +566,7 @@ export default function AgentMessagesPage() {
                                             Suggestions IA ({detectedClientLanguage})
                                             {loadingSuggestions && <Loader2 size={10} className="animate-spin text-panel-muted ml-1" />}
                                         </p>
-                                        <div className="flex flex-col gap-1.5">
+                                        <div className="flex max-h-28 flex-col gap-1.5 overflow-y-auto xl:max-h-none">
                                             {loadingSuggestions && replySuggestions.length === 0 && (
                                                 <div className="flex gap-2">
                                                     {[1, 2, 3].map(i => (
@@ -589,7 +588,7 @@ export default function AgentMessagesPage() {
                                     </div>
                                 )}
 
-                                <div className="flex items-center gap-2 mt-4 px-2">
+                                <div className="hidden items-center gap-2 mt-4 px-2 xl:flex">
                                     <AlertCircle size={10} className="text-panel-muted" />
                                     <p className="text-xs text-panel-muted font-medium">Répondez depuis cette console, l&apos;email sera envoyé via l&apos;adresse officielle.</p>
                                 </div>

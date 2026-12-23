@@ -25,6 +25,32 @@ import { motifEmailExact } from '@/lib/email-motif'
 const PAGES_MAX = 50
 const TAILLE_PAGE = 200
 
+/**
+ * Compte trouvé par l'index client_profiles, rendu SEULEMENT si son adresse
+ * d'authentification est `adresse`. Le profil n'est qu'un index : le client
+ * réécrit lui-même client_profiles.email. Sans cette preuve, y inscrire
+ * l'adresse d'un autre suffisait à se faire attribuer ses factures, dossiers,
+ * propositions et notifications — ou, sur /api/admin/users/create, à voir
+ * son propre compte recevoir le mot de passe et le rôle d'un futur agent.
+ * Motif échappé : `_`/`%` sont des jokers ILIKE (« a_b@x » trouvait « aXb@x »).
+ */
+async function compteViaProfil(supabase: SupabaseClient, adresse: string): Promise<User | null> {
+    const motif = motifEmailExact(adresse)
+    if (!motif) return null
+    const { data: profils } = await supabase.from('client_profiles').select('id').ilike('email', motif).limit(5)
+    for (const p of (profils ?? []) as { id: string }[]) {
+        const { data } = await supabase.auth.admin.getUserById(p.id)
+        if (data?.user && (data.user.email || '').toLowerCase().trim() === adresse) return data.user
+    }
+    return null
+}
+
+/** Identifiant du compte dont l'e-mail D'AUTHENTIFICATION est `email`, ou null (sans repli paginé). */
+export async function idCompteParEmail(supabase: SupabaseClient, email: string): Promise<string | null> {
+    const adresse = String(email || '').toLowerCase().trim()
+    return adresse ? ((await compteViaProfil(supabase, adresse))?.id ?? null) : null
+}
+
 export async function trouverUtilisateurParEmail(
     supabase: SupabaseClient,
     email: string,
@@ -33,20 +59,8 @@ export async function trouverUtilisateurParEmail(
     if (!adresse) return null
 
     // 1. Voie nominale : le profil porte l'identifiant du compte.
-    // Motif échappé : `_`/`%` sont des jokers ILIKE ; « a_b@x » renvoyait le
-    // compte « aXb@x », dont /api/admin/users/create réécrivait alors le mot
-    // de passe et le rôle.
-    const motif = motifEmailExact(adresse)
-    const { data: profil } = motif ? await supabase
-        .from('client_profiles')
-        .select('id')
-        .ilike('email', motif)
-        .maybeSingle() : { data: null }
-
-    if (profil?.id) {
-        const { data } = await supabase.auth.admin.getUserById(profil.id)
-        if (data?.user) return data.user
-    }
+    const viaProfil = await compteViaProfil(supabase, adresse)
+    if (viaProfil) return viaProfil
 
     // 2. Repli : comptes sans profil (import, création en console).
     for (let page = 1; page <= PAGES_MAX; page++) {

@@ -462,7 +462,7 @@ export default function RecapMyafroForm({ reprise }: { reprise?: RepriseInfo } =
                         <li>· {t('Responsable du traitement : Agence Retour Gagnant Bénin.')}</li>
                         <li>· {t('Finalité : analyser votre dossier et vous remettre votre fiche. Rien d’autre.')}</li>
                         <li>· {t('Destinataires : nos analystes uniquement. Aucune revente, aucun partage commercial.')}</li>
-                        <li>· {t('Conservation : 3 ans, puis effacement.')}</li>
+                        <li>· {t('Conservation : 5 ans, puis effacement.')}</li>
                         <li>· {t('Vos droits : accès, rectification, effacement, opposition — par simple email.')}</li>
                         <li>· {t('Traitement conforme à la loi n° 2017-20 portant Code du numérique en République du Bénin (APDP).')}</li>
                     </ul>

@@ -8,13 +8,14 @@
 //
 //  Deux verrous d'appartenance, dans cet ordre :
 //    · le compte (`client_id`) — le lien le plus fort, posé à la facturation ;
-//    · à défaut l'EMAIL DU PROFIL rattaché au jeton — jamais un email de
-//      requête. Ce repli existe parce que les factures nées d'un formulaire
+//    · à défaut l'EMAIL DU COMPTE d'authentification du jeton — jamais un
+//      email de requête ni client_profiles.email, que le client réécrit
+//      lui-même. Ce repli existe parce que les factures nées d'un formulaire
 //      web (nationalité, récap) ne portent pas toujours le compte.
 // ══════════════════════════════════════════════════════════════
 import type { NextRequest } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from './mobile-auth'
+import { getMobileUser } from './mobile-auth'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -59,8 +60,9 @@ const CHAMPS = 'id, numero, type, total, currency, status, paid_at, signed_at, c
 
 /** Résout la facture d'une transaction pour le client authentifié. */
 export async function resoudreFactureDuClient(req: NextRequest): Promise<ResolutionFacture> {
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return { erreur: { message: 'Non authentifié', status: 401 } }
+    const compte = await getMobileUser(req)
+    if (!compte) return { erreur: { message: 'Non authentifié', status: 401 } }
+    const clientId = compte.id
 
     const tx = new URL(req.url).searchParams.get('tx')?.trim()
     if (!tx) return { erreur: { message: 'Référence de transaction manquante', status: 400 }, clientId }
@@ -75,12 +77,9 @@ export async function resoudreFactureDuClient(req: NextRequest): Promise<Resolut
 
     if (doc.client_id && doc.client_id === clientId) return { clientId, facture: doc }
 
-    // Repli par l'email DU PROFIL (jamais un email transmis par l'appelant).
-    const { data: profil } = await supabase
-        .from('client_profiles').select('email').eq('id', clientId).maybeSingle()
-    const emailProfil = String(profil?.email || '').trim().toLowerCase()
+    // Repli par l'email DU COMPTE (jamais un email transmis par l'appelant).
     const emailDoc = String(doc.client_email || '').trim().toLowerCase()
-    if (emailProfil && emailDoc && emailProfil === emailDoc) return { clientId, facture: doc }
+    if (compte.email && emailDoc && compte.email === emailDoc) return { clientId, facture: doc }
 
     /* La facture existe mais appartient à quelqu'un d'autre : on répond comme
        si elle n'existait pas. Distinguer les deux cas renseignerait un tiers

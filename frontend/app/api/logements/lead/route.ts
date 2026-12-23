@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import { guardPublic, EMAIL_LIMIT } from '@/lib/api-guard'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || '',
@@ -18,9 +19,14 @@ export async function POST(request: NextRequest) {
     const trop = guardPublic(request, 'logement-lead', EMAIL_LIMIT)
     if (trop) return trop
 
+    // Application : prospect au nom du compte du jeton (e-mail du compte) ; jeton refusé → 401.
+    const preuve = await preuveFacultative(request)
+    if (preuve === 'invalide') return refusMobile(request)
+    if (preuve && !preuve.email) return refusCompteSansEmail()
+
     const body = await request.json().catch(() => ({}))
     const nom = String(body.nom || '').trim()
-    const email = String(body.email || '').trim()
+    const email = preuve ? preuve.email : String(body.email || '').trim()
     const telephone = String(body.telephone || '').trim()
     if (!nom || (!email && !telephone)) {
         return NextResponse.json({ error: 'Nom et un moyen de contact (email ou téléphone) requis.' }, { status: 400 })

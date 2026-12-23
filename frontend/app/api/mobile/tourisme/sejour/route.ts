@@ -14,7 +14,7 @@
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 import { guardPublic, PUBLIC_FORM_LIMIT } from '@/lib/api-guard'
 
 const supabase = createClient(
@@ -35,8 +35,9 @@ export async function POST(req: NextRequest) {
     const trop = guardPublic(req, 'mobile/tourisme/sejour', PUBLIC_FORM_LIMIT)
     if (trop) return trop
 
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req)
+    const clientId = compte.id
 
     try {
         const body = await req.json()
@@ -56,16 +57,17 @@ export async function POST(req: NextRequest) {
             )
         }
 
-        // Profil : sert à remplir le rendez-vous ET à retrouver le client par
-        // email côté panel (les demandes créées hors application n'ont pas
-        // d'identifiant — c'est le lien qui manquait ailleurs dans le projet).
+        // Profil : sert à remplir le rendez-vous. L'email, qui permet de
+        // retrouver le client côté panel (les demandes créées hors application
+        // n'ont pas d'identifiant), est celui du COMPTE : client_profiles.email
+        // est réécrivable par le client, la demande partirait au nom d'un autre.
         const { data: cp } = await supabase
             .from('client_profiles')
-            .select('nom, prenom, email, phone')
+            .select('nom, prenom, phone')
             .eq('id', clientId)
             .maybeSingle()
 
-        const email = String(cp?.email || '').trim().toLowerCase()
+        const email = compte.email
         const nowIso = new Date().toISOString()
 
         // ── 1. Rendez-vous ──

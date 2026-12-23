@@ -9,33 +9,29 @@ export const metadata: Metadata = {
 
 export default function ConditionsGeneralesPage() {
     return (
-        <div className="min-h-screen bg-gray-50">
-            <section className="py-16 md:py-24 bg-gradient-to-b from-[#FBFDFC] to-white text-slate-900 border-b border-slate-100">
-                <div className="container mx-auto px-4 text-center">
-                    <h1 className="font-display text-4xl md:text-5xl font-bold mb-4 tracking-[-0.02em] text-[#008751]"><T>Conditions Générales</T></h1>
-                    <p className="text-slate-500 max-w-xl mx-auto"><T>Conditions de vente et de prestation de nos services</T></p>
+        <div className="bg-white font-geist text-rg-encre">
+            <section className="border-b border-slate-100 py-14 md:py-20">
+                <div className="mx-auto max-w-3xl px-5 md:px-8">
+                    <h1 className="font-display text-4xl md:text-5xl font-semibold mb-4 tracking-[-0.02em] text-rg-encre"><T>Conditions générales</T></h1>
+                    <p className="max-w-xl text-[17px] text-slate-600"><T>Conditions de vente et de prestation de nos services</T></p>
                 </div>
             </section>
 
-            <div className="container mx-auto px-4 py-12 md:py-16 max-w-4xl">
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-10 space-y-10">
+            <div className="mx-auto max-w-3xl px-5 py-12 md:px-8 md:py-16">
+                <div className="space-y-10">
 
                     <section>
-                        <h2 className="text-xl font-bold text-[#1a2332] mb-4 flex items-center gap-2">
-                            <span className="w-1.5 h-6 bg-[#008751] rounded-full" />
-                            <T>1. Objet</T>
+                        <h2 className="mb-4 font-display text-2xl font-semibold text-rg-encre"><T>1. Objet</T>
                         </h2>
-                        <p className="text-gray-600 pl-4 leading-relaxed">
+                        <p className="text-slate-700 leading-relaxed">
                             <T>Les présentes conditions générales de vente (CGV) régissent les relations contractuelles entre Retour Gagnant Bénin et tout client (ci-après &quot;le Client&quot;) ayant recours à ses services d&apos;accompagnement administratif, immobilier, business, culturel et tout autre service proposé sur le site retourgagnantbenin.bj.</T>
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-bold text-[#1a2332] mb-4 flex items-center gap-2">
-                            <span className="w-1.5 h-6 bg-[#FCD116] rounded-full" />
-                            <T>2. Services proposés</T>
+                        <h2 className="mb-4 font-display text-2xl font-semibold text-rg-encre"><T>2. Services proposés</T>
                         </h2>
-                        <div className="text-gray-600 pl-4 space-y-3">
+                        <div className="text-slate-700 space-y-3">
                             <p><T>Retour Gagnant Bénin propose les services suivants :</T></p>
                             <ul className="list-disc pl-6 space-y-1.5">
                                 <li><T>Information sur le passeport béninois, inclus dans la demande de nationalité</T></li>
@@ -52,11 +48,9 @@ export default function ConditionsGeneralesPage() {
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-bold text-[#1a2332] mb-4 flex items-center gap-2">
-                            <span className="w-1.5 h-6 bg-[#E8112D] rounded-full" />
-                            <T>3. Tarifs et paiement</T>
+                        <h2 className="mb-4 font-display text-2xl font-semibold text-rg-encre"><T>3. Tarifs et paiement</T>
                         </h2>
-                        <div className="text-gray-600 pl-4 space-y-3">
+                        <div className="text-slate-700 space-y-3">
                             <p><T>Les tarifs sont indiqués en FCFA (XOF) ou en EUR selon le service. Ils sont susceptibles de modification sans préavis, les tarifs applicables étant ceux en vigueur au moment de la commande.</T></p>
                             <p><T>Le paiement peut être effectué par :</T></p>
                             <ul className="list-disc pl-6 space-y-1.5">
@@ -69,21 +63,17 @@ export default function ConditionsGeneralesPage() {
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-bold text-[#1a2332] mb-4 flex items-center gap-2">
-                            <span className="w-1.5 h-6 bg-[#008751] rounded-full" />
-                            <T>4. Délais d&apos;exécution</T>
+                        <h2 className="mb-4 font-display text-2xl font-semibold text-rg-encre"><T>4. Délais d&apos;exécution</T>
                         </h2>
-                        <p className="text-gray-600 pl-4 leading-relaxed">
+                        <p className="text-slate-700 leading-relaxed">
                             <T>Les délais d&apos;exécution sont donnés à titre indicatif et varient selon la nature du service et les contraintes administratives locales. Retour Gagnant Bénin s&apos;engage à informer le Client de tout retard significatif. Les délais liés aux administrations béninoises ne relèvent pas de la responsabilité de Retour Gagnant Bénin.</T>
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-bold text-[#1a2332] mb-4 flex items-center gap-2">
-                            <span className="w-1.5 h-6 bg-[#FCD116] rounded-full" />
-                            <T>5. Annulation et remboursement</T>
+                        <h2 className="mb-4 font-display text-2xl font-semibold text-rg-encre"><T>5. Annulation et remboursement</T>
                         </h2>
-                        <div className="text-gray-600 pl-4 space-y-3">
+                        <div className="text-slate-700 space-y-3">
                             <p><T>Le Client peut annuler sa commande dans les conditions suivantes :</T></p>
                             <ul className="list-disc pl-6 space-y-1.5">
                                 <li><strong><T>Avant démarrage :</T></strong> <T>remboursement intégral sous 14 jours</T></li>
@@ -94,27 +84,23 @@ export default function ConditionsGeneralesPage() {
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-bold text-[#1a2332] mb-4 flex items-center gap-2">
-                            <span className="w-1.5 h-6 bg-[#E8112D] rounded-full" />
-                            <T>6. Obligations du Client</T>
+                        <h2 className="mb-4 font-display text-2xl font-semibold text-rg-encre"><T>6. Obligations du Client</T>
                         </h2>
-                        <p className="text-gray-600 pl-4 leading-relaxed">
+                        <p className="text-slate-700 leading-relaxed">
                             <T>Le Client s&apos;engage à fournir des informations exactes et complètes, à transmettre les documents nécessaires dans les délais convenus, et à coopérer de bonne foi avec l&apos;équipe Retour Gagnant Bénin. Tout retard dans la fourniture des documents peut entraîner un retard dans l&apos;exécution du service.</T>
                         </p>
                     </section>
 
                     <section>
-                        <h2 className="text-xl font-bold text-[#1a2332] mb-4 flex items-center gap-2">
-                            <span className="w-1.5 h-6 bg-[#008751] rounded-full" />
-                            <T>7. Litiges</T>
+                        <h2 className="mb-4 font-display text-2xl font-semibold text-rg-encre"><T>7. Litiges</T>
                         </h2>
-                        <p className="text-gray-600 pl-4 leading-relaxed">
+                        <p className="text-slate-700 leading-relaxed">
                             <T>En cas de litige, les parties s&apos;engagent à rechercher une solution amiable avant toute action judiciaire. À défaut d&apos;accord amiable, le litige sera soumis aux tribunaux compétents de Cotonou, République du Bénin.</T>
                         </p>
                     </section>
 
-                    <div className="text-center pt-6 border-t border-gray-100">
-                        <p className="text-sm text-gray-400"><T>Dernière mise à jour : Juin 2026</T></p>
+                    <div className="border-t border-slate-200 pt-6">
+                        <p className="text-sm text-slate-600"><T>Dernière mise à jour : Juin 2026</T></p>
                     </div>
                 </div>
             </div>

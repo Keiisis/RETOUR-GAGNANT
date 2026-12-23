@@ -16,7 +16,8 @@ import PaymentPrivacyNotice from '@/components/shared/PaymentPrivacyNotice'
 import { type CurrencyCode, getCurrencyForLang, convertWithMargin, convertCurrency, formatPrice, CONVERSION_MARGIN } from '@/lib/currency'
 import { fromHt, TVA_ENABLED } from '@/lib/tax'
 import { ensureKkiapaySDK } from '@/lib/ensurePaymentSDK'
-import { surveillerAbandonKkiapay } from '@/lib/kkiapay'
+import { ouvrirKkiapay } from '@/lib/kkiapay'
+import { useSuiviPaiement, TEXTES_PAIEMENT } from '@/lib/verifier-paiement'
 
 // ─── Déclarations des SDK tiers ────────────────────────────────────────────────
 declare global {
@@ -77,7 +78,7 @@ interface PaymentModalProps {
 }
 
 type PaymentProvider = 'kkiapay' | 'fedapay' | 'zeyow' | 'stripe' | 'paypal' | 'revolut' | 'paystack' | 'flutterwave'
-type Step = 'info' | 'payment' | 'stripe-form' | 'paypal-form' | 'revolut-form' | 'processing' | 'success' | 'error'
+type Step = 'info' | 'payment' | 'stripe-form' | 'paypal-form' | 'revolut-form' | 'processing' | 'verification' | 'suivi' | 'success' | 'error'
 
 // ─── Livraison : pays du monde + zones ─────────────────────────────────────────
 const COUNTRY_TO_ZONE: Record<string, string> = {
@@ -157,7 +158,17 @@ const ALL_COUNTRIES = [
 
 export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModalProps) {
     const { t, lang } = useTranslation();
-    const [step, setStep] = useState<Step>('info')
+    const [etape, setStep] = useState<Step>('info')
+    const { suivi, verifier, garder } = useSuiviPaiement(`produit:${product.id}`, issue => {
+        if (issue === 'confirme') {
+            setStep('success')
+        } else {
+            setErrorMessage(t(TEXTES_PAIEMENT.refuse))
+            setStep('error')
+        }
+    })
+    // Paiement lancé, pas (encore) rattaché : cet écran seul, y compris après rechargement.
+    const step: Step = suivi ? 'suivi' : etape
     // Conversion : achat confirmé (couvre tous les moyens de paiement).
     useEffect(() => { if (step === 'success') trackEvent('purchase', { type: 'produit' }) }, [step])
     const [provider, setProvider] = useState<PaymentProvider | null>(null)
@@ -223,14 +234,10 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
     // Reset complet à la fermeture
     useEffect(() => {
         if (!isOpen) {
-            // Libérer le stock si une commande est en attente (paiement non finalisé)
-            if (orderId && step !== 'success') {
-                fetch('/api/checkout/cancel', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ order_id: orderId, customer_email: customerEmail, customer_phone: customerPhone }),
-                }).catch(() => { })
-            }
+            /* Paiement lancé : l'écran est gardé, rouvrir la fenêtre ne propose pas de payer deux fois.
+               La commande n'est pas annulée ici : rien ne dit qu'aucun paiement n'est en cours, et
+               aucun stock n'est réservé (le cron orders-abandon ferme celles restées en attente). */
+            if (step === 'verification' || step === 'suivi') return
             setStep('info')
             setProvider(null)
             setCustomerName('')
@@ -400,14 +407,11 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
                             setOrderId(oid)
                             setStep('success')
                         } else {
-                            cancelOrder(oid)
                             setErrorMessage(result.error || t('Capture PayPal échouée'))
                             setStep('error')
                         }
                     },
                     onError: () => {
-                        const pOid = paypalOrderIdRef.current
-                        if (pOid) cancelOrder(pOid)
                         setErrorMessage(t('Une erreur PayPal est survenue. Veuillez réessayer.'))
                         setStep('error')
                     },
@@ -514,29 +518,8 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
     }, [])
 
     const verifyPayment = async (oid: string, transactionId: string) => {
-        try {
-            const res = await fetch('/api/checkout/verify', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    order_id: oid,
-                    transaction_id: transactionId,
-                    payment_method: provider,
-                }),
-            })
-            const data = await res.json()
-            if (data.success) {
-                setStep('success')
-            } else {
-                await cancelOrder(oid)
-                setErrorMessage(data.error || t('La vérification du paiement a échoué.'))
-                setStep('error')
-            }
-        } catch {
-            await cancelOrder(oid)
-            setErrorMessage(t('Erreur de vérification'))
-            setStep('error')
-        }
+        setStep('verification')
+        await verifier({ order_id: oid, transaction_id: transactionId, payment_method: provider }, transactionId || oid.slice(0, 8).toUpperCase())
     }
 
     // ─── Handlers par provider ─────────────────────────────────────────────────
@@ -614,50 +597,26 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
         const firstName = nameParts[0] || 'Client'
         const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : firstName
 
-        try {
-            // Nettoyer les anciens listeners avant d'en ajouter de nouveaux
-            if (typeof window.removeKkiapayListener === 'function') {
-                try { window.removeKkiapayListener('success') } catch { /* ignore */ }
-                try { window.removeKkiapayListener('failed') } catch { /* ignore */ }
-                try { window.removeKkiapayListener('close' as Parameters<typeof window.removeKkiapayListener>[0]) } catch { /* ignore */ }
-            }
-            surveillerAbandonKkiapay(() => {
-                if (orderId) cancelOrder(orderId)
-                setErrorMessage(t('Paiement annulé. Rien n’a été débité.'))
-                setStep('error')
-            })
-            window.openKkiapayWidget({
-                amount: kkAmount,
-                position: 'center',
-                key: publicKey,
-                sandbox,
-                phone: customerPhone || undefined,
-                email: customerEmail || undefined,
-                name: customerName || undefined,
-                firstname: firstName,
-                lastname: lastName,
-                paymentmethod: ['momo', 'card'],
-                data: JSON.stringify({ order_id: oid }),
-                callback: `${window.location.origin}/boutique`,
-            })
-            window.addKkiapayListener('success', async (response) => {
-                await verifyPayment(oid, response.transactionId as string)
-            })
-            window.addKkiapayListener('failed', () => {
-                cancelOrder(oid)
-                setErrorMessage(t('Le paiement a échoué ou a été annulé.'))
-                setStep('error')
-            })
-            // 'close' : l'utilisateur a fermé le widget sans payer
-            window.addKkiapayListener('close' as Parameters<typeof window.addKkiapayListener>[0], () => {
-                cancelOrder(oid); setStep('payment')
-            })
-        } catch (err) {
-            console.error('[Kkiapay] Erreur widget:', err)
-            cancelOrder(oid)
-            setErrorMessage(t('Erreur Kkiapay: {msg}', { msg: err instanceof Error ? err.message : String(err) }))
-            setStep('error')
-        }
+        // Pas de `callback` : après un succès, le widget y redirigeait la page entière, avant la réponse de la vérification.
+        const ouvert = ouvrirKkiapay({
+            amount: kkAmount,
+            position: 'center',
+            key: publicKey,
+            sandbox,
+            phone: customerPhone || undefined,
+            email: customerEmail || undefined,
+            name: customerName || undefined,
+            firstname: firstName,
+            lastname: lastName,
+            paymentmethod: ['momo', 'card'],
+            data: JSON.stringify({ order_id: oid }),
+        }, {
+            onTransaction: tx => { void verifyPayment(oid, tx) },
+            onIncertain: () => garder({ order_id: oid }, oid.slice(0, 8).toUpperCase()),
+            onEchec: () => { setErrorMessage(t('Le paiement a échoué ou a été refusé.')); setStep('error') },
+            onAnnule: () => { cancelOrder(oid); setErrorMessage(t('Paiement annulé. Rien n’a été débité.')); setStep('error') },
+        })
+        if (!ouvert) { cancelOrder(oid); setErrorMessage(t("SDK Kkiapay non chargé. Rechargez la page.")); setStep('error') }
     }
 
     const handleFedapay = async () => {
@@ -745,7 +704,6 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
                         // L'ID serveur est fiable : plus besoin d'extraire du callback
                         await verifyPayment(oid, String(fedapayTxId))
                     } else {
-                        cancelOrder(oid)
                         setErrorMessage(t("Le paiement n'a pas été approuvé."))
                         setStep('error')
                     }
@@ -850,7 +808,6 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
             }
         } catch (err) {
             const msg = err instanceof Error ? err.message : t('Erreur de paiement Stripe')
-            await cancelOrder(orderId)
             setErrorMessage(msg)
             setStep('error')
         }
@@ -914,11 +871,10 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
                 target: cible,
                 /* On ne conclut JAMAIS sur le seul retour du widget : il dit ce
                    que le navigateur a vu, pas ce que Revolut a encaissé.
-                   `verifyPayment` relit la commande côté serveur et gère déjà
-                   l'issue — succès, annulation, message d'erreur. */
+                   `verifyPayment` relit la commande côté serveur et affiche
+                   l'issue : confirmée, refusée, en vérification, à régulariser. */
                 onSuccess: () => { setStep('processing'); void verifyPayment(oid, data.order_ref) },
                 onError: (e: unknown) => {
-                    cancelOrder(oid)
                     setErrorMessage(e instanceof Error ? e.message : t('Paiement Revolut échoué.'))
                     setStep('error')
                 },
@@ -1439,7 +1395,7 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
                         )}
 
                         {/* STEP: Traitement */}
-                        {step === 'processing' && (
+                        {(step === 'processing' || step === 'verification') && (
                             <motion.div
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
@@ -1483,6 +1439,21 @@ export function PaymentModal({ product, quantity, isOpen, onClose }: PaymentModa
                                 >
                                     <T>Fermer</T>
                                 </Button>
+                            </motion.div>
+                        )}
+
+                        {/* Paiement lancé, pas (encore) rattaché : aucun bouton de paiement */}
+                        {step === 'suivi' && suivi && (
+                            <motion.div role="status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-10 space-y-6">
+                                <div className="w-20 h-20 rounded-full bg-[#FCD116]/20 border-2 border-[#FCD116] flex items-center justify-center">
+                                    <Shield size={40} className="text-[#FCD116]" />
+                                </div>
+                                <div className="text-center">
+                                    <h4 className="text-2xl font-black text-white font-heading">{t(TEXTES_PAIEMENT[suivi.issue].titre)}</h4>
+                                    <p className="text-sm text-gray-400 mt-2 max-w-xs">{t(TEXTES_PAIEMENT[suivi.issue].texte)}</p>
+                                    <p className="text-xs text-gray-400 mt-4 break-all"><T>Référence :</T> <span className="text-white font-mono">{suivi.ref}</span></p>
+                                </div>
+                                <Button type="button" onClick={onClose} className="h-12 px-6 rounded-xl bg-white/10 text-white"><T>Fermer</T></Button>
                             </motion.div>
                         )}
 

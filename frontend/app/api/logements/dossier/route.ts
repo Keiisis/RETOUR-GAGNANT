@@ -8,18 +8,26 @@
 //
 //  Le montant fait autorité côté SERVEUR : il est relu depuis page_sections,
 //  jamais accepté depuis le client (sinon n'importe qui paierait 1 FCFA).
+//
+//  Le site crée désormais sa commande avant le widget (dossier-fee/checkout) et
+//  passe par /api/checkout/verify. Route gardée pour les pages déjà ouvertes.
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { guardPublicBody, PUBLIC_FORM_LIMIT } from '@/lib/api-guard'
+import { guardPublicBody } from '@/lib/api-guard'
+import { VERIFY_LIMIT } from '@/lib/rate-limit'
 import { facturerPaiementService } from '@/lib/service-invoice'
+import { idCompteParEmail } from '@/lib/auth-lookup'
+import { verifierKkiapay, reponseNonConfirmee, usagesTransaction, factureDeCePaiement, appartientAuClient } from '@/lib/mobile-paiement'
+import { verifyFedapay, nonConfirme } from '@/lib/document-payment'
+import { toXOFStrict } from '@/lib/server-rates'
+import { logWebhookFailure } from '@/lib/payment-integrity'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || '',
     process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
 )
 
-const EUR_TO_XOF = 655.957
 const FALLBACK_FEE = { amount: 250, currency: 'EUR' }
 /** Tolérance d'écart sur le montant encaissé (arrondis de passerelle). */
 const TOLERANCE_XOF = 50
@@ -36,44 +44,9 @@ async function feeConfig(): Promise<{ amount: number; currency: string }> {
     }
 }
 
-function toXof(amount: number, currency: string): number {
-    return currency.toUpperCase() === 'EUR' ? Math.round(amount * EUR_TO_XOF) : Math.round(amount)
-}
-
-/** Vérifie une transaction Kkiapay auprès de la passerelle (anti-fraude). */
-async function verifyKkiapay(transactionId: string): Promise<{ ok: boolean; status: string; amount?: number }> {
-    const { data: settings } = await supabase
-        .from('settings').select('key, value')
-        .in('key', ['kkiapay_private_key', 'kkiapay_secret_key', 'kkiapay_sandbox'])
-    const privateKey = settings?.find(s => s.key === 'kkiapay_private_key')?.value
-    const secretKey = settings?.find(s => s.key === 'kkiapay_secret_key')?.value
-    const sandbox = settings?.find(s => s.key === 'kkiapay_sandbox')?.value === 'true'
-    if (!privateKey || !secretKey) return { ok: false, status: 'kkiapay_keys_missing' }
-
-    const url = sandbox
-        ? 'https://api-sandbox.kkiapay.me/api/v1/transactions/status'
-        : 'https://api.kkiapay.me/api/v1/transactions/status'
-    try {
-        const res = await fetch(url, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-api-key': privateKey,
-                'x-private-key': privateKey,
-                'x-secret-key': secretKey,
-            },
-            body: JSON.stringify({ transactionId }),
-        })
-        if (!res.ok) return { ok: false, status: `kkiapay_http_${res.status}` }
-        const data = await res.json().catch(() => ({}))
-        return { ok: data?.status === 'SUCCESS', status: data?.status || 'unknown', amount: Number(data?.amount) }
-    } catch (e) {
-        return { ok: false, status: e instanceof Error ? e.message : 'verify_failed' }
-    }
-}
-
 export async function POST(request: NextRequest) {
-    const guard = await guardPublicBody(request, 'logements/dossier', PUBLIC_FORM_LIMIT)
+    // Confirmation d'un paiement : la page redemande tant que rien n'est tranché (lib/verifier-paiement).
+    const guard = await guardPublicBody(request, 'logements/dossier', VERIFY_LIMIT)
     if (guard.rejection) return guard.rejection
     const body = (guard.body || {}) as Record<string, unknown>
 
@@ -90,39 +63,61 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Nom et un moyen de contact requis.' }, { status: 400 })
     }
 
-    const fee = await feeConfig()
-    const expectedXof = toXof(fee.amount, fee.currency)
-
-    // Anti-rejeu : une même transaction ne peut ouvrir qu'un seul dossier.
-    const { data: deja } = await supabase
-        .from('dossier_tracking').select('id')
-        .eq('transaction_id', txId).maybeSingle()
-    if (deja) {
-        return NextResponse.json({ success: true, already: true, dossier_id: deja.id })
+    /* Preuve exigée : la transaction relue chez le prestataire. Le nom d'un autre
+       prestataire n'en est pas une (il ouvrait un dossier « payé », facture
+       comprise, avec une référence inventée). */
+    if (provider !== 'kkiapay' && provider !== 'fedapay') {
+        return NextResponse.json({ success: false, error: 'Ce moyen de paiement doit être confirmé par nos équipes.' }, { status: 402 })
     }
 
-    // Kkiapay : vérification serveur obligatoire. Les autres passerelles sont
-    // confirmées par leur webhook dédié ; on enregistre alors sans revérifier ici.
+    const fee = await feeConfig()
+    const expectedXof = await toXOFStrict(fee.amount, fee.currency)
+    if (expectedXof === null) {
+        return NextResponse.json({ success: false, error: `Taux ${fee.currency} indisponible : vérification à reprendre.` }, { status: 503 })
+    }
+
+    // Une transaction n'ouvre qu'un dossier, et seulement si elle n'a rien payé d'autre.
+    const { usages, erreur } = await usagesTransaction(supabase, txId)
+    if (erreur) return NextResponse.json({ success: false, error: 'Vérification indisponible' }, { status: 503 })
+    const deja = usages.find(u => u.table === 'dossier_tracking' && u.serviceType === 'Logement')
+    if (deja) {
+        // Identifiant rendu au seul payeur : un tiers qui connaît la transaction n'apprend rien du dossier.
+        return NextResponse.json({ success: true, already: true, ...(appartientAuClient(deja, null, email) ? { dossier_id: deja.id } : {}) })
+    }
+    // Facture admise : celle née de CE paiement (essai concurrent).
+    if (usages.some(u => !(factureDeCePaiement(u, txId) && appartientAuClient(u, null, email)))) {
+        return NextResponse.json({ success: false, code: 'TRANSACTION_DEJA_UTILISEE', error: 'Transaction déjà utilisée pour un autre paiement.' }, { status: 409 })
+    }
+
     // Montant CONFIRMÉ par la passerelle : c'est lui qui sera facturé.
+    // Même contrat que /api/checkout/verify : 400 PAIEMENT_REFUSE, 202 { pending }, 502.
     let encaisseXof = 0
     if (provider === 'kkiapay') {
-        const v = await verifyKkiapay(txId)
+        const v = await verifierKkiapay(supabase, txId)
         if (!v.ok) {
-            return NextResponse.json(
-                { error: `Paiement non confirmé par la passerelle (${v.status}).` },
-                { status: 402 },
-            )
+            const r = reponseNonConfirmee(v)
+            return NextResponse.json(r.corps, { status: r.status })
         }
-        if (typeof v.amount === 'number' && v.amount > 0 && v.amount + TOLERANCE_XOF < expectedXof) {
-            return NextResponse.json(
-                { error: 'Montant encaissé inférieur aux frais de dossier.' },
-                { status: 402 },
-            )
-        }
-        encaisseXof = typeof v.amount === 'number' && v.amount > 0 ? v.amount : expectedXof
+        encaisseXof = v.montant
     } else {
-        // Passerelle confirmée par son webhook dédié : le tarif serveur fait foi.
-        encaisseXof = expectedXof
+        const v = await verifyFedapay(txId)
+        if (!v.ok) {
+            const r = nonConfirme(v.reason)
+            return NextResponse.json({ success: false, code: r.code, pending: r.pending, error: r.error }, { status: r.status })
+        }
+        encaisseXof = Number(v.amount) || 0
+    }
+    if (encaisseXof + TOLERANCE_XOF < expectedXof) {
+        // Argent encaissé, aucun dossier ouvert : trace pour régularisation.
+        await logWebhookFailure(supabase, {
+            provider, eventType: 'logement_montant_insuffisant', reference: txId,
+            payload: { lead_id: leadId, nom, email, telephone, encaisse_xof: encaisseXof, attendu_xof: expectedXof },
+            error: 'Frais de dossier Logement encaissés sous le tarif : dossier non ouvert, à régulariser.',
+        })
+        return NextResponse.json(
+            { success: false, code: 'MONTANT_INCORRECT', error: 'Montant encaissé inférieur aux frais de dossier.' },
+            { status: 400 },
+        )
     }
 
     const nowIso = new Date().toISOString()
@@ -140,7 +135,7 @@ export async function POST(request: NextRequest) {
             etapes: [],
             source: 'web',
             transaction_id: txId,
-            payment_method: provider || null,
+            payment_method: provider,
             notes: [
                 'Frais de constitution de dossier réglés.',
                 logementNom ? `Bien visé : ${logementNom}.` : 'Aucun bien précis : projet à qualifier.',
@@ -153,6 +148,8 @@ export async function POST(request: NextRequest) {
         .single()
 
     if (error) {
+        // Index unique par transaction : un essai précédent vient d'ouvrir ce dossier.
+        if (error.code === '23505') return NextResponse.json({ success: true, already: true })
         console.error('[logements/dossier]', error)
         return NextResponse.json({ error: error.message }, { status: 500 })
     }
@@ -164,13 +161,9 @@ export async function POST(request: NextRequest) {
        des frais déjà réglés ne doivent pas être refusés si le SMTP tousse. */
     if (encaisseXof > 0) {
         // Rattachement au compte, si le payeur en a un : sans lui, la facture
-        // n'apparaîtrait pas dans « Mes documents » de l'application.
-        let compte: string | null = null
-        if (email) {
-            const { data: profil } = await supabase
-                .from('client_profiles').select('id').eq('email', email).maybeSingle()
-            compte = profil?.id || null
-        }
+        // n'apparaîtrait pas dans « Mes documents » de l'application. Compte
+        // dont l'e-mail D'AUTHENTIFICATION est celui saisi (pas client_profiles.email).
+        const compte = email ? await idCompteParEmail(supabase, email) : null
         const r = await facturerPaiementService({
             transactionId: txId,
             montantXof: encaisseXof,
@@ -182,11 +175,17 @@ export async function POST(request: NextRequest) {
             clientPrenom: String(body.prenom || '').trim() || '',
             clientEmail: email,
             clientPhone: telephone,
-            provider: provider || 'kkiapay',
+            provider,
             source: 'Site web — Logement',
             reference: dossier.id,
         })
-        if (!r.ok) console.error('[logements/dossier] facture non établie :', r.erreur)
+        if (!r.ok) {
+            await logWebhookFailure(supabase, {
+                provider, eventType: 'facture_non_creee', reference: txId,
+                payload: { dossier_id: dossier.id, encaisse_xof: encaisseXof, erreur: r.erreur },
+                error: 'Frais de dossier Logement payés, facture non établie : la créer à la main, sinon la vente manque en comptabilité.',
+            })
+        }
     }
 
     // Le prospect passe en « traité » : les frais sont réglés, le dossier est ouvert.

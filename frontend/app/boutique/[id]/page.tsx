@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { createClient } from '@supabase/supabase-js'
 import { pageMeta } from '@/lib/seo'
+import { nomPiece } from '@/components/boutique/vitrine'
 import ProductDetailClient from './ProductDetailClient'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
             .eq('id', id)
             .maybeSingle()
         if (data) {
-            const title = `${data.title} | Boutique : Retour Gagnant`
+            const title = `${nomPiece(String(data.title || ''))} | Boutique : Retour Gagnant`
             const desc = ((data.description || '') as string).replace(/\s+/g, ' ').trim().slice(0, 160)
                 || 'Produits authentiques du Bénin sélectionnés par Retour Gagnant.'
             const img = Array.isArray(data.images) ? (data.images[0] as string) : undefined

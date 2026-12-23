@@ -4,6 +4,9 @@ import { rateLimit, getClientIp, rateLimitHeaders, CHECKOUT_LIMIT } from '@/lib/
 import { scanRequestBody } from '@/lib/waf'
 import { ttcFromHt } from '@/lib/tax'
 import { fraisLivraison, evaluerCoupon, COLONNES_COUPON } from '@/lib/boutique-tarifs'
+import { toXOFStrict } from '@/lib/server-rates'
+import { preuveFacultative, refusMobile, refusCompteSansEmail } from '@/lib/mobile-auth'
+import { libreOuAuClient, motifOuRien } from '@/lib/mobile-paiement'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -38,12 +41,18 @@ export async function POST(request: Request) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const body = (scanned ?? {}) as any
 
+        /* Application : commande au nom du compte du jeton (e-mail du compte,
+           `orders` n'a pas de client_id) ; jeton refusé → 401. Site sans jeton : inchangé. */
+        const preuve = await preuveFacultative(request)
+        if (preuve === 'invalide') return refusMobile(request)
+        if (preuve && !preuve.email) return refusCompteSansEmail()
+        if (preuve) body.customer_email = preuve.email
+
         const {
             product_id,
             product_title,
             quantity,
             amount,
-            currency,
             customer_name,
             customer_email,
             customer_phone,
@@ -132,6 +141,9 @@ export async function POST(request: Request) {
         // JAMAIS faire confiance au montant envoyé par le client.
         // On recalcule le montant attendu depuis les prix en base de données.
         let expectedSubtotal = 0
+        /* Lignes de la commande, au nom et au prix relus en base : la facture et le
+           stock les lisent (lib/lignes-commande), jamais celles du navigateur. */
+        const lignesPanier: { product_id: string; product_title: string; quantity: number; unit_price: number }[] = []
         // validatedAmount : montant réel à stocker en DB.
         // Initialisé au montant client, écrasé par le calcul serveur dès qu'on a des produits.
         let validatedAmount = parsedAmount
@@ -156,6 +168,11 @@ export async function POST(request: Request) {
         // Sélection à la carte d'une proposition : détail des prestations choisies,
         // recalculé serveur et stocké dans cart_items pour la traçabilité compta
         let proposalSelection: { proposal_item_id: string; title: string; price: number }[] | null = null
+        /* Devise de la commande : fixée par le SERVEUR, jamais celle du corps.
+           Boutique : prix produits en XOF (barème et TVA calculés en XOF).
+           Proposition : sa devise relue en base. Une devise choisie par le
+           client changeait le taux appliqué par verify au montant dû. */
+        let deviseCommande = 'XOF'
 
         if (isProposalPayment) {
             // Valider l'UUID de la proposition contre ai_client_proposals
@@ -172,10 +189,28 @@ export async function POST(request: Request) {
                     { status: 400 }
                 )
             }
-            // Proposition déjà réglée : un second encaissement serait un double paiement.
-            if (proposal.status === 'paid') {
-                return NextResponse.json({ error: 'Cette proposition est déjà réglée.' }, { status: 409 })
+            // Avec un jeton : la proposition doit être sans propriétaire ou à ce compte.
+            if (preuve) {
+                const { data: proprio, error: proprioErr } = await supabase
+                    .from('ai_client_proposals').select('client_id, client_email').eq('id', proposalUuid).maybeSingle()
+                if (proprioErr) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+                if (!libreOuAuClient({ clientId: proprio?.client_id, email: proprio?.client_email }, preuve.id, preuve.email)) {
+                    return NextResponse.json({ error: 'Proposition non autorisée.' }, { status: 403 })
+                }
             }
+            /* Proposition déjà réglée : un second encaissement serait un double
+               paiement. Réglée = marquée « payée », OU une commande soldée existe
+               déjà pour elle (proposition pas encore marquée : app tuée après le
+               débit, webhook en cours). */
+            const { data: soldees, error: errSoldees } = await supabase
+                .from('orders').select('id')
+                .eq('shipping_address', proposalUuid).eq('shipping_zone', 'proposal').eq('payment_status', 'completed')
+                .limit(1)
+            if (errSoldees) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+            if (proposal.status === 'paid' || (soldees && soldees.length > 0)) {
+                return NextResponse.json({ error: 'Cette proposition est déjà réglée.', code: 'DEJA_PAYEE' }, { status: 409 })
+            }
+            deviseCommande = String(proposal.currency || 'XOF').toUpperCase()
 
             // ── SÉLECTION À LA CARTE : le client a choisi certaines prestations.
             // Le total est TOUJOURS recalculé serveur depuis ai_proposal_items-// le montant envoyé par le client ne sert qu'au contrôle de cohérence.
@@ -243,19 +278,42 @@ export async function POST(request: Request) {
                 )
             }
 
+            /* Application : une commande en attente de CE compte pour cette
+               proposition, au même montant et par le même moyen, est
+               réutilisée. Une seconde commande ouverte permettait un second
+               débit si le premier se confirmait tard. */
+            if (preuve) {
+                const { data: enAttente, error: errAttente } = await supabase
+                    .from('orders').select('id, amount, currency')
+                    .eq('shipping_address', proposalUuid).eq('shipping_zone', 'proposal')
+                    .eq('payment_status', 'pending').eq('payment_method', payment_method)
+                    .ilike('customer_email', motifOuRien(preuve.email))
+                    .order('created_at', { ascending: false }).limit(1).maybeSingle()
+                if (errAttente) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+                if (enAttente && Math.abs(Number(enAttente.amount) - validatedAmount) < 0.01
+                    && String(enAttente.currency || 'XOF').toUpperCase() === deviseCommande) {
+                    const amountXofAttente = await toXOFStrict(Number(enAttente.amount) || 0, deviseCommande)
+                    if (amountXofAttente === null || amountXofAttente <= 0) {
+                        return NextResponse.json({ error: 'Taux de change indisponible. Réessayez dans un instant.' }, { status: 503 })
+                    }
+                    return NextResponse.json({ order_id: enAttente.id, amount_xof: amountXofAttente })
+                }
+            }
+
             // Pas de stock à réserver pour une proposition (service, pas produit physique)
         } else {
             // ── CAS NORMAL : produit boutique ────────────────────────────────
-            const itemsForPriceCheck = cart_items && cart_items.length > 0
+            const itemsForPriceCheck = Array.isArray(cart_items) && cart_items.length > 0
                 ? cart_items
                 : (product_id ? [{ product_id, quantity: quantity || 1 }] : [])
 
-            // Anti-épuisement de coupon : interdire l'usage d'un coupon sans produit.
-            // Sans produits, le montant n'est pas recalculé côté serveur : un attaquant
-            // pourrait créer des dizaines de commandes bidon pour épuiser les utilisations d'un coupon.
-            if (coupon_id && itemsForPriceCheck.length === 0) {
+            /* Commande hors proposition : chaque ligne doit désigner un produit,
+               dont le prix est relu en base. Sans ligne produit, le montant du
+               client était accepté tel quel : une commande de 100 XOF, payée,
+               dispensait ensuite /api/mobile/dossiers de son contrôle de tarif. */
+            if (itemsForPriceCheck.length === 0 || itemsForPriceCheck.some((it: { product_id?: unknown }) => !it?.product_id)) {
                 return NextResponse.json(
-                    { error: 'Un coupon ne peut pas être appliqué sans article' },
+                    { error: 'Commande sans article de la boutique : montant non vérifiable.', code: 'ARTICLE_REQUIS' },
                     { status: 400 }
                 )
             }
@@ -266,7 +324,7 @@ export async function POST(request: Request) {
 
                     const { data: prod } = await supabase
                         .from('products')
-                        .select('price, sale_price, is_active')
+                        .select('title, price, sale_price, is_active')
                         .eq('id', item.product_id)
                         .single()
 
@@ -282,6 +340,7 @@ export async function POST(request: Request) {
                         : prod.price
 
                     expectedSubtotal += unitPrice * (item.quantity || 1)
+                    lignesPanier.push({ product_id: item.product_id, product_title: prod.title || '', quantity: item.quantity || 1, unit_price: unitPrice })
                 }
 
                 // Recalculer le coupon côté serveur si fourni : actif, non expiré,
@@ -310,7 +369,7 @@ export async function POST(request: Request) {
                 // sur les marchandises (après remise). La livraison est un frais
                 // à part, ajouté hors TVA.
                 const htGoods = Math.max(0, expectedSubtotal - serverCouponDiscount)
-                const ttcGoods = ttcFromHt(htGoods, currency)
+                const ttcGoods = ttcFromHt(htGoods, deviseCommande)
                 const expectedTotal = ttcGoods + validatedShippingFee
 
                 // Tolérance de 1 XOF pour les arrondis
@@ -355,13 +414,13 @@ export async function POST(request: Request) {
                 product_title: product_title || '',
                 quantity: quantity || 1,
                 amount: validatedAmount, // Toujours le montant validé serveur, jamais celui du client
-                currency: currency || 'XOF',
+                currency: deviseCommande, // fixée serveur (voir plus haut), jamais le `currency` du corps
                 customer_name,
                 customer_email: customer_email || null,
                 customer_phone,
                 payment_method,
                 payment_status: 'pending',
-                cart_items: proposalSelection ?? (cart_items || []),
+                cart_items: proposalSelection ?? lignesPanier,
                 coupon_id: coupon_id || null,
                 shipping_country: shipping_country || null,
                 // Pour une proposition/lien de paiement : on marque la commande
@@ -372,7 +431,7 @@ export async function POST(request: Request) {
                 shipping_zone: isProposalPayment ? 'proposal' : (shipping_zone || null),
                 shipping_fee: validatedShippingFee, // Barème serveur par zone, jamais la valeur du client
             })
-            .select('id')
+            .select('id, amount, currency')
             .single()
 
         if (error) {
@@ -381,6 +440,23 @@ export async function POST(request: Request) {
                 { error: `Erreur DB: ${error.message}` },
                 { status: 500 }
             )
+        }
+
+        /* Proposition : montant à encaisser en XOF, calculé exactement comme
+           /api/checkout/verify (toXOFStrict sur le montant et la devise relus
+           de la commande, taux de la table currencies). L'application encaisse
+           ce montant serveur. Sans taux, verify refuserait : la commande
+           n'est pas laissée en attente. */
+        let amountXof: number | null = null
+        if (isProposalPayment) {
+            amountXof = await toXOFStrict(Number(data.amount) || 0, String(data.currency || 'XOF').toUpperCase())
+            if (amountXof === null || amountXof <= 0) {
+                await supabase.from('orders').delete().eq('id', data.id)
+                return NextResponse.json(
+                    { error: 'Taux de change indisponible. Réessayez dans un instant.' },
+                    { status: 503 }
+                )
+            }
         }
 
         // Incrémenter l'usage du coupon de façon atomique via RPC
@@ -450,7 +526,7 @@ export async function POST(request: Request) {
         })
         */
 
-        return NextResponse.json({ order_id: data.id })
+        return NextResponse.json(isProposalPayment ? { order_id: data.id, amount_xof: amountXof } : { order_id: data.id })
     } catch {
         return NextResponse.json(
             { error: 'Erreur serveur' },

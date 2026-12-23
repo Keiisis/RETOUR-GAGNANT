@@ -10,7 +10,10 @@ import { createErpInvoiceForOrder } from '@/lib/erp-invoice'
 import { markClientConverted } from '@/lib/classement/track'
 import { confirmDocumentPayment } from '@/lib/document-payment'
 import { lireBrouillon, ecrireBrouillon, colonnesDepuisBrouillon } from '@/lib/nationality-brouillon'
-import { confirmerPaiementSejour } from '@/lib/sejours-paiement'
+import { confirmerPaiementSejour, sejourApresSolde, ZONE_COMMANDE_SEJOUR } from '@/lib/sejours-paiement'
+import { usageHorsCommande, usagesTransaction, propositionReglee, verifierKkiapay, couvreDuXof } from '@/lib/mobile-paiement'
+import { apresPaiementCommande, statutsSoldables } from '@/lib/commande-apres-paiement'
+import { confirmerInscriptionPayee } from '@/lib/inscription-paiement'
 
 /* Client SERVEUR (service role). Ce webhook importait le client du NAVIGATEUR
    (clé anonyme) : il ne fonctionnait qu'aussi longtemps que les règles d'accès
@@ -44,11 +47,15 @@ interface TxKkiapay {
     client?: { fullname?: string; email?: string; phone?: string }
 }
 
-/** `data` du widget : objet, chaîne JSON, ou absent. */
-function lireDonneesWidget(v: unknown): Record<string, unknown> {
+/** `data` du widget : objet, chaîne JSON (éventuellement encodée deux fois), ou absent. */
+function lireDonneesWidget(v: unknown, profondeur = 0): Record<string, unknown> {
     if (!v) return {}
     if (typeof v === 'object') return v as Record<string, unknown>
-    try { const o = JSON.parse(String(v)); return o && typeof o === 'object' ? o : {} } catch { return {} }
+    try {
+        const o = JSON.parse(String(v))
+        if (typeof o === 'string' && profondeur < 1) return lireDonneesWidget(o, profondeur + 1)
+        return o && typeof o === 'object' ? o : {}
+    } catch { return {} }
 }
 
 async function verifyKkiapayTx(transactionId: string): Promise<TxKkiapay> {
@@ -270,6 +277,33 @@ async function handleNationalityPayment(
     return NextResponse.json({ ok: true, message: brouillonValide ? 'Dossier reconstitué depuis le brouillon (filet webhook)' : 'Dossier nationalité créé (filet webhook)', reference: ref })
 }
 
+/**
+ * Paiement annoncé réussi que la commande n'absorbera pas (déjà soldée par une
+ * autre transaction, ou supprimée). Transaction déjà rattachée quelque part :
+ * rien à faire. Sinon, encaissement vérifié chez Kkiapay = trace pour l'équipe.
+ */
+async function encaissementSansCommande(transactionId: string, details: Record<string, unknown>, eventType: string, erreurTrace: string): Promise<NextResponse> {
+    const { usages, erreur } = await usagesTransaction(supabase, transactionId)
+    if (erreur) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+    if (usages.length > 0) return NextResponse.json({ ok: true, message: 'Already processed' })
+    const v = await verifierKkiapay(supabase, transactionId)
+    if (v.issue === 'injoignable') return NextResponse.json({ error: 'Kkiapay injoignable : relivraison attendue' }, { status: 503 })
+    if (!v.ok) return NextResponse.json({ ok: true, message: 'Transaction non confirmée : ignorée' })
+    await logWebhookFailure(supabase, {
+        provider: 'kkiapay', eventType, reference: transactionId,
+        payload: { ...details, encaisse_xof: v.montant }, error: erreurTrace,
+    })
+    return NextResponse.json({ ok: false, message: 'Encaissement sans commande à solder : équipe prévenue' })
+}
+
+/** Commande disparue pendant le traitement : supprimée parce que CETTE transaction a réglé sa proposition (verify concurrent) ? null = illisible. */
+async function propositionDejaSoldee(transactionId: string, proposalId: unknown): Promise<boolean | null> {
+    const { usages, erreur } = await usagesTransaction(supabase, transactionId)
+    if (erreur) return null
+    const r = await propositionReglee(supabase, usages)
+    return r.erreur ? null : !!r.proposition && r.proposition.id === proposalId
+}
+
 // Kkiapay sends POST webhook notifications when payment status changes
 export async function POST(request: Request) {
     try {
@@ -316,7 +350,7 @@ export async function POST(request: Request) {
         /* Données vides dans l'envoi : Kkiapay les conserve sur la
            transaction (champ `state`). On les y relit — c'est la même source
            que celle que la vérification anti-fraude interroge. */
-        if (transactionId && !widgetData.context && !widgetData.doc_id && !widgetData.order_id) {
+        if (transactionId && !widgetData.context && !widgetData.doc_id && !widgetData.order_id && !widgetData.registration_id) {
             const tx = await verifyKkiapayTx(String(transactionId))
             widgetData = { ...tx.etat }
             if (!widgetData.email && tx.client?.email) widgetData.email = tx.client.email
@@ -332,16 +366,22 @@ export async function POST(request: Request) {
         // doc_id } (panel). confirmDocumentPayment vérifie la transaction, marque
         // le document payé (garde atomique) et envoie alerte staff + reçu client.
         if (transactionId && widgetData.doc_id && (status === 'SUCCESS' || status === 'TRANSACTION_APPROVED')) {
+            /* Montant exigé : l'acompte annoncé par le portail (`expected_xof`,
+               même valeur que /api/documents/confirm-payment), sinon le reste
+               dû calculé par confirmDocumentPayment. */
+            const annonce = Number(widgetData.expected_xof)
             const result = await confirmDocumentPayment({
                 docId: String(widgetData.doc_id),
                 provider: 'kkiapay',
                 transactionId: String(transactionId),
+                expectedXOF: annonce > 0 ? annonce : undefined,
             })
             return NextResponse.json(
                 result.success
                     ? { ok: true, message: result.alreadyPaid ? 'Document déjà payé' : 'Document marqué payé (filet webhook)' }
-                    : { ok: false, error: result.error },
-                { status: result.success ? 200 : (result.status || 500) },
+                    : { ok: false, error: result.error, code: result.code },
+                // Refus définitif (code) : 200, une relivraison n'y changerait rien et doublerait la trace.
+                { status: result.success || result.code ? 200 : (result.status || 500) },
             )
         }
 
@@ -355,8 +395,12 @@ export async function POST(request: Request) {
             if (!verify.ok) {
                 return NextResponse.json({ ok: true, message: 'Transaction non confirmée : ignorée' })
             }
+            /* Paiement vérifié : un refus de la route interne laisse l'argent sans prestation.
+               Tracé, puis relivraison demandée si le refus peut passer (panne, débit limité). */
+            let http = 0
+            let motif = ''
             try {
-                await fetch(`${SITE}/api/nationality/recherche-ancestrale`, {
+                const res = await fetch(`${SITE}/api/nationality/recherche-ancestrale`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -367,14 +411,69 @@ export async function POST(request: Request) {
                         amount_xof: verify.amount,
                     }),
                 })
+                const corps = await res.json().catch(() => ({}))
+                if (res.ok && corps.success === true) {
+                    return NextResponse.json({ ok: true, message: 'Recherche ancestrale enregistrée (filet webhook)' })
+                }
+                http = res.status
+                motif = String(corps.code || corps.error || 'réponse sans succès')
             } catch (e) {
-                console.error('[Kkiapay Webhook][ancestrale] relai interne échoué:', e instanceof Error ? e.message : e)
+                motif = e instanceof Error ? e.message : 'route injoignable'
             }
-            return NextResponse.json({ ok: true, message: 'Recherche ancestrale enregistrée (filet webhook)' })
+            console.error('[Kkiapay Webhook][ancestrale] relais refusé :', http, motif)
+            // Déjà tracés par la route, une seule fois pour toutes les relivraisons.
+            if (motif !== 'TARIF_INDISPONIBLE' && motif !== 'COMMANDE_NON_PAYABLE') await logWebhookFailure(supabase, {
+                provider: 'kkiapay', eventType: 'recherche_ancestrale_non_enregistree', reference: String(transactionId),
+                payload: { ref: String(widgetData.ref), encaisse_xof: verify.amount ?? null, http, motif },
+                error: `Paiement Kkiapay confirmé, recherche ancestrale non enregistrée (${motif}) : à régulariser.`,
+            })
+            const definitif = http >= 400 && http < 500 && http !== 429
+            return definitif
+                ? NextResponse.json({ ok: false, message: 'Recherche ancestrale non enregistrée : équipe prévenue' })
+                : NextResponse.json({ error: 'Recherche ancestrale non enregistrée : relivraison attendue' }, { status: 503 })
         }
 
-        const orderId = (widgetData as { order_id?: string }).order_id
+        /* ── Branche BILLET (application : EventDetail, Mes passes) ──
+           Le widget passe { registration_id, type: 'billet' }, sans commande.
+           Même confirmation que PATCH /api/mobile/events (lib/inscription-
+           paiement) : prix TTC de la place converti en XOF, transaction neuve,
+           succès seulement si l'inscription est réglée par CETTE transaction.
+           Tout autre refus d'un paiement vérifié est tracé pour l'équipe. */
+        const regBrut = widgetData.registration_id
+        const registrationId = typeof regBrut === 'string' ? regBrut.trim() : ''
+        if (transactionId && registrationId && !widgetData.order_id) {
+            if (status !== 'SUCCESS' && status !== 'TRANSACTION_APPROVED') {
+                return NextResponse.json({ ok: true, message: 'Paiement non abouti : inscription laissée en attente' })
+            }
+            const r = await confirmerInscriptionPayee(supabase, { registrationId, transactionId: String(transactionId), clientId: null })
+            if (r.status === 200) return NextResponse.json({ ok: true, message: 'Inscription réglée (filet webhook)' })
+            if (r.status >= 500) return NextResponse.json({ error: 'Inscription non confirmée : relivraison attendue' }, { status: 503 })
+            if (r.motif === 'non_confirme') {
+                return NextResponse.json({ ok: true, message: 'Transaction non finalisée chez Kkiapay : inscription laissée en attente' })
+            }
+            // non_payable, montant_insuffisant : déjà tracés par la confirmation.
+            if (r.motif !== 'non_payable' && r.motif !== 'montant_insuffisant') {
+                await logWebhookFailure(supabase, {
+                    provider: 'kkiapay', eventType: 'inscription_non_confirmee', reference: String(transactionId),
+                    payload: { registration_id: registrationId, motif: r.motif, http: r.status },
+                    error: `Paiement Kkiapay pour un billet non rattaché (${String(r.corps.error || r.motif)}) : à régulariser.`,
+                })
+            }
+            return NextResponse.json({ ok: false, message: 'Inscription non réglée : équipe prévenue' })
+        }
 
+        /* Commande boutique, Fa, Permis, séjour, frais de dossier Logement :
+           le site et l'application passent `data: {"order_id": …}` au widget. */
+        const orderIdBrut = widgetData.order_id
+        const orderId = typeof orderIdBrut === 'string' || typeof orderIdBrut === 'number' ? String(orderIdBrut).trim() : ''
+
+        const reussi = status === 'SUCCESS' || status === 'TRANSACTION_APPROVED'
+        /* Frais Logement payés depuis une page ouverte avant la commande préalable
+           (dossier-fee/checkout) : le widget n'annonçait que le prospect. */
+        if (transactionId && !orderId && reussi && widgetData.context === 'logement-dossier') {
+            return encaissementSansCommande(String(transactionId), { lead_id: widgetData.lead ?? null }, 'logement_sans_commande',
+                'Frais de dossier Logement payés, dossier non ouvert : l’ouvrir à la main pour ce prospect.')
+        }
         if (!transactionId || !orderId) {
             return NextResponse.json({ error: 'Missing transactionId or order_id' }, { status: 400 })
         }
@@ -387,6 +486,15 @@ export async function POST(request: Request) {
             .single()
 
         if (fetchErr || !order) {
+            // Lecture en panne (ni « aucune ligne » ni identifiant mal formé) : relivraison.
+            if (fetchErr && !['PGRST116', '22P02'].includes(fetchErr.code)) {
+                return NextResponse.json({ error: 'Commande illisible' }, { status: 503 })
+            }
+            // Supprimée après classification d'une proposition (lib/proposal-classify), ou inconnue.
+            if (reussi) {
+                return encaissementSansCommande(String(transactionId), { order_id: orderId }, 'commande_introuvable',
+                    'Paiement Kkiapay confirmé, commande introuvable : à régulariser.')
+            }
             return NextResponse.json({ error: 'Order not found' }, { status: 404 })
         }
 
@@ -399,10 +507,15 @@ export async function POST(request: Request) {
 
         // Idempotency: skip if already processed
         if (order.payment_status === 'completed') {
+            // Soldée par une AUTRE transaction : second débit du client, tracé.
+            if (reussi && order.transaction_id !== transactionId) {
+                return encaissementSansCommande(String(transactionId), { order_id: orderId }, 'commande_deja_soldee',
+                    `Second paiement Kkiapay confirmé, commande déjà soldée par ${order.transaction_id || 'une autre voie'} : à régulariser.`)
+            }
             return NextResponse.json({ ok: true, message: 'Already processed' })
         }
 
-        if (status === 'SUCCESS' || status === 'TRANSACTION_APPROVED') {
+        if (reussi) {
             // Charger la clé privée depuis la DB (comme dans verify/route.ts)
             const { data: settingsData } = await supabase
                 .from('settings')
@@ -434,7 +547,25 @@ export async function POST(request: Request) {
 
             const verifyData = await verifyRes.json()
 
-            if (verifyData.status === 'SUCCESS' && verifyData.amount >= order.amount) {
+            /* Relecture pas encore SUCCESS (« En attente » chez Kkiapay, ou
+               statut non documenté) : rien n'est tranché, la commande reste en
+               attente. Seul FAILED (ou un montant insuffisant) la fait échouer. */
+            if (verifyData?.status !== 'SUCCESS' && verifyData?.status !== 'FAILED') {
+                return NextResponse.json({ ok: true, message: `Transaction non finalisée chez Kkiapay (${verifyData?.status || 'statut absent'})` })
+            }
+
+            /* Montant dû CONVERTI en XOF (Kkiapay encaisse en XOF), même règle
+               que /api/checkout/verify : comparer au `order.amount` brut laissait
+               une commande de 337 EUR se solder avec 337 XOF. Taux absent :
+               503, Kkiapay relivrera ; la commande n'est pas touchée. */
+            const attenduXof = await toXOFStrict(Number(order.amount) || 0, order.currency || 'XOF')
+            if (attenduXof === null) {
+                console.error(`[Kkiapay Webhook] Taux ${order.currency} indisponible : commande ${orderId} laissée en attente`)
+                return NextResponse.json({ error: 'Taux de change indisponible' }, { status: 503 })
+            }
+            const encaisseXof = Number(verifyData.amount)
+
+            if (verifyData.status === 'SUCCESS' && couvreDuXof(encaisseXof, attenduXof)) {
                 // Anti-replay : vérifier que ce transactionId n'a pas déjà servi pour une autre commande complétée.
                 // Empêche un attaquant de rejouer une transaction Kkiapay valide via un faux webhook.
                 const { data: existingTx } = await supabase
@@ -450,10 +581,25 @@ export async function POST(request: Request) {
                     return NextResponse.json({ error: 'Transaction déjà utilisée pour une autre commande' }, { status: 400 })
                 }
 
+                // Même transaction déjà consommée ailleurs (dossier, facture, billet
+                // d'une autre commande, nationalité, récap) : même règle que verify.
+                // Commande laissée en attente, pas marquée « failed ».
+                const { ailleurs, erreur: errUsage } = await usageHorsCommande(supabase, String(transactionId), String(orderId))
+                if (errUsage) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+                if (ailleurs) {
+                    // verify vient de solder cette commande de proposition, supprimée depuis : c'est ce paiement.
+                    if (await propositionDejaSoldee(String(transactionId), order.shipping_address)) {
+                        return NextResponse.json({ ok: true, message: 'Already processed (concurrent delivery)' })
+                    }
+                    console.error(`[Kkiapay Webhook] Transaction ${transactionId} déjà utilisée (${ailleurs.table} ${ailleurs.id})`)
+                    return NextResponse.json({ error: 'Transaction déjà utilisée pour un autre paiement' }, { status: 400 })
+                }
+
                 // Garde atomique + vérification du résultat pour éviter la double-décrémentation du stock.
                 // Kkiapay peut re-livrer le même webhook. Deux livraisons simultanées peuvent toutes deux
                 // passer le check en mémoire (payment_status !== 'completed') avant que l'une n'écrive.
                 // Seule la livraison qui obtient 1 ligne mise à jour doit décrémenter le stock.
+                const soldables = await statutsSoldables(supabase, orderId, order.payment_status)
                 const { data: updatedOrder } = await supabase
                     .from('orders')
                     .update({
@@ -461,21 +607,30 @@ export async function POST(request: Request) {
                         transaction_id: transactionId,
                     })
                     .eq('id', orderId)
-                    .eq('payment_status', 'pending')
+                    // Même règle que verify : « failed » réessayé, « abandoned » encore honorable.
+                    .in('payment_status', soldables)
                     .select('id')
 
-                // Aucune ligne mise à jour = déjà traité par une autre livraison → ne pas décrémenter
+                // Aucune ligne mise à jour : déjà traité par une autre livraison → ne pas décrémenter.
+                // Sinon (commande abandonnée ou annulée entre-temps) : encaissement sans commande, tracé.
                 if (!updatedOrder || updatedOrder.length === 0) {
+                    const { data: relue } = await supabase
+                        .from('orders').select('payment_status, transaction_id').eq('id', orderId).maybeSingle()
+                    const soldeeParVerify = relue ? false : await propositionDejaSoldee(String(transactionId), order.shipping_address)
+                    if (soldeeParVerify === null) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+                    if (!soldeeParVerify && !(relue?.payment_status === 'completed' && relue.transaction_id === transactionId)) {
+                        await logWebhookFailure(supabase, {
+                            provider: 'kkiapay', eventType: 'commande_non_payable', reference: String(transactionId),
+                            payload: { order_id: orderId, payment_status: relue?.payment_status ?? null },
+                            error: 'Paiement Kkiapay confirmé, commande ni en attente ni payée par cette transaction : à régulariser.',
+                        })
+                        return NextResponse.json({ ok: false, message: 'Commande non payable : équipe prévenue' })
+                    }
                     return NextResponse.json({ ok: true, message: 'Already processed (concurrent delivery)' })
                 }
 
-                // Decrement product stock
-                if (order.product_id) {
-                    await supabase.rpc('decrement_stock', {
-                        p_id: order.product_id,
-                        qty: order.quantity || 1,
-                    })
-                }
+                // Suites d'une commande soldée : stock, coupon et expédition de l'app, dossier Fa / Permis.
+                await apresPaiementCommande(supabase, orderId)
 
                 // Send notification (email admin + facture client)
                 await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || ''}/api/notifications/order`, {
@@ -486,10 +641,22 @@ export async function POST(request: Request) {
 
                 // Facture ERP → compta (idempotent : skip si verify l'a déjà créée)
                 await createErpInvoiceForOrder({ orderId, method: 'kkiapay', transactionId })
-                // Séjour : réservation « payee » + justificatif (idempotent).
-                await confirmerPaiementSejour(supabase, orderId)
+                // Séjour : réservation « payee » + justificatif (idempotent) ; place revendue ou réservation annulée : trace.
+                const confirmation = await confirmerPaiementSejour(supabase, orderId)
+                const sejour = order.shipping_zone === ZONE_COMMANDE_SEJOUR
+                    ? await sejourApresSolde(supabase, orderId, confirmation?.etat)
+                    : undefined
 
-                return NextResponse.json({ ok: true, message: 'Paiement vérifié et confirmé' })
+                return NextResponse.json({ ok: true, message: 'Paiement vérifié et confirmé', ...(sejour ? { sejour } : {}) })
+            }
+
+            // Encaissé, mais sous le dû : la commande échoue plus bas, l'argent est chez Kkiapay.
+            if (verifyData.status === 'SUCCESS') {
+                await logWebhookFailure(supabase, {
+                    provider: 'kkiapay', eventType: 'commande_montant_insuffisant', reference: String(transactionId),
+                    payload: { order_id: orderId, encaisse_xof: verifyData.amount ?? null, attendu_xof: attenduXof },
+                    error: 'Paiement Kkiapay confirmé, montant inférieur au dû : commande non soldée, à régulariser.',
+                })
             }
         }
 

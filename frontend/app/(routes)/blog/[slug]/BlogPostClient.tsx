@@ -1,13 +1,18 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { Fragment, useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, Clock, Eye, BookOpen, Tag } from '@phosphor-icons/react';
-import { useTranslation, T } from '@/lib/translation'
-import ShareButtons from '@/components/blog/ShareButtons'
+import { useTranslation } from '@/lib/translation'
+import { typoFr } from '@/lib/titres-services'
+import { extraireFiche } from '@/lib/blog-fiche'
+import { Fleche, Rotation } from '@/components/ui/pictos'
+import FicheRetour from '@/components/blog/FicheRetour'
+import PartageArticle from '@/components/blog/PartageArticle'
+import CarteArticle, { dateArticle, GRILLE_SOMMAIRE, CELLULE_SOMMAIRE } from '@/components/blog/CarteArticle'
+import { BarreLecture, SommaireArticle, type TitreArticle } from '@/components/blog/Lecture'
+import { nomRubrique, serviceLie, type ServiceLie } from '@/components/blog/rubriques'
 
 interface BlogPost {
     id: string
@@ -23,16 +28,154 @@ interface BlogPost {
     tags: string[]
 }
 
+// Article C « Le fil » (maquettes du 01/12/2026) : bande forêt avec la photo,
+// fiche du retour facultative (bloc :::fiche), sommaire collant et barre de
+// lecture sur ordinateur, partage en fin d'article.
+
+const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-vert'
+const CONTENANT = 'mx-auto w-full max-w-6xl px-5 md:px-8'
+
+// Mise en forme du corps (pas de plugin typography) : 18 px, citations au filet vert.
+const CORPS = [
+    'text-lg leading-[1.75] text-rg-encre',
+    '[&>*+*]:mt-5 [&_p:empty]:hidden',
+    '[&_h2]:mt-14 [&_h2]:scroll-mt-28 [&_h2]:font-display [&_h2]:text-[1.75rem] [&_h2]:font-semibold [&_h2]:leading-[1.12] [&_h2]:tracking-[-0.02em] [&_h2]:[text-wrap:balance] md:[&_h2]:text-[2.125rem]',
+    '[&_h3]:mt-10 [&_h3]:font-display [&_h3]:text-[1.375rem] [&_h3]:font-semibold [&_h3]:leading-snug',
+    '[&_h2+*]:mt-3 [&_h3+*]:mt-3 [&_strong]:font-semibold',
+    '[&_a]:text-rg-vert-fonce [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-rg-encre',
+    '[&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li+li]:mt-2 [&_li]:marker:text-rg-vert',
+    '[&_blockquote]:my-10 [&_blockquote]:border-l [&_blockquote]:border-rg-vert [&_blockquote]:pl-6 [&_blockquote]:font-display [&_blockquote]:text-[1.375rem] [&_blockquote]:font-medium [&_blockquote]:leading-snug [&_blockquote]:text-rg-encre md:[&_blockquote]:text-[1.625rem]',
+    '[&_img]:h-auto [&_img]:w-full [&_img]:rounded-2xl [&_video]:w-full [&_video]:rounded-2xl',
+    '[&_hr]:my-12 [&_hr]:border-slate-200',
+    '[&_code]:rounded [&_code]:border [&_code]:border-slate-200 [&_code]:px-1.5 [&_code]:text-[0.95em]',
+].join(' ')
+const PREMIERE_SECTION = '[&>h2:first-child]:mt-0 [&>p:first-child]:text-[1.25rem] [&>p:first-child]:leading-relaxed'
+
+const ancre = (texte: string) =>
+    texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section'
+
+// Markdown vers HTML. Un seul H1 par page (le titre de l'article) : les titres
+// « # » et « ## » du contenu deviennent des h2 ancrés, qui forment le sommaire.
+function renderMarkdown(text: string): { html: string; titres: TitreArticle[] } {
+    const titres: TitreArticle[] = []
+    if (!text) return { html: '', titres }
+
+    let html = text
+
+    // Restore HTML video tags before escaping
+    const videoPlaceholders: string[] = []
+    html = html.replace(/<video[^>]*>.*?<\/video>/gi, (match) => {
+        videoPlaceholders.push(match)
+        return `__VIDEO_${videoPlaceholders.length - 1}__`
+    })
+
+    // Escape HTML
+    html = html
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+
+    // Restore video placeholders
+    videoPlaceholders.forEach((v, i) => {
+        html = html.replace(`__VIDEO_${i}__`, v)
+    })
+
+    // Headers : h3, puis « ## » et « # » en h2 avec ancre unique
+    html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    html = html.replace(/^#{1,2} (.+)$/gm, (_, brut: string) => {
+        const texte = brut.replace(/[*`]/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim()
+        const base = ancre(texte)
+        let id = base
+        for (let n = 2; titres.some(x => x.id === id); n++) id = `${base}-${n}`
+        titres.push({ id, texte })
+        return `<h2 id="${id}">${brut}</h2>`
+    })
+
+    // Horizontal rule
+    html = html.replace(/^---$/gm, '<hr />')
+
+    // Bold & Italic (order matters)
+    html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    html = html.replace(/\*(.+?)\*/g, '<em>$1</em>')
+
+    // Code
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>')
+
+    // Blockquotes (lignes « > » consécutives : une seule citation)
+    html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>')
+    html = html.replace(/<\/blockquote>\n<blockquote>/g, '<br />')
+
+    // Images
+    html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />')
+
+    // Links
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+
+    // Ordered lists
+    html = html.replace(/^(\d+)\. (.+)$/gm, '<li value="$1">$2</li>')
+
+    // Unordered lists
+    html = html.replace(/^- (.+)$/gm, '<li>$1</li>')
+
+    // Wrap consecutive <li> in <ul>
+    html = html.replace(/(<li[^>]*>.*?<\/li>\n?)+/g, (match) => {
+        const isOrdered = match.includes('value=')
+        return isOrdered ? `<ol>${match}</ol>` : `<ul>${match}</ul>`
+    })
+
+    // Paragraphs - wrap remaining text lines
+    html = html.replace(/\n\n/g, '</p><p>')
+    html = '<p>' + html + '</p>'
+    html = html.replace(/<p><\/p>/g, '')
+    html = html.replace(/<p>(<h[123][^>]*>)/g, '$1')
+    html = html.replace(/(<\/h[123]>)<\/p>/g, '$1')
+    html = html.replace(/<p>(<hr \/>)<\/p>/g, '$1')
+    html = html.replace(/<p>(<ul>)/g, '$1')
+    html = html.replace(/(<\/ul>)<\/p>/g, '$1')
+    html = html.replace(/<p>(<ol>)/g, '$1')
+    html = html.replace(/(<\/ol>)<\/p>/g, '$1')
+    html = html.replace(/<p>(<blockquote>)/g, '$1')
+    html = html.replace(/(<\/blockquote>)<\/p>/g, '$1')
+
+    return { html, titres }
+}
+
+/** Corps découpé avant chaque h2 : la fiche (téléphone) et l'encart s'insèrent entre deux sections. */
+const decouper = (html: string) => html.split(/(?=<h2[\s>])/).filter(s => s.trim())
+
+function EncartService({ service, t }: { service: ServiceLie; t: (x: string) => string }) {
+    return (
+        <aside aria-label={t('Le service lié à cet article')} className="my-12 grid gap-5 rounded-3xl border border-slate-200 p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="flex items-start gap-4">
+                <Image src={service.icone} alt="" width={48} height={48} sizes="48px" className="h-12 w-12 shrink-0" />
+                <div>
+                    <p className="font-display text-xl font-semibold leading-tight">{t(service.nom)}</p>
+                    <p className="mt-1 text-[15px] leading-snug text-rg-ardoise">
+                        {service.gratuit
+                            ? t('Notre accompagnement est gratuit : Retour Gagnant Bénin ne reçoit aucune somme pour ce service.')
+                            : t('Le service lié à cet article')}
+                    </p>
+                    {service.guide && (
+                        <Link href={service.guide} className={`mt-1 inline-flex min-h-11 items-center font-semibold text-rg-vert-fonce underline decoration-1 underline-offset-[0.2em] hover:text-rg-foret ${FOCUS}`}>
+                            {t('Lire le guide de la nationalité béninoise des Afro-descendants')}
+                        </Link>
+                    )}
+                </div>
+            </div>
+            <Link href={service.href} className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-6 font-semibold text-rg-encre transition-colors hover:border-rg-encre ${FOCUS}`}>
+                {t('Voir le service')} <Fleche />
+            </Link>
+        </aside>
+    )
+}
+
 export default function BlogPostClient({ slug }: { slug: string }) {
-    const { t } = useTranslation()
+    const { t: traduire } = useTranslation()
+    const t = (x: string, vars?: Record<string, string | number>) => typoFr(traduire(x, vars))
     const [post, setPost] = useState<BlogPost | null>(null)
     const [relatedPosts, setRelatedPosts] = useState<BlogPost[]>([])
     const [loading, setLoading] = useState(true)
-    const [mounted, setMounted] = useState(false)
-
-    useEffect(() => {
-        setMounted(true)
-    }, [])
 
     useEffect(() => {
         if (!slug) return
@@ -83,269 +226,142 @@ export default function BlogPostClient({ slug }: { slug: string }) {
         fetchPost()
     }, [slug])
 
-    const formatDate = (val: string) => {
-        if (!mounted || !val) return '-'
-        const d = new Date(val)
-        return isNaN(d.getTime()) ? '-' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-    }
-
-    // Markdown to HTML renderer
-    const renderMarkdown = (text: string): string => {
-        if (!text) return ''
-
-        let html = text
-
-        // Restore HTML video tags before escaping
-        const videoPlaceholders: string[] = []
-        html = html.replace(/<video[^>]*>.*?<\/video>/gi, (match) => {
-            videoPlaceholders.push(match)
-            return `__VIDEO_${videoPlaceholders.length - 1}__`
-        })
-
-        // Escape HTML
-        html = html
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-
-        // Restore video placeholders
-        videoPlaceholders.forEach((v, i) => {
-            html = html.replace(`__VIDEO_${i}__`, v)
-        })
-
-        // Headers (process in order: h3, h2, h1)
-        html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>')
-        html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>')
-        html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>')
-
-        // Horizontal rule
-        html = html.replace(/^---$/gm, '<hr />')
-
-        // Bold & Italic (order matters)
-        html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
-        html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        html = html.replace(/\*(.+?)\*/g, '<em>$1</em>')
-
-        // Code
-        html = html.replace(/`([^`]+)`/g, '<code>$1</code>')
-
-        // Blockquotes
-        html = html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>')
-
-        // Images
-        html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="width:100%;border-radius:12px;margin:16px 0" loading="lazy" />')
-
-        // Links
-        html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-
-        // Ordered lists
-        html = html.replace(/^(\d+)\. (.+)$/gm, '<li value="$1">$2</li>')
-
-        // Unordered lists
-        html = html.replace(/^- (.+)$/gm, '<li>$1</li>')
-
-        // Wrap consecutive <li> in <ul>
-        html = html.replace(/(<li[^>]*>.*?<\/li>\n?)+/g, (match) => {
-            const isOrdered = match.includes('value=')
-            return isOrdered ? `<ol>${match}</ol>` : `<ul>${match}</ul>`
-        })
-
-        // Paragraphs - wrap remaining text lines
-        html = html.replace(/\n\n/g, '</p><p>')
-        html = '<p>' + html + '</p>'
-        html = html.replace(/<p><\/p>/g, '')
-        html = html.replace(/<p>(<h[123]>)/g, '$1')
-        html = html.replace(/(<\/h[123]>)<\/p>/g, '$1')
-        html = html.replace(/<p>(<hr \/>)<\/p>/g, '$1')
-        html = html.replace(/<p>(<ul>)/g, '$1')
-        html = html.replace(/(<\/ul>)<\/p>/g, '$1')
-        html = html.replace(/<p>(<ol>)/g, '$1')
-        html = html.replace(/(<\/ol>)<\/p>/g, '$1')
-        html = html.replace(/<p>(<blockquote>)/g, '$1')
-        html = html.replace(/(<\/blockquote>)<\/p>/g, '$1')
-
-        return html
-    }
-
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#fafbfc] flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-emerald-200 border-t-emerald-600 rounded-full animate-spin" />
+            <div className="flex min-h-[60vh] items-center justify-center bg-white text-rg-vert">
+                <Rotation taille={28} />
+                <span className="sr-only">{t('Chargement')}</span>
             </div>
         )
     }
 
     if (!post) {
         return (
-            <div className="min-h-screen bg-[#fafbfc] flex items-center justify-center text-slate-800 text-center p-8">
-                <div>
-                    <BookOpen className="mx-auto mb-4 text-slate-300" size={48} />
-                    <h1 className="text-2xl font-bold mb-2"><T>Article introuvable</T></h1>
-                    <Link href="/blog" className="text-emerald-600 text-sm hover:underline">← <T>Retour au blog</T></Link>
-                </div>
+            <div className={`${CONTENANT} flex min-h-[60vh] flex-col items-start justify-center gap-4 bg-white py-16 font-geist text-rg-encre`}>
+                <h1 className="font-display text-4xl font-semibold tracking-[-0.02em]">{t('Article introuvable')}</h1>
+                <Link href="/blog" className={`inline-flex min-h-11 items-center gap-2 rounded font-semibold text-rg-vert-fonce hover:underline ${FOCUS}`}>
+                    {t('Retour au blog')} <Fleche />
+                </Link>
             </div>
         )
     }
 
-    const postTags = Array.isArray(post.tags) ? post.tags : []
-    const readingTime = Math.max(1, Math.ceil((post.content || '').split(/\s+/).length / 200))
+    const { fiche, corps } = extraireFiche(post.content || '')
+    const { html, titres } = renderMarkdown(corps)
+    const sections = decouper(html)
+    if (sections.length === 0) sections.push('')
+    const indexEncart = Math.min(1, sections.length - 1)
+    const service = serviceLie(post)
+    const postTags = Array.isArray(post.tags) ? post.tags.filter(Boolean) : []
+    const readingTime = Math.max(1, Math.ceil(corps.split(/\s+/).length / 200))
+    const rubrique = nomRubrique(post.category)
+    const date = dateArticle(post.created_at)
+    const aCote = !!fiche || titres.length >= 2
+    const url = `https://www.retourgagnantbenin.bj/blog/${post.slug || slug}`
 
     return (
-        <div className="min-h-screen bg-[#fafbfc]">
-            {/* Hero Cover with blurred background to prevent cutouts and object-contain to avoid cropping */}
-            <div className="relative h-64 md:h-[450px] w-full bg-slate-50 flex items-center justify-center overflow-hidden border-b border-slate-100">
-                {post.cover_image && (
-                    <div
-                        className="absolute inset-0 bg-cover bg-center blur-2xl opacity-15 scale-105"
-                        style={{ backgroundImage: `url(${post.cover_image})` }}
-                    />
-                )}
-                {post.cover_image ? (
-                    <div className="relative w-full h-full max-w-5xl mx-auto flex items-center justify-center p-4 z-10">
-                        <img
-                            src={post.cover_image}
-                            alt={post.title || ''}
-                            className="max-w-full max-h-full object-contain rounded-lg shadow-sm"
-                            style={{ width: 'auto', height: 'auto' }}
-                        />
+        <div className="bg-white font-geist text-rg-encre">
+            <BarreLecture cibleId="corps-article" />
+            <article>
+                {/* Ouverture : bande forêt, titre, chapô, infos, photo */}
+                <header className="bg-rg-foret text-white">
+                    <div className={`${CONTENANT} grid items-center gap-8 pb-12 pt-8 md:grid-cols-12 md:pt-12 lg:pb-28 lg:pt-14`}>
+                        <div className="grid content-start gap-6 md:col-span-7 lg:col-span-6">
+                            <h1 className="max-w-[20ch] font-display text-[2.125rem] font-semibold leading-[1.06] tracking-[-0.02em] [text-wrap:balance] md:text-[2.5rem] lg:text-[3.25rem]">
+                                {typoFr(post.title)}
+                            </h1>
+                            {post.excerpt && <p className="max-w-[52ch] text-lg leading-relaxed text-white/85">{typoFr(post.excerpt)}</p>}
+                            <p className="flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-white/80">
+                                {rubrique && <span className="font-semibold text-rg-or">{t(rubrique)}</span>}
+                                <span>{t('Par')} {post.author || 'Retour Gagnant'}</span>
+                                {date && <time dateTime={post.created_at}>{date}</time>}
+                                <span>{t('{n} min de lecture', { n: readingTime })}</span>
+                                {post.views > 0 && <span>{post.views} {t('vues')}</span>}
+                            </p>
+                        </div>
+                        {post.cover_image && (
+                            <figure className="relative -mx-5 aspect-[4/3] overflow-hidden md:col-span-5 md:mx-0 md:aspect-[3/4] md:rounded-3xl lg:col-span-6 lg:aspect-[4/3]">
+                                <Image src={post.cover_image} alt="" fill sizes="(min-width: 1024px) 540px, (min-width: 768px) 40vw, 100vw" fetchPriority="high" className="object-cover" />
+                            </figure>
+                        )}
                     </div>
-                ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-emerald-500/10 to-yellow-500/10 flex items-center justify-center">
-                        <BookOpen size={48} className="text-emerald-500/20" />
+                </header>
+
+                <div className={`${CONTENANT} grid gap-x-8 pb-16 pt-10 lg:grid-cols-12 lg:pt-14`}>
+                    {aCote && (
+                        <aside className="hidden lg:col-span-4 lg:flex lg:flex-col lg:gap-10">
+                            {fiche && <FicheRetour lignes={fiche} className="relative z-10 -mt-40" />}
+                            {titres.length >= 2 && (
+                                <div className="sticky top-28">
+                                    <SommaireArticle titres={titres} cibleId="corps-article" />
+                                </div>
+                            )}
+                        </aside>
+                    )}
+
+                    <div className={aCote ? 'lg:col-span-7 lg:col-start-6' : 'lg:col-span-8 lg:col-start-3'}>
+                        <div id="corps-article" className="max-w-[68ch]">
+                            {sections.map((section, i) => (
+                                <Fragment key={i}>
+                                    <div className={`${CORPS} ${i === 0 ? PREMIERE_SECTION : ''}`} dangerouslySetInnerHTML={{ __html: section }} />
+                                    {/* Téléphone et tablette : la fiche suit la 1re section */}
+                                    {i === 0 && fiche && <FicheRetour lignes={fiche} className="my-10 lg:hidden" />}
+                                    {i === indexEncart && service && <EncartService service={service} t={t} />}
+                                </Fragment>
+                            ))}
+                        </div>
+
+                        {postTags.length > 0 && (
+                            <div className="mt-14 max-w-[68ch] border-t border-slate-200 pt-6">
+                                <h2 className="text-[15px] font-semibold">{t('Sujets')}</h2>
+                                <ul className="mt-3 flex flex-wrap gap-2">
+                                    {postTags.map(tag => (
+                                        <li key={tag}>
+                                            <Link href={`/blog?q=${encodeURIComponent(tag)}`} className={`inline-flex min-h-11 items-center rounded-full border border-slate-200 px-4 text-[15px] text-rg-ardoise transition-colors hover:border-rg-encre hover:text-rg-encre ${FOCUS}`}>
+                                                {tag}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
+                        <div className="mt-12 max-w-[68ch] border-t border-slate-200 pt-8">
+                            <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">{t('Partager cet article')}</h2>
+                            <div className="mt-4">
+                                <PartageArticle url={url} titre={post.title} />
+                            </div>
+                        </div>
+
+                        <div className="mt-12 grid gap-5 rounded-3xl bg-rg-foret p-6 text-white sm:p-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+                            <div>
+                                <h2 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-3xl">{t("Prêt à passer à l'action ?")}</h2>
+                                <p className="mt-2 text-base text-white/80">{t('Notre équipe vous accompagne dans chaque étape de votre projet.')}</p>
+                            </div>
+                            <div className="flex flex-wrap gap-3">
+                                <Link href="/rendez-vous" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-rg-vert px-6 font-semibold text-white transition-colors hover:bg-rg-vert-fonce focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-or">
+                                    {t('Prendre rendez-vous')} <Fleche />
+                                </Link>
+                                <Link href="/contact" className="inline-flex min-h-12 items-center rounded-full border border-white/40 px-6 font-semibold text-white transition-colors hover:border-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-or">
+                                    {t('Nous contacter')}
+                                </Link>
+                            </div>
+                        </div>
                     </div>
-                )}
-                {/* Back button */}
-                <div className="absolute top-4 left-4 z-20">
-                    <Link href="/blog" className="flex items-center gap-2 text-xs font-bold text-slate-700 hover:text-slate-900 bg-white/90 backdrop-blur-md px-3.5 py-2 rounded-full border border-slate-200 shadow-sm transition-all hover:scale-105 hover:bg-white">
-                        <ArrowLeft size={14} /> <T>Blog</T>
-                    </Link>
                 </div>
-            </div>
 
-            {/* Article Content */}
-            <article className="max-w-3xl mx-auto px-4 pt-10 relative z-10 pb-20">
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-                    <span className="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-3 py-1 rounded-full">
-                        {t(post.category || 'Général')}
-                    </span>
-
-                    <h1 className="font-display text-3xl md:text-4xl font-bold text-slate-900 mt-4 mb-4 leading-tight">{post.title}</h1>
-
-                    {post.excerpt && (
-                        <p className="text-base text-slate-600 mb-6 leading-relaxed italic border-l-2 border-emerald-500 pl-4 bg-slate-50/50 py-1.5 pr-2">
-                            {post.excerpt}
-                        </p>
-                    )}
-
-                    <div className="flex items-center gap-4 text-xs text-slate-500 mb-8 pb-6 border-b border-slate-100 flex-wrap">
-                        <span className="flex items-center gap-1"><Clock size={12} /> {formatDate(post.created_at)}</span>
-                        <span className="flex items-center gap-1"><Eye size={12} /> {post.views} {t("vues")}</span>
-                        <span className="flex items-center gap-1"><Clock size={12} /> {t('{n} min de lecture', { n: readingTime })}</span>
-                        <span>{t("Par")} {post.author || 'Retour Gagnant'}</span>
-                    </div>
-
-                    {/* Share Buttons */}
-                    <div className="mb-8">
-                        <ShareButtons
-                            url={typeof window !== 'undefined' ? window.location.href : `https://www.retourgagnantbenin.bj/blog/${slug}`}
-                            title={post.title}
-                        />
-                    </div>
-
-                    {/* Article body */}
-                    <div
-                        className="prose prose-emerald max-w-none
-                            prose-headings:font-black prose-headings:text-slate-900
-                            prose-h1:text-2xl prose-h1:mt-8 prose-h1:mb-4
-                            prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:border-l-2 prose-h2:border-emerald-500 prose-h2:pl-4
-                            prose-h3:text-lg prose-h3:mt-6 prose-h3:mb-3
-                            prose-p:text-slate-700 prose-p:leading-relaxed prose-p:text-[15px]
-                            prose-li:text-slate-700 prose-li:text-[15px]
-                            prose-strong:text-slate-900 prose-strong:font-bold
-                            prose-a:text-emerald-600 prose-a:no-underline hover:prose-a:underline
-                            prose-hr:border-slate-100
-                            prose-em:text-slate-500
-                            prose-blockquote:border-l-emerald-500 prose-blockquote:bg-emerald-500/5 prose-blockquote:rounded-r-xl prose-blockquote:py-2 prose-blockquote:px-4
-                            prose-code:bg-slate-100 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-amber-700
-                            prose-img:rounded-2xl"
-                        dangerouslySetInnerHTML={{ __html: renderMarkdown(post.content || '') }}
-                    />
-
-                    {/* Tags */}
-                    {postTags.length > 0 && (
-                        <div className="mt-10 pt-6 border-t border-slate-100">
-                            <div className="flex items-center gap-2 mb-3">
-                                <Tag size={14} className="text-slate-400" />
-                                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest"><T>Tags</T></span>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                {postTags.map((tag, i) => (
-                                    <span
-                                        key={i}
-                                        className="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100 hover:bg-emerald-100/50 transition-colors"
-                                    >
-                                        {tag}
-                                    </span>
-                                ))}
-                            </div>
+                {relatedPosts.length > 0 && (
+                    <section aria-labelledby="similaires-titre" className={`${CONTENANT} pb-20`}>
+                        <h2 id="similaires-titre" className="pb-4 font-display lg:border-b lg:border-slate-200 text-3xl font-semibold tracking-[-0.02em]">{t('Articles similaires')}</h2>
+                        <div className={GRILLE_SOMMAIRE}>
+                            {relatedPosts.map(rp => (
+                                <div key={rp.id} className={CELLULE_SOMMAIRE}>
+                                    <CarteArticle article={rp} />
+                                </div>
+                            ))}
                         </div>
-                    )}
-
-                    {/* Related Articles */}
-                    {relatedPosts.length > 0 && (
-                        <div className="mt-12 pt-8 border-t border-slate-100">
-                            <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
-                                <BookOpen size={18} className="text-emerald-600" />
-                                <T>Articles similaires</T>
-                            </h3>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                                {relatedPosts.map((rp) => (
-                                    <Link
-                                        key={rp.id}
-                                        href={`/blog/${rp.slug}`}
-                                        className="group bg-white rounded-xl border border-slate-100 overflow-hidden hover:shadow-md transition-all"
-                                    >
-                                        <div className="h-28 relative bg-slate-50 overflow-hidden">
-                                            {rp.cover_image ? (
-                                                <img
-                                                    src={rp.cover_image}
-                                                    alt={rp.title}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                                />
-                                            ) : (
-                                                <div className="w-full h-full bg-gradient-to-br from-emerald-50 to-yellow-50 flex items-center justify-center">
-                                                    <BookOpen size={24} className="text-emerald-300" />
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="p-3">
-                                            <span className="text-[9px] font-bold uppercase text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                                                {rp.category}
-                                            </span>
-                                            <h4 className="text-sm font-bold text-slate-800 mt-2 line-clamp-2 group-hover:text-emerald-700 transition-colors">
-                                                {rp.title}
-                                            </h4>
-                                        </div>
-                                    </Link>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* CTA */}
-                    <div className="mt-12 p-6 bg-gradient-to-br from-emerald-50/50 to-amber-50/50 border border-emerald-100/40 rounded-2xl text-center">
-                        <h3 className="text-lg font-bold text-slate-800 mb-2"><T>Prêt à passer à l&apos;action ?</T></h3>
-                        <p className="text-sm text-slate-500 mb-4"><T>Notre équipe vous accompagne dans chaque étape de votre projet.</T></p>
-                        <div className="flex flex-wrap gap-3 justify-center">
-                            <Link href="/rendez-vous" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-6 py-3 rounded-xl transition-all shadow-sm">
-                                <T>Prendre rendez-vous</T>
-                            </Link>
-                            <Link href="/contact" className="bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm px-6 py-3 rounded-xl border border-slate-200 shadow-sm transition-all">
-                                <T>Nous contacter</T>
-                            </Link>
-                        </div>
-                    </div>
-                </motion.div>
+                    </section>
+                )}
             </article>
         </div>
     )

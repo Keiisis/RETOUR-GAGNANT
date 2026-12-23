@@ -69,7 +69,7 @@ export default function AdminLogementsPage() {
        Stocké dans page_sections (page='logement', section_key='form_settings'),
        même convention que le formulaire de nationalité : aucun prix codé en dur,
        le site ET l'application lisent cette valeur. */
-    const [feeAmount, setFeeAmount] = useState<number>(250)
+    const [feeAmount, setFeeAmount] = useState<number>(0) // 0 : aucun tarif enregistré, champ vide
     const [feeCurrency, setFeeCurrency] = useState('EUR')
     const [savingFee, setSavingFee] = useState(false)
     const [feeSaved, setFeeSaved] = useState(false)
@@ -81,7 +81,7 @@ export default function AdminLogementsPage() {
                 if (typeof j?.amount === 'number' && j.amount > 0) setFeeAmount(j.amount)
                 if (j?.currency) setFeeCurrency(String(j.currency))
             })
-            .catch(() => { /* repli 250 € */ })
+            .catch(() => undefined)
     }, [])
 
     const saveFee = async () => {
@@ -224,7 +224,8 @@ export default function AdminLogementsPage() {
                             <span className="block text-xs font-medium   text-[var(--panel-text-muted)] mb-1">Montant</span>
                             <input
                                 type="number" min={0} step="1"
-                                value={feeAmount}
+                                value={feeAmount || ''}
+                                placeholder="Non saisi"
                                 onChange={e => setFeeAmount(parseFloat(e.target.value) || 0)}
                                 className="w-28 rounded-xl border border-[var(--panel-border)] bg-[var(--panel-surface)] px-3 py-2 font-medium text-[var(--panel-text-heading)] outline-none focus:border-panel-accent"
                             />

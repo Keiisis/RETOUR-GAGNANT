@@ -6,7 +6,7 @@ import { Wallet, TrendDown as TrendingDown, Download, ChartBar as BarChart3, Fil
 import { cn, pluriel, pourcent } from '@/lib/utils'
 import { expenseCategoryLabel, EXPENSE_CATEGORIES } from '@/lib/constants/compta'
 import { exportToExcelMultiSheet } from '@/lib/exportExcel'
-import { dateEncaissementFacture } from '@/lib/compta-export'
+import { bornesMois, encaissementsPeriode, enXof } from '@/lib/encaissements'
 import { toXOF, loadExchangeRates, rateOf } from '@/lib/currency-convert'
 import { DOC_FIN_STATUTS, DOC_FIN_EN_ATTENTE, DOC_FIN_CLOS, COMMANDE_PAIEMENT_STATUTS } from '@/lib/constants/statuts'
 import ComptaLockPanel, { type ClotureRow } from '@/components/comptabilite/ComptaLockPanel'
@@ -95,6 +95,8 @@ interface DocRow {
     paid_at?: string | null
     agent_id: string
     currency?: string
+    exchange_rate_applied?: number | null
+    payment_transaction_id?: string | null
     signature_url?: string
     signed_at?: string
 }
@@ -109,6 +111,9 @@ interface OrderRow {
     payment_status: string
     payment_method?: string
     created_at: string
+    transaction_id?: string | null
+    shipping_zone?: string | null
+    shipping_address?: string | null
 }
 
 interface DepRow {
@@ -122,30 +127,29 @@ interface DepRow {
 }
 
 // ─── Helpers période ────────────────────────────────────────────────
+// Mois et année civile : bornes UTC, comme la clôture, son verrou et l'export FEC.
+// En heure locale, un paiement du 1er à 00h30 (Bénin, UTC+1) changeait de mois.
 function getPeriodRange(p: Period): { start: Date; end: Date } {
     const now = new Date()
     const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999)
     if (isMonth(p)) {
-        const [y, m] = p.split('-').map(Number)
-        return { start: new Date(y, m - 1, 1), end: new Date(y, m, 0, 23, 59, 59, 999) }
+        const b = bornesMois(p)
+        return { start: b.start, end: new Date(b.end.getTime() - 1) }
     }
     switch (p) {
         case '3_mois':  return { start: new Date(now.getTime() - 90  * 864e5), end }
         case '6_mois':  return { start: new Date(now.getTime() - 180 * 864e5), end }
-        case 'annee':   return { start: new Date(now.getFullYear(), 0, 1), end }
+        case 'annee':   return { start: new Date(Date.UTC(now.getFullYear(), 0, 1)), end }
         default:        return { start: new Date(0), end }
     }
 }
 
 function getPrevPeriodRange(p: Period): { start: Date; end: Date } {
     const now = new Date()
-    if (isMonth(p)) {
-        const [y, m] = p.split('-').map(Number)
-        return { start: new Date(y, m - 2, 1), end: new Date(y, m - 1, 0, 23, 59, 59, 999) }
-    }
+    if (isMonth(p)) return getPeriodRange(shiftMonth(p, -1))
     if (p === '3_mois')  return { start: new Date(now.getTime() - 180 * 864e5), end: new Date(now.getTime() - 90  * 864e5) }
     if (p === '6_mois')  return { start: new Date(now.getTime() - 360 * 864e5), end: new Date(now.getTime() - 180 * 864e5) }
-    if (p === 'annee')   return { start: new Date(now.getFullYear() - 1, 0, 1), end: new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59) }
+    if (p === 'annee')   return { start: new Date(Date.UTC(now.getFullYear() - 1, 0, 1)), end: new Date(Date.UTC(now.getFullYear(), 0, 1) - 1) }
     return { start: new Date(0), end: new Date(0) }
 }
 
@@ -505,38 +509,22 @@ export default function AdminComptabilitePage() {
     const pDocs    = useMemo(() => docs.filter(d => inRange(d.created_at, start, end)), [docs, start, end])
     const pOrders  = useMemo(() => orders.filter(o => inRange(o.created_at, start, end)), [orders, start, end])
     const pDeps    = useMemo(() => depenses.filter(d => inRange(d.date_depense, start, end)), [depenses, start, end])
-    const pPaiements = useMemo(() => paiementsList.filter(p => inRange(p.date_paiement, start, end)), [paiementsList, start, end])
     const pvDocs   = useMemo(() => docs.filter(d => inRange(d.created_at, pS, pE)), [docs, pS, pE])
     const pvOrders = useMemo(() => orders.filter(o => inRange(o.created_at, pS, pE)), [orders, pS, pE])
     const pvDeps   = useMemo(() => depenses.filter(d => inRange(d.date_depense, pS, pE)), [depenses, pS, pE])
-    const pvPaiements = useMemo(() => paiementsList.filter(p => inRange(p.date_paiement, pS, pE)), [paiementsList, pS, pE])
 
-    /* Factures payées SANS aucun paiement manuel (paiement en ligne) : leur
-       encaissement est daté du PAIEMENT (paid_at), pas de l'émission. Avant :
-       une facture émise en août et payée en septembre tombait en août. */
-    const payeesEnLigne = useMemo(() => {
-        const avecPaiement = new Set(paiementsList.map(p => p.document_id).filter(Boolean))
-        return docs
-            .filter(d => d.type === 'facture' && d.status === 'paye' && !avecPaiement.has(d.id))
-            .map(d => ({ doc: d, date: dateEncaissementFacture(d) }))
-    }, [docs, paiementsList])
-    const pPayeesEnLigne  = useMemo(() => payeesEnLigne.filter(x => inRange(x.date, start, end)).map(x => x.doc), [payeesEnLigne, start, end])
-    const pvPayeesEnLigne = useMemo(() => payeesEnLigne.filter(x => inRange(x.date, pS, pE)).map(x => x.doc), [payeesEnLigne, pS, pE])
+    /* Total encaissé : calcul unique (lib/encaissements), celui de la clôture et de
+       l'export FEC. `end` est la dernière milliseconde incluse. */
+    const [encaisse, encaissePrec] = useMemo(() => [[start, end], [pS, pE]].map(([s, e]) => encaissementsPeriode({
+        paiements: paiementsList, factures: docs, commandes: orders, taux: rateOf, start: s, end: new Date(e.getTime() + 1),
+    })), [paiementsList, docs, orders, start, end, pS, pE])
+    const pPaiements = encaisse.paiements
 
     // ── KPIs globaux ──────────────────────────────────────────────
     const kpis = useMemo(() => {
-        const calc = (dList: DocRow[], oList: OrderRow[], deps: DepRow[], pList: typeof paiementsList, enLigne: DocRow[]) => {
+        const calc = (dList: DocRow[], oList: OrderRow[], deps: DepRow[], enc: typeof encaisse) => {
             const invoices = dList.filter(d => d.type === 'facture')
-            
-            // Somme de tous les paiements manuels de la période (datés du paiement)
-            const encaissePaiements = pList.reduce((a, p) => a + Number(p.montant || 0), 0)
-            
-            // Plus factures PAYÉES dans la période sans paiement manuel (Stripe/web),
-            // rattachées à leur date de paiement (paid_at)
-            const invoicesPayeesSansP = enLigne
-                .reduce((a, d) => a + toXOF(d.total, d.currency) /* `total` est déjà net de remise (total = HT + TVA − remise) */, 0)
-
-            const encaisseFactu = encaissePaiements + invoicesPayeesSansP
+            const encaisseFactu = enc.facturation
             // Factures non soldées : « en_retard » compte aussi (statut valide oublié) ;
             // reste dû = total − encaissements manuels déjà saisis (acomptes).
             const facturesAttente = invoices.filter(d => FACTURE_EN_ATTENTE.includes(d.status))
@@ -547,8 +535,10 @@ export default function AdminComptabilitePage() {
             const devisList     = dList.filter(d => d.type === 'devis' && !DEVIS_CLOS.includes(d.status))
             const devisEnAttente = devisList.reduce((a, d) => a + toXOF(d.total, d.currency), 0)
             const nbDevisAttente = devisList.length
+            // Ventes de la boutique : indicateur à part. Leurs factures sont déjà dans
+            // encaisseFactu ; seules les commandes sans facture s'ajoutent au total.
             const boutique      = oList.filter(o => o.payment_status === 'completed').reduce((a, o) => a + toXOF(o.amount, o.currency), 0)
-            const totalEncaisse = encaisseFactu + boutique
+            const totalEncaisse = enc.total
             const commission    = Math.round(encaisseFactu * commissionRate)
             const totalDeps     = deps.reduce((a, d) => a + Number(d.montant), 0)  // dépenses déjà en XOF
             // Avoirs émis (notes de crédit) : viennent en déduction du CA et de
@@ -570,8 +560,8 @@ export default function AdminComptabilitePage() {
                      benefice: totalEncaisse - commission - totalDeps,
                      nbFactPaye, nbFactTotal }
         }
-        const curr = calc(pDocs, pOrders, pDeps, pPaiements, pPayeesEnLigne)
-        const prev = calc(pvDocs, pvOrders, pvDeps, pvPaiements, pvPayeesEnLigne)
+        const curr = calc(pDocs, pOrders, pDeps, encaisse)
+        const prev = calc(pvDocs, pvOrders, pvDeps, encaissePrec)
         return {
             ...curr,
             trends: period === 'tous' ? null : {
@@ -582,7 +572,7 @@ export default function AdminComptabilitePage() {
                 tva:       calcTrend(curr.totalTVA,      prev.totalTVA),
             }
         }
-    }, [pDocs, pOrders, pDeps, pvDocs, pvOrders, pvDeps, commissionRate, period, start, end, pPaiements, pvPaiements, paiements, pPayeesEnLigne, pvPayeesEnLigne])
+    }, [pDocs, pOrders, pDeps, pvDocs, pvOrders, pvDeps, commissionRate, period, paiements, encaisse, encaissePrec])
 
     // ── Balance âgée des créances (aged receivables) : toutes périodes ─
     // Feature ERP type-Odoo : qui doit combien, et depuis combien de temps.
@@ -690,26 +680,16 @@ export default function AdminComptabilitePage() {
             if (dep.agent_id && map.has(dep.agent_id)) map.get(dep.agent_id)!.depenses += Number(dep.montant)
         }
 
-        // Paiements manuels de la période par agent
-        for (const p of pPaiements) {
-            if (!p.agent_id) continue
-            if (!map.has(p.agent_id)) {
-                map.set(p.agent_id, { agent: { id: p.agent_id, full_name: '', email: 'Agent…', role: 'agent', is_active: true }, caEmis: 0, encaisse: 0, enAttente: 0, commission: 0, depenses: 0, benefice: 0, nbDevis: 0, nbFactures: 0, nbPayees: 0, tvaCollectee: 0 })
+        // Encaissements de la période par agent : saisis, puis factures payées en ligne
+        for (const l of encaisse.lignes) {
+            if (!l.agent) continue
+            if (!map.has(l.agent)) {
+                if (l.nature === 'facture') continue
+                map.set(l.agent, { agent: { id: l.agent, full_name: '', email: 'Agent…', role: 'agent', is_active: true }, caEmis: 0, encaisse: 0, enAttente: 0, commission: 0, depenses: 0, benefice: 0, nbDevis: 0, nbFactures: 0, nbPayees: 0, tvaCollectee: 0 })
             }
-            const s = map.get(p.agent_id)!
-            s.encaisse += Number(p.montant || 0)
-        }
-
-        // Factures PAYÉES dans la période (paid_at) sans paiement manuel (web)
-        for (const d of pPayeesEnLigne) {
-            if (d.agent_id) {
-                if (map.has(d.agent_id)) {
-                    const s = map.get(d.agent_id)!
-                    s.encaisse += toXOF(d.total, d.currency) /* `total` est déjà net de remise (total = HT + TVA − remise) */
-                    s.nbPayees++
-                    // (TVA collectée déjà comptée sur toutes les factures émises ci-dessus)
-                }
-            }
+            const s = map.get(l.agent)!
+            s.encaisse += l.xof
+            if (l.nature === 'facture') s.nbPayees++
         }
 
         for (const [, s] of map) {
@@ -718,7 +698,7 @@ export default function AdminComptabilitePage() {
         }
         const all = [...map.values()]
         return showAllAgents ? all : all.filter(s => s.caEmis > 0 || s.nbDevis > 0 || s.depenses > 0 || s.encaisse > 0)
-    }, [agents, pDocs, pDeps, pPaiements, pPayeesEnLigne, commissionRate, showAllAgents, paiements])
+    }, [agents, pDocs, pDeps, encaisse, commissionRate, showAllAgents, paiements])
 
     // ── Charts ────────────────────────────────────────────────────
     const areaData = useMemo(() => {
@@ -738,13 +718,11 @@ export default function AdminComptabilitePage() {
             if (!days[k]) days[k] = { factu: 0, boutique: 0, depenses: 0 }
             days[k][champ] += v
         }
-        // Encaissé : paiements manuels à leur date + factures payées en ligne à leur date de paiement
-        for (const p of pPaiements) ajouter(p.date_paiement, 'factu', Number(p.montant || 0))
-        for (const d of pPayeesEnLigne) ajouter(dateEncaissementFacture(d), 'factu', toXOF(d.total, d.currency))
-        for (const o of pOrders.filter(o => o.payment_status === 'completed')) ajouter(o.created_at, 'boutique', toXOF(o.amount, o.currency))
+        // Chaque encaissement une fois : une vente facturée est dans « Facturation »
+        for (const l of encaisse.lignes) ajouter(l.date, l.nature === 'commande' ? 'boutique' : 'factu', l.xof)
         for (const d of pDeps) ajouter(d.date_depense, 'depenses', Number(d.montant))
         return Object.keys(days).sort().slice(-60).map(k => ({ name: formatShortDate(`${k}T12:00:00`), ...days[k] }))
-    }, [pPaiements, pPayeesEnLigne, pOrders, pDeps])
+    }, [encaisse, pDeps])
 
     const agentBarData = useMemo(() =>
         [...agentStats].sort((a, b) => b.encaisse - a.encaisse).slice(0, 8).map(s => ({
@@ -929,7 +907,7 @@ export default function AdminComptabilitePage() {
                     { label: "Encaissé : Facturation (net remises)", value: kpis.encaisseFactu, detail: `${kpis.nbFactPaye} ${pluriel(kpis.nbFactPaye, 'facture payée', 'factures payées')}` },
                     { label: "Paiements manuels (virement/espèces)", value: pPaiements.reduce((a, p) => a + Number(p.montant || 0), 0), detail: `${pPaiements.length} ${pluriel(pPaiements.length, 'paiement', 'paiements')}` },
                     { label: "Revenus boutique", value: kpis.boutique, detail: `${pOrders.filter(o => o.payment_status === 'completed').length} ${pluriel(pOrders.filter(o => o.payment_status === 'completed').length, 'commande', 'commandes')}` },
-                    { label: "TOTAL ENCAISSÉ (entrées)", value: kpis.totalEncaisse, detail: 'Facturation + boutique' },
+                    { label: "TOTAL ENCAISSÉ (entrées)", value: kpis.totalEncaisse, detail: `Facturation (ventes boutique facturées comprises) + ${encaisse.commandesSansFacture.length} commande(s) sans facture` },
                     { label: "TVA collectée", value: kpis.totalTVA, detail: 'Sur factures émises' },
                     { label: "Factures en attente", value: kpis.enAttente, detail: `${kpis.nbEnAttente} en cours` },
                     { label: "Devis en attente de validation", value: kpis.devisEnAttente, detail: `${kpis.nbDevisAttente} devis : pipeline trésorerie` },
@@ -951,10 +929,8 @@ export default function AdminComptabilitePage() {
             const journalRows: JRow[] = []
 
             // 2.a Encaissements enregistrés (paiements manuels + externes) = CRÉDIT
-            const paidDocIds = new Set<string>()
             pPaiements.forEach(p => {
                 const d = docs.find(x => x.id === p.document_id)
-                if (d) paidDocIds.add(d.id)
                 const isExterne = !d && /^\[EXTERNE\]/i.test(p.notes || '')
                 const libelleExterne = isExterne ? (p.notes || '').replace(/^\[EXTERNE\]\s*/i, '').split('|')[0].trim() : ''
                 journalRows.push({
@@ -973,20 +949,20 @@ export default function AdminComptabilitePage() {
             // 2.b Factures payées SANS ligne de paiement (paiement en ligne
             //     vérifié / conversion de devis) = CRÉDIT : pour ne rien oublier
             //     Datées du PAIEMENT (paid_at), pas de l'émission.
-            pPayeesEnLigne.filter(d => !paidDocIds.has(d.id)).forEach(d => {
+            encaisse.facturesEnLigne.forEach(d => {
                 journalRows.push({
-                    date: new Date(dateEncaissementFacture(d)),
+                    date: new Date(d.paid_at || d.created_at),
                     piece: d.numero || '-',
                     agent: d.agent_id ? (agentMap.get(d.agent_id) || '-') : '-',
                     libelle: `Encaissement : ${d.client_nom || ''} ${d.client_prenom || ''}`.trim(),
                     mode: 'Paiement en ligne',
                     sens: 'Entrée',
                     debit: 0,
-                    credit: toXOF(Number(d.total || 0), d.currency),
+                    credit: enXof(d.total, d.currency, rateOf, d.exchange_rate_applied),
                 })
             })
-            // 2.c Ventes boutique encaissées = CRÉDIT
-            pOrders.filter(o => o.payment_status === 'completed').forEach(o => {
+            // 2.c Commandes réglées sans facture = CRÉDIT (les autres sont en 2.a ou 2.b)
+            encaisse.commandesSansFacture.forEach(o => {
                 journalRows.push({
                     date: new Date(o.created_at),
                     piece: o.id.slice(0, 8).toUpperCase(),
@@ -1327,25 +1303,19 @@ export default function AdminComptabilitePage() {
 
             // ── 9. Rapprochement bancaire ────────────────────────
             type RecRow = { date: Date; source: string; reference: string; mode: string; montant: number }
-            const rapprochementRows: RecRow[] = []
-            pPaiements.forEach(p => {
-                const d = docs.find(x => x.id === p.document_id)
-                rapprochementRows.push({
-                    date: new Date(p.date_paiement),
-                    source: d ? `Facture ${d.numero}` : 'Encaissement externe',
-                    reference: p.reference || '-',
-                    mode: PAYMENT_LABELS[p.type] || p.type,
-                    montant: Number(p.montant || 0),
-                })
-            })
-            pOrders.filter(o => o.payment_status === 'completed').forEach(o => {
-                rapprochementRows.push({
-                    date: new Date(o.created_at),
-                    source: `Boutique : ${o.product_title || ''}`,
-                    reference: o.id.slice(0, 8).toUpperCase(),
-                    mode: PAYMENT_LABELS[(o.payment_method || '').toLowerCase()] || (o.payment_method || '-'),
-                    montant: Number(o.amount || 0),
-                })
+            // Mêmes lignes que le total encaissé (avant : factures payées en ligne absentes,
+            // ventes boutique en devise additionnées comme des FCFA).
+            const mode = (m?: string | null) => PAYMENT_LABELS[(m || '').toLowerCase()] || m || '-'
+            const rapprochementRows: RecRow[] = encaisse.lignes.map(l => {
+                const commun = { date: new Date(l.date), montant: l.xof }
+                if (l.nature === 'paiement') {
+                    const d = docs.find(x => x.id === l.source.document_id)
+                    return { ...commun, source: d ? `Facture ${d.numero}` : 'Encaissement externe', reference: l.source.reference || '-', mode: mode(l.source.type) }
+                }
+                if (l.nature === 'facture') {
+                    return { ...commun, source: `Facture ${l.source.numero}`, reference: l.source.payment_transaction_id || '-', mode: 'Paiement en ligne' }
+                }
+                return { ...commun, source: `Boutique : ${l.source.product_title || ''}`, reference: l.source.id.slice(0, 8).toUpperCase(), mode: mode(l.source.payment_method) }
             })
             rapprochementRows.sort((a, b) => a.date.getTime() - b.date.getTime())
             const rapprochementSheet = {
@@ -1376,7 +1346,7 @@ export default function AdminComptabilitePage() {
                     subtitle,
                     kpis: [
                         { label: 'Factures émises', value: kpis.caEmis, type: 'currency', tone: 'accent', detail: `${pDocs.filter(d => d.type === 'facture').length} ${pluriel(pDocs.filter(d => d.type === 'facture').length, 'facture émise', 'factures émises')}` },
-                        { label: 'Total encaissé', value: kpis.totalEncaisse, type: 'currency', tone: 'good', detail: 'Facturation + boutique + paiements manuels' },
+                        { label: 'Total encaissé', value: kpis.totalEncaisse, type: 'currency', tone: 'good', detail: 'Factures, encaissements saisis et commandes sans facture' },
                         { label: 'Paiements manuels', value: paiementsManuelsTotal, type: 'currency', tone: 'good', detail: `${pPaiements.length} paiements (virement / espèces / chèque)` },
                         { label: 'Revenus boutique', value: kpis.boutique, type: 'currency', tone: 'accent', detail: `${pOrders.filter(o => o.payment_status === 'completed').length} ${pluriel(pOrders.filter(o => o.payment_status === 'completed').length, 'commande payée', 'commandes payées')}` },
                         { label: 'TVA collectée', value: kpis.totalTVA, type: 'currency', tone: 'neutral', detail: 'À déclarer à la DGI' },
@@ -1529,9 +1499,10 @@ export default function AdminComptabilitePage() {
                 snapshot={{
                     totalEncaisse: kpis.totalEncaisse,
                     totalDepenses: kpis.totalDeps,
-                    beneficeNet: kpis.benefice,
+                    // La clôture fige « bénéfice net » avant commissions, puis « net final »
+                    beneficeNet: kpis.totalEncaisse - kpis.totalDeps,
                     nbDocuments: pDocs.length,
-                    nbPaiements: pPaiements.length,
+                    nbPaiements: encaisse.lignes.length,
                     nbDepenses: pDeps.length,
                 }}
                 onChange={fetchAll}
@@ -1582,7 +1553,7 @@ export default function AdminComptabilitePage() {
             {/* ── KPI GRID ── */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <KpiCard icon={BarChart3}     label="Factures émises"       value={fmt(kpis.caEmis)}        color="#FCD116" sub={`${pDocs.filter(d => d.type === 'facture').length} ${pluriel(pDocs.filter(d => d.type === 'facture').length, 'facture', 'factures')}`} />
-                <KpiCard icon={Wallet}        label="Total encaissé"   value={fmt(kpis.totalEncaisse)} trend={kpis.trends?.encaisse} comparaison={libelleComparaison(period)}  color="#008751" sub="factures, boutique et paiements" highlight />
+                <KpiCard icon={Wallet}        label="Total encaissé"   value={fmt(kpis.totalEncaisse)} trend={kpis.trends?.encaisse} comparaison={libelleComparaison(period)}  color="#008751" sub="factures, paiements saisis et commandes" highlight />
                 <KpiCard icon={ShoppingBag}   label="Revenus de la boutique"       value={fmt(kpis.boutique)}      trend={kpis.trends?.boutique} comparaison={libelleComparaison(period)}  color="#3b82f6" sub={`${pOrders.filter(o => o.payment_status === 'completed').length} ${pluriel(pOrders.filter(o => o.payment_status === 'completed').length, 'commande payée', 'commandes payées')}`} />
                 <KpiCard icon={AlertTriangle} label="En attente de paiement"    value={fmt(kpis.enAttente)}     trend={kpis.trends?.enAttente} comparaison={libelleComparaison(period)} color="#f97316" sub={`${kpis.nbEnAttente} ${pluriel(kpis.nbEnAttente, 'facture', 'factures')}`} />
                 <KpiCard icon={FileText} label="Devis en attente" value={fmt(kpis.devisEnAttente)} color="#38bdf8" sub={`${kpis.nbDevisAttente} devis à valider, pas encore encaissés`} />
@@ -1620,7 +1591,7 @@ export default function AdminComptabilitePage() {
                                 <XAxis dataKey="name" tick={{ fill: '#6b7280', fontSize: 12 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
                                 <YAxis tick={{ fill: '#6b7280', fontSize: 12 }} axisLine={false} tickLine={false} tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)} />
                                 <Tooltip contentStyle={{ background: '#0d1421', border: '1px solid #ffffff12', borderRadius: 12 }} labelStyle={{ color: '#fff', fontWeight: 500 }}
-                                    formatter={(v, name) => [fmt(Number(v)), name === 'factu' ? 'Facturation' : name === 'boutique' ? 'Boutique' : 'Dépenses']} />
+                                    formatter={(v, name) => [fmt(Number(v)), name === 'factu' ? 'Facturation' : name === 'boutique' ? 'Commandes sans facture' : 'Dépenses']} />
                                 <Area type="monotone" dataKey="factu"    stroke="#008751" strokeWidth={2} fill="url(#gF)" />
                                 <Area type="monotone" dataKey="boutique" stroke="#3b82f6" strokeWidth={2} fill="url(#gB)" />
                                 <Area type="monotone" dataKey="depenses" stroke="#E8112D" strokeWidth={1.5} fill="url(#gD)" strokeDasharray="4 2" />
@@ -1633,7 +1604,7 @@ export default function AdminComptabilitePage() {
                         </div>
                     )}
                     <div className="flex gap-5 mt-3">
-                        {[{ color: '#008751', label: 'Facturation' }, { color: '#3b82f6', label: 'Boutique' }, { color: '#E8112D', label: 'Dépenses', dashed: true }].map(l => (
+                        {[{ color: '#008751', label: 'Facturation' }, { color: '#3b82f6', label: 'Commandes sans facture' }, { color: '#E8112D', label: 'Dépenses', dashed: true }].map(l => (
                             <div key={l.label} className="flex items-center gap-1.5">
                                 <div className="w-2.5 h-2.5 rounded-full" style={{ background: l.color }} />
                                 <span className="text-xs text-panel-muted">{l.label}</span>

@@ -3,7 +3,7 @@ import type { ServiceLandingContent } from './serviceLanding'
 export const DEFAULT_INVESTISSEMENT: ServiceLandingContent = {
     hero_badge: "Opportunités & investissement",
     hero_title: "Investissez au Bénin, avec une lecture fine du terrain",
-    hero_subtitle: "Le Bénin connaît une dynamique économique réelle. Les opportunités existent : dans l'immobilier, l'agriculture, le commerce et les services : mais elles demandent d'évaluer les risques et de structurer dans le cadre juridique local.",
+    hero_subtitle: "Immobilier, agriculture, commerce, services : nous repérons les projets, évaluons leurs risques et structurons l'investissement dans le cadre juridique local.",
     hero_chips: ["Opportunités vérifiées", "Évaluation des risques", "Cadre juridique local", "Suivi & optimisation"],
     hero_image: "/assets/icones/icone_Investissement.png",
     cta1_label: "Prendre rendez-vous",
@@ -19,7 +19,7 @@ export const DEFAULT_INVESTISSEMENT: ServiceLandingContent = {
     ],
 
     intro_eyebrow: "Notre métier",
-    intro_title: "Notre accompagnement",
+    intro_title: "Investir au Bénin en connaissance de cause.",
     intro_text: "Le Bénin connaît une dynamique économique portée par des réformes structurelles et des investissements publics soutenus. Nous vous aidons à identifier des projets sérieux, à évaluer les risques réels et à structurer vos investissements dans le respect du cadre juridique local.",
     etapes_title: "Notre méthode",
     etapes: [
@@ -55,7 +55,7 @@ export const DEFAULT_INVESTISSEMENT: ServiceLandingContent = {
         "Suivi et optimisation de vos investissements au Bénin",
         "Stratégies fiscales adaptées au contexte local",
     ],
-    features_note: "* Prestations modulables (étude de marché, accompagnement complet, consultation). Le périmètre est défini ensemble.",
+    features_note: "Prestations modulables (étude de marché, accompagnement complet, consultation). Le périmètre est défini ensemble.",
 
     reassurance: [
         { title: "Sans engagement", desc: "Le premier échange est gratuit." },

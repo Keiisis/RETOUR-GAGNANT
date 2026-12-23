@@ -9,7 +9,8 @@ import { ArrowLeft, CreditCard, CircleNotch as Loader2, CheckCircle as CheckCirc
 import CurrencySelector from '@/components/boutique/CurrencySelector'
 import { type CurrencyCode, getCurrencyForLang, formatPriceWithMargin, formatPrice } from '@/lib/currency'
 import { useTranslation } from '@/lib/translation'
-import { surveillerAbandonKkiapay } from '@/lib/kkiapay'
+import { ouvrirKkiapay } from '@/lib/kkiapay'
+import { useSuiviPaiement, TEXTES_PAIEMENT } from '@/lib/verifier-paiement'
 
 interface Doc {
     id: string
@@ -51,6 +52,8 @@ export default function ClientPayerPage() {
     const [doc, setDoc] = useState<Doc | null>(null)
     const [settings, setSettings] = useState<Settings | null>(null)
     const [loading, setLoading] = useState(true)
+    /** Reste dû en XOF, calculé par le serveur (acomptes déduits) ; null : inconnu, rien n'est encaissé. */
+    const [du, setDu] = useState<{ reste: number; dejaPaye: number } | null>(null)
     const [step, setStep] = useState<'select' | 'processing' | 'success' | 'error'>('select')
     const [selectedProvider, setSelectedProvider] = useState<string | null>(null)
     const [error, setError] = useState('')
@@ -58,9 +61,7 @@ export default function ClientPayerPage() {
     const [userEmail, setUserEmail] = useState('')
     const paypalRendered = useRef(false)
     const scriptsLoaded = useRef<Set<string>>(new Set())
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const kkiapayHandlerRef = useRef<((data: any) => void) | null>(null)
-    const { lang } = useTranslation()
+    const { lang, t } = useTranslation()
     const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>(() => getCurrencyForLang(lang))
     useEffect(() => { setSelectedCurrency(getCurrencyForLang(lang)) }, [lang])
 
@@ -76,22 +77,17 @@ export default function ClientPayerPage() {
         })
     }, [])
 
+    const { suivi, verifier, garder } = useSuiviPaiement(doc && doc.status !== 'paye' ? `document:${id}` : null, issue => {
+        if (issue === 'confirme') setStep('success')
+        else { setError(t(TEXTES_PAIEMENT.refuse)); setStep('error') }
+    })
     const confirmPayment = useCallback(async (provider: string, transactionId?: string) => {
         setStep('processing')
-        try {
-            const res = await fetch('/api/client/payment/confirm', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ doc_id: id, provider, transaction_id: transactionId, user_id: userId, email: userEmail }),
-            })
-            const json = await res.json()
-            if (!res.ok) throw new Error(json.error || 'Erreur de confirmation')
-            setStep('success')
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'Erreur lors de la confirmation')
-            setStep('error')
-        }
-    }, [id, userId, userEmail])
+        const ref = transactionId || id.slice(0, 8).toUpperCase()
+        // PayPal : l'approbation ne débite rien, c'est la capture qui encaisse.
+        if (provider === 'paypal') await verifier({ paypal_order_id: transactionId, doc_id: id }, ref, '/api/client/payment/paypal/capture')
+        else await verifier({ doc_id: id, provider, transaction_id: transactionId }, ref, '/api/client/payment/confirm')
+    }, [id, verifier])
 
     // Initial load + handle redirects from Stripe/PayPal
     useEffect(() => {
@@ -122,10 +118,19 @@ export default function ClientPayerPage() {
                 return
             }
 
-            const res = await fetch('/api/settings/payment')
+            const [res, resDu] = await Promise.all([
+                fetch('/api/settings/payment'),
+                fetch(`/api/portail/${id}`, { cache: 'no-store' }).catch(() => null),
+            ])
             if (res.ok) {
                 const data = await res.json()
                 setSettings(data)
+            }
+            const portail = resDu?.ok ? await resDu.json().catch(() => null) : null
+            if (typeof portail?.reste_xof === 'number') {
+                setDu({ reste: portail.reste_xof, dejaPaye: Number(portail.deja_paye) || 0 })
+                // Versements qui couvrent déjà le total : rien à encaisser.
+                if (portail.reste_xof === 0) { setStep('success'); setLoading(false); return }
             }
 
             setLoading(false)
@@ -218,27 +223,10 @@ export default function ClientPayerPage() {
     }, [selectedProvider, settings, doc, id, userId, userEmail, loadScript, confirmPayment])
 
     const payWithKkiapay = () => {
-        if (!settings?.kkiapay_public_key || !doc) return
-        const w = win()
-
-        // Remove previous listener if any
-        if (kkiapayHandlerRef.current) {
-            w.removeKkiapayListener?.('success', kkiapayHandlerRef.current)
-        }
-
-        const handler = (response: { transactionId: string }) => {
-            confirmPayment('kkiapay', response.transactionId)
-        }
-        kkiapayHandlerRef.current = handler
-        w.addKkiapayListener?.('success', handler)
-
-        // Fermer la fenetre sans payer laissait l ecran en attente indefinie.
-        surveillerAbandonKkiapay(() => {
-            setError('Paiement annulé. Rien n’a été débité.')
-            setStep('select')
-        })
-        w.openKkiapayWidget?.({
-            amount: Math.round(doc.total),
+        if (!settings?.kkiapay_public_key || !doc || !du) return
+        setStep('processing')
+        const ouvert = ouvrirKkiapay({
+            amount: du.reste,
             position: 'center',
             // data JSON structuré : permet au webhook Kkiapay serveur de marquer
             // la facture payée même si le navigateur meurt après le paiement.
@@ -246,18 +234,24 @@ export default function ClientPayerPage() {
             theme: '#3b82f6',
             key: settings.kkiapay_public_key,
             sandbox: settings.kkiapay_sandbox === 'true',
+        }, {
+            onTransaction: tx => { void confirmPayment('kkiapay', tx) },
+            onIncertain: () => garder({ doc_id: id, provider: 'kkiapay' }, doc.numero || id.slice(0, 8).toUpperCase(), '/api/client/payment/confirm'),
+            onEchec: () => { setError(t('Le paiement a échoué ou a été refusé.')); setStep('error') },
+            onAnnule: () => { setError('Paiement annulé. Rien n’a été débité.'); setStep('error') },
         })
+        if (!ouvert) { setError(t("Le module de paiement n'est pas encore chargé. Patientez quelques secondes puis réessayez.")); setStep('error') }
     }
 
     const payWithFedaPay = () => {
-        if (!settings?.fedapay_public_key || !doc) return
+        if (!settings?.fedapay_public_key || !doc || !du) return
         const FP = win().FedaPay
         if (!FP) return
         // FedaPay et KKiapay traitent uniquement en XOF : le sélecteur de devise est informatif
         FP.init({
             public_key: settings.fedapay_public_key,
             transaction: {
-                amount: Math.round(doc.total),
+                amount: du.reste,
                 description: `Facture ${doc.numero}`,
                 currency: { iso: 'XOF' },
             },
@@ -380,22 +374,23 @@ export default function ClientPayerPage() {
                         <CurrencySelector
                             value={selectedCurrency}
                             onChange={setSelectedCurrency}
-                            baseAmountXOF={doc.total}
+                            baseAmountXOF={du?.reste ?? doc.total}
                         />
                     </div>
                     <div className="flex items-center justify-between">
                         <span className="text-2xl font-medium text-panel-heading font-mono">
-                            {selectedCurrency === 'XOF'
-                                ? fmtN(doc.total, 'XOF')
-                                : formatPriceWithMargin(doc.total, selectedCurrency)
+                            {!du ? fmtN(doc.total, doc.currency || 'XOF') : selectedCurrency === 'XOF'
+                                ? fmtN(du.reste, 'XOF')
+                                : formatPriceWithMargin(du.reste, selectedCurrency)
                             }
                         </span>
-                        {selectedCurrency !== 'XOF' && (
+                        {du && selectedCurrency !== 'XOF' && (
                             <span className="text-xs text-panel-muted bg-panel-badge border border-panel-border px-2 py-1 rounded-full">
-                                encaissé en {formatPrice(doc.total, 'XOF').replace(/\s/g, '\u00A0')} XOF
+                                encaissé en {formatPrice(du.reste, 'XOF').replace(/\s/g, '\u00A0')} XOF
                             </span>
                         )}
                     </div>
+                    {!!du?.dejaPaye && <p className="text-xs text-panel-muted">Déjà réglé : {fmtN(du.dejaPaye, 'XOF')}</p>}
                 </div>
             </motion.div>
 
@@ -412,6 +407,16 @@ export default function ClientPayerPage() {
                             className="inline-flex items-center gap-2 px-5 py-2.5 bg-panel-accent-soft hover:bg-panel-hover border border-panel-border-strong rounded-xl text-panel-accent font-medium text-sm transition-colors">
                             Mes documents <ChevronRight size={14} />
                         </Link>
+                    </motion.div>
+
+                ) : suivi ? (
+                    /* Paiement lancé, pas (encore) rattaché : aucun bouton de paiement */
+                    <motion.div key="suivi" role="status" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
+                        className="bg-panel-surface border border-panel-border-strong rounded-xl p-8 text-center">
+                        <Shield size={32} className="text-panel-accent mx-auto mb-3" />
+                        <h2 className="text-xl font-medium text-panel-heading mb-2">{t(TEXTES_PAIEMENT[suivi.issue].titre)}</h2>
+                        <p className="text-panel-muted text-sm mb-3">{t(TEXTES_PAIEMENT[suivi.issue].texte)}</p>
+                        <p className="text-panel-muted text-sm">{t('Référence')} : <span className="font-mono text-panel-heading break-all">{suivi.ref}</span></p>
                     </motion.div>
 
                 ) : step === 'error' ? (
@@ -444,7 +449,13 @@ export default function ClientPayerPage() {
                             </div>
                         </div>
 
-                        {providers.length === 0 ? (
+                        {!du ? (
+                            <div className="p-8 text-center">
+                                <Lock size={28} className="text-panel-faint mx-auto mb-3" />
+                                <p className="text-panel-muted font-medium text-sm">Montant à régler indisponible pour le moment</p>
+                                <p className="text-panel-faint text-xs mt-1">Rechargez la page dans quelques minutes ou contactez votre agent.</p>
+                            </div>
+                        ) : providers.length === 0 ? (
                             <div className="p-8 text-center">
                                 <Lock size={28} className="text-panel-faint mx-auto mb-3" />
                                 <p className="text-panel-muted font-medium text-sm">Aucun moyen de paiement configuré</p>

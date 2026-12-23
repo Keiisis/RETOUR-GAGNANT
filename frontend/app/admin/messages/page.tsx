@@ -27,7 +27,8 @@ export default function MessagesList() {
     const queryResult = useList<MessageItem>({
         resource: "messages",
         pagination: { pageSize: 20 },
-        sorters: [{ field: "created_at", order: "desc" }],
+        // Non lus d'abord : une relance dans un ancien fil repasse `lu` à faux sans changer sa date.
+        sorters: [{ field: "lu", order: "asc" }, { field: "created_at", order: "desc" }],
         filters: [
             { field: "type", operator: "ne", value: "nationality" }
         ]
@@ -63,7 +64,7 @@ export default function MessagesList() {
                 <div className="space-y-1">
                     <h1 className="text-[28px] leading-[34px] font-medium tracking-[-0.01em] text-panel-heading flex items-center gap-3"> <T>Messages</T>
                     </h1>
-                    <p className="text-sm text-panel-muted"><T>Messages reçus par le formulaire de contact et les demandes de rendez-vous.</T></p>
+                    <p className="text-sm text-panel-muted"><T>Conversations de l’app mobile et du site, formulaire de contact, demandes de rendez-vous.</T></p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-4 w-full lg:w-auto">
@@ -166,9 +167,9 @@ export default function MessagesList() {
                                                     RDV
                                                 </span>
                                             )}
-                                            {item.type === 'support' && (
+                                            {(item.type === 'support' || item.type === 'chat') && (
                                                 <span className="px-2 py-0.5 rounded-full bg-panel-badge text-panel-accent text-xs font-medium border border-panel-border-strong ">
-                                                    Assistant
+                                                    {item.type === 'chat' ? 'App mobile' : 'Chat du site'}
                                                 </span>
                                             )}
                                             <h5 className={cn(

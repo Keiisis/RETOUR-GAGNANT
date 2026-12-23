@@ -58,7 +58,8 @@ export async function insertOnce(
 }
 
 /**
- * Journalise un encaissement qui n'a PAS pu être enregistré.
+ * Journalise un encaissement qui n'a PAS pu être enregistré, et prévient l'équipe
+ * dans la messagerie de l'admin : aucun écran ne lit `webhook_failures`.
  * Ne lève jamais : un échec de journalisation ne doit pas masquer
  * l'erreur d'origine.
  */
@@ -70,9 +71,17 @@ export async function logWebhookFailure(
         reference?: string
         payload?: unknown
         error: string
+        /** Une seule trace par `eventType` + `reference` : pour les appels rejoués (file de l'application). */
+        unique?: boolean
     },
 ): Promise<void> {
     try {
+        if (p.unique && p.eventType && p.reference) {
+            // Lecture en échec : on trace quand même (un doublon vaut mieux qu'un oubli).
+            const { data: deja } = await supabase.from('webhook_failures').select('id')
+                .eq('event_type', p.eventType).eq('reference', p.reference).limit(1)
+            if (deja?.length) return
+        }
         const { error } = await supabase.from('webhook_failures').insert({
             provider: p.provider,
             event_type: p.eventType || null,
@@ -86,6 +95,15 @@ export async function logWebhookFailure(
         if (error?.code === UNDEFINED_TABLE) {
             console.error('[webhook-failure] table absente (migration 20260723_integrite_paiements.sql)-', p.provider, p.reference, p.error)
         }
+        const { error: erreurMessage } = await supabase.from('messages').insert([{
+            nom: 'Paiement à régulariser',
+            email: '', // vide : les listes de clients tirées des messages l'ignorent
+            sujet: `Paiement à régulariser : ${p.reference || p.provider}`,
+            message: `${p.error.slice(0, 1000)}\nPrestataire : ${p.provider}. Transaction : ${p.reference || 'inconnue'}.\nDétails : ${JSON.stringify(p.payload ?? {}).slice(0, 1000)}`,
+            type: 'paiement',
+            lu: false,
+        }])
+        if (erreurMessage) console.error('[webhook-failure] équipe non prévenue:', erreurMessage.message)
     } catch (e) {
         console.error('[webhook-failure]', e instanceof Error ? e.message : e)
     }

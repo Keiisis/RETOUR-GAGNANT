@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { secretBillets } from '@/lib/event-tickets'
+import { qrDataUri, secretBillets } from '@/lib/event-tickets'
 import { createClient } from '@supabase/supabase-js'
 import nodemailer from 'nodemailer'
 import crypto from 'crypto'
@@ -35,6 +35,11 @@ export async function POST(request: Request) {
     if (orderErr || !order) {
       console.error('Notification: commande introuvable:', orderErr?.message, '| order_id:', order_id)
       return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+    }
+
+    // Route publique : un billet et un reçu ne partent que pour une commande réglée en base.
+    if (type === 'payment_success' && order.payment_status !== 'completed') {
+      return NextResponse.json({ error: 'Commande non réglée' }, { status: 409 })
     }
 
     // ════ [INTEGRATION ÉVÉNEMENTS RGB] ════
@@ -197,7 +202,8 @@ export async function POST(request: Request) {
       });
 
       const fromString = `"${settings.smtp_from_name || siteName}" <${settings.smtp_from_email || settings.smtp_user}>`;
-      const baseUrl = request.headers.get('origin') || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj';
+      // Liens de l'e-mail : adresse du site configurée, jamais l'en-tête Origin de l'appelant.
+      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.retourgagnantbenin.bj';
 
       // Send to Admin
       if (adminEmail) {
@@ -230,6 +236,8 @@ export async function POST(request: Request) {
             replyTo: settings.smtp_from_email,
  subject: `Facture & Confirmation de commande : ${siteName}`,
             html: generateCustomerEmailHTML(order, siteName, baseUrl, eventTicket, settings, await lienFacture(baseUrl, String(order.id))),
+            // QR dans le message (`cid`) : un billet signé ne passe par aucun service externe.
+            attachments: eventTicket ? [{ filename: 'qr-billet.png', path: await qrDataUri(String(eventTicket.qr_data || eventTicket.ticket_code), 420), cid: 'qr-billet-rgb' }] : [],
           })
           console.log('[Notification] Email client envoyé OK')
         } catch (emailErr) {
@@ -340,7 +348,7 @@ function generateCustomerEmailHTML(
     <p style="margin:0 0 6px;font-size:9px;color:#FCD116;text-transform:uppercase;letter-spacing:2px;font-weight:800;">Votre ticket d'accès (VIP)</p>
     <h3 style="margin:0 0 16px;font-size:18px;color:#ffffff;">${eventTicket.event_title || order.product_title}</h3>
     <div style="background:#fff;padding:12px;border-radius:8px;display:inline-block;margin-bottom:12px;">
-       <img src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(eventTicket.qr_data || eventTicket.ticket_code)}" width="140" height="140" alt="QR" style="display:block;" />
+       <img src="cid:qr-billet-rgb" width="140" height="140" alt="QR" style="display:block;" />
     </div>
     <p style="margin:0;font-size:22px;font-family:'Courier New',Courier,monospace;font-weight:900;color:#FCD116;letter-spacing:4px;">${eventTicket.ticket_code}</p>
   </div>` : ''

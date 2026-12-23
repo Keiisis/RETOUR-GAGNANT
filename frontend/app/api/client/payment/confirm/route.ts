@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createServerClient } from '@supabase/ssr'
 import Stripe from 'stripe'
-import { sendDocumentPaymentEmails } from '@/lib/document-payment'
+import { toXOFStrict } from '@/lib/server-rates'
+import { paiementStripeSuffisant, chargerTauxServeur } from '@/lib/stripe-montant'
+import { logWebhookFailure } from '@/lib/payment-integrity'
+import { confirmDocumentPayment, resteDuDocument, sendDocumentPaymentEmails, transactionDuDocument, nonRattache, soldeRefuse, transactionAilleurs } from '@/lib/document-payment'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -40,40 +43,25 @@ async function getSettings(keys: string[]): Promise<Record<string, string>> {
 
 interface VerifyResult { ok: boolean; reason: string; amount?: number; currency?: string }
 
-// Tolérance de montant : uniquement en XOF (natif Kkiapay/FedaPay). Le statut
-// réussi de la transaction reste le garde-fou principal anti-fraude.
-function amountOk(provAmount: number | undefined, docTotal: number, docCurrency: string): boolean {
-    if (provAmount === undefined) return true
-    if (docCurrency && docCurrency.toUpperCase() !== 'XOF') return true // pas de comparaison inter-devise fiable
-    return Math.abs(provAmount - docTotal) <= 1
-}
-
-async function verifyKkiapay(txId: string): Promise<VerifyResult> {
-    const s = await getSettings(['kkiapay_private_key', 'kkiapay_sandbox_private_key', 'kkiapay_secret_key', 'kkiapay_sandbox'])
-    const sandbox = s.kkiapay_sandbox === 'true'
-    const privateKey = sandbox ? (s.kkiapay_sandbox_private_key || s.kkiapay_private_key) : s.kkiapay_private_key
-    if (!privateKey || !s.kkiapay_secret_key) return { ok: false, reason: 'kkiapay_config_missing' }
-    const base = sandbox ? 'https://api-sandbox.kkiapay.me' : 'https://api.kkiapay.me'
-    const res = await fetch(`${base}/api/v1/transactions/status`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-private-key': privateKey, 'x-secret-key': s.kkiapay_secret_key },
-        body: JSON.stringify({ transactionId: txId }),
-    })
-    if (!res.ok) return { ok: false, reason: `kkiapay_http_${res.status}` }
-    const d = await res.json()
-    return { ok: d?.status === 'SUCCESS', reason: d?.status || 'unknown', amount: d?.amount }
-}
-
-async function verifyFedapay(txId: string): Promise<VerifyResult> {
-    const s = await getSettings(['fedapay_secret_key', 'fedapay_sandbox'])
-    if (!s.fedapay_secret_key) return { ok: false, reason: 'fedapay_config_missing' }
-    const base = s.fedapay_sandbox === 'true' ? 'https://sandbox-api.fedapay.com' : 'https://api.fedapay.com'
-    const res = await fetch(`${base}/v1/transactions/${txId}`, { headers: { Authorization: `Bearer ${s.fedapay_secret_key}` } })
-    if (!res.ok) return { ok: false, reason: `fedapay_http_${res.status}` }
-    const d = await res.json()
-    const status = d?.['v1/transaction']?.status || d?.transaction?.status || d?.status
-    const amount = d?.['v1/transaction']?.amount ?? d?.transaction?.amount ?? d?.amount
-    return { ok: status === 'approved' || status === 'transferred', reason: status || 'unknown', amount }
+/* Le montant encaissé (Stripe, PayPal) couvre-t-il le reste dû ? Comparaison en XOF par
+   l'autorité serveur (toXOFStrict, table currencies), comme /api/checkout/verify
+   et confirmDocumentPayment (tolérance 2 %). Jamais vrai par défaut : l'ancienne
+   règle acceptait un montant absent et toute facture hors XOF, donc une facture
+   en EUR se soldait avec un petit paiement. Stripe : unités mineures, même règle
+   que verify (paiementStripeSuffisant). Montant absent ou taux inconnu = refus. */
+async function amountOk(provider: string, v: VerifyResult, du: number, devise: string): Promise<boolean> {
+    const montant = Number(v.amount)
+    if (v.amount === undefined || v.amount === null || !Number.isFinite(montant) || montant <= 0) return false
+    if (provider === 'stripe') {
+        await chargerTauxServeur(supabase)
+        return paiementStripeSuffisant(montant, String(v.currency || ''), du, devise)
+    }
+    const [recuXof, attenduXof] = await Promise.all([
+        toXOFStrict(montant, v.currency || 'XOF'),
+        toXOFStrict(du, devise || 'XOF'),
+    ])
+    if (recuXof === null || attenduXof === null || attenduXof <= 0) return false
+    return recuXof >= Math.floor(attenduXof * 0.98)
 }
 
 async function verifyStripe(txId: string): Promise<VerifyResult> {
@@ -81,7 +69,7 @@ async function verifyStripe(txId: string): Promise<VerifyResult> {
     if (!s.stripe_secret_key) return { ok: false, reason: 'stripe_config_missing' }
     const stripe = new Stripe(s.stripe_secret_key)
     const pi = await stripe.paymentIntents.retrieve(txId)
-    return { ok: pi.status === 'succeeded', reason: pi.status, amount: pi.amount, currency: pi.currency }
+    return { ok: pi.status === 'succeeded', reason: pi.status, amount: pi.amount_received || pi.amount, currency: pi.currency }
 }
 
 async function verifyPaypal(orderId: string): Promise<VerifyResult> {
@@ -101,7 +89,16 @@ async function verifyPaypal(orderId: string): Promise<VerifyResult> {
     const res = await fetch(`${base}/v2/checkout/orders/${orderId}`, { headers: { Authorization: `Bearer ${tokenData.access_token}` } })
     if (!res.ok) return { ok: false, reason: `paypal_http_${res.status}` }
     const d = await res.json()
-    return { ok: d?.status === 'COMPLETED' || d?.status === 'APPROVED', reason: d?.status || 'unknown' }
+    /* APPROVED : le client a accepté, rien n'est débité. Même COMPLETED ne suffit pas (capture
+       refusée ou en attente) : seule compte la capture terminée, à son montant. */
+    const capture = d?.purchase_units?.[0]?.payments?.captures?.[0]
+    const montant = capture?.amount
+    return {
+        ok: d?.status === 'COMPLETED' && capture?.status === 'COMPLETED',
+        reason: capture?.status || d?.status || 'unknown',
+        amount: montant?.value !== undefined ? parseFloat(String(montant.value)) : undefined,
+        currency: montant?.currency_code ? String(montant.currency_code).toUpperCase() : undefined,
+    }
 }
 
 export async function POST(req: NextRequest) {
@@ -120,7 +117,7 @@ export async function POST(req: NextRequest) {
         // 2. Charger la facture
         const { data: doc } = await supabase
             .from('documents_financiers')
-            .select('id, status, client_id, client_email, total, currency, type')
+            .select('id, status, client_id, client_email, total, currency, type, payment_transaction_id')
             .eq('id', doc_id)
             .single()
         if (!doc) return NextResponse.json({ error: 'Document introuvable' }, { status: 404 })
@@ -133,18 +130,34 @@ export async function POST(req: NextRequest) {
         if (doc.type !== 'facture') {
             return NextResponse.json({ error: 'Ce document n\'est pas une facture' }, { status: 400 })
         }
-        if (doc.status === 'paye') {
-            return NextResponse.json({ success: true, already_paid: true })
-        }
-
         // 3. Vérification serveur de la transaction auprès du prestataire
         if (!transaction_id) {
             return NextResponse.json({ error: 'transaction_id requis' }, { status: 400 })
         }
+        /* Kkiapay, FedaPay : même confirmation que le portail, l'app et le webhook. Le montant
+           exigé est le RESTE DÛ (l'ancien contrôle exigeait le total : après un acompte, le solde
+           était refusé), et les refus suivent le contrat de /api/checkout/verify. */
+        if (provider === 'kkiapay' || provider === 'fedapay') {
+            const r = await confirmDocumentPayment({ docId: String(doc.id), provider, transactionId: String(transaction_id) })
+            if (r.pending) return NextResponse.json({ success: false, pending: true }, { status: 202 })
+            if (!r.success) return NextResponse.json({ success: false, error: r.error, code: r.code }, { status: r.status || 500 })
+            return NextResponse.json({ success: true, already_paid: !!r.alreadyPaid })
+        }
+        /* Déjà payée : succès SEULEMENT si cette transaction lui est rattachée.
+           Sinon le paiement (vérifié plus bas) n'est rattaché à rien : 409. */
+        if (doc.status === 'paye') {
+            const sienne = await transactionDuDocument(doc_id, doc.payment_transaction_id, String(transaction_id))
+            if (sienne === null) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+            if (sienne) return NextResponse.json({ success: true, already_paid: true })
+        }
+        // Transaction déjà consommée ailleurs (commande, billet, dossier, autre document…) : rien n'est réglé ici.
+        const ailleurs = await transactionAilleurs(doc_id, String(transaction_id))
+        if (ailleurs === null) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+        if (ailleurs) {
+            return NextResponse.json({ error: 'Transaction déjà utilisée pour un autre paiement.', code: 'TRANSACTION_DEJA_UTILISEE' }, { status: 409 })
+        }
         let verify: VerifyResult
         switch (provider) {
-            case 'kkiapay': verify = await verifyKkiapay(transaction_id); break
-            case 'fedapay': verify = await verifyFedapay(transaction_id); break
             case 'stripe':  verify = await verifyStripe(transaction_id); break
             case 'paypal':  verify = await verifyPaypal(transaction_id); break
             default:
@@ -155,9 +168,21 @@ export async function POST(req: NextRequest) {
             console.warn(`[client/payment/confirm] Vérif échouée provider=${provider} raison=${verify.reason}`)
             return NextResponse.json({ error: `Paiement non confirmé (${verify.reason})` }, { status: 402 })
         }
-        if (!amountOk(verify.amount, Number(doc.total), doc.currency)) {
-            console.warn(`[client/payment/confirm] Montant divergent doc=${doc.total} prov=${verify.amount}`)
-            return NextResponse.json({ error: 'Montant divergent' }, { status: 402 })
+        const du = await resteDuDocument(supabase, doc)
+        if (!du) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
+        if (doc.status !== 'paye' && !(await amountOk(String(provider), verify, du.resteDevise, doc.currency))) {
+            console.warn(`[client/payment/confirm] Montant divergent reste=${du.resteXOF} XOF prov=${verify.amount} ${verify.currency || ''}`)
+            // Argent encaissé, rien de rattaché : trace pour régularisation.
+            await logWebhookFailure(supabase, {
+                provider: String(provider), eventType: 'document_montant_insuffisant', reference: String(transaction_id),
+                payload: { document_id: doc_id, encaisse: verify.amount ?? null, devise: verify.currency ?? null, attendu_xof: du.resteXOF },
+                error: 'Paiement vérifié chez le prestataire, montant inférieur au dû : facture non soldée, à régulariser.',
+            })
+            return NextResponse.json({ error: 'Montant encaissé insuffisant pour cette facture.', code: 'MONTANT_INCORRECT' }, { status: 400 })
+        }
+        if (doc.status === 'paye') {
+            const r = await nonRattache(doc_id, String(provider), String(transaction_id), doc.status)
+            return NextResponse.json({ error: r.error, code: r.code }, { status: r.status })
         }
 
         // 4. Marquer payé (garde atomique : uniquement si encore impayé)
@@ -173,9 +198,19 @@ export async function POST(req: NextRequest) {
             .neq('status', 'paye')
             .select('id')
 
-        if (updateError) throw new Error(updateError.message)
+        if (updateError) {
+            const r = await soldeRefuse(doc_id, String(provider), String(transaction_id), updateError)
+            return NextResponse.json({ error: r.error, code: r.code }, { status: r.status })
+        }
         if (!updated || updated.length === 0) {
-            return NextResponse.json({ success: true, already_paid: true })
+            // Soldée entre-temps : succès seulement si c'est par CETTE transaction.
+            const { data: relu } = await supabase
+                .from('documents_financiers').select('status, payment_transaction_id').eq('id', doc_id).maybeSingle()
+            if (relu?.status === 'paye' && relu.payment_transaction_id === transaction_id) {
+                return NextResponse.json({ success: true, already_paid: true })
+            }
+            const r = await nonRattache(doc_id, String(provider), String(transaction_id), relu?.status)
+            return NextResponse.json({ error: r.error, code: r.code }, { status: r.status })
         }
 
         // Garde atomique gagnée → alerte équipe + reçu client (fire-and-forget,

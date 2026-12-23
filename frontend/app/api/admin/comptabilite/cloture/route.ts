@@ -1,33 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js'
 import { createHash } from 'crypto'
 import { verifyApiAuth } from '@/lib/api-auth'
-import { getRatesXOF } from '@/lib/server-rates'
+import { bornesMois, enXof } from '@/lib/encaissements'
+import { lireEncaissements, lireTauxCommission, tauxServeur } from '@/lib/encaissements-serveur'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const serviceKey  = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
-// Convertit 'YYYY-MM' → [startISO, endISO) borné au mois exact
-const monthRange = (periode: string) => {
-    const [y, m] = periode.split('-').map(Number)
-    const start = new Date(Date.UTC(y, m - 1, 1)).toISOString()
-    const end   = new Date(Date.UTC(y, m,     1)).toISOString()
-    return { start, end }
-}
-
 const isValidPeriode = (p: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(p)
-
-// Arrondi monétaire 2 décimales (évite la dérive des flottants à l'agrégation)
-const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
-
-// Taux de commission agent normalisé [0..1] (settings.commission_rate)
-async function fetchCommissionRate(supabase: SupabaseClient): Promise<number> {
-    const { data } = await supabase.from('settings').select('value').eq('key', 'commission_rate').maybeSingle()
-    let rate = 0.10
-    const raw = data?.value != null ? parseFloat(String(data.value)) : NaN
-    if (!isNaN(raw)) rate = Math.max(0, Math.min(1, raw > 1 ? raw / 100 : raw))
-    return rate
-}
 
 // ══════════════════════════════════════════════════════════════
 // GET /api/admin/comptabilite/cloture
@@ -80,56 +61,51 @@ export async function POST(request: NextRequest) {
     }
     const isRecloture = !!existing // existait → forcément 'reopened' ici
 
-    const { start, end } = monthRange(periode)
+    const bornes = bornesMois(periode)
+    const start = bornes.start.toISOString()
+    const end = bornes.end.toISOString()
 
     // Snapshot : on calcule les totaux figés sur la période
-    const [docsRes, paiemRes, depRes] = await Promise.all([
+    const [docsRes, depRes, lecture] = await Promise.all([
         supabase.from('documents_financiers')
             .select('id, type, total, total_tva, status, created_at, currency, exchange_rate_applied')
             .gte('created_at', start).lt('created_at', end),
-        supabase.from('paiements_manuels')
-            .select('id, montant, date_paiement')
-            .gte('date_paiement', start.slice(0, 10)).lt('date_paiement', end.slice(0, 10)),
         supabase.from('depenses')
             .select('id, montant, devise, date_depense')
             .gte('date_depense', start.slice(0, 10)).lt('date_depense', end.slice(0, 10)),
+        // Encaissements : même calcul que le tableau de bord (aperçu) et l'export FEC
+        Promise.all([lireEncaissements(supabase, bornes.start, bornes.end), lireTauxCommission(supabase), tauxServeur()])
+            .catch((e: Error) => e),
     ])
 
     // Une lecture ratée donnait un snapshot à ZÉRO, haché puis figé : la
     // période était close sur des totaux faux. On refuse de clôturer.
-    const erreurLecture = docsRes.error || paiemRes.error || depRes.error
-    if (erreurLecture) {
-        return NextResponse.json({ error: `Lecture comptable impossible, clôture refusée : ${erreurLecture.message}` }, { status: 500 })
+    const erreurLecture = lecture instanceof Error ? lecture : docsRes.error || depRes.error
+    if (erreurLecture || lecture instanceof Error) {
+        return NextResponse.json({ error: `Lecture comptable impossible, clôture refusée : ${erreurLecture?.message}` }, { status: 500 })
     }
 
     const docs = docsRes.data || []
-    const paiements = paiemRes.data || []
     const depenses = depRes.data || []
+    const [encaissements, commissionRate, taux] = lecture
 
-    // Multi-devises : factures EUR/USD et dépenses en devise étaient sommées
-    // telles quelles avec le XOF (250 € comptés 250 FCFA). Conversion au taux
-    // FIGÉ de la facture s'il existe, sinon au taux courant de `currencies`.
-    const taux = await getRatesXOF()
-    const enXof = (montant: unknown, devise: unknown, fige?: unknown) => {
-        const n = Number(montant || 0)
-        const cur = String(devise || 'XOF').toUpperCase()
-        if (cur === 'XOF' || cur === 'FCFA') return n
-        const t = Number(fige) > 0 && Number(fige) !== 1 ? Number(fige) : (taux[cur] || 1)
-        return n * t
+    const totalEncaisse = encaissements.total
+    let totalDepenses: number, totalTVA: number
+    try {
+        totalDepenses = depenses.reduce((s, d) => s + enXof(d.montant, d.devise, taux), 0)
+        totalTVA = docs
+            .filter(d => d.type === 'facture' && d.status === 'paye')
+            .reduce((s, d) => s + enXof(d.total_tva, d.currency, taux, d.exchange_rate_applied), 0)
+    } catch (e) {
+        return NextResponse.json({ error: `Clôture refusée : ${(e as Error).message}` }, { status: 500 })
     }
+    const beneficeNet = totalEncaisse - totalDepenses
 
-    // paiements_manuels n'a pas de colonne devise : montants saisis en XOF.
-    const totalEncaisse = round2(paiements.reduce((s, p) => s + Number(p.montant || 0), 0))
-    const totalDepenses = round2(depenses.reduce((s, d) => s + enXof(d.montant, d.devise), 0))
-    const totalTVA = round2(docs
-        .filter(d => d.type === 'facture' && d.status === 'paye')
-        .reduce((s, d) => s + enXof(d.total_tva, d.currency, d.exchange_rate_applied), 0))
-    const beneficeNet = round2(totalEncaisse - totalDepenses)
-
-    // Commissions agents : déduites APRÈS la marge opérationnelle (visibilité)
-    const commissionRate = await fetchCommissionRate(supabase)
-    const totalCommissions = round2(totalEncaisse * commissionRate)
-    const beneficeNetFinal = round2(beneficeNet - totalCommissions)
+    // Commissions agents : déduites APRÈS la marge opérationnelle (visibilité).
+    // Base et taux des écrans admin et agent : la facturation, au taux des
+    // Paramètres ERP. Une commande sans facture n'a pas d'agent.
+    const totalCommissions = Math.round(encaissements.facturation * commissionRate)
+    const beneficeNetFinal = beneficeNet - totalCommissions
 
     // Récupérer le nom du clôtureur
     const { data: profile } = await supabase
@@ -142,7 +118,9 @@ export async function POST(request: NextRequest) {
     const snapshotPayload = JSON.stringify({
         periode,
         doc_ids: docs.map(d => d.id).sort(),
-        paiement_ids: paiements.map(p => p.id).sort(),
+        paiement_ids: encaissements.paiements.map(p => p.id).sort(),
+        facture_en_ligne_ids: encaissements.facturesEnLigne.map(f => f.id).sort(),
+        commande_ids: encaissements.commandesSansFacture.map(c => c.id).sort(),
         depense_ids: depenses.map(d => d.id).sort(),
         totalEncaisse, totalDepenses, totalTVA, beneficeNet, totalCommissions, beneficeNetFinal,
     })
@@ -158,7 +136,7 @@ export async function POST(request: NextRequest) {
         total_commissions: totalCommissions,
         benefice_net_final: beneficeNetFinal,
         nb_documents: docs.length,
-        nb_paiements: paiements.length,
+        nb_paiements: encaissements.lignes.length,
         nb_depenses: depenses.length,
         fichier_export_url,
         hash_integrite: hash,
@@ -195,7 +173,12 @@ export async function POST(request: NextRequest) {
         acteur_nom: profile?.full_name || null,
         hash_avant: isRecloture ? (existing?.hash_integrite ?? null) : null,
         hash_apres: hash,
-        details: { totalEncaisse, totalDepenses, beneficeNet, totalCommissions, beneficeNetFinal },
+        details: {
+            totalEncaisse, totalDepenses, beneficeNet, totalCommissions, beneficeNetFinal, commissionRate,
+            nbSaisis: encaissements.paiements.length,
+            nbFacturesEnLigne: encaissements.facturesEnLigne.length,
+            nbCommandesSansFacture: encaissements.commandesSansFacture.length,
+        },
     })
     if (errAuditCloture) console.error('[cloture] trace d’audit non écrite :', errAuditCloture.message)
 

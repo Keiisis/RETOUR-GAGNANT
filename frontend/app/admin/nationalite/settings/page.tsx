@@ -44,10 +44,11 @@ export default function NationaliteSettingsPage() {
     const contenuInitialRef = useRef<Record<string, unknown>>({})
     const [sectionId, setSectionId] = useState<string | null>(null)
 
-    const [amount, setAmount] = useState(250)
+    // 0 : aucun tarif enregistré, le champ reste vide.
+    const [amount, setAmount] = useState(0)
     const [currency, setCurrency] = useState('USD')
     // Forfait recherche ancestrale (complément payant, mobile + web).
-    const [rechercheAmount, setRechercheAmount] = useState(250)
+    const [rechercheAmount, setRechercheAmount] = useState(0)
     const [rechercheCurrency, setRechercheCurrency] = useState('EUR')
     const [paymentDescription, setPaymentDescription] = useState('')
     const [requiredDocs, setRequiredDocs] = useState<RequiredDoc[]>([])
@@ -70,9 +71,9 @@ export default function NationaliteSettingsPage() {
                 setSectionId(data.id)
                 const c = data.content as FormSettings
                 contenuInitialRef.current = (data.content || {}) as Record<string, unknown>
-                setAmount(c.amount || 250)
+                setAmount(c.amount || 0)
                 setCurrency(c.currency || 'USD')
-                setRechercheAmount(c.recherche_ancestrale_amount || 250)
+                setRechercheAmount(c.recherche_ancestrale_amount || 0)
                 setRechercheCurrency(c.recherche_ancestrale_currency || 'EUR')
                 setPaymentDescription(c.payment_description || '')
                 setRequiredDocs(c.required_documents || [])
@@ -230,17 +231,17 @@ export default function NationaliteSettingsPage() {
                                 Montant des frais de dossier <span className="text-panel-retard">*</span>
                             </label>
                             <div className="relative">
-                                <input aria-label="250"
+                                <input aria-label="Montant des frais de dossier"
                                     type="number"
-                                    value={amount}
+                                    value={amount || ''}
                                     onChange={e => setAmount(Number(e.target.value))}
                                     min={0}
                                     step={1}
                                     className={IC}
-                                    placeholder="250"
                                 />
                                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-panel-muted">{currency}</span>
                             </div>
+                            {!amount && <p className="text-xs text-panel-retard mt-1.5"><T>Non enregistré : saisissez un tarif puis enregistrez.</T></p>}
                             <p className="text-xs text-panel-faint mt-1.5 flex items-center gap-1">
                                 <Info size={10} /> Ce montant sera affiché et facturé au demandeur.
                             </p>
@@ -270,17 +271,17 @@ export default function NationaliteSettingsPage() {
                                 Forfait recherche ancestrale <span className="text-panel-retard">*</span>
                             </label>
                             <div className="relative">
-                                <input aria-label="250"
+                                <input aria-label="Forfait recherche ancestrale"
                                     type="number"
-                                    value={rechercheAmount}
+                                    value={rechercheAmount || ''}
                                     onChange={e => setRechercheAmount(Number(e.target.value))}
                                     min={0}
                                     step={1}
                                     className={IC}
-                                    placeholder="250"
                                 />
                                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-panel-muted">{rechercheCurrency}</span>
                             </div>
+                            {!rechercheAmount && <p className="text-xs text-panel-retard mt-1.5"><T>Non enregistré : saisissez un tarif puis enregistrez.</T></p>}
                             <p className="text-xs text-panel-faint mt-1.5 flex items-center gap-1">
                                 <Info size={10} /> Proposé au client (app + site) quand des pièces d&apos;ancêtres manquent.
                             </p>
@@ -320,7 +321,7 @@ export default function NationaliteSettingsPage() {
                     <div className="   border border-panel-border-strong rounded-xl p-5 text-center">
                         <p className="text-xs text-panel-muted   font-medium mb-1"><T>Aperçu du montant affiché</T></p>
                         <p className="text-3xl font-medium text-panel-heading">
-                            {amount.toLocaleString('fr-FR')} {currency}
+                            {amount ? `${amount.toLocaleString('fr-FR')} ${currency}` : '—'}
                         </p>
                     </div>
                 </div>

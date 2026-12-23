@@ -89,7 +89,8 @@ export const TELEMETRY_LIMIT: RateLimitConfig = {
  * blocage tient un quart d'heure et double à chaque récidive, plafonné à
  * deux heures. Et le compteur suit le DOSSIER (en-tête `x-rgb-flow`), pas
  * l'adresse : deux personnes derrière la même IP d'opérateur ne se
- * pénalisent plus l'une l'autre.
+ * pénalisent plus l'une l'autre. L'IP garde un plafond large en plus
+ * (PLAFOND_IP_FLUX), l'en-tête étant choisi par le client.
  */
 export const UPLOAD_LIMIT: RateLimitConfig = {
     limit: 120,
@@ -142,6 +143,9 @@ export const EMAIL_LIMIT: RateLimitConfig = {
 
 // ─── Garde publique ───────────────────────────────────────────
 
+/** Plafond par IP d'un flux `x-rgb-flow` : N fois la limite du flux (IP partagées, CGNAT). */
+const PLAFOND_IP_FLUX = 5
+
 /**
  * Plafonne le débit d'une route publique.
  *
@@ -165,7 +169,14 @@ export function guardPublic(
     // mutuellement. Clé par dossier → chacun a son propre compteur, jamais bloqué
     // « par IP ». La détection d'attaque reste assurée par le WAF (middleware).
     const key = identifier && identifier.trim() ? identifier.trim().slice(0, 80) : getClientIp(request)
-    const result = rateLimit(`${route}:${key}`, config)
+    let result = rateLimit(`${route}:${key}`, config)
+    /* L'en-tête `x-rgb-flow` est choisi par le client : en changer à chaque
+       requête remettait le compteur à zéro. Quand la clé est ce flux, l'IP
+       est aussi plafonnée (×PLAFOND_IP_FLUX, marge pour les IP partagées) :
+       le flux complète l'IP, il ne la remplace jamais. */
+    if (result.allowed && key === flowKey(request)) {
+        result = rateLimit(`${route}:ip:${getClientIp(request)}`, { ...config, limit: config.limit * PLAFOND_IP_FLUX })
+    }
     if (result.allowed) return null
 
     return NextResponse.json(

@@ -4,6 +4,7 @@ import { generateSecret, generateURI } from 'otplib'
 import QRCode from 'qrcode'
 import { encryptString } from '@/lib/encryption'
 import { getClientUser } from '@/lib/client-auth'
+import { deuxiemeFacteurValide, refusMobile } from '@/lib/mobile-auth'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -11,8 +12,12 @@ const APP_NAME = 'Retour Gagnant Bénin'
 
 // POST /api/client/2fa/setup : génère un secret TOTP + QR (non activé)
 export async function POST(request: NextRequest) {
-    const user = await getClientUser(request)
+    const user = await getClientUser(request, { sans2FA: true })
     if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    /* L'upsert ci-dessous remet `enabled` à false : sur un compte où la 2FA
+       est active, le mot de passe seul suffisait donc à l'éteindre. Preuve
+       2FA exigée (en-tête de l'app ou cookie du site), quel que soit le mode. */
+    if (!(await deuxiemeFacteurValide(request, user.id))) return refusMobile(request)
 
     /* Tout est encapsulé : `encryptString` LÈVE si ENCRYPTION_KEY manque en
        production, et une exception non rattrapée fait répondre à Next une

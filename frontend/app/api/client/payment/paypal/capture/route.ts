@@ -3,6 +3,10 @@ import { createClient } from '@supabase/supabase-js'
 import { getClientUser } from '@/lib/client-auth'
 import { guardPublic } from '@/lib/api-guard'
 import { PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
+import { resteDuDocument, soldeRefuse } from '@/lib/document-payment'
+import { couvreDuXof } from '@/lib/mobile-paiement'
+import { toXOFStrict } from '@/lib/server-rates'
+import { logWebhookFailure } from '@/lib/payment-integrity'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -43,7 +47,7 @@ export async function POST(req: NextRequest) {
         // Vérifier l'accès au document
         const { data: doc } = await supabase
             .from('documents_financiers')
-            .select('id, client_id, client_email, status')
+            .select('id, client_id, client_email, status, total, currency')
             .eq('id', doc_id)
             .single()
 
@@ -100,8 +104,23 @@ export async function POST(req: NextRequest) {
             )
         }
 
+        // ── La capture elle-même est terminée et couvre le reste dû ──
+        // Une commande COMPLETED peut porter une capture refusée ou en attente.
+        const capture = unite?.payments?.captures?.[0]
+        if (capture?.status !== 'COMPLETED') return NextResponse.json({ success: false, pending: true }, { status: 202 })
+        const du = await resteDuDocument(supabase, doc)
+        const recuXof = await toXOFStrict(Number(capture.amount?.value), String(capture.amount?.currency_code || ''))
+        if (!du || recuXof === null || !couvreDuXof(recuXof, du.resteXOF)) {
+            await logWebhookFailure(supabase, {
+                provider: 'paypal', eventType: 'document_montant_insuffisant', reference: String(paypal_order_id),
+                payload: { document_id: doc_id, capture: capture.amount ?? null, attendu_xof: du?.resteXOF ?? null },
+                error: 'Capture PayPal ne couvrant pas le reste dû (ou taux inconnu) : facture non soldée, à régulariser.',
+            })
+            return NextResponse.json({ error: 'Montant encaissé insuffisant pour cette facture.', code: 'MONTANT_INCORRECT' }, { status: 400 })
+        }
+
         // Marquer le document comme payé
-        await supabase
+        const { error: refus } = await supabase
             .from('documents_financiers')
             .update({
                 status: 'paye',
@@ -110,6 +129,11 @@ export async function POST(req: NextRequest) {
                 paid_at: new Date().toISOString(),
             })
             .eq('id', doc_id)
+
+        if (refus) {
+            const r = await soldeRefuse(doc_id, 'paypal', String(paypal_order_id), refus)
+            return NextResponse.json({ error: r.error, code: r.code }, { status: r.status })
+        }
 
         return NextResponse.json({ success: true })
     } catch (err) {

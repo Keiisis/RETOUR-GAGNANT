@@ -469,6 +469,63 @@ describe('confirmerPaiementSejour : paiement reçu après l’échéance', () =>
     })
 })
 
+// ═══ Important 6 (22/12/2026) : la réponse dit si la place est confirmée ═══
+
+describe('séjour réglé : verify et le webhook rendent l’état réel de la réservation', () => {
+    const payerParVerify = async () => (await verifier(requete('/api/checkout/verify', { order_id: ORDER, transaction_id: 'tx-1' }))).json()
+    const payerParWebhook = async () => (await webhookKkiapay(requete('/api/webhooks/kkiapay',
+        { transactionId: 'tx-1', isPaymentSucces: true, event: 'transaction.success', stateData: { order_id: ORDER } },
+        { 'x-kkiapay-secret': 'secret-webhook-kkiapay' }))).json()
+    const traces = () => base.tables.webhook_failures ?? []
+    const placeRevendue = () => {
+        semer({ unites: 1 })
+        semerCommande('kkiapay')
+        base.tables.sejour_reservations[0].expire_le = passe()
+        base.tables.sejour_reservations.push({
+            ...base.tables.sejour_reservations[0], id: 'autre', code_qr: 'SEJ-AUTRE0000000', order_id: null, statut: 'payee', expire_le: null, options: [],
+        })
+    }
+
+    it.each([['verify', payerParVerify], ['webhook', payerParWebhook]])('%s : place confirmée → sejour « confirme », aucune trace', async (_n, payer) => {
+        semerCommande('kkiapay')
+        expect(await payer()).toMatchObject({ sejour: 'confirme' })
+        expect(await payerParVerify()).toMatchObject({ success: true, sejour: 'confirme' })
+        expect(statutResa()).toBe('payee')
+        expect(traces()).toHaveLength(0)
+    })
+
+    it.each([['verify', payerParVerify], ['webhook', payerParWebhook]])('%s : payé après l’échéance, place revendue → « a_regulariser » et une seule trace', async (_n, payer) => {
+        placeRevendue()
+        expect(await payer()).toMatchObject({ sejour: 'a_regulariser' })
+        expect(await payerParVerify()).toMatchObject({ success: true, sejour: 'a_regulariser' }) // rejeu
+        expect(statutResa()).toBe('a_rembourser')
+        expect(base.tables.orders[0]).toMatchObject({ payment_status: 'completed', transaction_id: 'tx-1' })
+        expect(traces()).toMatchObject([{ event_type: 'sejour_a_regulariser', reference: 'tx-1' }])
+        expect(justificatifsEnvoyes()).toHaveLength(0)
+    })
+
+    it('commande close par le cron, place encore libre : soldée et confirmée ; place revendue : à rembourser', async () => {
+        semerCommande('kkiapay')
+        base.tables.orders[0].payment_status = 'abandoned'
+        base.tables.sejour_reservations[0].expire_le = passe()
+        expect(await payerParVerify()).toMatchObject({ success: true, sejour: 'confirme' })
+        expect(statutResa()).toBe('payee')
+        expect(traces()).toHaveLength(0)
+
+        placeRevendue()
+        base.tables.orders[0].payment_status = 'abandoned'
+        expect(await payerParWebhook()).toMatchObject({ sejour: 'a_regulariser' })
+        expect(statutResa()).toBe('a_rembourser')
+        expect(traces()).toHaveLength(1)
+    })
+
+    it('réservation annulée avant le paiement : « a_regulariser » et trace', async () => {
+        semerCommande('kkiapay', 'annulee')
+        expect(await payerParVerify()).toMatchObject({ success: true, sejour: 'a_regulariser' })
+        expect(traces()).toHaveLength(1)
+    })
+})
+
 describe('POST /api/checkout/verify (séjour)', () => {
     const appel = () => verifier(requete('/api/checkout/verify', { order_id: ORDER, transaction_id: 'tx-1', payment_method: 'kkiapay' }))
 
@@ -546,7 +603,8 @@ describe('webhooks : la réservation passe à « payee »', () => {
     it('PayPal', async () => {
         semerCommande('paypal')
         const res = await webhookPaypal(requete('/api/webhooks/paypal', {
-            event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: { id: 'CAP-1', custom_id: ORDER },
+            // Une capture PayPal réelle porte toujours son montant ; le webhook le compare au dû (21/12).
+            event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: { id: 'CAP-1', custom_id: ORDER, amount: { value: '1400', currency_code: 'XOF' } },
         }))
         expect(res.status).toBe(200)
         expect(statutResa()).toBe('payee')

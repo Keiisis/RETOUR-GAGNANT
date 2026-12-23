@@ -16,6 +16,7 @@ import { createClient } from '@supabase/supabase-js'
 import { getClientUser } from '@/lib/client-auth'
 import { guardPublic } from '@/lib/api-guard'
 import { PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
+import { resteDuDocument } from '@/lib/document-payment'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -26,6 +27,12 @@ const ZERO_DECIMAL = new Set([
     'BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA',
     'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF',
 ])
+
+/** Reste dû en plus petite unité de la devise de la facture (acomptes déduits) ; null : illisible. */
+async function resteMineur(doc: { id: string; total: number; currency: string | null; status: string }): Promise<number | null> {
+    const du = await resteDuDocument(supabase, doc)
+    return du && Math.round(ZERO_DECIMAL.has((doc.currency || 'XOF').toUpperCase()) ? du.resteDevise : du.resteDevise * 100)
+}
 
 /** Le document appartient-il bien au client connecté ? */
 const estSonDocument = (
@@ -77,7 +84,9 @@ export async function POST(req: NextRequest) {
 
         const stripe = new Stripe(sm.stripe_secret_key)
         const currency = (doc.currency || 'XOF').toUpperCase()
-        const amount = ZERO_DECIMAL.has(currency) ? Math.round(doc.total) : Math.round(doc.total * 100)
+        const amount = await resteMineur(doc)
+        if (amount === null) return NextResponse.json({ error: 'Montant indisponible : réessayez plus tard.' }, { status: 503 })
+        if (amount <= 0) return NextResponse.json({ error: 'Déjà payé' }, { status: 400 })
         const origin = req.headers.get('origin') || 'https://retour-gagnant.com'
 
         const session = await stripe.checkout.sessions.create({
@@ -168,10 +177,8 @@ export async function GET(req: NextRequest) {
         // amount_total est exprimé dans la plus petite unité, sauf pour
         // les devises sans décimale (XOF en fait partie) : même règle
         // qu'à la création, dans l'autre sens.
-        const currency = (doc.currency || 'XOF').toUpperCase()
-        const attendu = ZERO_DECIMAL.has(currency)
-            ? Math.round(Number(doc.total) || 0)
-            : Math.round((Number(doc.total) || 0) * 100)
+        const attendu = await resteMineur(doc)
+        if (attendu === null) return NextResponse.json({ error: 'Vérification indisponible' }, { status: 503 })
         const encaisse = Number(session.amount_total) || 0
 
         // 2 % de tolérance : arrondis de conversion, jamais un rabais.

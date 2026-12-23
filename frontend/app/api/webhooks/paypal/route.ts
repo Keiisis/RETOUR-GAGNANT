@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import { createErpInvoiceForOrder } from '@/lib/erp-invoice'
 import { createClient } from '@supabase/supabase-js'
 import { confirmerPaiementSejour } from '@/lib/sejours-paiement'
+import { apresPaiementCommande } from '@/lib/commande-apres-paiement'
+import { toXOFStrict } from '@/lib/server-rates'
+import { logWebhookFailure } from '@/lib/payment-integrity'
 
 // Client SERVEUR (service role) : un webhook ne doit pas dépendre des règles
 // d'accès de la clé publique du navigateur.
@@ -118,7 +121,7 @@ export async function POST(request: Request) {
 
                 const { data: order } = await supabase
                     .from('orders')
-                    .select('payment_status, product_id, quantity, payment_method')
+                    .select('payment_status, product_id, quantity, payment_method, amount, currency')
                     .eq('id', customId)
                     .single()
 
@@ -127,6 +130,21 @@ export async function POST(request: Request) {
                 // Vérifier que la commande est bien une commande PayPal
                 if (order.payment_method !== 'paypal') {
                     console.warn(`[PayPal Webhook] Tentative sur commande ${customId} (méthode: ${order.payment_method})`)
+                    break
+                }
+
+                /* Montant capturé, comparé en XOF au dû (même règle que
+                   /api/checkout/verify, tolérance 2 %). Sans lui, la commande
+                   se soldait quel que soit le montant de la capture. Montant ou
+                   taux absent : rien n'est soldé, trace pour l'équipe. */
+                const captureXof = await toXOFStrict(parseFloat(String(resource.amount?.value ?? '')), String(resource.amount?.currency_code || '').toUpperCase())
+                const duXof = await toXOFStrict(Number(order.amount) || 0, order.currency || 'XOF')
+                if (captureXof === null || duXof === null || !(duXof > 0) || !(captureXof >= Math.floor(duXof * 0.98))) {
+                    await logWebhookFailure(supabase, {
+                        provider: 'paypal', eventType: 'montant_insuffisant', reference: String(captureId || ''),
+                        payload: { order_id: customId, capture: resource.amount ?? null },
+                        error: 'Capture PayPal ne couvrant pas la commande (ou taux inconnu) : commande non soldée, à vérifier.',
+                    })
                     break
                 }
 
@@ -143,12 +161,8 @@ export async function POST(request: Request) {
 
                 if (!updatedPaypal || updatedPaypal.length === 0) break // Déjà traité
 
-                if (order.product_id) {
-                    await supabase.rpc('decrement_stock', {
-                        p_id: order.product_id,
-                        qty: order.quantity || 1,
-                    })
-                }
+                // Suites d'une commande soldée, une seule fois : stock, proposition « payée », dossier de service.
+                await apresPaiementCommande(supabase, String(customId))
 
                 await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || ''}/api/notifications/order`, {
                     method: 'POST',

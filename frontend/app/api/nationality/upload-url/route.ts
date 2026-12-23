@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { guardPublic, UPLOAD_LIMIT, flowKey } from '@/lib/api-guard'
+import { preuveFacultative, refusMobile } from '@/lib/mobile-auth'
 
 // ══════════════════════════════════════════════════════════════
 //  URLS D'UPLOAD SIGNÉES : PIÈCES JOINTES NATIONALITÉ
@@ -41,6 +42,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: 'Service de dépôt indisponible.' }, { status: 503 })
     }
 
+    // Application : jeton refusé → 401 ; jeton valide → dossier de stockage au nom du compte.
+    const preuve = await preuveFacultative(request)
+    if (preuve === 'invalide') return refusMobile(request)
+
     let body: unknown
     try {
         body = await request.json()
@@ -61,7 +66,8 @@ export async function POST(request: Request) {
     })
 
     // Un dossier unique par soumission → aucun risque de collision de chemin.
-    const folder = `nat-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    // Préfixe « nat- » en tête (seuls chemins admis par l'admin) ; avec un jeton, l'id du compte suit.
+    const folder = `nat-${preuve ? `${preuve.id}-` : ''}${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
     const results: { key: string; path: string; token: string }[] = []
     for (let i = 0; i < files.length; i++) {

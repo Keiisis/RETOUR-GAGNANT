@@ -15,7 +15,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { requireStaff } from '@/lib/api-guard'
-import { motifEmailExact } from '@/lib/email-motif'
+import { idCompteParEmail } from '@/lib/auth-lookup'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -76,15 +76,16 @@ export async function POST(request: NextRequest) {
                 { status: 400 },
             )
         }
-        const { data: cp } = await supabase
-            .from('client_profiles').select('id').ilike('email', motifEmailExact(email) ?? '\u0000').maybeSingle()
-        if (!cp) {
+        // Compte dont l'e-mail D'AUTHENTIFICATION est celui de la proposition :
+        // client_profiles.email est réécrivable, le devis partirait chez un autre.
+        const compte = await idCompteParEmail(supabase, email)
+        if (!compte) {
             return NextResponse.json(
                 { error: `Aucun compte ne correspond à ${email}. Choisissez un client dans la liste.` },
                 { status: 404 },
             )
         }
-        clientId = cp.id
+        clientId = compte
         auto = true
     }
 

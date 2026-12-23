@@ -16,7 +16,10 @@ export async function POST(request: NextRequest) {
 
         const result = await confirmDocumentPayment({ docId, provider, transactionId, expectedXOF })
         if (!result.success) {
-            return NextResponse.json({ error: result.error }, { status: result.status || 500 })
+            return NextResponse.json(
+                { error: result.error, code: result.code, ...(result.pending ? { success: false, pending: true } : {}) },
+                { status: result.status || 500 },
+            )
         }
         return NextResponse.json({
             success: true,

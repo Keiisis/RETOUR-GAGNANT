@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { toXOF } from '@/lib/currency-convert'
+import { encaissementsPeriode } from '@/lib/encaissements'
+import { lireEcritures } from '@/lib/encaissements-serveur'
 
 // Cache 5 min : évite de refaire les requêtes à chaque message
 let _cache: { data: string; ts: number } | null = null
@@ -105,9 +107,10 @@ export async function buildRgbContext(): Promise<string> {
 
     // Commandes multi-devises : conversion en XOF avant de sommer.
     const enXof = (o: Order) => toXOF(Number(o.amount) || 0, o.currency)
-    const revenueTotal = allPaidOrders.reduce((a, o) => a + enXof(o), 0)
-    const revenueMonth = allPaidOrders.filter(o => o.created_at >= month.toISOString()).reduce((a, o) => a + enXof(o), 0)
-    const revenueToday = allPaidOrders.filter(o => o.created_at >= day.toISOString()).reduce((a, o) => a + enXof(o), 0)
+    /* Revenus : total encaissé de la comptabilité (lib/encaissements). Avant :
+       commandes seules, donc ni factures ni encaissements saisis. */
+    const ecritures = await lireEcritures(supabase).catch(() => null)
+    const depuis = (start: Date) => (ecritures ? xof(encaissementsPeriode({ ...ecritures, start, end: new Date(now.getTime() + 1) }).total) : 'indisponible')
     const clientsMonth = clients.filter(c => c.created_at >= month.toISOString()).length
 
     const fd = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
@@ -117,7 +120,7 @@ export async function buildRgbContext(): Promise<string> {
         `[RGB : ${now.toLocaleDateString('fr-FR')} ${now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}]`,
         `Site: ${settMap.site_name || 'Retour Gagnant Bénin'} | Email: ${settMap.contact_email || '-'} | Tél: ${settMap.contact_phone || '-'}`,
         '',
-        `FINANCES: Revenu total=${xof(revenueTotal)} | Ce mois=${xof(revenueMonth)} | Aujourd'hui=${xof(revenueToday)}`,
+        `FINANCES: Total encaissé=${depuis(new Date(0))} | Ce mois=${depuis(month)} | Aujourd'hui=${depuis(day)}`,
         `COMMANDES: ${allPaidOrders.length} payées | ${pendingOrders.length} en attente`,
         `ÉQUIPE: ${clients.length} clients (${clientsMonth} ce mois) | ${agents.length} agents`,
         `MESSAGES: ${unreadMsgs.length} non lu(s) | DOSSIERS: ${dossiers.length} récents`,

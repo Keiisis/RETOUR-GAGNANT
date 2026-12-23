@@ -7,11 +7,12 @@
 //  écran. Cette route sert les données brutes, pour un écran natif.
 //
 //  Le client ne reçoit que SA proposition : contrôle sur client_id, ou sur
-//  l'email du profil rattaché au jeton.
+//  l'email du COMPTE d'authentification du jeton (pas celui du profil, que le
+//  client réécrit lui-même).
 // ══════════════════════════════════════════════════════════════
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { getMobileUserId } from '@/lib/mobile-auth'
+import { getMobileUser, refusMobile } from '@/lib/mobile-auth'
 
 const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -22,18 +23,17 @@ const supabase = createClient(
 const NON_FACTURABLE = ['hero', 'pricing', 'intro', 'cover']
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-    const clientId = await getMobileUserId(req)
-    if (!clientId) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    const compte = await getMobileUser(req)
+    if (!compte) return refusMobile(req)
+    const { id: clientId, email } = compte
 
     const { id } = await params
 
-    const { data: cp } = await supabase
-        .from('client_profiles').select('email').eq('id', clientId).maybeSingle()
-    const email = String(cp?.email || '').trim().toLowerCase()
-
+    /* Jamais envoyés au client : `original_price` (coût d'achat), `budget` et
+       `notes` (saisie interne, marqueurs comptables). L'app ne les lit pas. */
     const BASE = `
         id, secret_key, client_id, client_email, client_name, sent_to_mobile,
-        destination, start_date, end_date, budget, activities, notes,
+        destination, start_date, end_date, activities,
         total_amount, currency, status, signed_at, signed_name, created_at
     `
     const SEJOUR = 'conseiller_id, nb_voyageurs'
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const { data: items } = await supabase
         .from('ai_proposal_items')
-        .select('id, type, title, subtitle, description, location, image_url, selling_price, original_price, highlights, order_index, metadata')
+        .select('id, type, title, subtitle, description, location, image_url, selling_price, highlights, order_index, metadata')
         .eq('proposal_id', id)
         .order('order_index', { ascending: true })
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseServeur as supabase } from '@/lib/supabase-serveur'
 import { rateLimit, getClientIp, rateLimitHeaders, PAYMENT_ROUTE_LIMIT } from '@/lib/rate-limit'
 import { toXOFStrict, fromXOFStrict } from '@/lib/server-rates'
+import { apresPaiementCommande } from '@/lib/commande-apres-paiement'
 
 // Les taux viennent de la table `currencies` via lib/server-rates.
 // L'ancienne table locale (USD à 600 au lieu de 574,71) faisait rejeter
@@ -181,7 +182,7 @@ export async function POST(request: Request) {
         }
 
         // Mettre à jour la commande en "completed" : garde atomique anti-race condition
-        await supabase
+        const { data: soldee } = await supabase
             .from('orders')
             .update({
                 payment_status: 'completed',
@@ -189,14 +190,10 @@ export async function POST(request: Request) {
             })
             .eq('id', order_id)
             .eq('payment_status', 'pending')
+            .select('id')
 
-        // Décrémenter le stock
-        if (existingOrder.product_id) {
-            await supabase.rpc('decrement_stock', {
-                p_id: existingOrder.product_id,
-                qty: existingOrder.quantity || 1,
-            })
-        }
+        // Suites d'une commande soldée, pour le seul appel qui l'a soldée : stock, proposition « payée », dossier de service.
+        if (soldee?.length) await apresPaiementCommande(supabase, String(order_id))
 
         // Envoyer la notification email
         await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || ''}/api/notifications/order`, {

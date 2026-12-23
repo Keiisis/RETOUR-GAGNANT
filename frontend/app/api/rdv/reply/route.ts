@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { sendEmail, getEmailTemplates } from '@/lib/email';
 import { requireStaff } from '@/lib/api-guard';
+import { idCompteParEmail } from '@/lib/auth-lookup';
 
 /* ══════════════════════════════════════════════════════════════
    RÉPONSE D'UN AGENT À UNE DEMANDE DE RENDEZ-VOUS
@@ -52,13 +53,10 @@ export async function POST(req: NextRequest) {
                 clientId = rdv?.client_id || null;
             }
             // Repli : retrouver le compte par email si la demande n'était pas liée.
+            // E-mail D'AUTHENTIFICATION, pas client_profiles.email (réécrivable) :
+            // la réponse de l'agent partirait dans l'application d'un autre.
             if (!clientId) {
-                const { data: prof } = await supabase
-                    .from('client_profiles')
-                    .select('id')
-                    .eq('email', String(clientEmail).trim().toLowerCase())
-                    .maybeSingle();
-                clientId = prof?.id || null;
+                clientId = await idCompteParEmail(supabase, String(clientEmail));
             }
             if (clientId) {
                 const { error: notifErr } = await supabase.from('notifications').insert({

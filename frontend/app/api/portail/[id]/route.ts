@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseServeur } from '@/lib/supabase-serveur'
 import { guardPublic, PUBLIC_FORM_LIMIT } from '@/lib/api-guard'
+import { resteDuDocument } from '@/lib/document-payment'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Champs réservés à l'équipe : jamais renvoyés au client.
@@ -35,5 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     const { data: pms } = await supabaseServeur.from('paiements_manuels').select('montant').eq('document_id', id)
     const deja_paye = (pms || []).reduce((a, p) => a + (Number(p.montant) || 0), 0)
 
-    return NextResponse.json({ doc, deja_paye })
+    // Reste dû en XOF, le montant que confirmDocumentPayment exigera ; null : taux ou encaissements illisibles.
+    const du = await resteDuDocument(supabaseServeur, doc)
+    return NextResponse.json({ doc, deja_paye, reste_xof: du?.resteXOF ?? null })
 }

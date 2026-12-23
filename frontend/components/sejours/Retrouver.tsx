@@ -26,12 +26,12 @@ interface Trouvee {
 export default function Retrouver() {
     const { t } = useTranslation()
     const d = useDates()
-    const paiement = usePaiementSejour()
     const [code, setCode] = useState('')
     const [email, setEmail] = useState('')
     const [etat, setEtat] = useState<'repos' | 'recherche' | 'erreur'>('repos')
     const [erreur, setErreur] = useState('')
     const [resa, setResa] = useState<Trouvee | null>(null)
+    const paiement = usePaiementSejour(resa?.occasion?.slug ?? '')
     const [methode, setMethode] = useState<Methode | ''>('')
 
     const chercher = async (e?: FormEvent) => {
@@ -120,7 +120,7 @@ export default function Retrouver() {
                                 <p className="mt-4 text-[15px] text-rg-ardoise">{t('À payer avant le {date}. Passé ce délai, les places sont libérées.', { date: heure(resa.echeance) })}</p>
                             )}
 
-                            {resa.paiement_possible && paiement.etat !== 'paye' && (
+                            {resa.paiement_possible && paiement.etat !== 'paye' && paiement.etat !== 'suivi' && (
                                 <fieldset className="mt-6">
                                     <legend className="text-[16px] font-semibold text-rg-encre">{t('Payer maintenant')}</legend>
                                     {paiement.methodes.length === 0
@@ -144,7 +144,7 @@ export default function Retrouver() {
                                 </fieldset>
                             )}
                             {paiement.message && (
-                                <p role="alert" className={`mt-4 rounded-xl px-4 py-3 text-[15px] ${paiement.etat === 'recu' ? 'bg-rg-vert/10 text-rg-vert-fonce' : 'bg-rg-rouge/10 text-red-700'}`}>{paiement.message}</p>
+                                <p role="alert" className={`mt-4 rounded-xl px-4 py-3 text-[15px] ${paiement.etat === 'suivi' ? 'bg-rg-vert/10 text-rg-vert-fonce' : 'bg-rg-rouge/10 text-red-700'}`}>{paiement.message}</p>
                             )}
                             {paiement.etat === 'paye' && <p role="status" className="mt-4 rounded-xl bg-rg-vert/10 px-4 py-3 text-[15px] font-semibold text-rg-vert-fonce">{t('Paiement confirmé. Votre justificatif arrive par e-mail.')}</p>}
                             <a href="#reservation" className={`mt-6 inline-flex min-h-11 items-center text-[15px] font-semibold text-rg-vert-fonce underline underline-offset-4 ${FOCUS}`}>{t('Faire une nouvelle réservation')}</a>

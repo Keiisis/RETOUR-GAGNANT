@@ -3,6 +3,7 @@ import { secretBillets } from '@/lib/event-tickets'
 import { createClient } from '@supabase/supabase-js'
 import crypto from 'crypto'
 import { ttcFromHt } from '@/lib/tax'
+import { toXOFStrict } from '@/lib/server-rates'
 import { envoyerBilletParEmail } from '@/lib/event-ticket-email'
 import { requireStaff } from '@/lib/api-guard'
 
@@ -79,9 +80,23 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         // la TVA 18 % s'ajoute (le client paie le TTC), comme boutique/prestations.
         // Un billet gratuit (0) reste gratuit.
         const priceHt = ticket_type === 'vip'
-            ? (event.price_vip || 0)
+            ? (event.price_vip || event.price_standard || 0) // même règle que prixPlace (lib/inscription-paiement)
             : (event.price_standard || 0)
         const amount = priceHt > 0 ? ttcFromHt(priceHt, event.currency || 'XOF') : 0
+
+        // Montant que la page encaisse (Kkiapay et FedaPay débitent en XOF). Taux inconnu : on refuse avant d'enregistrer.
+        const amountXof = await toXOFStrict(amount, event.currency)
+        if (amountXof === null) {
+            return NextResponse.json({ error: 'Paiement momentanément indisponible pour cet événement. Contactez-nous.' }, { status: 503 })
+        }
+
+        // Moyen de paiement fixé ici : la page n'encaisse qu'avec Kkiapay ou FedaPay, et la
+        // vérification refuse une commande dont le moyen n'est pas celui de la transaction.
+        let methode: string | null = null
+        if (amount > 0) {
+            const { data: fedapay } = await supabase.from('settings').select('value').eq('key', 'fedapay_enabled').maybeSingle()
+            methode = payment_method === 'fedapay' && fedapay?.value === 'true' ? 'fedapay' : 'kkiapay'
+        }
 
         // 4. Create order in orders table (reuse existing payment flow)
         const { data: order, error: orderErr } = await supabase
@@ -94,7 +109,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
                 customer_name: full_name,
                 customer_email: email,
                 customer_phone: phone,
-                payment_method: payment_method || 'pending',
+                payment_method: methode || 'pending',
                 payment_status: amount === 0 ? 'completed' : 'pending',
             })
             .select('id')
@@ -115,7 +130,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
                 amount_paid: amount,
                 currency: event.currency || 'XOF',
                 payment_status: amount === 0 ? 'completed' : 'pending',
-                payment_method: payment_method || null,
+                payment_method: methode,
                 order_id: order.id,
             })
             .select()
@@ -158,6 +173,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
             requires_payment: amount > 0,
             amount,
             currency: event.currency,
+            amount_xof: amountXof,
+            payment_method: methode,
         }, { status: 201 })
 
     } catch (e) {

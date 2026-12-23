@@ -1,4 +1,3 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
 // ══════════════════════════════════════════════════════════════
 //  FACTURE ERP AUTO : chemin webhook
 //  Même logique que /api/checkout/verify (chemin navigateur) :
@@ -11,9 +10,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@supabase/supabase-js'
 import { nextDocumentNumber } from './document-numbering'
 import { classifyProposalPayment } from './proposal-classify'
-import { TVA_RATE } from './tax'
+import { montantsFacture } from '@/lib/lignes-commande'
 import { detaillerMoyenPaiement } from '@/lib/moyen-paiement-detail'
 import { ZONE_COMMANDE_SEJOUR } from '@/lib/sejours-paiement'
+import { idCompteParEmail } from '@/lib/auth-lookup'
+import { serviceDeLaCommande } from '@/lib/commande-apres-paiement'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
@@ -38,9 +39,6 @@ export async function createErpInvoiceForOrder(opts: {
             .from('orders').select('*').eq('id', orderId).single()
         if (!fullOrder) return
 
-        // Consultation Fa payee -> le rendez-vous entre dans le calendrier
-        await createFaAppointment(supabase, fullOrder)
-
         // Commande issue d'une proposition / lien de paiement : classification
         // UNIQUE et idempotente (jamais de facture « Boutique » ici → anti-doublon).
         if (fullOrder.shipping_zone === 'proposal') {
@@ -53,51 +51,16 @@ export async function createErpInvoiceForOrder(opts: {
             .select('id')
             .eq('order_id', orderId)
             .maybeSingle()
+        // Fa, Permis, frais Logement : libellé du service, pas « Boutique en ligne ».
         const sourceLabel = fullOrder.shipping_zone === ZONE_COMMANDE_SEJOUR
             ? 'Séjour'
-            : eventReg ? 'Événement' : 'Boutique en ligne'
+            : eventReg ? 'Événement' : (serviceDeLaCommande(fullOrder.cart_items) ?? 'Boutique en ligne')
 
-        type CartItemRaw = { title?: string; name?: string; price?: number; sale_price?: number; quantity?: number }
-        const cartItems: CartItemRaw[] =
-            Array.isArray(fullOrder.cart_items) && fullOrder.cart_items.length > 0
-                ? fullOrder.cart_items
-                : [{
-                    title: fullOrder.product_title || sourceLabel,
-                    price: fullOrder.amount / (fullOrder.quantity || 1),
-                    quantity: fullOrder.quantity || 1,
-                }]
-
-        // TVA EN SUS : prix produits HORS TAXE, TVA 18 % sur les marchandises.
-        const invoiceItems = cartItems.map((item) => ({
-            description: item.title || item.name || 'Article',
-            quantity: item.quantity || 1,
-            unit_price: (item.sale_price && item.sale_price < (item.price || 0))
-                ? item.sale_price
-                : (item.price || 0),
-            tva: TVA_RATE,
-        }))
-        const sousTotal = invoiceItems.reduce((sum, it) => sum + it.quantity * it.unit_price, 0)
-
-        // Livraison : frais à part, hors TVA (tva = 0).
-        const shippingFee = fullOrder.shipping_fee || 0
-        if (shippingFee > 0) {
-            invoiceItems.push({
-                description: `Frais de livraison${fullOrder.shipping_zone ? ` (${fullOrder.shipping_zone})` : ''}`,
-                quantity: 1,
-                unit_price: shippingFee,
-                tva: 0,
-            })
-        }
-
-        // Meme regle que le chemin navigateur : le compte vient de l'adresse.
-        let compteDuPayeur: string | null = null
-        if (fullOrder.customer_email) {
-            const { data: profil } = await supabase
-                .from('client_profiles').select('id')
-                .eq('email', String(fullOrder.customer_email).toLowerCase().trim())
-                .maybeSingle()
-            compteDuPayeur = profil?.id || null
-        }
+        // Meme regle que le chemin navigateur : le compte vient de l'adresse,
+        // celle de son authentification (client_profiles.email est réécrivable).
+        const compteDuPayeur = fullOrder.customer_email
+            ? await idCompteParEmail(supabase, String(fullOrder.customer_email))
+            : null
 
         const invoiceNumero = await nextDocumentNumber(supabase, 'facture')
 
@@ -119,14 +82,7 @@ export async function createErpInvoiceForOrder(opts: {
             client_adresse: fullOrder.shipping_address || '',
             currency: orderCurrency,
             exchange_rate_applied: invoiceExchangeRate,
-            items: invoiceItems,
-            // sous_total = HT marchandises + livraison ; total_tva = TVA sur les
-            // marchandises, dérivée du montant réellement payé pour garantir
-            // sous_total + total_tva = total (aucune dérive d'arrondi).
-            sous_total: sousTotal + shippingFee,
-            total_tva: Math.max(0, Number(fullOrder.amount) - (sousTotal + shippingFee)),
-            remise: 0,
-            total: fullOrder.amount,
+            ...montantsFacture(fullOrder, sourceLabel),
             status: 'paye',
             paid_at: new Date().toISOString(),
             // Même clé que le chemin navigateur : une transaction, une facture.
@@ -143,49 +99,5 @@ export async function createErpInvoiceForOrder(opts: {
     } catch (err) {
         // Non-bloquant : le webhook ne doit jamais échouer pour la facturation
         console.error('[ERP webhook] Erreur auto-génération facture:', err)
-    }
-}
-
-/**
- * Consultation Fa payee : cree le RENDEZ-VOUS correspondant.
- * Sans cela, le client payait sa seance sans qu'aucune date n'entre
- * dans le systeme (« notre equipe vous rappelle »). Idempotent.
- */
-export async function createFaAppointment(
-    supabase: SupabaseClient,
-    order: {
-        id: string
-        customer_name?: string | null
-        customer_email?: string | null
-        customer_phone?: string | null
-        cart_items?: unknown
-    },
-): Promise<void> {
-    try {
-        const items = Array.isArray(order.cart_items) ? order.cart_items as Array<Record<string, unknown>> : []
-        const fa = items.find(i => i && i.service === 'consultation-fa-racines')
-        if (!fa) return
-        const date = fa.rdv_date ? String(fa.rdv_date) : null
-        const heure = fa.rdv_heure ? String(fa.rdv_heure) : null
-        if (!date || !heure) return
-
-        const ref = `FA-${order.id.slice(0, 8).toUpperCase()}`
-        const { data: existing } = await supabase
-            .from('rdv_requests').select('id').ilike('notes', `%${ref}%`).maybeSingle()
-        if (existing) return
-
-        const priest = fa.priest_name ? String(fa.priest_name) : null
-        await supabase.from('rdv_requests').insert({
-            client_email: order.customer_email || null,
-            date,
-            heure,
-            type: 'consultation-fa',
-            motif: `Consultation Fa & Racines (${fa.mode === 'visio' ? 'Visio' : 'Présentiel'})`
-                + (priest ? ` : ${priest}` : ''),
-            notes: `${ref} : paiement confirmé. Client : ${order.customer_name || ''} ${order.customer_phone || ''}`.trim(),
-            statut: 'confirme',
-        })
-    } catch (e) {
-        console.error('[createFaAppointment]', e instanceof Error ? e.message : e)
     }
 }

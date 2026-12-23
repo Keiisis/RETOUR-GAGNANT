@@ -638,21 +638,8 @@ export default function NationaliteFormPage() {
                 setAppRef(result.reference)
                 setUploadProgress(100)
                 trackEvent('nationalite_submit', { reference: result.reference || null })
-                // Déclencher l'analyse des documents manquants en arrière-plan
-                const uploadedKeys = [...new Set([...rawDocs.map(d => d.key), ...piecesDeposees.map(d => d.key)])]
+                // Pièces manquantes : le serveur les analyse et écrit au demandeur.
                 effacerBrouillonLocal()
-                natFetch('/api/nationality/analyze', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        ref: result.reference,
-                        email: form.email,
-                        prenom: form.prenom,
-                        nom: form.nom,
-                        uploaded_keys: uploadedKeys,
-                        all_slots: docSlots.map(s => ({ key: s.key, label: s.label, required: s.required, ancestral: s.ancestral || false })),
-                    }),
-                }).catch(err => console.error('[ANALYZE] Erreur déclenchement analyze:', err))
                 setShowWelcome(true)
             } else {
                 setErrors([result.error || t('Erreur lors de la soumission. Veuillez réessayer.')])

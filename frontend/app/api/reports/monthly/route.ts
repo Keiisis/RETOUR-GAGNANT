@@ -1,5 +1,8 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { verifyApiAuth } from '@/lib/api-auth'
+import { bornesMois, enXof } from '@/lib/encaissements'
+import { lireEncaissements, tauxServeur } from '@/lib/encaissements-serveur'
 import { jsPDF } from 'jspdf'
 import { LOGO_BASE64 } from '@/lib/logoBase64'
 
@@ -19,7 +22,12 @@ const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
  * - Top 5 clients par montant
  * - Liste détaillée de toutes les opérations
  */
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
+    /* Le middleware ne protège que /api/admin et /api/agent : sans cette garde,
+       n'importe qui téléchargeait noms des clients et montants d'un mois. */
+    const auth = await verifyApiAuth(request, 'admin')
+    if (!auth.authenticated) return auth.error!
+
     try {
         const url = new URL(request.url)
         const monthParam = url.searchParams.get('month') || ''
@@ -72,7 +80,16 @@ export async function GET(request: Request) {
             return NextResponse.json({ error: fetchErr.message }, { status: 500 })
         }
 
-        const docs = documents || []
+        // Montants affichés en FCFA : documents convertis (taux figé, sinon taux courant)
+        const taux = await tauxServeur()
+        const docs = (documents || []).map(d => ({ ...d, totalXof: enXof(d.total, d.currency, taux, d.exchange_rate_applied) }))
+
+        /* « CA encaissé » : calcul de la comptabilité (lib/encaissements), daté du
+           PAIEMENT. Avant : factures émises dans le mois et payées depuis. */
+        const { start, end } = bornesMois(startDate.slice(0, 7))
+        const caEncaisse = (await lireEncaissements(supabase, start, end)).lignes
+            .filter(l => !agentId || l.agent === agentId)
+            .reduce((s, l) => s + l.xof, 0)
 
         // ═══ RÉCUPÉRER LE TEMPLATE OFFICIEL ════════════════════════════
         const { data: tplData } = await supabase
@@ -93,10 +110,10 @@ export async function GET(request: Request) {
         const facturesImpayees = factures.filter(d => ['accepte', 'envoye'].includes(d.status))
         const devisAcceptes = devis.filter(d => d.status === 'accepte')
 
-        const caTotal = facturesPaye.reduce((s, d) => s + (d.total || 0), 0)
-        const montantImpaye = facturesImpayees.reduce((s, d) => s + (d.total || 0), 0)
-        const montantDevis = devis.reduce((s, d) => s + (d.total || 0), 0)
-        const montantDevisAcceptes = devisAcceptes.reduce((s, d) => s + (d.total || 0), 0)
+        const caTotal = facturesPaye.reduce((s, d) => s + d.totalXof, 0)
+        const montantImpaye = facturesImpayees.reduce((s, d) => s + d.totalXof, 0)
+        const montantDevis = devis.reduce((s, d) => s + d.totalXof, 0)
+        const montantDevisAcceptes = devisAcceptes.reduce((s, d) => s + d.totalXof, 0)
 
         const tauxRecouvrement = (caTotal + montantImpaye) > 0
             ? Math.round((caTotal / (caTotal + montantImpaye)) * 100)
@@ -109,7 +126,7 @@ export async function GET(request: Request) {
         const clientMap = new Map<string, number>()
         for (const d of factures) {
             const name = d.client_nom || 'Inconnu'
-            clientMap.set(name, (clientMap.get(name) || 0) + (d.total || 0))
+            clientMap.set(name, (clientMap.get(name) || 0) + d.totalXof)
         }
         const topClients = [...clientMap.entries()]
             .sort((a, b) => b[1] - a[1])
@@ -192,7 +209,7 @@ export async function GET(request: Request) {
         const kpiStartX = 15
 
         const kpis = [
-            { label: 'CA Encaissé', value: `${fmtN(caTotal)}`, unit: 'FCFA', color: [0, 135, 81] },
+            { label: 'CA Encaissé', value: `${fmtN(caEncaisse)}`, unit: 'FCFA', color: [0, 135, 81] },
             { label: 'Impayés', value: `${fmtN(montantImpaye)}`, unit: 'FCFA', color: [239, 68, 68] },
             { label: 'Recouvrement', value: `${tauxRecouvrement}%`, unit: '', color: [59, 130, 246] },
             { label: 'Conv. Devis', value: `${tauxConversion}%`, unit: '', color: [252, 209, 22] },
@@ -240,7 +257,7 @@ export async function GET(request: Request) {
 
         const summaryData = [
             ['Type', 'Nombre', 'Montant Total', 'Statut principal'],
-            ['Factures payées', String(facturesPaye.length), `${fmtN(caTotal)} FCFA`, ' Encaissé'],
+            ['Factures payées', String(facturesPaye.length), `${fmtN(caTotal)} FCFA`, ' Émises ce mois'],
             ['Factures impayées', String(facturesImpayees.length), `${fmtN(montantImpaye)} FCFA`, '⏳ En attente'],
             ['Devis émis', String(devis.length), `${fmtN(montantDevis)} FCFA`, `${tauxConversion}% acceptés`],
             ['Devis acceptés', String(devisAcceptes.length), `${fmtN(montantDevisAcceptes)} FCFA`, ' Convertis'],
