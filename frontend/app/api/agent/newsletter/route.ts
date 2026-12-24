@@ -5,7 +5,7 @@ import { toutesLesLignes } from '@/lib/lire-tout'
 import { lireAdresses, MAX_ADRESSES, type AjoutAbonnes } from '@/lib/newsletter'
 
 // Abonnés de la newsletter vus et ajoutés par l'équipe (panneaux Admin et Agent).
-// L'envoi d'une campagne reste à /api/admin/newsletter (administrateurs seulement).
+// L'envoi d'une campagne : ./campagnes.
 
 const base = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 

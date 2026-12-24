@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { verifyApiAuth } from '@/lib/api-auth'
 import { sendEmail } from '@/lib/email'
+import { esc } from '@/lib/contracts'
+
+// Campagnes de la newsletter : toute l'équipe (agents et administrateurs) lit et envoie.
+export const maxDuration = 300 // un e-mail par abonné, par lots de 5
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -31,37 +35,51 @@ function wrapEmail(subject: string, bodyHtml: string, unsubUrl: string): string 
 </body></html>`
 }
 
-// GET /api/admin/newsletter : stats + dernières campagnes (liste des abonnés : /api/agent/newsletter)
+/** Texte simple : une ligne vide sépare deux paragraphes. Un contenu qui porte des balises part tel quel. */
+function enHtml(contenu: string): string {
+    if (/<[a-z][^>]*>/i.test(contenu)) return contenu
+    return contenu.split(/\n\s*\n/).map(p => `<p style="margin:0 0 16px">${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('')
+}
+
+// GET : stats + dernières campagnes (liste des abonnés : /api/agent/newsletter)
 export async function GET(request: NextRequest) {
-    const auth = await verifyApiAuth(request, 'admin')
+    const auth = await verifyApiAuth(request, 'agent')
     if (!auth.authenticated) return auth.error!
     const supabase = createClient(supabaseUrl, serviceKey)
 
-    const [{ count: active }, { count: total }, { data: campaigns }] = await Promise.all([
+    const [actifs, inscrits, campagnes] = await Promise.all([
         supabase.from('newsletter_subscribers').select('*', { count: 'exact', head: true }).eq('status', 'active'),
         supabase.from('newsletter_subscribers').select('*', { count: 'exact', head: true }),
-        supabase.from('newsletter_campaigns').select('id, subject, status, recipient_count, sent_count, failed_count, sent_by_nom, created_at').order('created_at', { ascending: false }).limit(20),
+        supabase.from('newsletter_campaigns').select('id, subject, status, recipient_count, sent_count, failed_count, sent_by_nom, created_at', { count: 'exact' }).order('created_at', { ascending: false }).limit(20),
     ])
 
+    const panne = actifs.error || inscrits.error || campagnes.error
+    if (panne) {
+        console.error('[newsletter] suivi :', panne.message)
+        return NextResponse.json({ error: 'Suivi de la newsletter illisible' }, { status: 500 })
+    }
+
     return NextResponse.json({
-        activeSubscribers: active || 0,
-        totalSubscribers: total || 0,
-        campaigns: campaigns || [],
+        activeSubscribers: actifs.count || 0,
+        totalSubscribers: inscrits.count || 0,
+        totalCampaigns: campagnes.count || 0,
+        campaigns: campagnes.data || [],
     })
 }
 
-// POST /api/admin/newsletter : envoi d'une campagne à tous les abonnés actifs
+// POST : envoi d'une campagne à tous les abonnés actifs
 // Body : { subject: string, html: string }
 export async function POST(request: NextRequest) {
-    const auth = await verifyApiAuth(request, 'admin')
+    const auth = await verifyApiAuth(request, 'agent')
     if (!auth.authenticated) return auth.error!
 
     const body = await request.json().catch(() => ({}))
     const subject = String(body.subject || '').trim()
-    const html = String(body.html || '').trim()
-    if (!subject || !html) {
+    const contenu = String(body.html || '').replace(/\r\n/g, '\n').trim()
+    if (!subject || !contenu) {
         return NextResponse.json({ error: 'Sujet et contenu requis' }, { status: 400 })
     }
+    const html = enHtml(contenu)
 
     const supabase = createClient(supabaseUrl, serviceKey)
     const { data: subs, error } = await supabase
