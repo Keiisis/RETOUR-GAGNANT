@@ -31,25 +31,22 @@ function wrapEmail(subject: string, bodyHtml: string, unsubUrl: string): string 
 </body></html>`
 }
 
-// GET /api/admin/newsletter : stats + dernières campagnes
+// GET /api/admin/newsletter : stats + dernières campagnes (liste des abonnés : /api/agent/newsletter)
 export async function GET(request: NextRequest) {
     const auth = await verifyApiAuth(request, 'admin')
     if (!auth.authenticated) return auth.error!
     const supabase = createClient(supabaseUrl, serviceKey)
 
-    const [{ count: active }, { count: total }, { data: campaigns }, { data: subscribers }] = await Promise.all([
+    const [{ count: active }, { count: total }, { data: campaigns }] = await Promise.all([
         supabase.from('newsletter_subscribers').select('*', { count: 'exact', head: true }).eq('status', 'active'),
         supabase.from('newsletter_subscribers').select('*', { count: 'exact', head: true }),
         supabase.from('newsletter_campaigns').select('id, subject, status, recipient_count, sent_count, failed_count, sent_by_nom, created_at').order('created_at', { ascending: false }).limit(20),
-        // Liste nominative des abonnés (qui est inscrit, depuis quand, d'où)
-        supabase.from('newsletter_subscribers').select('id, email, status, source, subscribed_at, unsubscribed_at').order('subscribed_at', { ascending: false }).limit(500),
     ])
 
     return NextResponse.json({
         activeSubscribers: active || 0,
         totalSubscribers: total || 0,
         campaigns: campaigns || [],
-        subscribers: subscribers || [],
     })
 }
 

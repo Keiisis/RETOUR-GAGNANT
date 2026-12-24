@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { isLogementAgent } from '@/lib/logement-access'
 import { AgentCallCenter } from '@/components/agent/AgentCallCenter'
-import { SquaresFour as LayoutDashboard, FileText, ChatText as MessageSquare, Users as UsersIcon, Compass, CalendarDots as CalendarDays, FolderOpen, PaperPlaneTilt as Send, SignOut as LogOut, Bell, TrendUp as TrendingUp, BookOpen, UserGear as UserCog, Globe, Handshake, Crosshair as Radar, MonitorPlay, Bank as Landmark, Envelope as Mail, Buildings as Building2, ClipboardText, QrCode, Ticket, Bed } from '@phosphor-icons/react';
+import { SquaresFour as LayoutDashboard, FileText, ChatText as MessageSquare, Users as UsersIcon, Compass, CalendarDots as CalendarDays, FolderOpen, PaperPlaneTilt as Send, SignOut as LogOut, Bell, TrendUp as TrendingUp, BookOpen, UserGear as UserCog, Globe, Handshake, Crosshair as Radar, MonitorPlay, Bank as Landmark, Envelope as Mail, Buildings as Building2, ClipboardText, QrCode, Ticket, Bed, Megaphone } from '@phosphor-icons/react';
 import { useTranslation } from '@/lib/translation'
 import { agentHasComptaAccess } from '@/lib/constants/compta'
 import { ThemeProvider } from '@/lib/theme/ThemeContext'
@@ -344,6 +344,7 @@ export default function AgentShell({ children }: { children: React.ReactNode }) 
                 { titre: t('Messages'), href: '/agent/messages' }, { titre: t('Vocaux'), href: '/agent/vocaux' }] },
             { titre: t('Notifications'), href: '/agent/notifications', icone: Bell, badge: unreadNotifications },
             { titre: t('Rédiger un e-mail'), href: '/agent/rediger-mails', icone: Mail },
+            { titre: t('Newsletter'), href: '/agent/newsletter', icone: Megaphone },
             { titre: t('Partenaires'), href: '/agent/partenaires', icone: Handshake, badge: unreadPartenaires },
             { titre: t('Blog'), href: '/agent/blog', icone: BookOpen },
         ] },
