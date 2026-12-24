@@ -38,6 +38,9 @@ export default function ConfidentialitePage() {
                                 <li><strong><T>Données de navigation :</T></strong> <T>pages visitées, durée des sessions, appareil utilisé</T></li>
                                 <li><strong><T>Données de formulaire :</T></strong> <T>informations fournies via nos formulaires de contact, d&apos;éligibilité et de rendez-vous</T></li>
                                 <li><strong><T>Données de dossier :</T></strong> <T>documents et informations nécessaires au traitement de vos demandes de services</T></li>
+                                <li><strong><T>Messages vocaux :</T></strong> <T>les enregistrements que vous envoyez dans la messagerie, réservés à vous et à notre équipe</T></li>
+                                <li><strong><T>Application mobile :</T></strong> <T>l&apos;identifiant d&apos;alerte de votre téléphone, si vous activez les alertes. Une copie de vos dossiers, messages et documents reste sur votre téléphone pour être lue sans réseau ; elle est effacée quand vous vous déconnectez</T></li>
+                                <li><strong><T>Pièces scannées dans l&apos;application :</T></strong> <T>leur lecture automatique se fait sur votre téléphone ; seule la pièce que vous validez nous est envoyée</T></li>
                             </ul>
                         </div>
                     </section>
@@ -118,7 +121,7 @@ export default function ConfidentialitePage() {
                     </section>
 
                     <div className="border-t border-slate-200 pt-6">
-                        <p className="text-sm text-slate-600"><T>Dernière mise à jour : Juin 2026</T></p>
+                        <p className="text-sm text-slate-600"><T>Dernière mise à jour : Décembre 2026</T></p>
                     </div>
                 </div>
             </div>
