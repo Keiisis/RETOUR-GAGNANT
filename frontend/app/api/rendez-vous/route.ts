@@ -217,6 +217,7 @@ export async function POST(req: NextRequest) {
                 title: 'Demande de RDV envoyée',
                 body: 'Notre équipe vous contactera sous 24h pour confirmer votre rendez-vous.',
                 type: 'appointment',
+                data: rdvId ? { rdv_id: rdvId } : null,
                 is_read: false,
             }).then(({ error: nErr }) => { if (nErr) console.log('[RDV] notification client échouée :', nErr.message) });
         }

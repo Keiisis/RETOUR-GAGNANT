@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { verifyApiAuth } from '@/lib/api-auth';
 import { NextRequest } from 'next/server';
+import { lireVocal } from '@/lib/messages-vocaux';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -16,10 +17,15 @@ export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
         const { session_id, content } = body;
+        const estUnVocal = [body.audio_path, body.audio_duree_ms, body.audio_onde].some(v => v != null);
 
-        if (!session_id || !UUID.test(String(session_id)) || typeof content !== 'string' || !content.trim()) {
+        if (!session_id || !UUID.test(String(session_id)) || (!estUnVocal && (typeof content !== 'string' || !content.trim()))) {
             return NextResponse.json({ error: 'Missing session_id or content' }, { status: 400 });
         }
+        // Vocal : le navigateur a déjà déposé le fichier avec sa session. Ici, son chemin doit être dans
+        // le dossier de CETTE conversation, et le texte est recalculé, jamais repris de la requête.
+        const vocal = estUnVocal ? lireVocal(body, String(session_id)) : null;
+        if (estUnVocal && !vocal) return NextResponse.json({ error: 'Message vocal invalide.' }, { status: 400 });
 
         const supabase = createClient(supabaseUrl, serviceKey);
 
@@ -33,9 +39,9 @@ export async function POST(request: NextRequest) {
             .insert({
                 conversation_id: session_id,
                 role: 'agent',
-                content: content.trim(),
+                ...(vocal ?? { content: content.trim() }),
             })
-            .select('id, conversation_id, role, content, created_at')
+            .select(vocal ? '*' : 'id, conversation_id, role, content, created_at')
             .single();
 
         if (error) throw error;

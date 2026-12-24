@@ -20,13 +20,16 @@ export async function GET(request: Request) {
 
         const { data, error } = await supabase
             .from('chat_messages')
-            .select('id, conversation_id, role, content, created_at')
+            .select('*') // les colonnes audio peuvent manquer tant que la migration des vocaux n'est pas passée
             .eq('conversation_id', session_id)
             .order('created_at', { ascending: true });
 
         if (error) throw error;
 
-        return NextResponse.json({ messages: data || [] });
+        return NextResponse.json({
+            messages: (data || []).map(({ id, conversation_id, role, content, created_at, audio_path, audio_duree_ms, audio_onde }) =>
+                ({ id, conversation_id, role, content, created_at, audio_path, audio_duree_ms, audio_onde })),
+        });
     } catch (error) {
         console.error('Get messages error:', error);
         const message = error instanceof Error ? error.message : 'Unknown error';

@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase'
 import { ChatText as MessageSquare, MagnifyingGlass as Search, Envelope as Mail, CheckCircle as CheckCircle2, User, WarningCircle as AlertCircle, Robot as Bot, Translate as Languages, CircleNotch as Loader2, ArrowLeft } from '@phosphor-icons/react';
 import { annoncer } from '@/components/panel/Retours'
 import { Bouton, classesSaisie } from '@/components/panel/ui'
+import { Enregistreur, LecteurVocal, type MessageVocal as ChatMessage } from '@/components/messages/Vocal'
+import { estVocal } from '@/lib/messages-vocaux'
 import { cn, pluriel } from '@/lib/utils'
 
 interface Message {
@@ -17,14 +19,6 @@ interface Message {
     message: string
     type: string
     lu: boolean
-    created_at: string
-}
-
-interface ChatMessage {
-    id: string
-    conversation_id: string
-    role: 'client' | 'agent'
-    content: string
     created_at: string
 }
 
@@ -170,7 +164,7 @@ export default function AgentMessagesPage() {
     // Auto-translate client messages
     useEffect(() => {
         chatHistory.forEach(msg => {
-            if (msg.role === 'client' && !translations[msg.id]) {
+            if (msg.role === 'client' && !estVocal(msg) && !translations[msg.id]) {
                 setTranslations(prev => {
                     if (prev[msg.id]) return prev;
                     return { ...prev, [msg.id]: { translating: true } };
@@ -202,8 +196,9 @@ export default function AgentMessagesPage() {
         const lastMsg = chatHistory[chatHistory.length - 1];
         if (!lastMsg || lastMsg.role !== 'client') return;
 
-        setLoadingSuggestions(true);
         setReplySuggestions([]);
+        if (estVocal(lastMsg)) return;
+        setLoadingSuggestions(true);
 
         const controller = new AbortController();
         fetch('/api/ai/translate-message', {
@@ -213,7 +208,7 @@ export default function AgentMessagesPage() {
                 text: lastMsg.content,
                 mode: 'suggest_reply',
                 language: detectedClientLanguage,
-                history: chatHistory.slice(-6).map(m => ({ role: m.role, content: m.content }))
+                history: chatHistory.filter(m => !estVocal(m)).slice(-6).map(m => ({ role: m.role, content: m.content }))
             }),
             signal: controller.signal
         })
@@ -323,6 +318,17 @@ export default function AgentMessagesPage() {
             }
         }
     }
+
+    const vocalEnvoye = async (vocal: ChatMessage) => {
+        setChatHistory(prev => prev.some(m => m.id === vocal.id) ? prev : [...prev, vocal])
+        setTimeout(scrollToBottom, 100)
+        if (!selected?.lu) await supabase.from('messages').update({ lu: true }).eq('id', vocal.conversation_id)
+    }
+
+    // Un vocal envoyé juste avant de changer de conversation ne s'affiche pas dans la suivante.
+    const fil = chatHistory.filter(c => c.conversation_id === selected?.id)
+    // Le premier message d'un chat est enregistré deux fois (fiche et fil) : affiché une seule.
+    const premier = fil[0]?.role === 'client' && fil[0].content.trim() === selected?.message?.trim() ? fil[0] : null
 
     const filtered = messages.filter(m => {
         const matchSearch = m.nom?.toLowerCase().includes(search.toLowerCase()) ||
@@ -460,17 +466,16 @@ export default function AgentMessagesPage() {
                                     <div className="w-8 h-8 rounded-full bg-panel-active flex items-center justify-center flex-shrink-0 mt-auto">
                                         <User size={14} className="text-panel-muted" />
                                     </div>
-                                    <div>
+                                    <div className="min-w-0">
                                         <div className="bg-panel-active border border-panel-border rounded-xl rounded-tl-sm p-4 text-sm text-panel-text leading-relaxed shadow-lg">
                                             <p className="font-medium text-panel-heading mb-2 pb-2 border-b border-panel-border text-xs">Objet: {selected.sujet}</p>
-                                            <p className="whitespace-pre-wrap">{selected.message}</p>
+                                            {premier && estVocal(premier) ? <LecteurVocal message={premier} /> : <p className="whitespace-pre-wrap">{selected.message}</p>}
                                         </div>
                                     </div>
                                 </div>
 
                                 {/* Live Thread Bubbles */}
-                                {/* Le premier message d'un chat est enregistré deux fois (fiche et fil) : affiché une seule. */}
-                                {chatHistory.filter((c, i) => !(i === 0 && c.role === 'client' && c.content.trim() === selected.message?.trim())).map((chat) => (
+                                {fil.filter(c => c !== premier).map((chat) => (
                                     <div key={chat.id} className={`flex items-start gap-3 ${chat.role === 'agent' ? 'justify-end' : 'justify-start'}`}>
                                         {chat.role === 'client' && (
                                             <div className="w-8 h-8 rounded-full bg-panel-active flex items-center justify-center flex-shrink-0 mt-auto">
@@ -484,7 +489,7 @@ export default function AgentMessagesPage() {
                                                     : 'bg-panel-active border border-panel-border text-panel-text rounded-2xl rounded-tl-sm'
                                                 }`}
                                             >
-                                                <p className="whitespace-pre-wrap">{chat.content}</p>
+                                                {estVocal(chat) ? <LecteurVocal message={chat} /> : <p className="whitespace-pre-wrap">{chat.content}</p>}
                                             </div>
                                             {chat.role === 'client' && translations[chat.id]?.translated && translations[chat.id]?.translated !== chat.content && (
                                                 <div className="text-xs text-panel-muted bg-panel-surface border border-panel-border p-3 rounded-xl flex flex-col gap-1 mt-1 font-mono">
@@ -524,6 +529,8 @@ export default function AgentMessagesPage() {
 
                             {/* Chat Input */}
                             <div className="p-4 bg-panel-badge border-t border-panel-border">
+                                <Enregistreur key={selected.id} conversation={selected.id} role="agent" onEnvoye={vocalEnvoye}>
+                                {(micro) => <>
                                 <textarea
                                     aria-label={`Votre réponse à ${selected.prenom || ''} ${selected.nom || ''}`}
                                     value={replyText}
@@ -542,7 +549,10 @@ export default function AgentMessagesPage() {
                                     <Bouton variante="principal" onClick={() => handleReply('chat')} disabled={!replyText.trim()} title="Répondre sur le Chat en direct" className="max-sm:h-11">
                                         <MessageSquare size={16} /> Répondre dans le chat
                                     </Bouton>
+                                    {!replyText.trim() && micro}
                                 </div>
+                                </>}
+                                </Enregistreur>
                                 <div className="flex flex-wrap items-center justify-between gap-2 px-2 mt-3 border-t border-panel-border pt-3">
                                     <div className="flex items-center gap-2 text-xs text-panel-muted">
                                         <Languages size={14} className="text-panel-muted" />

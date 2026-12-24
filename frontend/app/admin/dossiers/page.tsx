@@ -12,6 +12,8 @@ import { supabase } from '@/lib/supabase'
 import { DOSSIER_STATUTS, DOSSIER_VERS_MOBILE, DOSSIER_PROGRESSION, DOSSIER_STATUTS_ACTIFS, statutDossier, normaliserStatutDossier } from '@/lib/constants/statuts'
 import { ouvrirPiece } from '@/lib/lien-piece'
 import { annoncer, confirmer } from '@/components/panel/Retours'
+import { Enregistreur, LecteurVocal, type MessageVocal } from '@/components/messages/Vocal'
+import { estVocal } from '@/lib/messages-vocaux'
 
 // Statuts : référence unique lib/constants/statuts. Avant, liste locale : les
 // valeurs historiques (`en_cours` écrit par la synchro boutique…) n'avaient ni
@@ -54,7 +56,7 @@ export default function AdminDossiersPage() {
     const [syncResult, setSyncResult] = useState<string | null>(null)
 
     // Chat par dossier
-    const [chatMessages, setChatMessages] = useState<Record<string, Array<{ id: string; role: string; content: string; created_at: string }>>>({})
+    const [chatMessages, setChatMessages] = useState<Record<string, MessageVocal[]>>({})
     const [chatInput, setChatInput] = useState<Record<string, string>>({})
     const [chatSending, setChatSending] = useState<Record<string, boolean>>({})
     const [emailSending, setEmailSending] = useState<Record<string, boolean>>({})
@@ -96,10 +98,15 @@ export default function AdminDossiersPage() {
         if (!threadId || chatMessages[threadId]) return
         const { data } = await supabase
             .from('chat_messages')
-            .select('id, role, content, created_at')
+            .select('*')
             .eq('conversation_id', threadId)
             .order('created_at', { ascending: true })
-        setChatMessages(prev => ({ ...prev, [threadId]: (data || []) as Array<{ id: string; role: string; content: string; created_at: string }> }))
+        setChatMessages(prev => ({ ...prev, [threadId]: (data || []) as MessageVocal[] }))
+    }
+
+    const ajouterAuChat = (m: MessageVocal) => {
+        setChatMessages(prev => ({ ...prev, [m.conversation_id]: [...(prev[m.conversation_id] || []), m] }))
+        setTimeout(() => chatBottomRefs.current[m.conversation_id]?.scrollIntoView({ behavior: 'smooth' }), 60)
     }
 
     const sendChatReply = async (dossier: Record<string, unknown>) => {
@@ -112,11 +119,10 @@ export default function AdminDossiersPage() {
         const { data, error } = await supabase
             .from('chat_messages')
             .insert({ conversation_id: threadId, role: 'agent', content })
-            .select('id, role, content, created_at')
+            .select('*')
             .single()
         if (data) {
-            setChatMessages(prev => ({ ...prev, [threadId]: [...(prev[threadId] || []), data as { id: string; role: string; content: string; created_at: string }] }))
-            setTimeout(() => chatBottomRefs.current[threadId]?.scrollIntoView({ behavior: 'smooth' }), 60)
+            ajouterAuChat(data as MessageVocal)
         } else {
             // Message non enregistré : on rend le texte à l'agent au lieu de le perdre.
             setChatInput(prev => ({ ...prev, [threadId]: content }))
@@ -784,7 +790,7 @@ export default function AdminDossiersPage() {
                                                                                     ? 'bg-panel-accent-soft border border-panel-border-strong text-panel-text rounded-tr-sm'
                                                                                     : 'bg-panel-badge border border-panel-border text-panel-text rounded-bl-sm'
                                                                                 }`}>
-                                                                                    <p className="whitespace-pre-wrap">{m.content}</p>
+                                                                                    {estVocal(m) ? <LecteurVocal message={m} /> : <p className="whitespace-pre-wrap">{m.content}</p>}
                                                                                     <p className="text-xs text-panel-faint mt-1">{new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>
                                                                                 </div>
                                                                                 {m.role === 'agent' && (
@@ -800,7 +806,9 @@ export default function AdminDossiersPage() {
                                                                         <div ref={el => { chatBottomRefs.current[threadId] = el }} />
                                                                     </div>
                                                                     {/* Zone de saisie */}
-                                                                    <div className="p-3 border-t border-panel-border bg-panel-surface flex gap-2">
+                                                                    <div className="p-3 border-t border-panel-border bg-panel-surface flex flex-wrap gap-2">
+                                                                      <Enregistreur key={threadId} conversation={threadId} role="agent" onEnvoye={ajouterAuChat} classeMicro="self-end">
+                                                                      {(micro) => <>
                                                                         <textarea aria-label="Répondre au client (instantané) · Entrée pour envoyer"
                                                                             value={input}
                                                                             onChange={e => setChatInput(prev => ({ ...prev, [threadId]: e.target.value }))}
@@ -809,6 +817,7 @@ export default function AdminDossiersPage() {
                                                                             rows={2}
                                                                             className="flex-1 bg-panel-surface border border-panel-border rounded-xl px-3 py-2 text-panel-heading placeholder:text-panel-faint text-xs focus:outline-none focus:border-panel-border resize-none"
                                                                         />
+                                                                        {!input.trim() && !sending && micro}
                                                                         <button type="button"
                                                                             onClick={() => sendChatReply(dossier)}
                                                                             disabled={sending || !input.trim()}
@@ -816,6 +825,8 @@ export default function AdminDossiersPage() {
                                                                         >
                                                                             {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                                                                         </button>
+                                                                      </>}
+                                                                      </Enregistreur>
                                                                     </div>
                                                                 </>
                                                             ) : (

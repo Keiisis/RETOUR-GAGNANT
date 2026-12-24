@@ -19,6 +19,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { generateInvoicePdf, type InvoicePdfData, type InvoicePdfItem } from '@/lib/invoice-pdf-generator'
 import { toSummary, SOURCES, type ClientRecord, type Collecte, type Row } from './aggregate'
 import { lireLigneDocument } from '@/lib/nationality-docs'
+import { BUCKET_VOCAUX } from '@/lib/messages-vocaux'
 
 const s = (v: unknown): string => (v === null || v === undefined ? '' : String(v))
 const num = (v: unknown): number => { const n = Number(v); return isFinite(n) ? n : 0 }
@@ -225,7 +226,13 @@ async function addRealFiles(sb: SupabaseClient, dir: JSZip, rec: ClientRecord): 
         })
     }
 
-    // 5) Signature enregistrée (data URL) → image.
+    // 5) Messages vocaux des discussions : la fiche n'en montre que le libellé.
+    for (const m of rec.discussions.flatMap(t => t.messages)) {
+        if (m.audio_path) await prendre(`Vocal ${s(m.role) === 'client' ? 'du client' : 'de l’équipe'} - ${fdate(m.created_at)}`, 'Discussions',
+            { storage_path: s(m.audio_path), bucketHint: BUCKET_VOCAUX })
+    }
+
+    // 6) Signature enregistrée (data URL) → image.
     for (const sig of d.signatures || []) {
         const m = /^data:image\/(png|jpe?g|webp|svg\+xml);base64,(.+)$/i.exec(s(sig.signature_data))
         if (m) put('Signature du client', Buffer.from(m[2], 'base64'), m[1].replace('+xml', '').replace('jpeg', 'jpg'))

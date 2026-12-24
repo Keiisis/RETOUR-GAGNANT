@@ -19,6 +19,7 @@ import { createClient } from '@supabase/supabase-js'
 import { createTransporter, getEmailConfig } from '@/lib/email'
 import { executerCron } from '@/lib/cron-journal'
 import { purgerBrouillons } from '@/lib/nationality-brouillon'
+import { purgerVocauxOrphelins } from '@/lib/vocaux-orphelins'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const serviceKey  = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -52,6 +53,13 @@ async function runPurge() {
         results.filesDeleted += p.pieces
     } catch (e) {
         results.errors.push(`Purge des brouillons : ${e instanceof Error ? e.message : String(e)}`)
+    }
+
+    // Vocaux dont la conversation a été supprimée ou le message jamais envoyé.
+    try {
+        results.filesDeleted += await purgerVocauxOrphelins(supabase)
+    } catch (e) {
+        results.errors.push(`Purge des vocaux : ${e instanceof Error ? e.message : String(e)}`)
     }
 
     // ── 1. Récupérer les dossiers expirés ────────────────────

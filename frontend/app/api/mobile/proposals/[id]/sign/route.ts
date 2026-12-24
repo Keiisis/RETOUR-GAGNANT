@@ -144,6 +144,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         title: 'Devis signé',
         body: 'Votre devis est signé. Vous pouvez maintenant procéder au règlement depuis l’application.',
         type: 'devis',
+        data: { proposal_id: id },
         is_read: false,
         created_at: nowIso,
     }).then(() => undefined, () => undefined)

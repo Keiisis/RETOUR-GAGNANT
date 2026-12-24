@@ -196,6 +196,7 @@ export async function confirmerInscriptionPayee(
                 title: 'Paiement confirmé !',
                 body: `Votre paiement pour cet événement a été reçu. Réf : ${transactionId}.`,
                 type: 'event',
+                data: ticket ? { ticket_code: ticket.ticket_code } : null,
                 is_read: false,
                 created_at: new Date().toISOString(),
             }).then(() => null, () => null)

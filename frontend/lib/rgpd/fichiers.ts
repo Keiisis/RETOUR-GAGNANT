@@ -1,6 +1,6 @@
 // ══════════════════════════════════════════════════════════════
 //  RGPD : effacement des fichiers envoyés par une personne
-//  (passeports, actes, pièces de dossier, photos) et de son arbre.
+//  (passeports, actes, pièces de dossier, photos, vocaux) et de son arbre.
 //
 //  À appeler AVANT l'effacement des lignes : ce sont elles qui mènent aux
 //  fichiers. Une erreur arrête tout, les lignes restent et l'on recommence.
@@ -17,6 +17,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { motifEmailExact } from '@/lib/email-motif'
 import { lireLigneDocument } from '@/lib/nationality-docs'
 import { cleCorbeille } from '@/lib/nationality-corbeille'
+import { BUCKET_VOCAUX } from '@/lib/messages-vocaux'
 import { toutesLesLignes } from '@/lib/lire-tout'
 
 type Ligne = Record<string, unknown>
@@ -179,6 +180,16 @@ export async function effacerFichiers(
         const photos = await lire(sb.from('persons').select('avatar_url').in('tree_id', arbres).not('avatar_url', 'is', null))
         trier('genealogia-docs', actes.map(a => a.file_path), dansSesArbres)
         trier('genealogia-avatars', photos.map(p => p.avatar_url), dansSesArbres)
+    }
+
+    // ── Messages vocaux, les siens et nos réponses : « <conversation>/<fichier> » ──
+    const conversations = [...new Set([
+        ...await lire(sb.from('messages').select('id').ilike('email', motif)),
+        ...(id ? await lire(sb.from('messages').select('id').eq('client_id', id)) : []),
+    ].map(m => String(m.id)))]
+    for (let i = 0; i < conversations.length; i += 10) {
+        const vocaux = await Promise.all(conversations.slice(i, i + 10).map(c => lister(BUCKET_VOCAUX, c)))
+        trier(BUCKET_VOCAUX, vocaux.flat(), () => true)
     }
 
     // ── Suppression ──

@@ -319,6 +319,7 @@ export async function POST(req: NextRequest) {
             title: notifTitle,
             body: notifBody,
             type: 'event',
+            data: ticket ? { ticket_code: ticket.ticket_code } : null,
             is_read: false,
             created_at: now,
         }).then(() => null, () => null)

@@ -102,6 +102,7 @@ export async function ouvrirDossier(o: OuvertureDossier): Promise<string | null>
             title: 'Dossier ouvert',
             body: `Votre dossier « ${o.service_type} » est ouvert. Notre équipe revient vers vous sous 48 h ouvrées.`,
             type: 'dossier',
+            data: { dossier_id: data.id },
             is_read: false,
             created_at: maintenant,
         }).then(() => undefined, () => undefined)

@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
                 user_id: recipientId,
                 title,
                 body: bodyMsg,
-                type: 'event',     // cohérent avec le fix TYPE_CONFIG mobile
+                type: 'genealogie', // ouvre l’arbre dans l’app
                 is_read: false,
             })
             if (!insErr) created.push(e.doc_id)

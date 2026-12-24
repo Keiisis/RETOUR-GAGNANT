@@ -116,8 +116,9 @@ export async function PATCH(
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
     // ── Notifier le client (sauf s'il est lui-même l'acteur) ──────
-    // Inutile de notifier quelqu'un de sa propre action.
-    if (acteur === 'staff') {
+    // Inutile de notifier quelqu'un de sa propre action. « Confirmé » : la base
+    // l'annonce déjà (tf_notify_rdv_confirmed), le refaire ici doublait l'alerte.
+    if (acteur === 'staff' && cible !== 'confirme') {
         try {
             const { data: uid } = await supabase.rpc('resolve_client_user_id', {
                 p_client_id: rdv.client_id, p_email: rdv.client_email,
@@ -125,7 +126,7 @@ export async function PATCH(
             if (uid) {
                 const n = LIBELLE_NOTIF[cible]
                 await supabase.rpc('create_client_notification', {
-                    p_user_id: uid, p_title: n.titre, p_body: n.corps, p_type: 'rdv',
+                    p_user_id: uid, p_title: n.titre, p_body: n.corps, p_type: 'rdv', p_data: { rdv_id: id },
                 })
             }
         } catch { /* la notif ne doit jamais bloquer la mise à jour */ }

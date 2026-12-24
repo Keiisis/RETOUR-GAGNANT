@@ -308,7 +308,7 @@ async function ouvrirDossier(db: SupabaseClient, o: Commande, ligne: LigneComman
     const regle = !!ouvert && await reglerDossierOuvert(db, ouvert, {
         tx, moyen: o.payment_method || null, notes: notesDossier(texte(ligne.service), ligne),
     })
-    const { error } = regle ? { error: null } : await db.from('dossier_tracking').insert({
+    const { data: cree, error } = regle ? { data: ouvert, error: null } : await db.from('dossier_tracking').insert({
         client_id: clientId,
         num_dossier: `DOS-${Date.now().toString(36).toUpperCase()}`,
         client_nom: cp?.nom || texte(o.customer_name),
@@ -325,7 +325,7 @@ async function ouvrirDossier(db: SupabaseClient, o: Commande, ligne: LigneComman
         payment_method: o.payment_method || null,
         created_at: nowIso,
         updated_at: nowIso,
-    })
+    }).select('id').maybeSingle()
     // Index unique (migration RGB-dossier-tx-unique) : une livraison concurrente l'a déjà ouvert.
     if (error?.code === '23505') return
     if (error) { await tracer(db, o, tx, error.message); return }
@@ -342,6 +342,7 @@ async function ouvrirDossier(db: SupabaseClient, o: Commande, ligne: LigneComman
             title: 'Dossier créé',
             body: `Votre dossier "${serviceType}" a été créé. Notre équipe vous contactera sous 24h.`,
             type: 'dossier',
+            data: cree ? { dossier_id: cree.id } : null,
             is_read: false,
             created_at: nowIso,
         })

@@ -272,12 +272,14 @@ describe.each(['site', 'admin', 'app'] as const)('fichiers envoyés, parcours %s
         'genealogia-docs': ['agent/t2/acte.pdf'], 'genealogia-avatars': ['agent/t2/avatar_1.jpg'],
         'dossier-documents': ['autre/d9/acte.pdf'], avatars: ['autre/avatar.jpg'],
         'justificatifs-compta': ['2026/facture-awa.pdf'], sauvegardes: ['clients/awa.zip', 'manifeste.json'],
+        'messages-vocaux': ['m9/du-client.m4a', 'm9/de-l-equipe.webm'],
     }
     const A_ELLE = {
         'client-documents': ['awa/d1/passeport.pdf', 'awa@exemple.test/1_acte.pdf', 'awa@exemple.test/suivi/RG-1/identite_1.pdf', 'recap/R-1/1_arbre.pdf'],
         nationality_documents: ['nat-awa-1/passeport_0.pdf', 'nat-awa-2/jamais-envoye.pdf', 'nat-1700-abc/naissance_0.pdf', 'corbeille/2026-12-01/nat-1700-abc/ancien.pdf', 'corbeille/2026-12-02/nat-awa-7/remplace.pdf'],
         'genealogia-docs': ['agent/t1/acte.pdf'], 'genealogia-avatars': ['agent/t1/avatar_1.jpg'],
         'dossier-documents': ['awa/d1/acte.pdf'], avatars: ['awa/avatar_1.jpg', 'awa/avatar_2.jpg'],
+        'messages-vocaux': ['m1/du-client.m4a', 'm1/de-l-equipe.webm'],
     }
     const url = (b: string, c: string) => `https://exemple.supabase.co/storage/v1/object/public/${b}/${c}`
 
@@ -310,9 +312,20 @@ describe.each(['site', 'admin', 'app'] as const)('fichiers envoyés, parcours %s
         const reponse = await effacer()
         expect(reponse.status).toBe(200)
         expect(restants()).toEqual(attendus())
-        expect((await reponse.json()).report['Fichiers envoyés']).toBe('supprimé (14)')
+        expect((await reponse.json()).report['Fichiers envoyés']).toBe('supprimé (16)')
         expect(etat.tables.nationality_applications.map(n => n.documents_uploaded)).toEqual([[], ['passeport:Passeport: nat-autre-1/passeport_0.pdf']])
         expect(etat.tables.dossier_documents.map(d => d.id)).toEqual(['d9'])
+    })
+
+    it('vocaux : conversation trouvée par l’e-mail ou par le compte, jamais celle d’un autre', async () => {
+        etat.tables.messages.push(
+            { id: 'm2', client_id: 'awa', email: 'ancienne-adresse@exemple.test' },
+            { id: 'm3', client_id: null, email: 'Awa@exemple.test' },
+            { id: 'm9', client_id: 'autre', email: 'autre@exemple.test' },
+        )
+        etat.fichiers['messages-vocaux'].push('m2/a.m4a', 'm3/a.ogg', 'orphelin/a.m4a')
+        await effacer()
+        expect(restants()).toEqual(attendus({ 'messages-vocaux': ['orphelin/a.m4a'] }))
     })
 
     it('une fiche falsifiée ne fait pas supprimer le fichier d’un autre', async () => {
@@ -462,7 +475,7 @@ describe.each(['site', 'admin', 'app'] as const)('fichiers envoyés, parcours %s
         expect(restants()).toEqual(attendus({ nationality_documents: proche }))
     })
 
-    it.each(['stockage', 'stockage-lecture', 'client_documents', 'nationality_applications'])('panne (%s) : fiches et compte restent, on peut recommencer', async panne => {
+    it.each(['stockage', 'stockage-lecture', 'client_documents', 'nationality_applications', 'messages'])('panne (%s) : fiches et compte restent, on peut recommencer', async panne => {
         etat.pannes.add(panne)
         expect((await effacer()).status).toBe(500)
         expect(etat.suppressions).toEqual([])

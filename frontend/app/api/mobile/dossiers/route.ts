@@ -565,6 +565,7 @@ export async function POST(req: NextRequest) {
             title: 'Dossier créé',
             body: `Votre dossier "${service_type}" a été créé. Notre équipe vous contactera sous 24h.`,
             type: 'dossier',
+            data: { dossier_id: data.id },
             is_read: false,
             created_at: nowIso,
         })

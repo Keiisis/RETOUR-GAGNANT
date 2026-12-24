@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase'
 import { ClientCallButton } from '@/components/client/ClientCallButton'
 import { ChatText as MessageSquare, PaperPlaneTilt as Send, CircleNotch as Loader2, CheckCircle as CheckCircle2, WarningCircle as AlertCircle, Clock, CaretRight as ChevronRight, User } from '@phosphor-icons/react';
 import { pluriel } from '@/lib/utils'
+import { Enregistreur, LecteurVocal, type MessageVocal as ChatMessage } from '@/components/messages/Vocal'
+import { estVocal } from '@/lib/messages-vocaux'
 
 interface Message {
     id: string
@@ -13,14 +15,6 @@ interface Message {
     message: string
     type: string
     lu: boolean
-    created_at: string
-}
-
-interface ChatMessage {
-    id: string
-    conversation_id: string
-    role: 'agent' | 'client'
-    content: string
     created_at: string
 }
 
@@ -72,7 +66,7 @@ export default function ClientMessagesPage() {
         const ids = msgList.map(m => m.id)
         const { data: chats } = await supabase
             .from('chat_messages')
-            .select('id, conversation_id, role, content, created_at')
+            .select('*')
             .in('conversation_id', ids)
             .order('created_at', { ascending: true })
 
@@ -110,6 +104,14 @@ export default function ClientMessagesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
+    /** Ajoute un message à son fil, une seule fois : l'envoi et le temps réel peuvent le donner tous les deux. */
+    const ajouterReponse = (r: ChatMessage) => {
+        const avec = (t: Thread): Thread => t.msg.id !== r.conversation_id || t.replies.some(x => x.id === r.id) ? t : { ...t, replies: [...t.replies, r] }
+        setSelected(prev => prev && avec(prev))
+        setThreads(prev => prev.map(avec))
+        setTimeout(() => threadBottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
+    }
+
     // Supabase Realtime : reçoit les nouvelles réponses de l'agent en direct
     useEffect(() => {
         if (!selected) return
@@ -123,17 +125,8 @@ export default function ClientMessagesPage() {
                 filter: `conversation_id=eq.${selected.msg.id}`,
             }, (payload) => {
                 const newMsg = payload.new as ChatMessage
-                // Déduplique (évite double ajout si on vient d'envoyer)
-                setSelected(prev => {
-                    if (!prev || prev.replies.some(r => r.id === newMsg.id)) return prev
-                    return { ...prev, replies: [...prev.replies, newMsg] }
-                })
-                setThreads(prev => prev.map(t => {
-                    if (t.msg.id !== newMsg.conversation_id || t.replies.some(r => r.id === newMsg.id)) return t
-                    return { ...t, replies: [...t.replies, newMsg] }
-                }))
+                ajouterReponse(newMsg)
                 if (newMsg.role === 'agent') markSeen()
-                setTimeout(() => threadBottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
             })
             .subscribe()
 
@@ -172,14 +165,7 @@ export default function ClientMessagesPage() {
             .select()
             .single()
 
-        if (!insertErr && data) {
-            const newMsg = data as ChatMessage
-            setSelected(prev => prev ? { ...prev, replies: [...prev.replies, newMsg] } : null)
-            setThreads(prev => prev.map(t =>
-                t.msg.id === selected.msg.id ? { ...t, replies: [...t.replies, newMsg] } : t
-            ))
-            setTimeout(() => threadBottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
-        }
+        if (!insertErr && data) ajouterReponse(data as ChatMessage)
         setSendingReply(false)
     }
 
@@ -223,6 +209,10 @@ export default function ClientMessagesPage() {
         }
         setSending(false)
     }
+
+    // Un fil ouvert depuis l'app garde son premier message deux fois (fiche et fil) : affiché une seule.
+    const premier = selected?.replies[0]
+    const premierEnDouble = premier?.role === 'client' && premier.content.trim() === selected?.msg.message?.trim()
 
     const totalUnread = threads.filter(t => t.hasUnread).length
     const fmtTime = (d: string) => {
@@ -341,14 +331,14 @@ export default function ClientMessagesPage() {
                             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
 
                                 {/* Message initial du client */}
-                                <div className="flex justify-end">
+                                {!premierEnDouble && <div className="flex justify-end">
                                     <div className="max-w-[78%]">
                                         <div className="bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20 rounded-xl rounded-tr-sm px-4 py-2.5">
                                             <p className="text-sm text-panel-text leading-relaxed whitespace-pre-line">{selected.msg.message}</p>
                                         </div>
                                         <p className="text-xs text-panel-faint mt-1 text-right pr-1">{fmtTime(selected.msg.created_at)}</p>
                                     </div>
-                                </div>
+                                </div>}
 
                                 {/* Réponses (agent + client) */}
                                 {selected.replies.map((reply) => (
@@ -368,7 +358,8 @@ export default function ClientMessagesPage() {
                                             <div className={`rounded-2xl px-4 py-2.5 ${reply.role === 'agent'
                                                 ? 'bg-panel-surface border border-panel-border-strong rounded-bl-sm'
                                                 : 'bg-[var(--panel-accent-soft)] border border-[var(--panel-accent)]/20 rounded-br-sm'}`}>
-                                                <p className="text-sm text-panel-text leading-relaxed whitespace-pre-line">{reply.content}</p>
+                                                {estVocal(reply) ? <div className="text-panel-text"><LecteurVocal message={reply} /></div>
+                                                    : <p className="text-sm text-panel-text leading-relaxed whitespace-pre-line">{reply.content}</p>}
                                             </div>
                                             <p className={`text-xs text-panel-faint mt-1 px-1 ${reply.role === 'agent' ? 'text-left' : 'text-right'}`}>
                                                 {fmtTime(reply.created_at)}
@@ -390,16 +381,19 @@ export default function ClientMessagesPage() {
 
                             {/* Zone de réponse instantanée */}
                             <div className="border-t border-panel-border p-3 flex-shrink-0 bg-panel-surface">
-                                <form onSubmit={handleReply} className="flex items-end gap-2">
+                                <form onSubmit={handleReply} className="flex flex-wrap items-end gap-2">
+                                  <Enregistreur key={selected.msg.id} conversation={selected.msg.id} role="client" onEnvoye={ajouterReponse}>
+                                  {(micro) => <>
                                     <textarea aria-label="Répondre à votre agent…"
                                         ref={textareaRef}
                                         value={replyText}
                                         onChange={e => setReplyText(e.target.value)}
                                         onKeyDown={handleReplyKeyDown}
-                                        placeholder="Répondre à votre agent…"
+                                        placeholder="Votre réponse…"
                                         rows={1}
                                         className="flex-1 bg-panel-surface border border-panel-border focus:border-[var(--panel-accent)]/40 rounded-xl py-2.5 px-3.5 text-sm text-panel-heading placeholder:text-panel-faint focus:outline-none resize-none transition-colors leading-relaxed"
                                     />
+                                    {!replyText.trim() && !sendingReply && micro}
                                     <motion.button
                                         type="submit"
                                         disabled={!replyText.trim() || sendingReply}
@@ -411,6 +405,8 @@ export default function ClientMessagesPage() {
                                             : <Send size={15} className="text-panel-heading" />
                                         }
                                     </motion.button>
+                                  </>}
+                                  </Enregistreur>
                                 </form>
                                 <p className="text-xs text-panel-muted mt-1.5 text-center select-none">
                                     ↵ Entrée pour envoyer &nbsp;·&nbsp; Shift+↵ pour saut de ligne

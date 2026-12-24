@@ -6,18 +6,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChatCircle as MessageCircle, X, PaperPlaneTilt as Send, Robot as Bot, Headphones, CircleNotch as Loader2, CheckCircle, ArrowLeft, Microphone as Mic, MicrophoneSlash as MicOff, WhatsappLogo } from '@phosphor-icons/react';
 import { COMPANY_INFO } from '@/lib/constants/company-info';
 import { visibleInterval } from "@/lib/visible-interval";
+import dynamic from "next/dynamic";
+import { estVocal } from "@/lib/messages-vocaux";
+import type { MessageVocal as DBMessage } from "@/components/messages/Vocal";
+
+// Chargé seulement si un agent répond par un vocal.
+const VocalVisiteur = dynamic(() => import("@/components/messages/Vocal").then(m => m.VocalVisiteur), { ssr: false });
 
 interface Message {
     role: "user" | "assistant";
     content: string;
-}
-
-interface DBMessage {
-    id: string;
-    conversation_id: string;
-    role: 'client' | 'agent';
-    content: string;
-    created_at: string;
 }
 
 type ChatMode = "ai" | "checking_agents" | "offline_form" | "live_form" | "live_chat" | "success";
@@ -541,7 +539,7 @@ export default function ChatAssistant() {
                                                     : "bg-white text-gray-800 border border-black/5 rounded-bl-sm"
                                                     }`}
                                             >
-                                                {msg.content}
+                                                {estVocal(msg) ? <VocalVisiteur message={msg} /> : msg.content}
                                             </div>
                                         </div>
                                     ))}

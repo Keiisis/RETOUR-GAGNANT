@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
                     title: 'Réponse à votre demande de rendez-vous',
                     body: texte,
                     type: 'rendez-vous',
+                    data: rdvId ? { rdv_id: rdvId } : null,
                     is_read: false,
                 });
                 notified = !notifErr;

@@ -8,14 +8,8 @@ import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { annoncer, confirmer } from '@/components/panel/Retours'
 import { Bouton, Carte, EnTetePage, Vues, classesSaisie } from '@/components/panel/ui'
-
-interface ChatMessage {
-    id: string;
-    conversation_id: string;
-    role: 'agent' | 'client';
-    content: string;
-    created_at: string;
-}
+import { Enregistreur, LecteurVocal, type MessageVocal as ChatMessage } from '@/components/messages/Vocal'
+import { estVocal } from '@/lib/messages-vocaux'
 
 interface MessageRecord {
     id: string;
@@ -104,7 +98,7 @@ export default function MessageShow() {
     // Traduction des messages du client
     useEffect(() => {
         fil.forEach(msg => {
-            if (msg.role !== 'client' || translations[msg.id]) return;
+            if (msg.role !== 'client' || estVocal(msg) || translations[msg.id]) return;
             setTranslations(prev => prev[msg.id] ? prev : { ...prev, [msg.id]: { translating: true } });
             fetch('/api/ai/translate-message', {
                 method: 'POST',
@@ -195,7 +189,9 @@ export default function MessageShow() {
     };
 
     const proposerReponse = async () => {
-        const dernier = [...fil].reverse().find(m => m.role === 'client')?.content || record.message;
+        const dernierDuClient = [...fil].reverse().find(m => m.role === 'client');
+        if (dernierDuClient && estVocal(dernierDuClient)) { annoncer("Le dernier message du client est un vocal : écoutez-le pour y répondre."); return; }
+        const dernier = dernierDuClient?.content || record.message;
         setRedige(true);
         try {
             const resp = await fetch('/api/ai/admin-help', {
@@ -272,7 +268,7 @@ export default function MessageShow() {
                                 <div key={msg.id} className={cn('flex flex-col gap-1', agent ? 'items-end' : 'items-start')}>
                                     <div className={cn('max-w-[85%] whitespace-pre-wrap break-words rounded-xl px-4 py-3 text-sm leading-relaxed sm:max-w-[70%]',
                                         agent ? 'bg-panel-action text-panel-on-action' : 'bg-panel-alt text-panel-heading')}>
-                                        {msg.content}
+                                        {estVocal(msg) ? <LecteurVocal message={msg} /> : msg.content}
                                     </div>
                                     {!agent && tr?.translated && tr.translated !== msg.content && (
                                         <p className="max-w-[85%] whitespace-pre-wrap px-1 text-[13px] text-panel-muted sm:max-w-[70%]">
@@ -286,7 +282,9 @@ export default function MessageShow() {
                         <div ref={finDuFil} />
                     </div>
 
-                    <form className="space-y-3 border-t border-panel-border p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); void repondre('chat'); }}>
+                    <form className="border-t border-panel-border p-4" onSubmit={(e: FormEvent) => { e.preventDefault(); void repondre('chat'); }}>
+                      <Enregistreur key={record.id} conversation={record.id} role="agent" onEnvoye={(m) => { ajouter(m); if (!record.lu) marquer(true); }}>
+                      {(micro) => <div className="space-y-3">
                         <textarea
                             aria-label={`Votre réponse à ${nomClient}`}
                             placeholder={`Répondre à ${nomClient}`}
@@ -312,11 +310,14 @@ export default function MessageShow() {
                             <Bouton type="submit" variante="principal" disabled={!reponse.trim() || !!envoi}>
                                 {envoi === 'chat' ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />} Répondre dans le chat
                             </Bouton>
+                            {!reponse.trim() && !envoi && micro}
                           </div>
                         </div>
                         <p className="text-xs text-panel-faint max-sm:hidden">
                             Chat : le client lit la réponse dans l’app et son espace client. E-mail : elle part aussi de l’adresse officielle.
                         </p>
+                      </div>}
+                      </Enregistreur>
                     </form>
                 </Carte>
 

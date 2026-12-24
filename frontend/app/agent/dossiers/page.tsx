@@ -13,6 +13,8 @@ import {
 import { ouvrirPiece } from '@/lib/lien-piece'
 import { annoncer, confirmer } from '@/components/panel/Retours'
 import { pluriel } from '@/lib/utils'
+import { Enregistreur, LecteurVocal, type MessageVocal as ChatMsg } from '@/components/messages/Vocal'
+import { estVocal } from '@/lib/messages-vocaux'
 
 type DossierStatus = DossierStatut
 
@@ -47,13 +49,6 @@ interface DossierDoc {
     url?: string
     storage_path?: string
     sourceTable: string
-}
-
-interface ChatMsg {
-    id: string
-    role: string
-    content: string
-    created_at: string
 }
 
 // Colonnes = référence unique lib/constants/statuts. La colonne « Annulé »
@@ -225,12 +220,19 @@ export default function AgentDossiersPage() {
     const loadChat = async (threadId: string) => {
         const { data } = await supabase
             .from('chat_messages')
-            .select('id, role, content, created_at')
+            .select('*')
             .eq('conversation_id', threadId)
             .order('created_at', { ascending: true })
         setChatMsgs((data || []) as ChatMsg[])
         setTimeout(() => chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 80)
     }
+
+    const ajouterAuChat = (m: ChatMsg) => {
+        setChatMsgs(prev => [...prev, m])
+        setTimeout(() => chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
+    }
+    // Un message envoyé juste avant de changer de dossier ne s'affiche pas dans le suivant.
+    const fil = chatMsgs.filter(m => m.conversation_id === selectedDossier?.message_thread_id)
 
     const sendChatReply = async () => {
         if (!selectedDossier?.message_thread_id || !chatInput.trim() || chatSending) return
@@ -240,11 +242,10 @@ export default function AgentDossiersPage() {
         const { data, error } = await supabase
             .from('chat_messages')
             .insert({ conversation_id: selectedDossier.message_thread_id, role: 'agent', content })
-            .select('id, role, content, created_at')
+            .select('*')
             .single()
         if (data) {
-            setChatMsgs(prev => [...prev, data as ChatMsg])
-            setTimeout(() => chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' }), 50)
+            ajouterAuChat(data as ChatMsg)
         } else {
             // Message non enregistré : on rend le texte à l'agent au lieu de le perdre.
             setChatInput(content)
@@ -875,7 +876,7 @@ export default function AgentDossiersPage() {
                                     <>
                                         {/* Messages */}
                                         <div className="max-h-48 overflow-y-auto p-3 space-y-2 bg-panel-surface">
-                                            {selectedDossier.client_message && chatMsgs.length === 0 && (
+                                            {selectedDossier.client_message && fil.length === 0 && (
                                                 <div className="flex gap-2 justify-start">
                                                     <div className="w-6 h-6 rounded-full bg-panel-badge flex items-center justify-center shrink-0 mt-0.5">
                                                         <User size={10} className="text-panel-muted" />
@@ -885,7 +886,7 @@ export default function AgentDossiersPage() {
                                                     </div>
                                                 </div>
                                             )}
-                                            {chatMsgs.map(m => (
+                                            {fil.map(m => (
                                                 <div key={m.id} className={`flex gap-2 ${m.role === 'agent' ? 'justify-end' : 'justify-start'}`}>
                                                     {m.role === 'client' && (
                                                         <div className="w-6 h-6 rounded-full bg-panel-badge flex items-center justify-center shrink-0 mt-0.5">
@@ -896,7 +897,7 @@ export default function AgentDossiersPage() {
                                                         ? 'bg-panel-accent-soft border border-panel-border-strong rounded-tr-sm'
                                                         : 'bg-panel-badge border border-panel-border rounded-bl-sm'
                                                     } text-panel-text`}>
-                                                        <p className="whitespace-pre-wrap">{m.content}</p>
+                                                        {estVocal(m) ? <LecteurVocal message={m} /> : <p className="whitespace-pre-wrap">{m.content}</p>}
                                                         <p className="text-xs text-panel-faint mt-1">
                                                             {m.created_at && !isNaN(new Date(m.created_at).getTime())
                                                                 ? new Date(m.created_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -910,13 +911,15 @@ export default function AgentDossiersPage() {
                                                     )}
                                                 </div>
                                             ))}
-                                            {chatMsgs.length === 0 && !selectedDossier.client_message && (
+                                            {fil.length === 0 && !selectedDossier.client_message && (
                                                 <p className="text-center text-xs text-panel-faint py-3">Aucun message échangé</p>
                                             )}
                                             <div ref={chatBottomRef} />
                                         </div>
                                         {/* Zone saisie */}
-                                        <div className="p-3 border-t border-panel-border flex gap-2 bg-panel-surface">
+                                        <div className="p-3 border-t border-panel-border flex flex-wrap gap-2 bg-panel-surface">
+                                          <Enregistreur key={selectedDossier.message_thread_id} conversation={selectedDossier.message_thread_id} role="agent" onEnvoye={ajouterAuChat} classeMicro="self-end">
+                                          {(micro) => <>
                                             <textarea aria-label="Répondre au client · Entrée pour envoyer"
                                                 value={chatInput}
                                                 onChange={e => setChatInput(e.target.value)}
@@ -925,6 +928,7 @@ export default function AgentDossiersPage() {
                                                 rows={2}
                                                 className="flex-1 bg-panel-surface border border-panel-border rounded-xl px-3 py-2 text-panel-heading placeholder:text-panel-faint text-xs focus:outline-none focus:border-panel-border resize-none"
                                             />
+                                            {!chatInput.trim() && !chatSending && micro}
                                             <div className="flex flex-col gap-1.5 shrink-0 self-end">
                                                 <button type="button" onClick={sendChatReply} disabled={chatSending || !chatInput.trim()}
                                                     title="Envoyer le message instantané"
@@ -937,6 +941,8 @@ export default function AgentDossiersPage() {
                                                     {emailSending ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />}
                                                 </button>
                                             </div>
+                                          </>}
+                                          </Enregistreur>
                                         </div>
                                     </>
                                 ) : (

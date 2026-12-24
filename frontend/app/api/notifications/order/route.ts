@@ -179,6 +179,7 @@ export async function POST(request: Request) {
                   + `pour « ${order.product_title} » est confirmé. `
                   + `Notre équipe vous recontacte pour la suite.`,
             p_type: 'paiement',
+            p_data: { order_id },
           })
         }
       } catch (e) {

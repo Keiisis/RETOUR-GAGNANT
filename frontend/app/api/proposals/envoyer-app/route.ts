@@ -104,6 +104,7 @@ export async function POST(request: NextRequest) {
         title: 'Votre proposition est arrivée',
         body: 'Un conseiller vous a envoyé une proposition illustrée. Consultez-la, signez le devis et réglez depuis l’application.',
         type: 'proposition',
+        data: { proposal_id: proposalId },
         is_read: false,
         created_at: nowIso,
     }).then(() => undefined, () => undefined)
